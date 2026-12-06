@@ -501,7 +501,10 @@
         // WCs: a row of cubicles (laminate partitions, a pan each on a boxed-in cistern) along the long wall away from the door, the
         //  basins on a vanity with a mirror along the wall by the door; an accessible WC: one pan, a basin, grab rails
         var PART = hex('#5f7f8f'), PAN = hex('#f6f6f3'), VAN = hex('#ecebe6'), TAP = hex('#c9ccd0'), MIR = hex('#c3ccd2');
-        var DL = (info.doors && info.doors.list) || [], dn = null, dbest = 1e9;
+        // (v222: the toilets' ways in have no doors - the sheets draw open entrances from their lobbies - and the cubicles are set out
+        //  from those as from a door: never across the way in)
+        var WCO = [[13.45, -105.92, 4.15], [13.45, -100.62, 4.15], [20.87, -57.87, 0], [-46.0, -74.9, 0], [-46.0, -69.4, 0], [12.25, -116.9, 0]].map(function (q) { return { x: q[0], z: q[1], y: q[2] }; });
+        var DL = ((info.doors && info.doors.list) || []).concat(WCO), dn = null, dbest = 1e9;
         DL.forEach(function (d) { if (Math.abs(d.y - y) > 0.5) return; var e = Math.hypot(d.x - cx, d.z - cz); if (e < Math.max(Lr, Wd) / 2 + 1.0 && e < dbest) { dbest = e; dn = d; } });
         var du = dn ? (dn.x - o.x) * o.f[0] + (dn.z - o.z) * o.f[1] : -1, dv = dn ? (dn.x - o.x) * o.s[0] + (dn.z - o.z) * o.s[1] : 0;
         var c = Math.abs(dv) > Wd / 2 - 0.6 ? -Math.sign(dv) : 1, doorFront = du < Lr / 2, uA = doorFront ? 1.25 : 0.3, uB = Lr - (doorFront ? 0.3 : 1.25);

@@ -354,7 +354,16 @@
       //  every other store is (the drawing gives them no extent, so the rule above could not find them)
       [40.67, -120.86, 4.15, 'Kiln Room', 39.08, -121.68], [39.99, -118.78, 4.15, 'Clay Store', 38.2, -119.31], [39.23, -116.44, 4.15, '3D Store', 37.35, -116.84],
       //  and the two riser cupboards in the corridor wall south of the 2D Classroom's stores (the sheet's pair of double cupboard doors)
-      [32.54, -116.6, 4.15, 'Riser', 32.43, -116.93], [33.58, -116.0, 4.15, 'Riser', 33.4, -116.57]];
+      [32.54, -116.6, 4.15, 'Riser', 32.43, -116.93], [33.58, -116.0, 4.15, 'Riser', 33.4, -116.57],
+      //  (v222) the pair of shallow cupboards in the English Resource Room's corridor wall (Level 00), each behind its bi-fold doors
+      [14.54, -88.71, 0, 'Cupboard', 13.9, -88.71], [14.71, -91.07, 0, 'Cupboard', 13.9, -91.07]];
+    // (v222) doors the store rules had shut that are no store's: rooms you must be able to walk into - the 2D Classroom's door off
+    //  the corridor (the General Store's measured extent had leaked into the classroom), the Head of Art's Office (it shares its room
+    //  with the art General Store, behind an open divider), the west staircore on B1 (the Furniture Store's extent leaked onto the
+    //  stair's landing), the Cleaners' Office (an office, not a cupboard)
+    var NEVER = [[1.87, -126.58, 4.15], [41.63, -111.26, 4.15], [-77.97, -81.02, -4.15], [26.29, -124.32, 0]];
+    function neverStore(x, z, y) { for (var i = 0; i < NEVER.length; i++) { var f = NEVER[i]; if (Math.abs(f[2] - y) < 0.4 && Math.hypot(x - f[0], z - f[1]) < 0.6) return true; } return false; }
+    BC.neverStore = neverStore;
     function forcedStore(fit, y) { for (var i = 0; i < FORCED.length; i++) { var f = FORCED[i]; if (Math.abs(f[2] - y) < 0.3 && Math.hypot(fit.x - f[0], fit.z - f[1]) < 0.7) return { name: f[3], side: sideToward(fit, f[4], f[5]), busy: !!f[6], music: f[6] === 'music' }; } return null; }
     function sideToward(fit, tx, tz) { var nx = Math.sin(fit.a), nz = Math.cos(fit.a); return ((tx - fit.x) * nx + (tz - fit.z) * nz) > 0 ? 1 : -1; }
     var DOORS = [];
@@ -368,6 +377,7 @@
         var fit = seat(c, a, len, y); if (!fit) { stats.unseated = (stats.unseated || 0) + 1; (BC.__unseated = BC.__unseated || []).push([+c[0].toFixed(2), +c[1].toFixed(2), L.y]); fit = { x: c[0], z: c[1], a: a, len: len }; }
         var glassy = hitWall(fit.x + Math.cos(fit.a) * (fit.len / 2 + 0.1), fit.z - Math.sin(fit.a) * (fit.len / 2 + 0.1), y);
         var st = storeAt(fit, L.y) || forcedStore(fit, L.y), hub = hubAt(fit, L.y);
+        if (neverStore(fit.x, fit.z, L.y)) st = null;
         if (hub) st = null;   // (an ICT Hub's door: glazed and openable, its racks lit up behind it - the hubs are part of the game)
         // a door needs something to hang in: a wall (or glazing) at its jambs and over its head. One with neither jamb, or with no
         //  head and a jamb missing, stands on its own in the room - it is left out (a store's door is kept, and given its frame)
@@ -399,7 +409,7 @@
       var reach = Math.min(2.3, Math.sqrt(r[5] || 6) + 0.8), best = null, bd = 1e9;
       // (a door nearer another room's tag - an office, a classroom - is that room's door, not the store's)
       var others = (S.rooms || []).filter(function (q) { return q !== r && Math.abs(q[2] - r[2]) < 0.5 && STORES.indexOf(q) < 0; });
-      DOORS.forEach(function (d) { if (d.store || Math.abs(d.y - r[2]) > 0.5) return; var dd = Math.hypot(d.x - r[0], d.z - r[1]); if (dd >= reach || dd >= bd) return;
+      DOORS.forEach(function (d) { if (d.store || Math.abs(d.y - r[2]) > 0.5 || neverStore(d.x, d.z, d.y)) return; var dd = Math.hypot(d.x - r[0], d.z - r[1]); if (dd >= reach || dd >= bd) return;
         if (others.some(function (q) { return Math.hypot(d.x - q[0], d.z - q[1]) < dd; })) return; bd = dd; best = d; });
       if (!best) return; (BC.__lateLock = BC.__lateLock || []).push([r[3], +best.x.toFixed(2), +best.z.toFixed(2), best.y, +bd.toFixed(2), r[5]]);
       best.store = { name: r[3], side: sideToward(best, r[0], r[1]) }; best.glass = false;
@@ -760,11 +770,22 @@
   BC.hooks = BC.hooks || [];
   BC.hooks.push({ ready: function (rp) {
     var W = rp.W, DL = (W.doors && W.doors.list) || [], n = 0; if (!BC.roomAt) return;
-    DL.forEach(function (d) { if (d.store || d.slide) return; var nx = Math.sin(d.a), nz = Math.cos(d.a);
+    DL.forEach(function (d) { if (d.store || d.slide || (BC.neverStore && BC.neverStore(d.x, d.z, d.y))) return; var nx = Math.sin(d.a), nz = Math.cos(d.a);
       var A = BC.roomAt(d.x + nx * 0.9, d.y + 0.3, d.z + nz * 0.9) || '', Bn = BC.roomAt(d.x - nx * 0.9, d.y + 0.3, d.z - nz * 0.9) || '', sa = STOREISH.test(A), sb = STOREISH.test(Bn);
       if (!sa && !sb) return;
       d.store = { name: sa ? A : Bn, side: sa ? 1 : -1, late: true }; d.glass = false; d.t = 0;
       W.cols.add(d.x, d.z, d.len / 2, 0.05, d.a, d.y, d.y + 2.1, 1); n++; });
     if (window.console) console.log('fit-out: store doors locked late', n);
+    // (v222) a door that opens onto solid wall - a riser or service cupboard the plans draw with its bi-fold or pair of doors, its
+    //  inside built solid - is a cupboard: shut and searchable like a store, not a door that swings open onto a wall
+    var C = W.cols, nc = 0;
+    function solidAt(x, z, y) { var L = rp.nearAll(x, z, 0.05), yh = y + 1.0; for (var i = 0; i < L.length; i++) { var c = L[i]; if ((c.kind !== 1 && c.kind !== 2) || c.y0 > yh || c.y1 < yh) continue;
+      var l = C.local(c, x, z); if (Math.abs(l[0]) <= c.hw + 0.02 && Math.abs(l[1]) <= c.hd + 0.02) return true; } return false; }
+    DL.forEach(function (d) { if (d.store || d.slide || (BC.neverStore && BC.neverStore(d.x, d.z, d.y))) return; var nx = Math.sin(d.a), nz = Math.cos(d.a), ux = Math.cos(d.a), uz = -Math.sin(d.a);
+      function side(sg) { var k = 0; [-0.25, 0, 0.25].forEach(function (o) { var q = o * d.len; if (solidAt(d.x + nx * sg * 0.55 + ux * q, d.z + nz * sg * 0.55 + uz * q, d.y)) k++; }); return k; }
+      var A = side(1), Bk = side(-1); if (!((A >= 2 && Bk === 0) || (Bk >= 2 && A === 0))) return;
+      d.store = { name: 'Cupboard', side: A >= 2 ? 1 : -1, late: true }; d.glass = false; d.t = 0; W.cols.add(d.x, d.z, d.len / 2, 0.05, d.a, d.y, d.y + 2.1, 1); nc++; });
+    if (window.console) console.log('fit-out: cupboards', nc);
+
   } });
 })(window.BC = window.BC || {});
