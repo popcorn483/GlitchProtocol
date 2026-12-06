@@ -155,8 +155,9 @@
   //            a quadcopter, seen from behind (V: its own camera) ----------
   var TP = true; try { TP = localStorage.getItem('replica.view') !== 'first'; } catch (e) {}
   // ---- coordinates on screen, for finding things (C shows or hides it; click it to copy) ----
-  var CO = { on: true, el: null, t: 0, txt: '' };
-  try { CO.on = localStorage.getItem('replica.coords') !== 'off'; } catch (e) {}
+  //  (v224: off unless asked for - C turns it on, and the choice is remembered on this device)
+  var CO = { on: false, el: null, t: 0, txt: '' };
+  try { CO.on = localStorage.getItem('replica.coords2') === 'on' || /[?&]coords=1/.test(location.search); } catch (e) {}
   function coordsEl() {
     if (CO.el) return CO.el;
     var d = document.createElement('div'); d.id = 'coords'; d.title = 'Your position (metres; x east, y up, z south). Click to copy. C hides it.';
@@ -166,7 +167,7 @@
   }
   window.addEventListener('keydown', function (e) {
     if (e.code !== 'KeyC' || e.repeat || /input|textarea|select/i.test((e.target && e.target.tagName) || '')) return;
-    CO.on = !CO.on; try { localStorage.setItem('replica.coords', CO.on ? 'on' : 'off'); } catch (x) {}
+    CO.on = !CO.on; try { localStorage.setItem('replica.coords2', CO.on ? 'on' : 'off'); } catch (x) {}
     if (CO.el) CO.el.style.display = CO.on ? '' : 'none';
   });
   function coordsTick(T) {

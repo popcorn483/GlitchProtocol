@@ -14,6 +14,7 @@
   #where { background: rgba(20, 26, 34, 0.72); color: #fff; padding: 7px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; }
   button { pointer-events: auto; border: 0; border-radius: 12px; background: rgba(20, 26, 34, 0.78); color: #fff; font: 600 14px system-ui, sans-serif; padding: 9px 13px; }
   button.on { background: #2e7d5b; }
+  #top button[hidden] { display: none !important; }
   #mode { margin-left: auto; }
   #stick { position: fixed; left: 30px; bottom: 40px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); border: 2px solid rgba(255, 255, 255, 0.35); opacity: 0.35; pointer-events: none; }
   #knob { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255, 255, 255, 0.6); }
@@ -28,7 +29,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="top"><div id="where">Loading…</div><button id="run">🏃 Run</button><button id="view">👁 1st person</button><button id="mode">🚁 Drone</button></div>
+<div id="top"><div id="where">Loading…</div><button id="run">🏃 Run</button><button id="view">👁 1st person</button><button id="mode">🚁 Drone</button><button id="fs" hidden title="Full screen">⛶</button><button id="inst" hidden title="Install Byte City as an app">⬇<span class="tx"> Install</span></button></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="vert"><button id="up">▲</button><button id="down">▼</button></div>
 <div id="load">Building the school from the plans…</div>

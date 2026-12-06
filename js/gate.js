@@ -16,11 +16,52 @@
     if (!document.querySelector('link[rel="manifest"]')) { var lm = document.createElement('link'); lm.rel = 'manifest'; lm.href = 'manifest.webmanifest'; document.head.appendChild(lm); }
     var la = document.createElement('link'); la.rel = 'apple-touch-icon'; la.href = 'icons/apple-touch-icon.png'; document.head.appendChild(la);
     var mt = document.createElement('meta'); mt.name = 'apple-mobile-web-app-capable'; mt.content = 'yes'; document.head.appendChild(mt);
+    [['mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-status-bar-style', 'black-translucent'], ['apple-mobile-web-app-title', 'Byte City']].forEach(function (m) { var e2 = document.createElement('meta'); e2.name = m[0]; e2.content = m[1]; document.head.appendChild(e2); });
     if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () { }); });
   } catch (e) { }
   var installEv = null;
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEv = e; var b = document.getElementById('gateInstall'); if (b) b.hidden = false; });
-  BC.installApp = function () { if (!installEv) return false; installEv.prompt(); installEv = null; return true; };
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEv = e; var b = document.getElementById('gateInstall'); if (b) b.hidden = false; appButtons(); });
+  window.addEventListener('appinstalled', function () { installEv = null; appButtons(); });
+  BC.installApp = function () { if (!installEv) return false; installEv.prompt(); installEv = null; appButtons(); return true; };
+
+  // ---- (v224) no browser bar: the installed app opens full screen (manifest: display fullscreen), and in a browser the game goes
+  //      full screen at the first tap, click or key - on a phone or tablet again at the next tap if you leave it. ⛶ in the top bar puts
+  //      it back on a computer; ⬇ installs the app (on an iPhone or iPad: how to add it to the Home Screen) ----
+  var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var TOUCH = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  function asApp() { try { return matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
+  function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsCan() { var d = document.documentElement; return !asApp() && !!(d.requestFullscreen || d.webkitRequestFullscreen); }
+  function goFull() {
+    if (!fsCan() || fsEl()) return; var d = document.documentElement, p;
+    try { p = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen(); } catch (e) { return; }
+    if (p && p.then) p.then(function () { try { if (TOUCH && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () { }); } catch (e) { } }).catch(function () { });
+  }
+  BC.fullscreen = goFull;
+  var fsFirst = true;
+  function gesture(e) { if (navigator.webdriver) return; if (e.type === 'keydown' && (e.key === 'Escape' || e.key === 'F11')) return;
+    if (fsFirst || TOUCH) { fsFirst = false; goFull(); } }
+  ['click', 'touchend', 'keydown'].forEach(function (t) { window.addEventListener(t, gesture, true); });
+  function appButtons() {
+    var f = document.getElementById('fs'), i = document.getElementById('inst'); if (!f || !i) return;
+    f.hidden = !fsCan() || !!fsEl() || TOUCH;
+    i.hidden = asApp() || !(installEv || IOS);
+  }
+  function iosHelp() {
+    var o = document.getElementById('iosHelp'); if (o) { o.remove(); return; }
+    o = document.createElement('div'); o.id = 'iosHelp';
+    o.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;max-width:320px;background:rgba(16,22,34,.96);color:#eef3f8;border-radius:14px;padding:16px 18px;font:14px/1.5 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+    o.innerHTML = '<b style="font-size:15px">Install Byte City</b><br>Tap the Share button <span style="font-size:17px">⎋</span> in Safari, then <b>Add to Home Screen</b>. Open it from the Home Screen and it runs full screen, with no browser bar.<br><button style="margin-top:10px;pointer-events:auto">OK</button>';
+    o.querySelector('button').addEventListener('click', function () { o.remove(); });
+    document.body.appendChild(o);
+  }
+  document.addEventListener('fullscreenchange', appButtons); document.addEventListener('webkitfullscreenchange', appButtons);
+  window.addEventListener('DOMContentLoaded', function () {
+    var f = document.getElementById('fs'), i = document.getElementById('inst');
+    if (f) f.addEventListener('click', function (e) { e.stopPropagation(); goFull(); });
+    if (i) i.addEventListener('click', function (e) { e.stopPropagation(); if (!BC.installApp() && IOS) iosHelp(); });
+    appButtons();
+  });
 
   // (the automated checks run the game without the gate)
   if (navigator.webdriver) { BC.gateOpen = true; return; }

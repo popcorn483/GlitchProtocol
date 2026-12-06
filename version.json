@@ -1,9 +1,9 @@
 {
- "version": "glitch-v223",
+ "version": "glitch-v224",
  "date": "2026-12-06",
  "notes": [
-  "🪜 The B1 stair by the lift rebuilt as drawn: square to the building, wider, its foot at the doors by the lift, turning round the east end to land at the south-west - on both storeys",
-  "🚪 The sound lobby by the stage is wide enough to get through, and two more riser cupboards are shut cupboards",
-  "🗺️ Every room in the new build can now be reached on foot (the music practice rooms stay busy)"
+  "📲 Byte City installs as an app (⬇ in the top bar; on an iPhone or iPad it shows how to add it to the Home Screen) and opens full screen, with no browser bar",
+  "⛶ In a browser the game goes full screen at your first tap or click",
+  "📍 The coordinates readout is off unless you turn it on (C)"
  ]
 }
