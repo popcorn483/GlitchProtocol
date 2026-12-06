@@ -356,7 +356,9 @@
       //  and the two riser cupboards in the corridor wall south of the 2D Classroom's stores (the sheet's pair of double cupboard doors)
       [32.54, -116.6, 4.15, 'Riser', 32.43, -116.93], [33.58, -116.0, 4.15, 'Riser', 33.4, -116.57],
       //  (v222) the pair of shallow cupboards in the English Resource Room's corridor wall (Level 00), each behind its bi-fold doors
-      [14.54, -88.71, 0, 'Cupboard', 13.9, -88.71], [14.71, -91.07, 0, 'Cupboard', 13.9, -91.07]];
+      [14.54, -88.71, 0, 'Cupboard', 13.9, -88.71], [14.71, -91.07, 0, 'Cupboard', 13.9, -91.07],
+      //  and the two riser cupboards in the corridor wall north of the Male WC by the music corridor (bi-folds ID00-0139, -0140)
+      [15.06, -63.98, 0, 'Riser', 15.06, -64.4], [12.95, -64.03, 0, 'Riser', 12.95, -64.4]];
     // (v222) doors the store rules had shut that are no store's: rooms you must be able to walk into - the 2D Classroom's door off
     //  the corridor (the General Store's measured extent had leaked into the classroom), the Head of Art's Office (it shares its room
     //  with the art General Store, behind an open divider), the west staircore on B1 (the Furniture Store's extent leaked onto the

@@ -58,3 +58,8 @@ SP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data'
 s = open(SP).read(); a = s.index('BC.SEAL = ') + 10; b = s.index(';', a); Q = json.loads(s[a:b]); n0 = len(Q)
 Q = [q for q in Q if not (abs(q[0] - 4.15) < 0.01 and 13.3 < q[2] < 13.9 and -101.4 < q[3] < -99.8)]
 open(SP, 'w').write(s[:a] + json.dumps(Q, separators=(',', ':')) + s[b:]); print('seal -', n0 - len(Q))
+# - Level 00, the sound lobby between the stage's stair and the corridor (by the Desk Store): its east wall (v164) stood 0.3 m inside
+#   the lobby, leaving 0.65 m between it and the far jamb - too tight to get through between its two doors. On the sheet's line
+F = School()
+if F.drop('nb0', 0.0, [-58.2, -62.3, -58.1, -60.95], 'walls'): F.add('nb0', 0.0, [-57.92, -62.3, -57.82, -60.95, 0], 'walls', 'sound lobby: east wall on its line')
+F.save()

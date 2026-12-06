@@ -486,11 +486,15 @@
       // a curved stair may be turned in its part's frame by quarter turns about its centre (st.q, each a quarter turn from +x towards +z):
       //  it is laid out as if its legs ran along x from x0 with the half turn at the +x end, then turned
       //  (st.m: mirrored across its length first - the leg on the -z side climbs first)
+      //  (v222: st.rot - turned on by any angle after that, the same way round: a stair laid square to the world in a wing that is not)
       function ucF(st, x, z) { var k = (((st.q || 0) % 4) + 4) % 4, c = st.c, dx = x - c[0], dz = (z - c[1]) * (st.m ? -1 : 1), t;
-        for (var i = 0; i < k; i++) { t = dx; dx = -dz; dz = t; } return [c[0] + dx, c[1] + dz]; }
+        for (var i = 0; i < k; i++) { t = dx; dx = -dz; dz = t; }
+        if (st.rot) { var cr = Math.cos(st.rot), sr = Math.sin(st.rot); t = dx * cr - dz * sr; dz = dx * sr + dz * cr; dx = t; }
+        return [c[0] + dx, c[1] + dz]; }
       function ucInv(st, x, z) { var k = (((st.q || 0) % 4) + 4) % 4, c = st.c, dx = x - c[0], dz = z - c[1], t;
+        if (st.rot) { var cr = Math.cos(st.rot), sr = Math.sin(st.rot); t = dx * cr + dz * sr; dz = -dx * sr + dz * cr; dx = t; }
         for (var i = 0; i < k; i++) { t = dx; dx = dz; dz = -t; } return [c[0] + dx, c[1] + dz * (st.m ? -1 : 1)]; }
-      function ucRect(st, r) { if (!st.q && !st.m) return r; var a2 = ucF(st, r[0], r[1]), b2 = ucF(st, r[2], r[3]); return [Math.min(a2[0], b2[0]), Math.min(a2[1], b2[1]), Math.max(a2[0], b2[0]), Math.max(a2[1], b2[1])]; }
+      function ucRect(st, r) { if (!st.q && !st.m && !st.rot) return r; var a2 = ucF(st, r[0], r[1]), b2 = ucF(st, r[2], r[3]); return [Math.min(a2[0], b2[0]), Math.min(a2[1], b2[1]), Math.max(a2[0], b2[0]), Math.max(a2[1], b2[1])]; }
       BC.ucF = ucF; BC.ucInv = ucInv;
       // a curved stair's treads as rectangles: its two legs, and its half turn in slices
       function ucHoles(st) { var c = st.c, ri = st.ri, ro = st.ro, xb = st.xb != null ? st.xb : st.x0, out = [[st.x0, c[1] + ri - 0.02, c[0], c[1] + ro + 0.02], [xb, c[1] - ro - 0.02, c[0], c[1] - ri + 0.02]], n = 10;
@@ -498,6 +502,13 @@
           var zo = Math.sqrt(Math.max(0, ro * ro - dxa * dxa)) + 0.02, zi = dxb < ri ? Math.sqrt(Math.max(0, ri * ri - dxb * dxb)) - 0.02 : 0;
           out.push([xa, c[1] + zi, xb, c[1] + zo]); out.push([xa, c[1] - zo, xb, c[1] - zi]); }
         if (st.xb != null) out.shift();   // (legs of different lengths: the first, long leg is still low under the floor above - only the turn and the second leg open it)
+        if (st.rot) {   // (turned by an odd angle: the floor opened in 0.2 m squares of the part's frame over those treads)
+          var G = 0.2, RG = [], cnr = []; out.forEach(function (r) { [[r[0], r[1]], [r[2], r[1]], [r[0], r[3]], [r[2], r[3]]].forEach(function (p) { cnr.push(ucF(st, p[0], p[1])); }); });
+          var bx0 = Math.min.apply(null, cnr.map(function (p) { return p[0]; })), bx1 = Math.max.apply(null, cnr.map(function (p) { return p[0]; })), bz0 = Math.min.apply(null, cnr.map(function (p) { return p[1]; })), bz1 = Math.max.apply(null, cnr.map(function (p) { return p[1]; }));
+          for (var gz = Math.floor(bz0 / G) * G; gz < bz1; gz += G) { var run = null;
+            for (var gx = Math.floor(bx0 / G) * G; gx < bx1 + G; gx += G) { var lq = ucInv(st, gx + G / 2, gz + G / 2), on = gx < bx1 && out.some(function (r) { return lq[0] >= r[0] - 0.12 && lq[0] <= r[2] + 0.12 && lq[1] >= r[1] - 0.12 && lq[1] <= r[3] + 0.12; });
+              if (on && run === null) run = gx; else if (!on && run !== null) { RG.push([run, gz, gx, gz + G]); run = null; } } }
+          return RG; }
         return out.map(function (r) { return ucRect(st, r); }); }
       // a room that must not be seen into (toilets, changing rooms, showers, hygiene and medical rooms), by the room schedule
       var PRIV = /\bWC\b|Toilet|Changing|Shower|Hygiene|Hyg\.|Medical|Medic/i;
@@ -1191,6 +1202,8 @@
           if (st.xb != null) { N = Math.max(12, Math.round(rise / 0.19)); nA = Math.max(2, Math.round(leg / 0.28)); nB = Math.max(2, Math.round(legB / 0.28)); nArc = Math.max(6, N - nA - nB); N = nA + nB + nArc; rh2 = rise / N; }
           var step = function (pts, yt) { var xs = pts.map(function (p) { return p[0]; }), zs = pts.map(function (p) { return p[1]; });
             var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), z0 = Math.min.apply(null, zs), z1 = Math.max.apply(null, zs);
+            if (st.rot) { var mq = ucF(st, (x0 + x1) / 2, (z0 + z1) / 2), mw = W(mq[0], mq[1]), aq = ang - (st.q || 0) * Math.PI / 2 - st.rot, yb4 = Math.max(y0, yt - rh2 - 0.03);
+              B.add(P.box(), M4.trs(mw[0], (yb4 + yt) / 2, mw[1], aq, x1 - x0, yt - yb4, z1 - z0), COL.stair, MT.concrete); cols.add(mw[0], mw[1], (x1 - x0) / 2, (z1 - z0) / 2, aq, yb4, yt, 5); return; }
             var rr = ucRect(st, [x0, z0, x1, z1]); box(B, rr[0], rr[1], rr[2], rr[3], Math.max(y0, yt - rh2 - 0.03), yt, COL.stair, MT.concrete, true, 5); };
           var TH = (st.q || 0) * Math.PI / 2;
           for (var a = 0; a < nA; a++, q++) step([[st.x0 + a * leg / nA, c[1] + ri], [st.x0 + (a + 1) * leg / nA, c[1] + ro]], y0 + (q + 1) * rh2);
@@ -1198,7 +1211,7 @@
             var t0 = Math.PI / 2 - b2 * Math.PI / nArc, t1 = Math.PI / 2 - (b2 + 1) * Math.PI / nArc, yt = y0 + (q + 1) * rh2;
             // each winder as an oriented block along its mid-arc chord
             var tm = (t0 + t1) / 2, len = ro - ri, wid = rm * Math.PI / nArc + 0.06, mx = c[0] + Math.cos(tm) * rm, mz = c[1] + Math.sin(tm) * rm;
-            var wq = ucF(st, mx, mz), wc = W(wq[0], wq[1]), aa = ang + (st.m ? -1 : 1) * (Math.PI / 2 - tm) - TH;
+            var wq = ucF(st, mx, mz), wc = W(wq[0], wq[1]), aa = ang + (st.m ? -1 : 1) * (Math.PI / 2 - tm) - TH - (st.rot || 0);
             var yb3 = Math.max(y0, yt - rh2 - 0.03); B.add(P.box(), M4.trs(wc[0], (yb3 + yt) / 2, wc[1], aa, wid, yt - yb3, len), COL.stair, MT.concrete);
             cols.add(wc[0], wc[1], wid / 2, len / 2, aa, yb3, yt, 5);
           }
