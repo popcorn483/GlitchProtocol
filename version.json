@@ -1,7 +1,8 @@
 {
- "version": "glitch-v225",
+ "version": "glitch-v226",
  "date": "2026-12-07",
  "notes": [
-  "🏠 No more malware inside the houses on Castle Lane: spawns now check for buildings at the ground's own height (down by the lane every house had passed as open ground), and anything that ends up inside a building is pushed out"
+  "🏉 Castle Lane beside the end pitch, by the castle, now stands about a metre above the pitch, with its fence on top and a steep step down to the field",
+  "🏠 No more malware inside the houses on Castle Lane"
  ]
 }

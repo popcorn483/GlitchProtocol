@@ -102,9 +102,9 @@
   // (a level - a pad, a road - eased into the ground beside it: within its own blend, and never steeper than BANK_S, so a big
   //  difference in level makes a long grassed bank, not a cliff; the bank's toe rounded off)
   var BANK_S = 0.45;
-  function bank(h, hp, e, b) {
+  function bank(h, hp, e, b, S) {   // (S: a steeper bank where one is wanted - the step down to the end pitch)
     if (e <= 0) return hp; var d = h - hp, ad = Math.abs(d); if (ad < 1e-4) return h;
-    var old = ad * smooth(0, b, e), lim = BANK_S * e, k = 2.0, q = Math.max(k - Math.abs(ad - lim), 0) / k, sl = Math.min(ad, lim) - q * q * k / 4;
+    var old = ad * smooth(0, b, e), lim = (S || BANK_S) * e, k = 2.0, q = Math.max(k - Math.abs(ad - lim), 0) / k, sl = Math.min(ad, lim) - q * q * k / 4;
     var dev = Math.max(0, Math.min(old, sl)); return hp + (d < 0 ? -dev : dev);
   }
   function hash(i, j) { var s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }
@@ -201,11 +201,17 @@
       //  the wooded bank rising from it to the fields; the lane and the road follow the ground)
       var h0 = pts.map(function (q) { var t0 = terrain0(q[0], q[1]); return r[2] === 'path' ? Math.min(LOUGH + 2.1, Math.max(LOUGH + 1.25, t0)) : Math.max(LOUGH + 1.2, t0); }), h = h0.map(function (v, i) { var t = 0, c = 0; for (var j = Math.max(0, i - 12); j <= Math.min(h0.length - 1, i + 12); j++) { t += h0[j]; c++; } return t / c; });
       for (var it = 0; it < 30; it++) { for (var gi = 1; gi < h.length; gi++) h[gi] = Math.max(h[gi - 1] - 0.2, Math.min(h[gi - 1] + 0.2, h[gi])); for (gi = h.length - 2; gi >= 0; gi--) h[gi] = Math.max(h[gi + 1] - 0.2, Math.min(h[gi + 1] + 0.2, h[gi])); }   // (no grade steeper than 1 in 15)
+      if (r[2] === 'lane') for (var li = 0; li < h.length; li++) h[li] += laneLift(pts[li][1]);
       var runs = [[]], onPlan = function (q) { if (r[2] !== 'lane') return false; for (var a = -2; a <= 2; a += 2) for (var b = -2; b <= 2; b += 2) if (fineAt(q[0] + a, q[1] + b) === 3) return true; return false; };
       pts.forEach(function (q, i) { if (onPlan(q)) { if (runs[runs.length - 1].length) runs.push([]); } else runs[runs.length - 1].push(i); });
       runs.filter(function (ix) { return ix.length >= 2; }).forEach(function (ix) { var R = { p: ix.map(function (i) { return pts[i]; }), h: ix.map(function (i) { return h[i]; }), hw: r[1], kind: r[2] }, ri = ROADS.length; ROADS.push(R);
       R.p.forEach(function (q, i) { var gx = Math.floor(q[0] / RG), gz = Math.floor(q[1] / RG);
         for (var a2 = -2; a2 <= 2; a2++) for (var b2 = -2; b2 <= 2; b2++) { var k = (gx + a2 + 100000) * 200000 + (gz + b2 + 100000), lk = RIDX.get(k); if (!lk) RIDX.set(k, lk = []); lk.push([ri, i]); } }); }); }); }
+  // (v226) Castle Lane beside the end pitch, by the castle: the lane and its fence stand a good metre above the levelled pitch, with a
+  //  step down from the fence to the field (as the pitches' users know it - the 25 m height model is too coarse to show it): the
+  //  lane carried up a metre along the pitch, eased in over 25 m at each end; on the field side a short steep bank just past the fence
+  function laneLift(z) { return 0.65 * smooth(-538, -566, z) * (1 - smooth(-634, -650, z)); }
+  function laneXAt(z) { var L = (BC.SITE && BC.SITE.castleLane) || []; for (var i = 0; i < L.length - 1; i++) { var a = L[i], b = L[i + 1]; if ((a[1] - z) * (b[1] - z) <= 0 && a[1] !== b[1]) return a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]); } return null; }
   function roadNear(x, z) {   // [distance, profile height, road] to the nearest road centreline within reach, or null
     roadsInit(); var L = RIDX && RIDX.get((Math.floor(x / RG) + 100000) * 200000 + (Math.floor(z / RG) + 100000)); if (!L) return null; var best = null;
     var bd2 = 1e18, bR = null, bi = 0, bt = 0;   // (v215: compared squared; the answer's array made once, for the nearest)
@@ -231,8 +237,10 @@
     var h = terrain0(x, z); if (courtyard(x, z) !== null) return h;
     var rn = roadNear(x, z), sv = survey(x, z);
     if (rn) { var sw = sv && sv[1] > 0.5, e0 = rn[2].kind === 'path' ? rn[2].hw + 0.3 : sw ? rn[2].hw + 0.4 : rn[2].hw + 0.8, bl = rn[2].kind === 'path' ? 3.2 : sw ? 3.6 : 13.2;
+      var stp = 0;
+      if (rn[2].kind === 'lane' && z < -530 && z > -660 && laneLift(z) > 0.03) { var lxz = laneXAt(z); if (lxz !== null && x < lxz) { e0 = rn[2].hw + 1.3; bl = 1.6; stp = 1.1; } }   // (the step down to the end pitch's field, just past the fence)
       if (rn[2].kind === 'path') { var dh = Math.abs(h - rn[1]), blp = Math.max(bl, Math.min(26, dh * 2.2)); h += (rn[1] - h) * (1 - smooth(e0, e0 + blp, rn[0])); }   // (the towpath along the shore: the wooded bank rises from it - no steeper than about 1 in 2)
-      else { var hb = bank(h, rn[1], rn[0] - e0, bl); h += (hb - h) * (1 - smooth(28, 39, rn[0])); } }   // (a road's cuttings and embankments, eased out before the road index's reach ends, 40 m)   // (where the site survey reaches, only the carriageway itself is held to the road's profile)
+      else { var hb = bank(h, rn[1], rn[0] - e0, bl, stp); h += (hb - h) * (1 - smooth(28, 39, rn[0])); } }   // (a road's cuttings and embankments, eased out before the road index's reach ends, 40 m)   // (where the site survey reaches, only the carriageway itself is held to the road's profile)
     return h;
   }
   function roadGrade() {
