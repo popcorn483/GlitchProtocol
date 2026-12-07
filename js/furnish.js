@@ -449,6 +449,7 @@
         //  it between barriers, the tills at its south end; the café counter in the north-east corner with its own till
         var TT = hex('#d9c7a6'), CH = [hex('#2f6fb3'), hex('#e07b28'), hex('#3c9a4e'), hex('#c8323a')];
         function chairW(x, z, a, k) { var b = [x - Math.sin(a) * 0.2, z - Math.cos(a) * 0.2];   // (a: the way the chair faces)
+          (BC.SEATS = BC.SEATS || []).push([x, z, y, a]);   // (v233: where a pupil can sit at lunch - js/life.js)
           FB.add(PRIMS.topSides, M4.trs(x, y + 0.45, z, a, 0.42, 0.04, 0.4), CH[k % 4], MT.paint); FB.add(PRIMS.topSides, M4.trs(b[0], y + 0.66, b[1], a, 0.42, 0.38, 0.03), CH[k % 4], MT.paint);
           FB.add(PRIMS.sides, M4.trs(x, y + 0.22, z, a, 0.36, 0.44, 0.34), LEG, MT.metal); stats.items++; }
         function rectT(x, z, w, d, nPer) { FB.add(PRIMS.topSides, M4.trs(x, y + 0.72, z, 0, w, 0.04, d), TT, MT.wood); FB.add(PRIMS.sides, M4.trs(x, y + 0.35, z, 0, w - 0.2, 0.7, d - 0.2), LEG, MT.metal);
@@ -456,10 +457,12 @@
         function roundT(x, z, r, n) { FB.add(P.cyl(14, 1, 1, true), M4.trs(x, y + 0.72, z, 0, r * 2, 0.04, r * 2), TT, MT.wood); FB.add(P.cyl(6, 1, 1, false), M4.trs(x, y + 0.36, z, 0, 0.1, 0.7, 0.1), LEG, MT.metal);
           cols.add(x, z, r * 0.7, r * 0.7, 0, y, y + 0.74, 7); for (var k = 0; k < n; k++) { var aa = k * Math.PI * 2 / n; chairW(x + Math.sin(aa) * (r + 0.32), z + Math.cos(aa) * (r + 0.32), aa + Math.PI, k); } }
         [-58.375, -55.675, -52.925].forEach(function (x, i) { rectT(x, -91.8, 2.0, 0.65); for (var k = 0; k < 3; k++) { chairW(x - 0.6 + k * 0.6, -92.35, 0, i + k); chairW(x - 0.6 + k * 0.6, -91.25, Math.PI, i + k + 1); } });
-        [[-58.375, -89.675], [-55.675, -89.675], [-58.375, -87.375], [-55.675, -87.375]].forEach(function (q) { roundT(q[0], q[1], 0.52, 8); });
-        [-85.125, -82.625].forEach(function (z) { [-57.75, -55.3, -52.875, -50.45, -48.075, -45.55].forEach(function (x, i) { rectT(x, z, 1.15, 1.15);
-          [-0.27, 0.27].forEach(function (e, k) { chairW(x + e, z - 0.82, 0, i + k); chairW(x + e, z + 0.82, Math.PI, i + k + 1); chairW(x - 0.82, z + e, Math.PI / 2, i + k + 2); chairW(x + 0.82, z + e, -Math.PI / 2, i + k + 3); }); }); });
-        [[-80.3, [-58.375, -55.875, -53.425, -51.05, -48.375, -45.5]], [-77.875, [-55.875, -53.425, -51.05, -48.375, -45.5]]].forEach(function (row) { row[1].forEach(function (x) { roundT(x, row[0], 0.52, 8); }); });
+        // (v233: thinned out so there's room to walk - the drawing's sixty-odd places were a wall of chairs: two round tables by the
+        //  bar, one row of four square tables, one row of four round ones, wide aisles between them all)
+        [[-58.2, -89.4], [-55.9, -87.1]].forEach(function (q) { roundT(q[0], q[1], 0.52, 6); });
+        [-57.2, -53.6, -50.0, -46.4].forEach(function (x, i) { var z = -84.0; rectT(x, z, 1.15, 1.15);
+          [-0.27, 0.27].forEach(function (e, k) { chairW(x + e, z - 0.82, 0, i + k); chairW(x + e, z + 0.82, Math.PI, i + k + 1); }); });
+        [-57.5, -53.5, -49.5, -45.5].forEach(function (x) { roundT(x, -79.6, 0.52, 6); });
         // the bar: an L of high tables with stools along both sides
         var BAR = hex('#efece6');
         FB.add(PRIMS.topSides, M4.trs(-53.56, y + 1.03, -88.44, 0, 0.62, 0.05, 3.37), BAR, MT.wood); FB.add(PRIMS.topSides, M4.trs(-53.56, y + 0.5, -88.44, 0, 0.3, 1.0, 3.2), LEG, MT.metal); cols.add(-53.56, -88.44, 0.31, 1.68, 0, y, y + 1.05, 7);

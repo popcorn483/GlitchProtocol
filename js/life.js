@@ -1,0 +1,86 @@
+/* Life about the school (v233): pupils on the move - walking the corridors, crossing the courtyard and the front of the school,
+   sitting at the tables at lunch and queueing at the servery - and cars coming and going up the drive. They are scenery, not
+   people you talk to (those are the named pupils, the teachers and the story's cast in js/play.js): no colliders, they step round
+   you, and they are drawn only while the game is being played. */
+(function (BC) {
+  'use strict';
+  var M4 = BC.M4, RP = null, W = null, R = null, me = null, T = 0, LIFE = [], CARS = [], built = false;
+  function rng(s) { return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+  var rnd = rng(4242);
+  function look(i) {   // a pupil in the ERGS uniform, a robot like every pupil in the game
+    var O = BC.Char && BC.Char.OPTIONS; if (!O) return null; var r = rng(7001 + i * 37), fem = r() < 0.5;
+    return { body: ['bot', 'bot', 'mech'][Math.floor(r() * 3)], eyes: O.eyes[Math.floor(r() * O.eyes.length)].id, hat: ['none', 'none', 'none', 'quiff', 'bun', 'spikes', 'headphones'][Math.floor(r() * 7)],
+      back: r() < 0.6 ? 'pack' : 'none', pattern: 'uniform', skirt: fem, iris: O.irises[Math.floor(r() * O.irises.length)],
+      c1: ['#9aa6b2', '#dfe6e9', '#54a0ff', '#1dd1a1', '#ff9f43', '#c8a2ff', '#ee5253', '#feca57'][Math.floor(r() * 8)], c2: '#ffffff', c3: '#2d3436', scale: (0.82 + r() * 0.12) * 0.69 }; }
+  // where a pupil can stand: a floor at this level, nothing solid from the knees to the head, not in the water
+  function solid(x, z, y0, y1, pad) { var L = RP.nearAll(x, z, pad + 0.05);
+    for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.kind === 3 || c.kind === 4 || c.kind === 5 || c.kind === 6 || c.off) continue; if (c.y1 <= y0 || c.y0 >= y1) continue;
+      var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + pad && Math.abs(l[1]) <= c.hd + pad) return true; } return false; }
+  function okAt(x, z, y) { var f = RP.floorUnder(x, z, y + 0.4, 0.15); if (Math.abs(f - y) > 0.3) return false; if (W.waterDist && W.waterDist(x, z) < 1.2 && y < W.groundAt(x, z) + 0.5) return false;
+    return !solid(x, z, y + 0.15, y + 1.55, 0.26); }
+  function lineOK(x0, z0, x1, z1, y) { var n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.4)); for (var i = 1; i <= n; i++) { var u = i / n; if (!okAt(x0 + (x1 - x0) * u, z0 + (z1 - z0) * u, y)) return false; } return true; }
+  function spot(x0, z0, y, R0) { for (var k = 0; k < 60; k++) { var a = rnd() * 6.283, d = k === 0 ? 0 : rnd() * R0, x = x0 + Math.sin(a) * d, z = z0 + Math.cos(a) * d, f = RP.floorUnder(x, z, y + 0.6, 0.15);
+      if (Math.abs(f - y) < 0.35 && okAt(x, z, f)) return [x, f, z]; } return null; }
+  function walker(p, R0, i) { var lk = look(LIFE.length + 11 * i); if (!lk) return; LIFE.push({ x: p[0], y: p[1], z: p[2], ry: rnd() * 6.283, hx: p[0], hz: p[2], R: R0, sp: 0.95 + rnd() * 0.35, tgt: null, t: rnd() * 4, look: lk, seed: rnd() * 20, walk: 0 }); }
+  function build() {
+    if (built || !RP) return; built = true;
+    // the corridors: a pupil or two by each of the plans' circulation labels, walking up and down
+    var CL = (W.labels || []).filter(function (l) { return /^(Circulation|Corridor|Foyer|Concourse|Street|Atrium|Lobby)/i.test(l[4] || '') && l[2] > -5 && l[2] < 9; }), n = 0;
+    CL.forEach(function (l, i) { if (n >= 30) return; var p = spot(l[0], l[1], l[2], 3); if (!p) return; walker(p, 10, i); n++; if (i % 3 === 0 && n < 30) { var p2 = spot(l[0], l[1], l[2], 4); if (p2) { walker(p2, 10, i + 100); n++; } } });
+    // outside: the upper courtyard, the front of the school by the visitor entrance, the path across the front lawn, the bus drop-off
+    [[-11, -44, 0, 13, 6], [-34, 4, 0, 10, 3], [-12, 22, 0, 14, 3], [-45, -190, 0, 12, 3], [52, -40, 0, 14, 2]].forEach(function (o, j) {
+      var gy = W.groundAt(o[0], o[1]); for (var k = 0; k < o[4]; k++) { var p = spot(o[0], o[1], RP.floorUnder(o[0], o[1], gy + 1.5, 0.2), o[3] * 0.6); if (p) walker(p, o[3], 300 + j * 10 + k); } });
+    // lunch: pupils at the canteen's tables, and a queue at the servery
+    var seats = (BC.SEATS || []).filter(function (s) { return s[0] > -63 && s[0] < -43 && s[1] > -93 && s[1] < -76; }), used = {};
+    for (var k2 = 0; k2 < 14 && seats.length; k2++) { var si = Math.floor(rnd() * seats.length); if (used[si]) continue; used[si] = 1; var st = seats[si], lk = look(500 + k2); if (!lk) continue;
+      LIFE.push({ x: st[0], y: st[2], z: st[1], ry: st[3], sit: true, look: lk, seed: rnd() * 20, walk: 0, talk: rnd() < 0.5 }); }
+    for (var q = 0; q < 5; q++) { var lq = look(600 + q); if (!lq) continue; var qz = -91.2 + q * 0.85, qy = RP.floorUnder(-61.05, qz, 0.6, 0.15);
+      LIFE.push({ x: -61.05, y: qy, z: qz, ry: 0, queue: q, qz: qz, look: lq, seed: rnd() * 20, walk: 0 }); }
+    // cars coming and going on the drive: up from Lough Shore Road to the front of Portora House, a pause, and back down again
+    var COLS = ['#8b1a1a', '#e8e8e6', '#1f3b63', '#2b2d31', '#6d7a83'];
+    for (var c = 0; c < 2; c++) { var B = new BC.Builder(); BC.addCar(B, M4, BC.P, BC.MAT, BC.hex, 0, 0, 0, 0, BC.hex(COLS[(c * 2 + 1) % COLS.length]), c ? 'saloon' : 'hatch');
+      CARS.push({ mesh: R.upload(B), s: c * 160, dir: 1, wait: 0, sp: 6.5 }); }
+    routeInit();
+  }
+  var ROUTE = [[-6.5, 261.4], [-11.0, 251.4], [-15.4, 241.3], [-19.3, 235.5], [-22.6, 226.0], [-23.3, 215.0], [-23.5, 209.8], [-24.3, 203.4], [-26.0, 198.8], [-27.6, 195.4], [-31.5, 191.5], [-36.5, 186.5],
+    [-40.5, 180.5], [-45.5, 175.5], [-50.5, 171.5], [-56.5, 167.5], [-60.5, 162.5], [-64.5, 157.5], [-68.5, 151.5], [-71.5, 145.5], [-74.5, 139.5], [-78.5, 133.5], [-80.5, 127.5], [-81.5, 121.5],
+    [-82.5, 115.5], [-82.5, 109.5], [-79.5, 103.5], [-76.5, 97.5], [-72.5, 91.5], [-70.8, 85.5], [-72.5, 79.5], [-73.5, 73.5], [-74.5, 67.5], [-74.5, 61.5], [-75.5, 55.5], [-75.5, 49.5],
+    [-75.5, 43.5], [-76.5, 37.5], [-76.5, 31.5], [-77.2, 25.5], [-77.0, 19.5], [-76.0, 13.5], [-73.0, 9.5], [-67.5, 7.8], [-61.5, 7.5], [-55.5, 7.5], [-49.5, 7.5]];
+  var RL = null, RLEN = 0;
+  function routeInit() { RL = [0]; for (var i = 1; i < ROUTE.length; i++) RL.push(RL[i - 1] + Math.hypot(ROUTE[i][0] - ROUTE[i - 1][0], ROUTE[i][1] - ROUTE[i - 1][1])); RLEN = RL[RL.length - 1]; }
+  function pt(s) { s = Math.max(0, Math.min(RLEN - 0.01, s)); var i = 1; while (i < RL.length - 1 && RL[i] < s) i++; var f = (s - RL[i - 1]) / (RL[i] - RL[i - 1]), a = ROUTE[i - 1], b = ROUTE[i];
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, Math.atan2(b[0] - a[0], b[1] - a[1])]; }
+  function playing() { return !!(BC.gameOn && me && !me.fly && !(BC.cine && BC.cine.on)); }
+  function update(m, dt, t) {
+    T = t; if (!RP && BC.replica && BC.replica.W) { RP = BC.replica; W = RP.W; R = RP.R; me = RP.me; }
+    if (!RP || !BC.Char) return; if (!built && BC.gameOn) build(); if (!playing()) return; dt = Math.min(dt, 0.1);
+    LIFE.forEach(function (p) {
+      if (p.sit) return;
+      if (p.queue !== undefined) { var k = Math.sin(t * 0.5 + p.queue * 0.7); p.z = p.qz + Math.max(0, k) * 0.25; p.walk = k > 0.6 ? 0.6 : 0; return; }   // (shuffling up the queue)
+      if (Math.hypot(p.x - me.x, p.z - me.z) > 120) return;
+      if (p.tgt) { var dx = p.tgt[0] - p.x, dz = p.tgt[1] - p.z, d = Math.hypot(dx, dz);
+        var ahead = Math.hypot(me.x - p.x, me.z - p.z) < 1.1 && Math.abs(me.y - p.y) < 1.5 && ((me.x - p.x) * dx + (me.z - p.z) * dz) > 0;   // (you're in the way: they wait)
+        if (d < 0.15) { p.tgt = null; p.t = 1 + Math.random() * 4; p.walk = 0; }
+        else if (!ahead) { var mv = Math.min(d, p.sp * dt); p.x += dx / d * mv; p.z += dz / d * mv; var ty = Math.atan2(dx, dz); p.ry += (((ty - p.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 8); p.walk = Math.min(1, p.walk + dt * 4); }
+        else p.walk = Math.max(0, p.walk - dt * 4); }
+      else { p.t -= dt; p.walk = Math.max(0, p.walk - dt * 4);
+        if (p.t <= 0) { p.t = 0.6; for (var k2 = 0; k2 < 4; k2++) { var a = Math.random() * 6.283, r = 2 + Math.random() * p.R, x = p.hx + Math.sin(a) * r, z = p.hz + Math.cos(a) * r;
+            if (Math.hypot(x - p.hx, z - p.hz) > p.R) continue; if (okAt(x, z, p.y) && lineOK(p.x, p.z, x, z, p.y)) { p.tgt = [x, z]; break; } } } }
+    });
+    CARS.forEach(function (c) {
+      if (c.wait > 0) { c.wait -= dt; if (c.wait <= 0) c.dir = -c.dir; return; }
+      var q = pt(c.s), q2 = pt(c.s + c.dir * 6), fx = q2[0] - q[0], fz = q2[1] - q[1];
+      var blocked = Math.hypot(me.x - q[0], me.z - q[1]) < 7 && ((me.x - q[0]) * fx + (me.z - q[1]) * fz) > 0;   // (you're in the road: it stops for you)
+      if (!blocked) c.s += c.dir * c.sp * dt;
+      if (c.s >= RLEN - 0.5) { c.s = RLEN - 0.5; c.wait = 7; } else if (c.s <= 0) { c.s = 0; c.wait = 9; } });
+  }
+  function draw(R2, c, t, sh) {
+    if (!built || !playing()) return; var e = R.camEye || [me.x, me.y, me.z];
+    LIFE.forEach(function (p) { var d = Math.hypot(p.x - e[0], p.z - e[2]); if (d > (sh ? 25 : 60) || Math.abs(p.y - e[1]) > 6 || !R.inView(p.x, p.y + 1, p.z, 1.5)) return;
+      BC.Char.draw(R, p.look, { t: T + p.seed, walk: p.walk || 0, seed: p.seed, sit: !!p.sit, talk: !!p.talk && Math.sin(T * 0.7 + p.seed) > 0.3 }, p.x, p.y - (p.sit ? 0.2 : 0), p.z, p.ry); });
+    CARS.forEach(function (cr) { var q = pt(cr.s); if (Math.hypot(q[0] - e[0], q[1] - e[2]) > 220) return; var hd = cr.dir > 0 ? q[2] : q[2] + Math.PI, gy = W.groundAt(q[0], q[1]);
+      if (!R.inView(q[0], gy + 1, q[1], 4)) return; R.draw(cr.mesh, M4.trs(q[0], gy + 0.02, q[1], hd, 1, 1, 1), [1, 1, 1, 1], 0); });
+  }
+  BC.hooks = BC.hooks || []; BC.hooks.push({ update: update, draw: function (R2, c, t) { draw(R2, c, t, false); }, shadow: function (R2, c, t) { draw(R2, c, t, true); } });
+  BC.life = { list: function () { return LIFE; }, cars: function () { return CARS; } };
+})(window.BC = window.BC || {});
