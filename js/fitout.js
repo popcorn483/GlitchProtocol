@@ -396,6 +396,14 @@
         if ((info.lifts || []).some(function (l) { var lx0 = l.x0 != null ? l.x0 : l.cx - l.hw, lx1 = l.x1 != null ? l.x1 : l.cx + l.hw, lz0 = l.z0 != null ? l.z0 : l.cz - l.hd, lz1 = l.z1 != null ? l.z1 : l.cz + l.hd;
           return fit.x > lx0 - 0.6 && fit.x < lx1 + 0.6 && fit.z > lz0 - 0.6 && fit.z < lz1 + 0.6; })) return;   // (a lift's doors are the lift's own sliding steel doors: js/lifts.js)
         DOORS.push({ x: fit.x, z: fit.z, y: y, a: fit.a, len: fit.len, pair: fit.len > 1.45, glass: hub ? true : (!st && !!(glassy && glassy.kind === 2)), t: 0, slide: false, store: st });
+        // (v232) its frame: an architrave round the opening on both faces of the wall - satin white on a plastered wall, dark anodised
+        //  metal in a glazed screen - so a doorway reads as a made thing in the wall, not a hole cut in it
+        (function () { var jw = hitWall(fit.x + ux0 * e0, fit.z + uz0 * e0, y) || hitWall(fit.x - ux0 * e0, fit.z - uz0 * e0, y); if (!jw || !(jA || jB)) return;
+          var th = Math.min(0.5, 2 * Math.min(jw.hw, jw.hd)), gl2 = jw.kind === 2, AC = gl2 ? hex('#3a4046') : hex('#f1efe9'), AM = gl2 ? MT.metal : (MT.gloss || MT.paint), nx = Math.sin(fit.a), nz = Math.cos(fit.a), W2 = 0.075, H2 = 2.15;
+          [-1, 1].forEach(function (sd) { var off = sd * (th / 2 + 0.011);
+            if (head) FB.add(PRIMS.topSides, M4.trs(fit.x + nx * off, y + H2 + W2 / 2, fit.z + nz * off, fit.a, fit.len + 2 * W2, W2, 0.022), AC, AM);
+            [[jA, 1], [jB, -1]].forEach(function (j) { if (!j[0]) return; var u = j[1] * (fit.len / 2 + W2 / 2);
+              FB.add(PRIMS.topSides, M4.trs(fit.x + ux0 * u + nx * off, y + (H2 + W2) / 2, fit.z + uz0 * u + nz * off, fit.a, W2, H2 + W2, 0.022), AC, AM); }); }); })();
         if (hub) {   // over the door on the corridor side: a lit sign - ICT HUB and the network's star of nodes - and a cyan strip along the floor
           var hnx = -Math.sin(fit.a) * hub.side, hnz = -Math.cos(fit.a) * hub.side, hux = hnz, huz = -hnx, hp = [fit.x + hnx * 0.2, fit.z + hnz * 0.2];
           quad(FB, hp, hux, huz, 1.3, 0.34, y + 2.18, hex('#0b2540'), MT.paint, hnx, hnz);
@@ -544,7 +552,8 @@
       var b = new BC.Builder();
       if (glass) { b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 1, 1, 0.7), hex('#22282e'), MT.metal); b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 0.86, 0.92, 0.9), hex('#203040'), MT.glass); }
       else { b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 1, 1, 1), hex('#b48a5c'), MT.wood);
-        [-1, 1].forEach(function (s) { b.add(PRIMS.topSides, M4.trs(0.62, 0.62, s * 0.52, 0, 0.16, 0.42, 0.06), hex('#203040'), MT.glass); }); }
+        [-1, 1].forEach(function (s) { b.add(PRIMS.topSides, M4.trs(0.62, 0.62, s * 0.52, 0, 0.16, 0.42, 0.06), hex('#203040'), MT.glass);
+          b.add(PRIMS.topSides, M4.trs(0.5, 0.05, s * 0.53, 0, 0.92, 0.1, 0.06), hex('#c3c7cc'), MT.metal); }); }   // (v232: a stainless kick plate, both faces)
       [-1, 1].forEach(function (s) { b.add(PRIMS.topSides, M4.trs(0.9, 0.48, s * 1.6, 0, 0.1, 0.012, 1.2), hex('#c9ccd0'), MT.metal); });
       return R.upload(b);
     }
@@ -605,6 +614,26 @@
         if (di === 0) { quad(FB, [d[0] - 0.05, d[1]], 0, 1, 2.3, 0.3, y + H + 0.02, hex('#1f4e79'), MT.paint, -1, 0); text(FB, 'SYSTEMS AND DESIGN', [d[0] - 0.054, d[1]], 0, 1, -1, 0, y + H + 0.08, 0.03, hex('#f4f1e6'), MT); } });
       ROOMS.push({ name: 'Systems and Design', x: 33.4, z: -112.6, y: y, ang: 0, wX: 12, wZ: 11, ex: [1, 0], ez: [0, 1], front: [39.4, -112.6], inn: [-1, 0], side: [0, 1], cls: 'class', desk: dq });
       stats.sdPanes = nP; stats.tdesk = (stats.tdesk || 0) + 1; stats.rooms++;
+    })();
+    // (v232) the finishing trims that make a room read as built: a skirting board along the foot of every wall where a floor meets it,
+    //  and under every window a window board inside and a stone sill outside - not glass meeting bare plaster
+    (function trims() {
+      var SK = hex('#7d8389'), WB = hex('#f2f0ea'), SS = hex('#b7b3aa'), LV = [-4.15, 0, 2.81, 4.15, 7.58], nSk = 0, nWb = 0, GM = MT.gloss || MT.paint;
+      function floorBy(x, z, y) { return cols.near(x, z).some(function (c) { if ((c.kind !== 3 && c.kind !== 5 && c.kind !== 4) || Math.abs(c.y1 - y) > 0.08) return false; var l = cols.local(c, x, z); return Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd; }); }
+      function run(c, L, ux, uz, nx, nz, s, off, y, h, d, col, mat) { var n = Math.ceil(L / 2.8), sl = L / n, ry = Math.atan2(-uz, ux);
+        for (var k = 0; k < n; k++) { var u = -L / 2 + sl * (k + 0.5); FB.add(PRIMS.topSides, M4.trs(c.cx + ux * u + nx * s * off, y, c.cz + uz * u + nz * s * off, ry, sl, h, d), col, mat); } }
+      cols.list.forEach(function (c) { if (c.off || c.game || c.dead || (c.kind !== 1 && c.kind !== 2)) return;
+        var al = c.hw >= c.hd, L = 2 * (al ? c.hw : c.hd), th = 2 * (al ? c.hd : c.hw);
+        var ux = al ? c.ca : c.sa, uz = al ? -c.sa : c.ca, nx = al ? c.sa : c.ca, nz = al ? c.ca : -c.sa;
+        if (c.kind === 1) { if (th > 0.45 || L < 0.4 || c.y1 - c.y0 < 2) return; var lv = null; LV.forEach(function (y) { if (Math.abs(c.y0 - y) < 0.06) lv = y; }); if (lv === null) return;
+          [-1, 1].forEach(function (s) { if (!floorBy(c.cx + nx * s * (th / 2 + 0.3), c.cz + nz * s * (th / 2 + 0.3), lv)) return; run(c, L, ux, uz, nx, nz, s, th / 2 + 0.008, lv + 0.05, 0.1, 0.016, SK, GM); nSk++; });
+          return; }
+        // a window: glass whose foot stands 0.3-1.5 m up from a floor
+        if (L < 0.3) return; var lw = null; LV.forEach(function (y) { if (c.y0 - y > 0.3 && c.y0 - y < 1.5) lw = y; }); if (lw === null) return;
+        [-1, 1].forEach(function (s) { var inside = floorBy(c.cx + nx * s * (th / 2 + 0.45), c.cz + nz * s * (th / 2 + 0.45), lw);
+          if (inside) { run(c, L + 0.04, ux, uz, nx, nz, s, th / 2 + 0.1, c.y0 - 0.015, 0.03, 0.2, WB, GM); nWb++; }
+          else { run(c, L + 0.1, ux, uz, nx, nz, s, th / 2 + 0.07, c.y0 - 0.04, 0.06, 0.14, SS, MT.concrete || MT.paint); nWb++; } }); });
+      BC.__trims = [nSk, nWb];
     })();
     info.doors = { list: DOORS, mesh: MESH }; info.rooms = ROOMS;
     if (BC.furnish) BC.furnish(ctx);   // (js/furnish.js: standard furniture in every room)

@@ -18,7 +18,7 @@
   if (mrb) {
     mrb.role = 'Head of Digital Technology · Techno-wizard';
     mrb.look = { body: 'bot', eyes: 'two', hat: 'wizard', back: 'cape', pattern: 'none', c1: '#2c2470', c2: '#ece8ff', c3: '#6c2bd9', iris: '#39ff9e',
-      robe: '#231a5a', tie: 'grand', tieCol: '#4b1d8f', tache: true, staff: true, scale: 1.04 };
+      robe: '#231a5a', tie: 'grand', tieCol: '#4b1d8f', tache: true, staff: true, slim: true, scale: 1.04 };
     mrb.idle = ['Keep at it, Cadet. Every system you fix makes THE GLITCH weaker.',
       'People ask why a Head of Digital Technology needs a staff. Have you SEEN the printers in this school?',
       'Any sufficiently advanced technology is indistinguishable from magic. Any sufficiently broken technology is indistinguishable from Year 9.',

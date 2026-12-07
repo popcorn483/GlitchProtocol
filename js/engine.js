@@ -276,7 +276,7 @@
     '  float fwv = FWU(uv);',   // world units covered by one pixel: fine patterns fade out before they can shimmer
     '  float lodF = smoothstep(0.035, 0.12, fwv), lodM = smoothstep(0.09, 0.3, fwv);',
     '  vec3 flat0 = toLin(vC.rgb * uTint.rgb);',
-    '  float spec = 0.12; float shin = 24.0; float refl = 0.0; float ao = 1.0; float wrap = 0.0; vec3 emis = vec3(0.0); float tl = 0.0;',
+    '  float spec = 0.12; float shin = 24.0; float refl = 0.0; float ao = 1.0; float wrap = 0.0; vec3 emis = vec3(0.0); float tl = 0.0; float inF = 0.0;',
     '  if (m == 24.0) { vec3 lc = uLandOn > 0.5 ? texture2D(uLand, (p.xz - uLandR.xy) * uLandR.zw).rgb : vC.rgb;',   // the country round about: its ground's colour from the aerial photograph (data/land.jpg)
     '    float gq = smoothstep(-0.02, 0.035, lc.g - max(lc.r, lc.b)); base = toLin(lc * uTint.rgb) * vec3(1.06, 1.04, 1.06); flat0 = base; m = gq > 0.45 ? 1.0 : 2.0; }',
     '  if (m == 1.0) {', // grass: mixed sward, dry and lush patches, clover, blade grain, mowing stripes on the school lawns
@@ -310,6 +310,7 @@
     '    float gr = smoothstep(0.0,0.05,g.x)*smoothstep(1.0,0.95,g.x)*smoothstep(0.0,0.05,g.y)*smoothstep(1.0,0.95,g.y);',
     '    base *= mix(0.7 + 0.22*h21(id), 0.81, lodF) * (0.88 + 0.18*mix(n2(uv*4.0), 0.5, lodF)) * (0.9 + 0.2*fbm(uv*0.15)); base *= mix(0.5, 1.0, mix(gr, 0.9, lodF));',
     '    spec = m == 15.0 ? 0.55 : 0.12; shin = m == 15.0 ? 60.0 : 16.0; refl = m == 15.0 ? 0.25 : 0.0;',
+    '    if (m == 15.0 && n.y > 0.9 && mod(p.y + 0.2, 4.15) < 1.2) { inF = 1.0; refl = 0.3; }',   // (v232: the new build's vinyl floors and worktops, indoors: they mirror the ceiling and its lights, not the sky)
     '  } else if (m == 4.0) {', // brick
     '    vec2 b = uvW / vec2(0.225, 0.075); float row = floor(b.y); b.x += 0.5*mod(row,2.0);',   // (a real brick: 225 x 75 mm, stretcher bond)
     '    vec2 f = fract(b); vec2 id = floor(b); float lb = smoothstep(0.008, 0.03, fwv); lodF = max(lodF, lb);',
@@ -451,6 +452,9 @@
     '    vec3 lo = st < -0.5 ? vec3(0.56, 0.66, 0.58) : st < 0.5 ? vec3(0.5, 0.6, 0.7) : vec3(0.74, 0.6, 0.53);',   // (a quiet wayfinding colour for each floor: sage, steel blue, terracotta)
     '    vec3 pc = hs < 0.1 ? vec3(0.42, 0.43, 0.45) : hs < 1.0 ? vec3(0.87, 0.86, 0.83) : hs < 1.06 ? lo : vec3(0.96, 0.95, 0.93);',   // (a grey skirting, a hard-wearing pale grey lower wall, one slim band of the floor's colour, warm white above)
     '    base = mix(base, toLin(pc), uWall); }',
+    // (v232) the light indoors gathers less in a room's edges: darker down at the skirting and up under the ceiling, as a real room is
+    '  if (m == 5.0 && abs(n.y) < 0.5) { bool ph0 = p.x > -45.0 && p.x < 25.0 && p.z > -36.0 && p.z < 0.0; float hw = ph0 ? (p.y < 2.81 ? p.y : p.y < 7.58 ? p.y - 2.81 : p.y - 7.58) : mod(p.y + 0.2, 4.15) - 0.2; float chh = ph0 ? (p.y < 2.81 ? 2.81 : 4.6) : 3.9;',
+    '    ao *= mix(0.66, 1.0, smoothstep(0.0, 0.55, hw)) * mix(0.8, 1.0, smoothstep(chh, chh - 0.7, hw)); }',
     '  if (m != 8.0 && m != 10.0 && m != 1.0 && m != 17.0) { float df = smoothstep(140.0, 320.0, length(uCam - vW)); base = mix(base, flat0 * 0.85, df); }',
     '  if (abs(n.y) < 0.5 && m != 8.0) ao *= mix(0.62, 1.0, smoothstep(0.0, 1.4, p.y + 0.02));',
     '  vec3 v = normalize(uCam - vW);',
@@ -459,6 +463,8 @@
     '  float d = max((dot(n, uSun) + wrap) / (1.0 + wrap), 0.0);',
     '  float hemi = n.y*0.5+0.5;',
     '  vec3 amb = mix(uGround, uSky, hemi) * ao;',
+    '  if (abs(n.y) < 0.6 && m != 10.0 && m != 8.0 && m < 27.5) { vec2 sd = normalize(uSun.xz + vec2(0.0001, 0.0)); amb *= 0.86 + 0.28 * (dot(normalize(n.xz + vec2(0.0001, 0.0)), sd) * 0.5 + 0.5); }',
+    '  if (m == 5.0 || m == 21.0 || m == 22.0 || inF > 0.5) amb = mix(amb, vec3(dot(amb, vec3(0.333))) * vec3(1.05, 1.0, 0.92), 0.55);',   // (indoors the light is the LED panels\' neutral white, not the blue of the sky)   // (v232: walls facing the light's side brighter than the ones turned away - the room reads in 3D, not as one flat white)
     '  amb = mix(amb, vec3(dot(amb, vec3(0.333))) * vec3(1.06, 1.0, 0.9), 0.55 * uToon * (1.0 - uCool));',
     '  amb = mix(amb, amb * vec3(0.86, 0.93, 1.12), uCool * (m == 2.0 ? 0.35 : 1.0));',   // (tarmac in shade stays grey, not blue)   // (painted adventure look: shade is cool blue-violet, sunlight warm)   // (cartoon: warm, neutral shade - no cold blue cast indoors)
     '  if (m == 22.0 || m == 23.0) amb = mix(uSky, vec3(dot(uSky, vec3(0.33))), 0.6) * 1.25 * ao;',   // (a ceiling indoors is lit by the room: the light off the floor and walls, not the grass outside)
@@ -470,11 +476,14 @@
     '  amb *= 1.0 + 0.35*ct;',   // (cartoon: soft-edged light and shade bands)
     '  vec3 col = base*(amb*(1.0 + 0.55*uToon) + uSunCol*lit) + uSunCol*sp*(1.0 - 0.45*uToon);',
     '  col += tl * base * uSunCol * (pow(max(dot(-v, uSun), 0.0), 3.0) * 0.7 + 0.12) * (0.35 + 0.65*sh);',
-    '  if (refl > 0.0) { vec3 r = reflect(-v, n);',
+    '  if (refl > 0.0) { vec3 r = reflect(-v, inF > 0.5 ? vec3(0.0, 1.0, 0.0) : n);',
     '    vec3 rc = skyCol(vec3(r.x, abs(r.y), r.z));',
     '    float az = atan(r.z, r.x);',
     '    float sky = smoothstep(0.02 + 0.16*n2(vec2(az*9.0, 1.0)) * (0.6 + 0.4*n2(vec2(az*31.0, 3.0))), 0.25, r.y);',   // a skyline of trees and buildings
     '    rc = mix(mix(uGround*0.35, vec3(0.05,0.07,0.05), smoothstep(-0.05, 0.05, r.y)), rc, sky);',
+    '    if (inF > 0.5 && r.y > 0.04) { float hsF = mod(p.y + 0.2, 4.15) - 0.2, tc = (3.9 - hsF) / r.y; vec2 tt = (p.xz + r.xz * tc) / 0.6, ff = fract(tt), pm2 = mod(floor(tt), vec2(4.0, 3.0));',
+    '      float bl = clamp(0.12 + tc * 0.025, 0.12, 0.45), ld = (pm2.x < 0.5 && pm2.y < 1.5) ? smoothstep(0.0, bl, ff.x) * smoothstep(1.0, 1.0 - bl, ff.x) * smoothstep(0.0, bl, ff.y) * smoothstep(1.0, 1.0 - bl, ff.y) : 0.0;',
+    '      rc = mix(vec3(0.4, 0.4, 0.41), vec3(1.55, 1.52, 1.46), ld) * mix(1.0, 0.6, smoothstep(6.0, 30.0, tc)); }',   // (the ceiling tiles grey, its LED panels bright; softer and dimmer the further the reflection travels)
     '    col = mix(col, rc, refl*(0.08 + 0.92*fres) + refl*0.25*(1.0-fres)*(m == 10.0 ? 1.0 : 0.0)); }',
     '  col += fres * uSky * (0.12 + wrap*0.5*(1.0 - tl)) * ao * (1.0 - 0.6*tl) + emis;',
     '  col = mix(col, col * vec3(0.9, 0.95, 1.08), uCool * (1.0 - lit) * (m == 2.0 ? 0.2 : 0.45));',

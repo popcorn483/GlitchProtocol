@@ -313,10 +313,11 @@
       legsBot(0.21, 0.68 + y0, 0.29, 0.29, [0.28, 0.13, 0.42]);
       add('rboxP', T(0, 0.7 + y0, 0, 0.52, 0.2, 0.38), JOINT, 0, 9);
       if (detail && !UNI) { add('rboxP', T(0, 0.76 + y0, 0.01, 0.6, 0.1, 0.42), c2, 0, 0); [0.84, 0.9].forEach(function (yy) { add('torus', T(0, yy + y0, 0, 0.5, 0.5, 0.4), RUBBER, 0, 0); }); }
-      add('sph', T(0, 1.1 + y0, -0.01, 0.92 * breathe, 0.68 * sy, 0.64 * breathe), BZ, 0, 0);
-      if (!UNI) add('sph', T(0, 1.14 + y0, 0.12, 0.7, 0.46, 0.4), c2, 0, 0);
+      var SL = look.slim ? 0.66 : 1;   // (v231: a slim build - Mr Butler: a narrow chest, the arms in closer)
+      add('sph', T(0, 1.1 + y0, -0.01, 0.92 * breathe * SL, 0.68 * sy, 0.64 * breathe * (look.slim ? 0.88 : 1)), BZ, 0, 0);
+      if (!UNI) add('sph', T(0, 1.14 + y0, 0.12, 0.7 * SL, 0.46, 0.4), c2, 0, 0);
       if (detail) { if ((look.pattern || 'belly') !== 'belly' && !UNI) { add('torus', T(0, 1.16 + y0, 0.315, 0.2, 0.2, 0.2, 0, Math.PI / 2), DK, 0, 9); add('sph', T(0, 1.16 + y0, 0.31, 0.13, 0.13, 0.05), LED, 1);   // (the core light)
-          led(T(-0.24, 1.0 + y0, 0.27, 0.14, 0.014, 0.012, 0.5)); led(T(0.24, 1.0 + y0, 0.27, 0.14, 0.014, 0.012, -0.5)); }
+          led(T(-0.24 * SL, 1.0 + y0, 0.27 * (look.slim ? 0.9 : 1), 0.14 * SL, 0.014, 0.012, 0.5)); led(T(0.24 * SL, 1.0 + y0, 0.27 * (look.slim ? 0.9 : 1), 0.14 * SL, 0.014, 0.012, -0.5)); }
         add('torus', T(0, 1.42 + y0, 0, 0.44, 0.44, 0.44), JOINT, 0, 9); if (!UNI) seams(0, 1.1 + y0, 0, 0.9, 0.6, 0.62, false);
         if (look.back === 'none' || !look.back) { add('rboxP', T(0, 1.08 + y0, -0.34, 0.46, 0.46, 0.16), DARK, 0, 9); add('box', T(0, 1.22 + y0, -0.42, 0.26, 0.022, 0.01), LED, 1); } }
       add('cyl', T(0, 1.48 + y0, 0, 0.2, 0.16, 0.2), METAL, 0, 9);
@@ -328,7 +329,7 @@
       [-1, 1].forEach(function (s) { add('cyl', mul(FM, T(s * 0.42, 1.8 + y0, -0.02, 0.22, 0.08, 0.22, 0, 0, Math.PI / 2)), c3, 0, 9);
         if (detail) { add('torus', mul(FM, T(s * 0.46, 1.8 + y0, -0.02, 0.2, 0.2, 0.2, 0, 0, Math.PI / 2)), DARK, 0, 9); add('sph', mul(FM, T(s * 0.465, 1.8 + y0, -0.02, 0.06, 0.06, 0.06)), LED, 1); } });
       if (fine && (look.hat === 'none' || !look.hat)) { add('cyl', mul(FM, T(0.22, 2.2 + y0, -0.1, 0.022, 0.24, 0.022)), METAL, 0, 9); add('sph', mul(FM, T(0.22, 2.33 + y0, -0.1, 0.045, 0.045, 0.045)), LED, 1); }
-      armsBot(0.56, 1.28 + y0, 0.28, 0.28, false);
+      armsBot(look.slim ? 0.4 : 0.56, 1.28 + y0, 0.28, 0.28, false);
       head = 2.1 + y0; midY = 1.08 + y0; by = 1.06 + y0; bz = -0.34; bodyR = 0.48;
     }
 
@@ -387,7 +388,7 @@
     if (look.tie === 'grand' && detail) {   // (v231) Mr Butler's tie, which is a great deal: a fat gold-edged double knot, a broad blade
       //  widening to a point with gold piping down both edges, gold stripes on the bias, a column of binary lights rippling down it, and a
       //  jewelled gold pin with a glowing amethyst and a little chain
-      var K = 1.55, ty = chestY + 0.03, tz = front + 0.03, TP = hex(look.tieCol || '#4b1d8f'), TP2 = hex('#6d2fd0'), TG = hex('#ffd166'), TLon = hex('#39ff9e', 1), TLoff = hex('#1b5e3a');
+      var K = look.slim ? 1.3 : 1.55, ty = chestY + 0.03, tz = front + 0.03, TP = hex(look.tieCol || '#4b1d8f'), TP2 = hex('#6d2fd0'), TG = hex('#ffd166'), TLon = hex('#39ff9e', 1), TLoff = hex('#1b5e3a');
       function tb(x, y, z, sx, sy, sz, col, g, rz, mesh) { add(mesh || 'rbox', M4.trs(x * K, ty + y * K, tz + z, 0, sx * K, sy * K, sz, 0, rz || 0), col, g || 0, 0); }
       tb(0, 0.255, 0.014, 0.135, 0.09, 0.055, TP); tb(0, 0.215, 0.03, 0.1, 0.05, 0.04, TP2);   // the double knot
       tb(0, 0.255, 0.043, 0.145, 0.016, 0.006, TG, 0.4, 0, 'box'); tb(0, 0.193, 0.05, 0.11, 0.012, 0.006, TG, 0.4, 0, 'box');
