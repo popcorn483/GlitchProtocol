@@ -99,8 +99,13 @@
   function onRoad(x, z, m) { return A.W.nearRoad ? A.W.nearRoad(x, z, m) : false; }
   function freeSpot(x, z, r) {
     if (A.W.inLough(x, z) || A.W.waterDist(x, z) < 8 || inTown(x, z, 12) || nearPeople(x, z, SAFE_NPC + 4)) return false;
-    var cs = A.W.near(x, z);
-    for (var i = 0; i < cs.length; i++) { var c = cs[i]; if (x + r > c.x0 && x - r < c.x1 && z + r > c.z0 && z - r < c.z1 && c.top > 0.6) return false; }
+    return clearOf(x, z, r);
+  }
+  // (v225) nothing built within r of the spot at the ground's own height there - the old test asked for anything standing above the
+  //  school's Level 00, so down by Castle Lane (23 m lower) every house passed as open ground and malware spawned inside them
+  function clearOf(x, z, r) {
+    var cs = A.W.near(x, z), g = A.W.groundAt(x, z);
+    for (var i = 0; i < cs.length; i++) { var c = cs[i]; if (x + r > c.x0 && x - r < c.x1 && z + r > c.z0 && z - r < c.z1 && c.top > g + 0.6 && (c.bottom == null || c.bottom < g + 2.5)) return false; }
     return true;
   }
   function zonePoint(zone) {
@@ -134,7 +139,8 @@
     var lvl = zone.lvl + Math.floor(Math.random() * 3) - 1; lvl = Math.max(1, lvl);
     if (type === 'botnet') {
       var node = make('botnet', lvl, p[0], p[1], zone); node.bots = [];
-      for (var i = 0; i < 5; i++) { var b = make('bot', lvl, p[0] + Math.cos(i) * 3, p[1] + Math.sin(i) * 3, zone); b.node = node; b.orb = i / 5 * 6.283; node.bots.push(b); }
+      for (var i = 0; i < 5; i++) { var bx = p[0] + Math.cos(i) * 3, bz = p[1] + Math.sin(i) * 3; if (!clearOf(bx, bz, 0.6)) { bx = p[0]; bz = p[1]; }   // (never inside a wall: at its server instead)
+        var b = make('bot', lvl, bx, bz, zone); b.node = node; b.orb = i / 5 * 6.283; node.bots.push(b); }
     } else if (type === 'worm') {
       for (var j = 0; j < (TYPES.worm.group || 1); j++) make('worm', lvl, p[0] + rnd(-2, 2), p[1] + rnd(-2, 2), zone);
     } else make(type, lvl, p[0], p[1], zone);

@@ -1816,7 +1816,11 @@
       near: function (x, z) { return RP.nearAll(x, z, 2.5).filter(function (c) { return c.kind !== 6; }).map(function (c) { var ex = Math.abs(c.hw * c.ca) + Math.abs(c.hd * c.sa), ez = Math.abs(c.hw * c.sa) + Math.abs(c.hd * c.ca); return { x0: c.cx - ex, x1: c.cx + ex, z0: c.cz - ez, z1: c.cz + ez, top: c.y1, bottom: c.y0 }; }); },
       collide: function (e, r, h) { var Ls = RP.nearAll(e.x, e.z, r + 0.2), C = W.cols, g = W.groundAt(e.x, e.z);
         for (var i = 0; i < Ls.length; i++) { var c = Ls[i]; if (c.kind === 6 || c.y1 <= e.y + 0.4 || c.y0 >= e.y + h) continue; var l = C.local(c, e.x, e.z), qx = Math.max(-c.hw, Math.min(c.hw, l[0])), qz = Math.max(-c.hd, Math.min(c.hd, l[1])), dx = l[0] - qx, dz = l[1] - qz, d = Math.hypot(dx, dz);
-          if (d < r && d > 1e-4) { var p = r - d, nx = dx / d, nz = dz / d; e.x += (nx * c.ca + nz * c.sa) * p; e.z += (-nx * c.sa + nz * c.ca) * p; } }
+          if (d < r && d > 1e-4) { var p = r - d, nx = dx / d, nz = dz / d; e.x += (nx * c.ca + nz * c.sa) * p; e.z += (-nx * c.sa + nz * c.ca) * p; }
+          else if (d <= 1e-4) {   // (v225: right inside it - out by the nearest face, not left there)
+            var ox = c.hw - Math.abs(l[0]), oz = c.hd - Math.abs(l[1]), sx = l[0] < 0 ? -1 : 1, sz = l[1] < 0 ? -1 : 1, mx = 0, mz = 0;
+            if (ox < oz) mx = sx * (ox + r); else mz = sz * (oz + r);
+            e.x += mx * c.ca + mz * c.sa; e.z += -mx * c.sa + mz * c.ca; } }
         var f = RP.floorUnder(e.x, e.z, e.y + 0.5, 0.2); if (e.y <= f) { e.y = f; e.vy = 0; e.onGround = true; } else e.onGround = e.y - f < 0.05; },
       zones: [
         { name: 'Front Lawns', x: -8, z: 55, r: 24, lvl: 1 }, { name: 'The Drive', x: -40, z: 130, r: 26, lvl: 3 }, { name: 'Boat Club Shore', x: 112, z: 55, r: 22, lvl: 5 },

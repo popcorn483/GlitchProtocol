@@ -1,9 +1,7 @@
 {
- "version": "glitch-v224",
- "date": "2026-12-06",
+ "version": "glitch-v225",
+ "date": "2026-12-07",
  "notes": [
-  "📲 Byte City installs as an app (⬇ in the top bar; on an iPhone or iPad it shows how to add it to the Home Screen) and opens full screen, with no browser bar",
-  "⛶ In a browser the game goes full screen at your first tap or click",
-  "📍 The coordinates readout is off unless you turn it on (C)"
+  "🏠 No more malware inside the houses on Castle Lane: spawns now check for buildings at the ground's own height (down by the lane every house had passed as open ground), and anything that ends up inside a building is pushed out"
  ]
 }
