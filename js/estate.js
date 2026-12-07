@@ -687,22 +687,38 @@
         fence(4.2, 0, 19, 0); fence(4.5, 14.6, 19, 14.6); if (k === 0) fence(4.2, -10.5, 19, -10.5);
         for (var hz = -10; hz < 14.9; hz += 2.5) { var hc = F(19.4, hz + 1.25), hg = ground(hc[0], hc[1]); box(F, a, 19.4, hz + 1.25, 1.2, 2.55, hg - 0.4, hg + 1.8, HEDGE, MT.leaf, 1); }   // (following the rising field)
       });
-      // timber post-and-rail fencing between Castle Lane and the playing fields (as along the lane's end at Portora Castle), from the
-      //  castle car park down the pitches' side to the field's south end - open at the lay-by and the pavilion
+      // (v227) the fence between Castle Lane and the playing fields: green weld-mesh panels about five feet (1.52 m) high on green
+      //  posts, the whole length of the fields on the lane's west side - from a galvanised metal field gate at its south end, by the
+      //  castle pitch, to the fields' north end - open only by the changing rooms (the pavilion and its lay-by, the way onto the
+      //  pitches). It stands on the lane's shoulder, at the top of the step down to the end pitch. (Was timber post-and-rail, in two
+      //  short runs)
       (function () {
-        var L = (BC.SITE && BC.SITE.castleLane) || [], TIM = hex('#7d6046'), POST = hex('#6a4f39');
-        function runs(zA, zB) {   // along the lane between two z's, 4.4 m off its centre on the field side
+        var L = (BC.SITE && BC.SITE.castleLane) || [], GRN = hex('#2c5636'), MESH = hex('#3d7a4a'), GALV = hex('#a4abb0'), FH = 1.52, OF = 3.3, GM = ctx.G || B;
+        function seg(p, q) { var dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, nx = -uz, nz = ux; if (nx > 0) { nx = -nx; nz = -nz; } return { dx: dx, dz: dz, l: l, ux: ux, uz: uz, nx: nx, nz: nz }; }
+        function post(x, z, h, col, w) { var g = ground(x, z); B.add(BC.P.box(), M4.trs(x, g + (h - 0.3) / 2, z, 0, w, h + 0.3, w), col, MT.metal); return g; }
+        function runs(zA, zB) {   // along the lane between two z's, 3.3 m off its centre on the field side (the field's own segments, northwards)
           for (var i = 0; i < L.length - 1; i++) { var p = L[i], q = L[i + 1]; if (Math.max(p[1], q[1]) < zA || Math.min(p[1], q[1]) > zB || q[1] < p[1]) continue;
-            var dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, nx = -uz, nz = ux;
-            if (nx > 0) { nx = -nx; nz = -nz; }   // (the field side: west)
-            var t0 = Math.max(0, (zA - p[1]) / dz), t1 = Math.min(1, (zB - p[1]) / dz), n = Math.ceil((t1 - t0) * l / 2.4), ry = Math.atan2(-uz, ux), OF = 3.3;
-            for (var k = 0; k <= n; k++) { var t = t0 + (t1 - t0) * k / n, x = p[0] + dx * t + nx * OF, z = p[1] + dz * t + nz * OF, g = ground(x, z);
-              B.add(BC.P.box(), M4.trs(x, g + 0.55, z, 0, 0.12, 1.3, 0.12), POST, MT.wood);
-              if (k < n) { var t2 = t0 + (t1 - t0) * (k + 0.5) / n, xm = p[0] + dx * t2 + nx * OF, zm = p[1] + dz * t2 + nz * OF, gm = ground(xm, zm), seg = (t1 - t0) * l / n;
-                [0.42, 0.74, 1.06].forEach(function (h) { B.add(BC.P.box(), M4.trs(xm, gm + h, zm, ry, seg, 0.1, 0.04), TIM, MT.wood); });
-                cols.add(xm, zm, seg / 2, 0.08, ry, gm, gm + 1.15, 1); } } }
+            var S = seg(p, q), t0 = Math.max(0, (zA - p[1]) / S.dz), t1 = Math.min(1, (zB - p[1]) / S.dz); if (t1 - t0 < 1e-3) continue;
+            var n = Math.max(1, Math.ceil((t1 - t0) * S.l / 2.5)), ry = Math.atan2(-S.uz, S.ux), sl = (t1 - t0) * S.l / n;
+            for (var k = 0; k <= n; k++) { var t = t0 + (t1 - t0) * k / n, x = p[0] + S.dx * t + S.nx * OF, z = p[1] + S.dz * t + S.nz * OF; post(x, z, FH + 0.05, GRN, 0.07);
+              if (k < n) { var t2 = t0 + (t1 - t0) * (k + 0.5) / n, xm = p[0] + S.dx * t2 + S.nx * OF, zm = p[1] + S.dz * t2 + S.nz * OF, gm = ground(xm, zm);
+                GM.add(BC.P.box(), M4.trs(xm, gm + 0.02 + FH / 2, zm, ry, sl, FH - 0.04, 0.02), MESH, MT.glass);   // (the mesh, seen through)
+                [0.04, 0.42, 0.95, FH - 0.02].forEach(function (h) { B.add(BC.P.box(), M4.trs(xm, gm + h, zm, ry, sl, 0.035, 0.035), GRN, MT.metal); });   // (its wires and V-bends)
+                for (var v = 0.2; v < sl - 0.05; v += 0.2) { var vx = xm + S.ux * (v - sl / 2), vz = zm + S.uz * (v - sl / 2); B.add(BC.P.box(), M4.trs(vx, gm + 0.02 + FH / 2, vz, ry, 0.014, FH - 0.04, 0.014), GRN, MT.metal); }
+                cols.add(xm, zm, sl / 2, 0.06, ry, gm - 0.3, gm + FH, 1); } } }
         }
-        runs(-597, -500.5); runs(-455, -372);   // (open at the lay-by and the pavilion; stopping short of the houses)
+        // the metal field gate at the south end, by the castle pitch: galvanised, five bars and a brace, hung between two posts, shut
+        var GZ0 = -639.4, GW = 3.7, gi = -1;
+        for (var ii = 0; ii < L.length - 1; ii++) if (Math.abs(L[ii][1] - GZ0) < 0.05 && L[ii + 1][1] > L[ii][1]) gi = ii;
+        var zGate = GZ0;
+        if (gi >= 0) { var p0 = L[gi], S0 = seg(p0, L[gi + 1]), ax = p0[0] + S0.nx * OF, az = p0[1] + S0.nz * OF, bx = ax + S0.ux * GW, bz = az + S0.uz * GW, gry = Math.atan2(-S0.uz, S0.ux);
+          var ga = post(ax, az, 1.55, GALV, 0.13), gb = post(bx, bz, 1.55, GALV, 0.13), gy = Math.max(ga, gb), mx = (ax + bx) / 2, mz = (az + bz) / 2, LW = GW - 0.2;
+          [0.18, 0.42, 0.66, 0.9, 1.15].forEach(function (h) { B.add(BC.P.box(), M4.trs(mx, gy + h, mz, gry, LW, h > 1.1 || h < 0.2 ? 0.05 : 0.035, 0.04), GALV, MT.metal); });
+          [-1, 1].forEach(function (e) { B.add(BC.P.box(), M4.trs(mx + S0.ux * e * LW / 2, gy + 0.66, mz + S0.uz * e * LW / 2, gry, 0.05, 1.0, 0.05), GALV, MT.metal); });
+          var br = Math.hypot(LW * 0.55, 0.95), ba = Math.atan2(0.95, LW * 0.55); B.add(BC.P.box(), M4.trs(mx - S0.ux * LW * 0.2, gy + 0.66, mz - S0.uz * LW * 0.2, gry, br, 0.035, 0.035, 0, ba), GALV, MT.metal);
+          cols.add(mx, mz, GW / 2, 0.08, gry, Math.min(ga, gb) - 0.3, gy + 1.25, 1);
+          zGate = p0[1] + S0.dz / S0.l * GW; }
+        runs(zGate, -500.5); runs(-455, -372);   // (open only at the lay-by and the pavilion - the changing rooms; to the fields' north end)
       })();
     })();
 
