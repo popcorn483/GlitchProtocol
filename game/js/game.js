@@ -1313,18 +1313,16 @@
     W.movers.forEach(function (m) {
       if (Math.abs(m.x - ex) > 120 || Math.abs(m.z - ez) > 120) return;
       if (sh ? Math.hypot(m.x - player.x, m.z - player.z) > 50 : !R.inView(m.x, m.y, m.z, Math.max(m.w, m.d))) return;
-      if (m.kind === 'move') {   // a pallet of building materials swinging on a crane hook
-        R.draw(rb, M4.trs(m.x, m.y - 0.3, m.z, 0, m.w, 0.3, m.d), [0.62, 0.45, 0.28, 1], 0, 9);
-        if (!sh) {
-          R.draw(R.meshCache.box, M4.trs(m.x, m.y - 0.02, m.z, 0, m.w * 0.9, 0.05, m.d * 0.1), [m.col[0], m.col[1], m.col[2], 1], 0.7);
-          [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) { R.draw(R.meshCache.box, M4.trs(m.x + c[0] * m.w * 0.42, m.y + 1.4, m.z + c[1] * m.d * 0.42, 0, 0.04, 2.8, 0.04), [0.2, 0.2, 0.22, 1], 0); });   // lifting slings
-          R.draw(R.meshCache.box, M4.trs(m.x, m.y + 2.8, m.z, 0, 0.6, 0.4, 0.3), [0.96, 0.78, 0.06, 1], 0);   // hook block
-          R.draw(R.meshCache.box, M4.trs(m.x, m.y + 13, m.z, 0, 0.06, 20, 0.06), [0.15, 0.15, 0.17, 1], 0);   // crane cable
-        }
-      } else if (m.y > -20) {   // a loose stack of plasterboard: it gives way!
-        var shake = m.timer > 0 && m.timer < 0.75 ? Math.sin(T * 60) * 0.07 : 0;
-        R.draw(rb, M4.trs(m.x + shake, m.y - 0.25, m.z, 0, m.w, 0.5, m.d), [0.85, 0.85, 0.82, 1], m.timer > 0 ? 0.3 : 0, 12);
-        if (!sh) { R.draw(rb, M4.trs(m.x + shake, m.y - 0.55, m.z, 0, m.w * 0.9, 0.12, m.d * 0.9), [0.62, 0.45, 0.28, 1], 0); R.draw(R.meshCache.box, M4.trs(m.x + shake, m.y - 0.01, m.z, 0, m.w * 0.95, 0.04, 0.35), [1, 0.82, 0.1, 1], 0.5); }
+      // (tech pads, no crane cables or poles: one that moves glows amber; one that gives way glows magenta and flickers red once it's stood on)
+      var shake = m.kind !== 'move' && m.timer > 0 && m.timer < 0.75 ? Math.sin(T * 60) * 0.07 : 0, x = m.x + shake, top = m.y;
+      if (m.kind !== 'move' && !(m.y > -20)) return;
+      var warn = m.kind !== 'move' && m.timer > 0, on = !warn || Math.sin(T * 30) > -0.2, gc = m.kind === 'move' ? [1, 0.66, 0.12, 1] : warn ? [1, 0.18, 0.28, 1] : [0.92, 0.3, 1, 1];
+      R.draw(R.meshCache.box, M4.trs(x, top - 0.16, m.z, 0, m.w, 0.3, m.d), [0.105, 0.135, 0.19, 1], 0, 9);
+      if (!sh) {
+        R.draw(R.meshCache.box, M4.trs(x, top - 0.005, m.z, 0, m.w - 0.3, 0.012, m.d - 0.3), [0.16, 0.21, 0.29, 1], 0);
+        [-1, 1].forEach(function (sd) { R.draw(R.meshCache.box, M4.trs(x + sd * (m.w / 2 - 0.04), top - 0.03, m.z, 0, 0.08, 0.06, m.d), gc, on ? 1 : 0.15); R.draw(R.meshCache.box, M4.trs(x, top - 0.03, m.z + sd * (m.d / 2 - 0.04), 0, m.w, 0.06, 0.08), gc, on ? 1 : 0.15); });
+        R.draw(R.meshCache.box, M4.trs(x, top - 0.33, m.z, 0, m.w * 0.6, 0.03, m.d * 0.6), gc, on ? 0.8 : 0.1);
+        R.draw(R.meshCache.box, M4.trs(x, top + 0.004, m.z, 0, m.w * 0.7, 0.006, 0.12), [m.col[0], m.col[1], m.col[2], 1], 0.8);
       }
     });
     if (!W.crateCols) W.crateCols = W.crates.map(function (c) { var o = { x: c.x, z: c.z, y: c.y || 0, top: (c.y || 0) + 1.2, h: 1.2, w: 1.2, d: 1.2, active: true, crate: c }; c.col = o; return o; });

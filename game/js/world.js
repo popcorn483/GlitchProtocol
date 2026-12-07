@@ -1552,21 +1552,17 @@
   // ---- Spyro/Mario-style platform courses: sky islands, moving and crumbling platforms, gems, crates, Data Cores ----
   World.prototype.buildCourses = function (B, rand) {
     var self = this, MT = BC.MAT, gid = 0;
-    // course platforms are building-site scaffolding from the new build: a boarded deck on steel tubes down to the ground
-    var tube = hex('#9aa3a8'), board = hex('#b88a55'), toe = hex('#f6c90e'), netCol = hex('#3a8f5c', 0.55);
-    function island(x, y, z, r) {
-      var h = r * 1.5, ry = Math.round(rand() * 3) * Math.PI / 2;
-      B.add(P.box(), M4.trs(x, y - 0.3, z, ry, h * 2, 0.3, h * 2), board, MT.wood);   // scaffold boards
-      for (var b = -2; b <= 2; b++) B.add(P.box(), M4.trs(x + (ry ? b * h * 0.4 : 0), y - 0.02, z + (ry ? 0 : b * h * 0.4), ry, ry ? 0.05 : h * 2, 0.03, ry ? h * 2 : 0.05), hex('#8d6a42'), MT.wood);   // board joints
-      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c, k) {
-        var px = x + c[0] * (h - 0.15), pz = z + c[1] * (h - 0.15);
-        if (y > 0.6) B.add(P.cyl(8), M4.trs(px, 0, pz, 0, 0.16, y - 0.3, 0.16), tube, MT.metal);   // standards to the ground
-        B.add(P.box(), M4.trs(px, 0.02, pz, 0, 0.5, 0.06, 0.5), hex('#6b6f72'), MT.metal);   // base plate
-        var n = [[-1, -1], [1, -1], [1, 1], [-1, 1]][(k + 1) % 4], qx = x + n[0] * (h - 0.15), qz = z + n[1] * (h - 0.15);
-        for (var ly = 3.2; ly < y - 0.6; ly += 3.2) B.add(P.box(), M4.trs((px + qx) / 2, ly, (pz + qz) / 2, 0, Math.abs(qx - px) + 0.16, 0.1, Math.abs(qz - pz) + 0.16), tube, MT.metal);   // ledgers
-      });
-      if (y > 1.5) { B.add(P.box(), M4.trs(x, y, z - h + 0.05, 0, h * 2, 0.25, 0.06), toe, MT.paint); B.add(P.box(), M4.trs(x, y, z + h - 0.05, 0, h * 2, 0.25, 0.06), toe, MT.paint); }   // yellow toe boards
-      if (r > 3) { B.add(P.box(), M4.trs(x - h + 0.1, y, z, 0, 0.08, 1.1, h * 2), netCol, MT.paint); B.add(P.box(), M4.trs(x + h - 0.1, y, z, 0, 0.08, 1.1, h * 2), netCol, MT.paint); }   // debris netting on the top lift
+    // course platforms are hard-light tech pads (no scaffold poles): a hovering graphite slab with a rim of light in the course's
+    //  colour, a lit hover plate under it, light bars along the sides of the big top pads
+    var slab = hex('#1b2230'), plate = hex('#29354a'), seam = hex('#3c4d66');
+    function island(x, y, z, r, cc) {
+      var h = r * 1.5, ry = Math.round(rand() * 3) * Math.PI / 2, gl = cc ? [cc[0], cc[1], cc[2], 1] : hex('#3ee6ff', 1), gs = [gl[0], gl[1], gl[2], 0.7];
+      B.add(P.box(), M4.trs(x, y - 0.16, z, ry, h * 2, 0.3, h * 2), slab, MT.metal);   // the slab
+      B.add(P.box(), M4.trs(x, y - 0.005, z, ry, h * 2 - 0.3, 0.012, h * 2 - 0.3), plate, MT.gloss);   // its deck plate
+      for (var b = -1; b <= 1; b++) B.add(P.box(), M4.trs(x + (ry ? b * h * 0.5 : 0), y - 0.002, z + (ry ? 0 : b * h * 0.5), ry, ry ? 0.03 : h * 2 - 0.3, 0.014, ry ? h * 2 - 0.3 : 0.03), seam, MT.metal);   // panel seams
+      [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(function (e) { B.add(P.box(), M4.trs(x + e[0] * (h - 0.04), y - 0.03, z + e[1] * (h - 0.04), 0, e[0] ? 0.08 : h * 2, 0.06, e[0] ? h * 2 : 0.08), gl, MT.paint); });   // the rim of light
+      B.add(P.box(), M4.trs(x, y - 0.33, z, 0, h * 1.2, 0.03, h * 1.2), gs, MT.paint);   // the hover plate underneath
+      if (r > 3) [-1, 1].forEach(function (sd) { B.add(P.box(), M4.trs(x + sd * (h - 0.1), y + 1.05, z, 0, 0.06, 0.06, h * 2), gl, MT.paint); B.add(P.box(), M4.trs(x + sd * (h - 0.1), y + 0.55, z, 0, 0.04, 0.04, h * 2), gl, MT.paint); });   // light-bar rails on the top pad
       var c = h - 0.1; self.addCol(x - c, x + c, z - c, z + c, y, y - 0.45, 'island');
     }
     function gem(x, y, z, col) { self.gems.push({ id: 'g' + (gid++), x: x, y: y, z: z, col: col }); }
@@ -1579,7 +1575,7 @@
         if (opts.spiral) { var a = opts.spiral[2] + t * opts.spiral[3]; x = opts.spiral[0] + Math.sin(a) * opts.spiral[1]; z = opts.spiral[0 + 1] === undefined ? z : opts.spiralZ + Math.cos(a) * opts.spiral[1]; }
         var kind = i === n ? 'core' : i === 0 ? 'island' : (i % 4 === 1 ? 'move' : i % 4 === 3 ? 'crumble' : 'island');
         if (opts.allStatic && kind !== 'core') kind = 'island';
-        if (kind === 'island' || kind === 'core') island(x, y, z, kind === 'core' ? 3.6 : 1.9 + rand() * 0.5);
+        if (kind === 'island' || kind === 'core') island(x, y, z, kind === 'core' ? 3.6 : 1.9 + rand() * 0.5, col);
         else self.movers.push({ kind: kind, bx: x, by: y, bz: z, x: x, y: y, z: z, w: kind === 'move' ? 3 : 2.6, d: kind === 'move' ? 3 : 2.6, h: 0.5, ax: px, az: pz, ay: 0, amp: kind === 'move' ? 2.2 : 0, sp: 0.9 + rand() * 0.5, ph: rand() * 6, active: true, timer: 0, fall: 0, col: col });
         gem(x, y + 1.2, z, col);
         if (prev) for (var k = 1; k <= 2; k++) { var u = k / 3; gem(prev[0] + (x - prev[0]) * u, prev[1] + (y - prev[1]) * u + 1.4 + Math.sin(u * Math.PI) * 1.6, prev[2] + (z - prev[2]) * u, col); }
@@ -1598,7 +1594,7 @@
       for (var i = 0; i <= n; i++) {
         var t = i / n, a = a0 + (a1 - a0) * t, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r, y = y0 + (y1 - y0) * t;
         var kind = i === n ? 'core' : i === 0 ? 'island' : (i % 4 === 1 ? 'move' : i % 4 === 3 ? 'crumble' : 'island');
-        if (kind === 'island' || kind === 'core') island(x, y, z, kind === 'core' ? 3.4 : 1.9);
+        if (kind === 'island' || kind === 'core') island(x, y, z, kind === 'core' ? 3.4 : 1.9, col);
         else self.movers.push({ kind: kind, bx: x, by: y, bz: z, x: x, y: y, z: z, w: kind === 'move' ? 3 : 2.6, d: kind === 'move' ? 3 : 2.6, h: 0.5, ax: Math.cos(a), az: -Math.sin(a), ay: 0, amp: kind === 'move' ? 2 : 0, sp: 1.1, ph: i, active: true, timer: 0, fall: 0, col: col });
         gem(x, y + 1.2, z, col);
         if (prev) { var u = 0.5; gem((prev[0] + x) / 2, (prev[1] + y) / 2 + 2.2, (prev[2] + z) / 2, col); }

@@ -545,8 +545,28 @@
   // ---------------- scaffold climbs round the grounds (game only): a tower of boards to jump up, a data cache on its top deck ----------------
   //  (one in each part of the grounds where malware roams, on open, level grass - clear of the roads, paths, trees and buildings)
   var SCAF2 = null, SCAFS = [];
+  // (v228: no scaffold poles, tubes or boards any more - every climb is hard-light tech: hovering graphite pads with glowing edges and a
+  //  lit hover plate under each, light-bar rails, holo banners. Cyan: a pad that stays put; amber: one that moves; red: THE GLITCH's arena)
+  var TECH = null;
+  function techCols() { if (TECH) return TECH; var hex = BC.hex;
+    TECH = { slab: hex('#1b2230'), top: hex('#29354a'), seam: hex('#3c4d66'), cyan: hex('#3ee6ff', 1), cyanS: hex('#3ee6ff', 0.7), line: hex('#c4f8ff', 0.9),
+      red: hex('#ff2d55', 1), redS: hex('#ff2d55', 0.65), gold: hex('#ffd23f', 1), navy: hex('#13294b') }; return TECH; }
+  // a hovering pad, its top at y (world), w by d, its glow in edge/under
+  function techPad(B, x, y, z, w, d, edge, under, ry) { var BOX = BC.P.box(), MT = BC.MAT, T = techCols(), a = ry || 0, ca = Math.cos(a), sa = Math.sin(a);
+    function at(u, v) { return [x + u * ca + v * sa, z - u * sa + v * ca]; }
+    function bx(u, yy, v, ww, hh, dd, col, mt) { var q = at(u, v); B.add(BOX, M4.trs(q[0], yy, q[1], a, ww, hh, dd), col, mt); }
+    bx(0, y - 0.085, 0, w, 0.15, d, T.slab, MT.metal);                                   // the slab
+    bx(0, y - 0.006, 0, w - 0.24, 0.012, d - 0.24, T.top, MT.gloss);                      // its deck plate, inset
+    bx(0, y - 0.004, 0, w - 0.24, 0.014, 0.025, T.seam, MT.metal); bx(0, y - 0.004, 0, 0.025, 0.014, d - 0.24, T.seam, MT.metal);   // (panel seams)
+    bx(0, y - 0.025, -d / 2 + 0.035, w, 0.05, 0.07, edge, MT.paint); bx(0, y - 0.025, d / 2 - 0.035, w, 0.05, 0.07, edge, MT.paint);   // the glowing rim
+    bx(-w / 2 + 0.035, y - 0.025, 0, 0.07, 0.05, d - 0.14, edge, MT.paint); bx(w / 2 - 0.035, y - 0.025, 0, 0.07, 0.05, d - 0.14, edge, MT.paint);
+    bx(0, y - 0.17, 0, w * 0.6, 0.02, d * 0.6, under, MT.paint);                          // the hover plate underneath
+    bx(0, y - 0.165, 0, w - 0.1, 0.012, d - 0.1, T.slab, MT.metal); }
+  // a light-bar rail (hard light: no posts), from (x0,z0) to (x1,z1) at height y over the deck
+  function techRail(B, x0, z0, x1, z1, y, col) { var BOX = BC.P.box(), MT = BC.MAT, L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0);
+    B.add(BOX, M4.trs((x0 + x1) / 2, y + 1.05, (z0 + z1) / 2, a, L, 0.05, 0.05), col, MT.paint); B.add(BOX, M4.trs((x0 + x1) / 2, y + 0.55, (z0 + z1) / 2, a, L, 0.035, 0.035), col, MT.paint); }
   function buildScaffolds() {
-    var B = new BC.Builder(), BOX = BC.P.box(), CYL = BC.P.cyl(8), hex = BC.hex, MT = BC.MAT, STEEL = hex('#9aa3ab'), BOARD = hex('#9c7b4f'), TOE = hex('#e0b23a'), RAIL = hex('#d9dde0');
+    var B = new BC.Builder(), hex = BC.hex, MT = BC.MAT, T = techCols();
     var SITES = [['lawns', 'Front Lawns', -8, 55], ['drive', 'The Drive', -40, 130], ['shore', 'Boat Club Shore', 112, 55], ['fields', 'Eisenhower Fields', 62, -205], ['rugby', 'Rugby Pitches', -75, -420], ['busway', 'Bus Drop-off', -62, -200]];
     function clear(x, z) {
       if (W.inFoot && W.inFoot(x, z)) return false; if (W.waterDist && W.waterDist(x, z) < 4) return false;
@@ -560,24 +580,22 @@
     SITES.forEach(function (st) {
       var spot = null; for (var k = 0; k < 140 && !spot; k++) { var a = k * 2.399, r = 2 + k * 0.45, x = st[2] + Math.cos(a) * r, z = st[3] + Math.sin(a) * r; if (clear(x, z)) spot = [x, z]; }
       if (!spot) return; var cx = spot[0], cz = spot[1], gy = W.groundAt(cx, cz);
-      function bx(x, y, z, w, h, d, col, mat) { B.add(BOX, M4.trs(cx + x, gy + y, cz + z, 0, w, h, d), col, mat); }
-      function tube(x, z, y0, y1) { B.add(CYL, M4.trs(cx + x, gy + (y0 + y1) / 2, cz + z, 0, 0.06, y1 - y0, 0.06), STEEL, MT.metal); }
+      function bx(x, y, z, w, h, d, col, mat) { B.add(BC.P.box(), M4.trs(cx + x, gy + y, cz + z, 0, w, h, d), col, mat); }
       function col(x, z, hw, hd, y0, y1, kind) { var c = W.cols.add(cx + x, cz + z, hw, hd, 0, gy + y0, gy + y1, kind); c.game = true; return c; }
       // nine boards spiralling up round a tower, 0.7 m apart - a jump each - and the railed top deck at 7 m
       var BDS = [], MV = { 3: 1, 6: 2 };   // (boards 4 and 7 move: one slides out and back from the tower, one rides up and down)
       for (var i = 0; i < 9; i++) { var an = i * 1.4 + st[2] * 0.01; BDS.push([Math.cos(an) * 2.6, Math.sin(an) * 2.6, 0.7 * (i + 1), 0.85, an]); }
-      var FIXG = BDS.filter(function (b, i) { return !MV[i]; });
       BDS.forEach(function (b, i) { var px = b[0], pz = b[1], h = b[2];
         if (MV[i] === 1) { addMover(cx + px, gy + h, cz + pz, 1.7, 1.7, Math.cos(b[4]), 0, Math.sin(b[4]), 0.8, 3.4, i); return; }
         if (MV[i] === 2) { addMover(cx + px, gy + h, cz + pz, 1.7, 1.7, 0, 1, 0, 0.45, 4.0, i); return; }
-        bx(px, h - 0.04, pz, 1.7, 0.08, 1.7, BOARD, MT.wood); col(px, pz, 0.85, 0.85, h - 0.1, h, 3); bx(px, h + 0.02, pz, 1.3, 0.005, 0.1, TOE, MT.paint);
-        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (o) { var tx = px + o[0] * 0.8, tz = pz + o[1] * 0.8; tube(tx, tz, poleBase(tx, tz, h, FIXG), h - 0.08); }); });
-      var D = 7.0; bx(0, D - 0.08, 0, 2.6, 0.16, 2.6, BOARD, MT.wood); col(0, 0, 1.3, 1.3, D - 0.16, D, 3);
-      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (o) { tube(o[0] * 1.25, o[1] * 1.25, 0, D + 1.1); });
-      [[0, -1.27, 2.6, 0.06], [0, 1.27, 2.6, 0.06], [-1.27, 0, 0.06, 2.6]].forEach(function (rl) { bx(rl[0], D + 1.05, rl[1], rl[2], 0.06, rl[3], RAIL, MT.metal); bx(rl[0], D + 0.55, rl[1], rl[2], 0.05, rl[3], RAIL, MT.metal); col(rl[0], rl[1], rl[2] / 2 + 0.03, rl[3] / 2 + 0.03, D, D + 1.1, 8); });
-      for (var hh = 2; hh < D; hh += 2) { bx(0, hh, -1.25, 2.5, 0.05, 0.05, STEEL, MT.metal); bx(-1.25, hh, 0, 0.05, 0.05, 2.5, STEEL, MT.metal); bx(1.25, hh, 0, 0.05, 0.05, 2.5, STEEL, MT.metal); }
-      bx(0, D + 2.6, -1.25, 1.4, 0.7, 0.04, hex('#13294b'), MT.paint); bx(0, D + 2.6, -1.22, 1.2, 0.5, 0.01, hex('#ffd23f'), MT.paint);   // a flag: the climb's banner
-      tube(0, -1.25, D, D + 3);
+        techPad(B, cx + px, gy + h, cz + pz, 1.7, 1.7, T.cyan, T.cyanS, b[4]); col(px, pz, 0.85, 0.85, h - 0.1, h, 3);
+        bx(px, h + 0.004, pz, 0.08, 0.006, 0.08, T.line, MT.paint); });   // (a point of light at its middle: where to land)
+      // the top deck: a bigger pad, light-bar rails on three sides (open where the last jump arrives), and a holo banner over it
+      var D = 7.0; techPad(B, cx, gy + D, cz, 2.6, 2.6, T.cyan, T.cyanS); col(0, 0, 1.3, 1.3, D - 0.16, D, 3);
+      [[-1.27, -1.27, 1.27, -1.27], [-1.27, 1.27, 1.27, 1.27], [-1.27, -1.27, -1.27, 1.27]].forEach(function (r) { techRail(B, cx + r[0], cz + r[1], cx + r[2], cz + r[3], gy + D, T.cyan);
+        col((r[0] + r[2]) / 2, (r[1] + r[3]) / 2, Math.abs(r[2] - r[0]) / 2 + 0.03, Math.abs(r[3] - r[1]) / 2 + 0.03, D, D + 1.1, 8); });
+      bx(0, D + 2.6, -1.25, 1.4, 0.7, 0.04, T.navy, MT.paint); bx(0, D + 2.6, -1.22, 1.2, 0.5, 0.01, T.gold, MT.paint);   // the climb's banner, hovering
+      bx(0, D + 2.22, -1.25, 1.4, 0.03, 0.06, T.cyan, MT.paint); bx(0, D + 2.98, -1.25, 1.4, 0.03, 0.06, T.cyan, MT.paint);
       SCAFS.push({ id: st[0], name: st[1], x: cx, z: cz, y: gy + D, gy: gy });
     });
     if (SCAFS.length) SCAF2 = R.upload(B); BC.SCAFS = SCAFS;
@@ -604,61 +622,43 @@
       c.cx = nx; c.cz = nz; c.y1 = ny; c.y0 = ny - 0.1; });
   }
   function moversDraw() { var mc = R.meshCache; if (!mc.box) return;
-    MOVERS.forEach(function (m) { var c = m.c;
-      R.draw(mc.box, M4.trs(c.cx, c.y1 - 0.05, c.cz, 0, m.w, 0.1, m.d), [0.62, 0.48, 0.3], 0);
-      [-1, 1].forEach(function (s) { R.draw(mc.box, M4.trs(c.cx + s * (m.w / 2 - 0.03), c.y1 - 0.12, c.cz, 0, 0.06, 0.14, m.d), [0.98, 0.78, 0.1], 0); R.draw(mc.box, M4.trs(c.cx, c.y1 - 0.12, c.cz + s * (m.d / 2 - 0.03), 0, m.w, 0.14, 0.06), [0.98, 0.78, 0.1], 0); });
-      R.draw(mc.box, M4.trs(c.cx, c.y1 + 0.01, c.cz, 0, m.w - 0.4, 0.01, 0.12), [0.95, 0.75, 0.15], 0.6); });   // (yellow edges: a board that moves)
+    MOVERS.forEach(function (m) { var c = m.c, y = c.y1, AMB = [1.0, 0.66, 0.12];   // (v228: a hovering tech pad like the rest, its glow amber: a pad that moves)
+      R.draw(mc.box, M4.trs(c.cx, y - 0.085, c.cz, 0, m.w, 0.15, m.d), [0.105, 0.135, 0.19], 0);
+      R.draw(mc.box, M4.trs(c.cx, y - 0.006, c.cz, 0, m.w - 0.24, 0.012, m.d - 0.24), [0.16, 0.21, 0.29], 0);
+      [-1, 1].forEach(function (s) { R.draw(mc.box, M4.trs(c.cx + s * (m.w / 2 - 0.035), y - 0.025, c.cz, 0, 0.07, 0.05, m.d), AMB, 1); R.draw(mc.box, M4.trs(c.cx, y - 0.025, c.cz + s * (m.d / 2 - 0.035), 0, m.w, 0.05, 0.07), AMB, 1); });
+      R.draw(mc.box, M4.trs(c.cx, y - 0.17, c.cz, 0, m.w * 0.6, 0.02, m.d * 0.6), AMB, 0.8);
+      R.draw(mc.box, M4.trs(c.cx, y + 0.004, c.cz, 0, m.w - 0.5, 0.006, 0.1), AMB, 0.9); R.draw(mc.box, M4.trs(c.cx, y + 0.004, c.cz, 0, 0.1, 0.006, m.d - 0.5), AMB, 0.9); });
   }
-  // a pole from a board's corner down to whatever is under it - the board below, or the ground - never through another board
-  function poleBase(x, z, top, boards) { var b = 0; boards.forEach(function (q) { if (q[2] >= top - 0.05 || q[2] <= b) return; if (Math.abs(x - q[0]) <= q[3] + 0.05 && Math.abs(z - q[1]) <= q[3] + 0.05) b = q[2]; }); return b; }
   // ---------------- Portora Castle: scaffolding up to the boss arena (game only) ----------------
   var PLAT = [[-6, 8.5, 0.7], [-6, 6, 1.4], [-3.6, 4.6, 2.1], [-1, 5.8, 2.8], [1.5, 7.4, 3.5], [4, 6, 4.2], [6, 3.8, 4.9], [6, 1.2, 5.6], [3.8, -0.4, 6.3], [1.2, 0.8, 7.0], [-1.4, -0.4, 7.7], [-3.9, 0.9, 8.4], [-6.2, -0.6, 9.1], [-6.2, -3.1, 9.8], [-3.6, -3.25, 10.5]];
   var DECK = 11.2;
   function buildCastle() {
     var S = BC.ESTATE_SITES && BC.ESTATE_SITES.castle; if (!S) return;
-    var gy = W.groundAt(S.x, S.z), B = new BC.Builder(), BOX = BC.P.box(), CYL = BC.P.cyl(8), hex = BC.hex, MT = BC.MAT;
-    var STEEL = hex('#9aa3ab'), BOARD = hex('#9c7b4f'), TOE = hex('#c8a03a'), RAIL = hex('#d9dde0');
+    var gy = W.groundAt(S.x, S.z), B = new BC.Builder(), BOX = BC.P.box(), hex = BC.hex, MT = BC.MAT, T = techCols();
     CASTLE = { x: S.x, z: S.z, y: gy };
     function bx(x, y, z, w, h, d, col, mat) { B.add(BOX, M4.trs(S.x + x, gy + y, S.z + z, 0, w, h, d), col, mat); }
-    function tube(x, z, y0, y1) { B.add(CYL, M4.trs(S.x + x, gy + (y0 + y1) / 2, S.z + z, 0, 0.06, y1 - y0, 0.06), STEEL, MT.metal); }
     function col(x, z, hw, hd, y0, y1, kind) { var c = W.cols.add(S.x + x, S.z + z, hw, hd, 0, gy + y0, gy + y1, kind); c.game = true; return c; }
-    // (every fourth board moves - it slides along the way on, or rides up and down - and is drawn each frame; the rest stand on
-    //  poles that come down to the board beneath them or to the ground, never through another board or across a jump)
-    var MOVE = { 3: [1, 0, 0, 0.9, 3.6], 7: [0, 1, 0, 0.6, 4.2], 11: [0, 0, 1, 0.9, 3.8] }, FIXB = [];
-    PLAT.forEach(function (p, i) { if (!MOVE[i]) FIXB.push([p[0], p[1], p[2], 0.95]); });
+    // (every fourth pad moves - it slides along the way on, or rides up and down - and is drawn each frame; the rest hover)
+    var MOVE = { 3: [1, 0, 0, 0.9, 3.6], 7: [0, 1, 0, 0.6, 4.2], 11: [0, 0, 1, 0.9, 3.8] };
     PLAT.forEach(function (p, i) {
       var S2 = 1.9, H2 = S2 / 2;   // (boards 1.9 m square: a forgiving landing)
       if (MOVE[i]) { var mv = MOVE[i]; addMover(S.x + p[0], gy + p[2], S.z + p[1], S2, S2, mv[0], mv[1], mv[2], mv[3], mv[4], i); return; }
-      bx(p[0], p[2] - 0.04, p[1], S2, 0.08, S2, BOARD, MT.wood); col(p[0], p[1], H2, H2, p[2] - 0.1, p[2], 3);
-      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (o) { var tx = p[0] + o[0] * (H2 - 0.05), tz = p[1] + o[1] * (H2 - 0.05), b0 = poleBase(tx, tz, p[2], FIXB); tube(tx, tz, b0, p[2] - 0.08); });
-      bx(p[0], p[2] - 0.2, p[1] - H2 + 0.02, S2, 0.06, 0.06, STEEL, MT.metal); bx(p[0], p[2] - 0.2, p[1] + H2 - 0.02, S2, 0.06, 0.06, STEEL, MT.metal);
-      bx(p[0] - H2 + 0.02, p[2] - 0.2, p[1], 0.06, 0.06, S2, STEEL, MT.metal); bx(p[0] + H2 - 0.02, p[2] - 0.2, p[1], 0.06, 0.06, S2, STEEL, MT.metal);
-      bx(p[0], p[2] + 0.02, p[1], S2 - 0.4, 0.005, 0.12, TOE, MT.paint);   // a yellow line: the way on
+      techPad(B, S.x + p[0], gy + p[2], S.z + p[1], S2, S2, T.cyan, T.cyanS); col(p[0], p[1], H2, H2, p[2] - 0.1, p[2], 3);
+      var nx = PLAT[i + 1] || [-3.6, -4.4], dx = nx[0] - p[0], dz = nx[1] - p[1], dl = Math.hypot(dx, dz) || 1;   // a light line: the way on, towards the next pad
+      B.add(BOX, M4.trs(S.x + p[0] + dx / dl * 0.35, gy + p[2] + 0.004, S.z + p[1] + dz / dl * 0.35, Math.atan2(-dz, dx), 0.7, 0.006, 0.1), T.line, MT.paint);
     });
     // the arena: a boarded deck across the tops of the ruined house's walls, railed, open where the scaffold arrives
+    //  (v228: it hovers - a graphite deck with THE GLITCH's red light round its rim and in bands under it, no scaffold frame beneath)
     var X0 = -9.4, X1 = 9.4, Z0 = -12.0, Z1 = -4.4;
-    bx((X0 + X1) / 2, DECK - 0.1, (Z0 + Z1) / 2, X1 - X0, 0.2, Z1 - Z0, BOARD, MT.wood); col((X0 + X1) / 2, (Z0 + Z1) / 2, (X1 - X0) / 2, (Z1 - Z0) / 2, DECK - 0.2, DECK, 3);
-    for (var k = 0; k < 9; k++) bx(X0 + (k + 0.5) * (X1 - X0) / 9, DECK - 0.22, (Z0 + Z1) / 2, 0.12, 0.25, Z1 - Z0, STEEL, MT.metal);
+    techPad(B, S.x + (X0 + X1) / 2, gy + DECK, S.z + (Z0 + Z1) / 2, X1 - X0, Z1 - Z0, T.red, T.redS); col((X0 + X1) / 2, (Z0 + Z1) / 2, (X1 - X0) / 2, (Z1 - Z0) / 2, DECK - 0.2, DECK, 3);
+    for (var k = 0; k < 9; k++) bx(X0 + (k + 0.5) * (X1 - X0) / 9, DECK - 0.2, (Z0 + Z1) / 2, 0.12, 0.04, Z1 - Z0 - 0.6, T.redS, MT.paint);   // (light bands underneath)
+    for (var k2 = 1; k2 < 6; k2++) bx((X0 + X1) / 2, DECK + 0.002, Z0 + k2 * (Z1 - Z0) / 6, X1 - X0 - 0.4, 0.008, 0.03, T.seam, MT.metal);   // (deck panel seams)
     function rail(x0, z0, x1, z1) { var cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = Math.max(0.06, Math.abs(x1 - x0)), d = Math.max(0.06, Math.abs(z1 - z0));
-      bx(cx, DECK + 1.05, cz, w, 0.06, d, RAIL, MT.metal); bx(cx, DECK + 0.55, cz, w, 0.05, d, RAIL, MT.metal); col(cx, cz, w / 2 + 0.05, d / 2 + 0.05, DECK, DECK + 1.1, 8);
-      var n = Math.max(1, Math.round(Math.max(w, d) / 2)); for (var i = 0; i <= n; i++) tube(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, DECK, DECK + 1.1); }
+      techRail(B, S.x + x0, S.z + z0, S.x + x1, S.z + z1, gy + DECK, T.red); col(cx, cz, w / 2 + 0.05, d / 2 + 0.05, DECK, DECK + 1.1, 8); }
     rail(X0, Z0, X1, Z0); rail(X0, Z0, X0, Z1); rail(X1, Z0, X1, Z1); rail(X0, Z1, -4.6, Z1); rail(-2.4, Z1, X1, Z1);
-    // (v181: the ruin stands lower than the deck - about 5-7.5 m, from photographs - so the deck stands on a scaffold frame of its own:
-    //  standards every 2.35 m round its edge and down its middle, on the ground or the wall tops below, ledgers every 2 m, braces)
-    (function () { function under(lx, lz) { var wx = S.x + lx, wz = S.z + lz, b = W.groundAt(wx, wz) - gy;
-        RP.nearAll(wx, wz, 0.1).forEach(function (c) { if (c.kind !== 1 || c.game || c.y1 - gy > DECK - 0.6) return; var l = W.cols.local(c, wx, wz); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd) b = Math.max(b, c.y1 - gy); });
-        return b; }
-      var xs = []; for (var x = X0; x <= X1 + 0.01; x += (X1 - X0) / 8) xs.push(x);
-      [Z0, (Z0 + Z1) / 2, Z1].forEach(function (z, zi) { var bases = xs.map(function (x) { return under(x, z); });
-        xs.forEach(function (x, k) { tube(x, z, bases[k], DECK - 0.22); });
-        for (var h = Math.ceil((Math.min.apply(null, bases) + 1.2) / 2) * 2; h < DECK - 0.6; h += 2) {   // ledgers along each line
-          xs.slice(0, -1).forEach(function (x, k) { if (h < Math.max(bases[k], bases[k + 1]) + 0.3) return; bx(x + (X1 - X0) / 16, h, z, (X1 - X0) / 8, 0.06, 0.06, STEEL, MT.metal); }); }
-        if (zi !== 1) xs.slice(0, -1).forEach(function (x, k) { if (k % 2) return; var y0 = Math.max(bases[k], bases[k + 1]) + 0.4, y1 = DECK - 0.5, dx2 = (X1 - X0) / 8, Lb = Math.hypot(dx2, y1 - y0);   // (a brace across every other bay)
-          if (y1 - y0 < 1) return; B.add(CYL, M4.trs(S.x + x + dx2 / 2, gy + (y0 + y1) / 2, S.z + z, 0, 0.05, Lb, 0.05, 0, -Math.atan2(dx2, y1 - y0)), STEEL, MT.metal); }); });
-      [X0, X1].forEach(function (x) { var b0 = under(x, Z0), b1 = under(x, Z1); for (var h = Math.ceil((Math.max(b0, b1) + 1.2) / 2) * 2; h < DECK - 0.6; h += 2) bx(x, h, (Z0 + Z1) / 2, 0.06, 0.06, Z1 - Z0, STEEL, MT.metal); });
-    })();
-    // a flag of THE GLITCH, and floodlights on the arena
-    tube(X1 - 0.4, Z0 + 0.4, DECK, DECK + 5); bx(X1 - 1.3, DECK + 4.4, Z0 + 0.4, 1.8, 1.0, 0.03, hex('#ff2d55'), MT.paint);
+    // THE GLITCH's banner: a hologram hovering over the arena's corner
+    bx(X1 - 1.3, DECK + 4.4, Z0 + 0.4, 1.8, 1.0, 0.03, T.red, MT.paint); bx(X1 - 1.3, DECK + 4.4, Z0 + 0.38, 1.5, 0.7, 0.01, hex('#1a0b14'), MT.paint);
+    bx(X1 - 1.3, DECK + 4.4, Z0 + 0.37, 0.9, 0.08, 0.01, T.red, MT.paint); bx(X1 - 1.3, DECK + 4.55, Z0 + 0.37, 0.6, 0.06, 0.01, T.red, MT.paint);
     SCAF = R.upload(B);
     BOSS = { x: S.x + 6, y: gy + DECK, z: S.z + -8.2, ry: -Math.PI / 2, hp: 8, max: 8, seed: 1,
       look: { body: 'mech', eyes: 'visor', hat: 'antenna', back: 'cape', pattern: 'belly', c1: '#1a0b14', c2: '#ff2d55', c3: '#ffcc00', iris: '#ff2d55', scale: 2.4 } };
