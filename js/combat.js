@@ -845,6 +845,25 @@
       R.draw(sph, M4.trs(A0[0], A0[1], A0[2], 0, 0.25, 0.25, 0.25), [1, 1, 1, 0.8], 1);
     }
     pops.forEach(function (pk) { R.draw(R.meshCache.beam, M4.trs(pk.x, pk.y + 2.4, pk.z, 0, 0.6, 6, 0.6), [0.2, 1, 0.5, 0.18], 1); });
+    // (v230) the areas malware still holds, seen from anywhere in the grounds: a pillar of red light rising out of each (gold round
+    //  the one you're tracking), and once you're near, a ring of light on the ground round its edge - so you know where it starts
+    var trk = g.trackZone, ex = A.cam.eye[0], ez = A.cam.eye[2], bm = R.meshCache.beam || R.meshCache.cyl;
+    zones.forEach(function (z) { if (z.secured || !bm) return;
+      if (z.gy === undefined) z.gy = A.W.groundAt(z.cx, z.cz);
+      var d = Math.hypot(z.cx - ex, z.cz - ez), on = trk === z.id, pu = 0.5 + 0.5 * Math.sin(t * (on ? 3.5 : 1.8) + z.lvl);
+      var fade = Math.min(1, Math.max(0, (d - z.r1 * 0.5) / 25));   // (it fades as you walk into the area: no wall of red in your face)
+      if (fade > 0.01) { var H = 160, y = z.gy + H / 2 - 2;
+        R.draw(bm, M4.trs(z.cx, y, z.cz, 0, 2.6, H, 2.6), [1, 0.16, 0.3, (0.1 + 0.06 * pu) * fade], 1);
+        R.draw(bm, M4.trs(z.cx, y, z.cz, 0, 0.7, H, 0.7), [1, 0.45, 0.55, (0.5 + 0.25 * pu) * fade], 1);
+        if (on) R.draw(bm, M4.trs(z.cx, y, z.cz, 0, 4.4, H, 4.4), [1, 0.82, 0.3, (0.07 + 0.05 * pu) * fade], 1); }
+      if (d < z.r1 + 80) {   // (the ring round its edge, dashed, on the ground - not over the water)
+        if (!z.ring) { z.ring = []; var N = Math.max(36, Math.round(z.r1 * 6.283 / 2.2)), RW = BC.replica && BC.replica.W;
+          for (var i = 0; i < N; i++) { var a0 = i / N * 6.283, a1 = (i + 0.55) / N * 6.283, x0 = z.cx + Math.sin(a0) * z.r1, z0 = z.cz + Math.cos(a0) * z.r1, x1 = z.cx + Math.sin(a1) * z.r1, z1 = z.cz + Math.cos(a1) * z.r1;
+            var mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; if (RW && RW.waterDist && RW.waterDist(mx, mz) <= 0) continue;
+            z.ring.push([mx, A.W.groundAt(mx, mz) + 0.07, mz, Math.atan2(x1 - x0, z1 - z0), Math.hypot(x1 - x0, z1 - z0)]); } }
+        var ra = Math.min(1, (z.r1 + 80 - d) / 30) * (0.45 + 0.25 * pu), rc = on ? [1, 0.8, 0.3, ra] : [1, 0.22, 0.34, ra];
+        z.ring.forEach(function (q) { R.draw(box, M4.trs(q[0], q[1], q[2], q[3], 0.3, 0.05, q[4]), rc, 1); }); }
+    });
   }
 
   // ---------------- 2D overlay: health bars, damage numbers ----------------

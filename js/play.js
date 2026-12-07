@@ -29,6 +29,7 @@
     '#gHud{position:fixed;left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 46px);z-index:5;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:min(330px,62vw)}' +
     '.gh-card{background:rgba(14,20,30,.78);color:#fff;border-radius:12px;padding:8px 11px;font-size:13px}.gh-card b{font-size:14px}' +
     '.gh-bar{height:6px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:5px;overflow:hidden}.gh-bar i{display:block;height:100%;background:#39ff9e}.gh-bar.hp i{background:#ff6b81}' +
+    '.gh-trk{font-size:12px;color:#ffb3c0;margin-bottom:4px}.gh-trk b{color:#ff8a9a}#gInfBtn{background:rgba(120,16,32,.85);color:#fff}#gInfBtn.on{box-shadow:0 0 0 2px #ffd166 inset}#gInfBtn span{font-weight:700}' +
     '.gh-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;color:#cfe0ef}#gQuest b{color:#ffd166}#gQuest small{display:block;color:#cfe0ef;margin-top:3px;line-height:1.35}' +
     '#gBtns{position:fixed;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 46px);z-index:5;display:flex;flex-direction:column;gap:6px}body:not(.game) #gBtns .gonly{display:none}' +
     '#gPrompt{position:fixed;left:50%;bottom:max(22%,172px);transform:translateX(-50%);z-index:6;background:rgba(14,20,30,.85);color:#fff;padding:9px 14px;border-radius:12px;font:600 15px system-ui;pointer-events:auto;cursor:pointer;user-select:none;border:1px solid rgba(57,255,158,.5)}' +
@@ -72,7 +73,7 @@
     touch: el('div', { id: 'gTouch' }, '<button id="gAct">E</button><button id="gJump">⤒</button>'), crash: el('div', { id: 'gCrash', hidden: '' }, '⚠ SYSTEM CRASH<br><small style="font-size:15px;font-weight:500">Rebooting…</small>')
   };
   UI.hud.innerHTML = '<div class="gh-card" id="gStat"></div><div class="gh-card" id="gQuest"></div>';
-  UI.btns.innerHTML = '<button id="gJBtn" class="gonly">📜 Journal</button><button id="gMenu">🎮 Menu</button>';
+  UI.btns.innerHTML = '<button id="gJBtn" class="gonly">📜 Journal</button><button id="gInfBtn" class="gonly" hidden title="The areas malware still holds (I)">🦠 <span>0</span> to clear</button><button id="gMenu">🎮 Menu</button>';
 
   function toast(html, ms, cls) { var t = el('div', { class: 'gtoast ' + (cls || '') }, html, UI.toasts); setTimeout(function () { t.style.transition = 'opacity .4s'; t.style.opacity = 0; setTimeout(function () { t.remove(); }, 450); }, ms || 3800); }
   function banner(title, sub) { toast('<b>' + esc(title) + '</b><small>' + (sub || '') + '</small>', 4200, 'gbanner'); }
@@ -795,7 +796,14 @@
     if (s.kind === 'gallery') { var h = npc('hue'); return h ? [h.x, h.y, h.z] : null; }
     return null;
   }
-  function target() { return G ? targetOf(tracked()) : null; }
+  // (v230) the infected areas - the zones malware still holds. One can be tracked (from the map or the 🦠 button): the arrow and the
+  //  marker then lead to it instead of the quest, until it's cleared - then on to the next nearest, until none are left
+  function zonesLeft() { var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : []; return Z.filter(function (z) { return !z.secured; }); }
+  function trackedZone() { if (!G || !G.trackZone) return null; var z = zonesLeft().filter(function (q) { return q.id === G.trackZone; })[0]; return z || null; }
+  function nearestZone(x, z, not) { var b = null, bd = 1e9; zonesLeft().forEach(function (q) { if (q.id === not) return; var d = Math.hypot(q.cx - x, q.cz - z); if (d < bd) { bd = d; b = q; } }); return b; }
+  function trackZone(id) { if (!G) return; G.trackZone = id || null; save(); hudT = 0;
+    var z = trackedZone(); if (z) toast('🎯 Tracking <b>' + esc(z.name) + '</b><small>' + BC.Combat.zoneAlive(z) + ' malware left · follow the arrow, or the red pillar of light</small>', 3600); }
+  function target() { if (!G) return null; var tz = trackedZone(); if (tz) return [tz.cx, W.groundAt(tz.cx, tz.cz), tz.cz]; return targetOf(tracked()); }
   function pendingFor(id) { if (!G) return null; var list = activeQuests(); for (var i = 0; i < list.length; i++) { var s = stepOf(list[i]); if (s && s.npc === id) return list[i]; } return null; }
   function npcVisible(n) { if (n.kind === 'pupil' && !n.named) return false;   // (only pupils named from the CTF's list)
     if (!G) return true; if (n.id === 'glitch') return !done('f_boss') && done('f_climb'); if (n.id === 'ada') return done('f_boss'); if (n.id === 'bandit') return done('c_cipher'); return true; }
@@ -1227,7 +1235,7 @@
     UI.jn.innerHTML = h + '</div>';
     UI.jn.querySelectorAll('.tabs button').forEach(function (b) { b.onclick = function () { var t = b.getAttribute('data-t'); UI.jn.hidden = true; busy--; if (t !== 'x') journal(t); }; });
     UI.jn.querySelectorAll('button[data-go]').forEach(function (b) { b.onclick = function () { UI.jn.hidden = true; busy--; travel(b.getAttribute('data-go')); }; });
-    UI.jn.querySelectorAll('button[data-tr]').forEach(function (b) { b.onclick = function () { G.track = b.getAttribute('data-tr'); save(); UI.jn.hidden = true; busy--; journal('quests'); hudT = 0; }; });
+    UI.jn.querySelectorAll('button[data-tr]').forEach(function (b) { b.onclick = function () { G.track = b.getAttribute('data-tr'); G.trackZone = null; save(); UI.jn.hidden = true; busy--; journal('quests'); hudT = 0; }; });
     UI.jn.querySelectorAll('button[data-arm]').forEach(function (b) { b.onclick = function () { UI.jn.hidden = true; busy--; if (BC.Combat) BC.Combat.armoury(); }; });
   }
 
@@ -1533,8 +1541,9 @@
     $('gStat').innerHTML = '<b>' + esc(B.name) + '</b> · Level ' + l + '<div class="gh-bar"><i style="width:' + ((G.xp - x0) / (x1 - x0) * 100) + '%"></i></div>' +
       '<div class="gh-bar hp" title="Integrity"><i style="width:' + G.integ + '%"></i></div><div class="gh-row"><span>🪙 ' + G.bits + '</span><span>🔷 ' + Object.keys(G.packets).length + '</span><span>🦠 ' + (G.kills || 0) + '</span><span>🤖 ' + G.botN + '</span></div>' +
       (ZNOW ? '<div class="gh-zone" style="margin-top:4px;font-size:12px;color:' + (ZNOW.danger ? '#ff8a9a' : '#bfe3ff') + '">📍 ' + esc(ZNOW.name) + ' <span style="opacity:.75">· ' + esc(ZNOW.sub) + '</span></div>' : '');
-    var Qt = tracked(), ch = Qt && (S.CHAPTERS || []).filter(function (c) { return c.n === Qt.ch; })[0];
-    $('gQuest').innerHTML = (Qt ? '<span style="font-size:11px;color:#9fb3c8;text-transform:uppercase;letter-spacing:.06em">' + esc(Qt.side ? 'Side quest' : ch ? ch.title : '') + '</span><br>' : '') + '<b>' + esc(Qt ? Qt.title : 'Free roam') + '</b><small>' + esc(hintOf(Qt)) + '</small>';
+    var Qt = tracked(), ch = Qt && (S.CHAPTERS || []).filter(function (c) { return c.n === Qt.ch; })[0], ZL = zonesLeft(), TZ = trackedZone(), ib = $('gInfBtn');
+    if (ib) { var cbt = BC.Combat && BC.Combat.zones && BC.Combat.zones().length; ib.hidden = !cbt; ib.lastChild.textContent = ZL.length ? ' to clear' : ' all clear'; ib.querySelector('span').textContent = ZL.length || '✓'; ib.classList.toggle('on', !!TZ); }
+    $('gQuest').innerHTML = (TZ ? '<div class="gh-trk">🎯 Clearing <b>' + esc(TZ.name) + '</b> · ' + BC.Combat.zoneAlive(TZ) + ' malware left</div>' : '') + (Qt ? '<span style="font-size:11px;color:#9fb3c8;text-transform:uppercase;letter-spacing:.06em">' + esc(Qt.side ? 'Side quest' : ch ? ch.title : '') + '</span><br>' : '') + '<b>' + esc(Qt ? Qt.title : 'Free roam') + '</b><small>' + esc(hintOf(Qt)) + '</small>';
     var tg = target(); UI.arrow.hidden = !tg || me.fly; if (!tg || me.fly) UI.mark.hidden = true;
     if (tg) {
       // the pill at the top says it in words (ahead / turn left / turn right / behind you, how far, which way to change floor); a
@@ -1543,7 +1552,7 @@
       var dy = tg[1] - me.y, d = Math.hypot(dx, dz), deg = ang * 180 / Math.PI, side = deg > 0 ? 'right' : 'left';
       var word = Math.abs(deg) < 20 ? 'Ahead' : Math.abs(deg) > 135 ? 'Behind you' : 'Turn ' + side;
       UI.arrow.firstChild.textContent = Math.abs(deg) < 20 ? '⬆' : Math.abs(deg) > 135 ? '⬇' : deg > 0 ? '➡' : '⬅';
-      UI.arrow.lastChild.innerHTML = '<b>' + word + '</b> · ' + Math.round(d) + ' m' + (dy > 2.5 ? ' · go <b>up</b> a floor' : dy < -2.5 ? ' · go <b>down</b> a floor' : '');
+      UI.arrow.lastChild.innerHTML = (TZ ? '🦠 ' + esc(TZ.name) + ' · ' : '') + '<b>' + word + '</b> · ' + Math.round(d) + ' m' + (TZ ? '' : dy > 2.5 ? ' · go <b>up</b> a floor' : dy < -2.5 ? ' · go <b>down</b> a floor' : '');   // (an area outside: the ground's rise and fall is no floor to change)
       if (!me.fly) {
         var p = R.project ? R.project(tg[0], tg[1] + 1.6, tg[2]) : null, W2 = innerWidth, H2 = innerHeight, m = 46, x, y, edge = false;
         if (p && Math.abs(deg) < 90) { x = p[0]; y = p[1]; if (x < m || x > W2 - m || y < m + 40 || y > H2 - m) edge = true; x = Math.max(m, Math.min(W2 - m, x)); y = Math.max(m + 40, Math.min(H2 - m, y)); }
@@ -1788,6 +1797,8 @@
     if (mb && mb.recep) { SPOT.academy = [mb.recep[0] - 1.2, mb.recep[1], mb.recep[2]]; SPOTNAME.academy = 'reception, inside the visitor entrance'; }   // the reception desk, where Mr Butler waits
     $('gMenu').onclick = function () { showTitle(); };
     $('gJBtn').onclick = function () { journal(); };
+    $('gInfBtn').onclick = function () { if (BC.map) BC.map.open('infected'); };
+    window.addEventListener('keydown', function (e) { if (e.code === 'KeyI' && started && gameOn && !BC.uiBusy() && !/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '') && BC.map) BC.map.open('infected'); });
     $('gAct').addEventListener('click', function (e) { e.preventDefault(); interact(); });
     // the prompt itself is the interact button (on foot or in the drone): tap or click it
     UI.prompt.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); interact(); });
@@ -1829,7 +1840,8 @@
     };
     BC.Combat.init({ R: R, W: CW, player: me, cam: { get eye() { return RP.cam ? RP.cam.eye : [me.x, me.y + 1.6, me.z]; }, get target() { return RP.cam ? RP.cam.target : [me.x - Math.sin(me.yaw), me.y + 1.6, me.z - Math.cos(me.yaw)]; } },
       FX: FX, Audio: BC.Audio, G: function () { if (G && !G.look) G.look = BC.avatarLook; return G; }, mode: function () { return started && gameOn && !me.fly ? (BC.uiBusy() ? 'dialog' : 'play') : 'off'; }, T: function () { return T; },
-      level: function () { return G ? lvl() : 1; }, npcs: function () { return NPCS; }, people: function () { return NPCS; }, malware: function () { return (G && G.malware) || 'calm'; }, cleared: function (zn) { checkPassive(); if (BC.cine && BC.cine.zoneCleared) BC.cine.zoneCleared(zn); },
+      level: function () { return G ? lvl() : 1; }, npcs: function () { return NPCS; }, people: function () { return NPCS; }, malware: function () { return (G && G.malware) || 'calm'; }, cleared: function (zn) { checkPassive(); if (G && G.trackZone === zn.id) { var nz = nearestZone(me.x, me.z, zn.id); G.trackZone = nz ? nz.id : null; save(); hudT = 0;
+        setTimeout(function () { toast(nz ? '🎯 Next infected area: <b>' + esc(nz.name) + '</b><small>' + zonesLeft().length + ' left to clear · tracking it now (change it on the map)</small>' : '🛡️ <b>Every infected area is clear!</b>', 5200); }, 4500); } if (BC.cine && BC.cine.zoneCleared) BC.cine.zoneCleared(zn); },
       toast: function (h) { toast(h); }, banner: function (a, b) { banner(a, b); }, burst: function (x, y, z, n) { FX.dust(x, y, z, Math.min(30, n || 10)); }, shake: function () { },
       openPanel: function (kind, html) { busy++; var box = el('div', { class: 'cbt-panel', style: 'position:fixed;inset:0;z-index:24;display:grid;place-items:center;background:rgba(6,10,16,.6)' }, '<div class="jn" style="max-width:860px">' + html + '</div>');
         box.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = function () { box.remove(); busy--; }; }); var close0 = box.remove.bind(box); box.remove = function () { close0(); }; return box; },
@@ -1857,5 +1869,5 @@
       R.draw(p.sh === 'sph' ? sp : bx, M4.trs(p.x, p.y, p.z, r, sz, sz * (p.sy || 1), sz, r * 0.7), p.col || [1, 1, 1], p.glow === undefined ? 1 : p.glow); }); }
   function combatAlpha() { if (!cbtOn || !G || !started || !gameOn || me.fly) return; if (BC.Combat.drawAlpha) BC.Combat.drawAlpha(); }
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: function (m, dt, t) { moversUpdate(m, dt, t); update(m, dt, t); combatUpdate(dt); }, draw: function (R2, c, t) { draw(R2, c, t); combatDraw(R2); }, alpha: combatAlpha, shadow: shadow, fly: fly, key: key });
-  BC.game = { npcList: function () { return NPCS; }, glitch: function () { return BOSS ? { x: BOSS.x, y: BOSS.y, z: BOSS.z, hp: BOSS.hp, max: BOSS.max, gone: !!(G && done('f_boss')) } : null; }, pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS };
+  BC.game = { npcList: function () { return NPCS; }, glitch: function () { return BOSS ? { x: BOSS.x, y: BOSS.y, z: BOSS.z, hp: BOSS.hp, max: BOSS.max, gone: !!(G && done('f_boss')) } : null; }, pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, trackZone: trackZone, trackedZone: function () { return trackedZone(); }, zonesLeft: zonesLeft, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS };
 })(window.BC = window.BC || {});

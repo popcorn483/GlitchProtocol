@@ -1,7 +1,9 @@
 {
- "version": "glitch-v229",
+ "version": "glitch-v230",
  "date": "2026-12-07",
  "notes": [
-  "🧱 No more posts sticking up out of the roofs: 158 gap-closing pieces trimmed to the height of the walls round them (over the dining hall, the north and south wings, Steele Hall's front and Portora House), and two stray pieces taken away"
+  "🦠 Find what's left to clear: every area malware still holds has a pillar of red light over it you can see from across the grounds, and a dashed ring of light on the ground round its edge",
+  "🎯 The new 🦠 button (or I) opens the map's Infected areas tab: each area with how much malware is left, its danger level and how far away it is - Track it and the arrow leads you there, or Go straight to its edge",
+  "➡️ When the area you're tracking is cleared, the arrow moves on to the next nearest until none are left"
  ]
 }
