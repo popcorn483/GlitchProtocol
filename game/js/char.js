@@ -384,7 +384,23 @@
         [-0.21, -0.33].forEach(function (yy) { add('sph', M4.trs(-0.06, uy + yy, uz + 0.006, 0, 0.04, 0.04, 0.02), GOLD, 0.15, 9); }); }
       if (look.skirt && (bodyType === 'bot' || bodyType === 'mech')) add('tcyl', M4.trs(0, (bodyType === 'mech' ? 0.92 : 0.6) + y0, 0, 0, 0.66, 0.3, 0.52), hex('#1d2244'), 0, 0);   // (the skirt)
     }
-    if (look.lanyard && detail) {   // (v199) a member of staff: a tie in their colour if they wear one, the school lanyard and an ID badge
+    if (look.tie === 'grand' && detail) {   // (v231) Mr Butler's tie, which is a great deal: a fat gold-edged double knot, a broad blade
+      //  widening to a point with gold piping down both edges, gold stripes on the bias, a column of binary lights rippling down it, and a
+      //  jewelled gold pin with a glowing amethyst and a little chain
+      var K = 1.55, ty = chestY + 0.03, tz = front + 0.03, TP = hex(look.tieCol || '#4b1d8f'), TP2 = hex('#6d2fd0'), TG = hex('#ffd166'), TLon = hex('#39ff9e', 1), TLoff = hex('#1b5e3a');
+      function tb(x, y, z, sx, sy, sz, col, g, rz, mesh) { add(mesh || 'rbox', M4.trs(x * K, ty + y * K, tz + z, 0, sx * K, sy * K, sz, 0, rz || 0), col, g || 0, 0); }
+      tb(0, 0.255, 0.014, 0.135, 0.09, 0.055, TP); tb(0, 0.215, 0.03, 0.1, 0.05, 0.04, TP2);   // the double knot
+      tb(0, 0.255, 0.043, 0.145, 0.016, 0.006, TG, 0.4, 0, 'box'); tb(0, 0.193, 0.05, 0.11, 0.012, 0.006, TG, 0.4, 0, 'box');
+      [[0.16, 0.1], [0.07, 0.122], [-0.02, 0.142], [-0.11, 0.158]].forEach(function (b2) { tb(0, b2[0], 0.008, b2[1], 0.1, 0.024, TP);   // the blade
+        [-1, 1].forEach(function (sd) { tb(sd * b2[1] / 2, b2[0], 0.022, 0.012, 0.1, 0.006, TG, 0.5, 0, 'box'); }); });   // (gold piping down both edges)
+      tb(0, -0.19, 0.008, 0.112, 0.112, 0.024, TP, 0, Math.PI / 4); [-1, 1].forEach(function (sd) { tb(sd * 0.04, -0.23, 0.022, 0.01, 0.11, 0.006, TG, 0.5, sd * Math.PI / 4, 'box'); });   // its point, piped
+      for (var tk = 0; tk < 5; tk++) tb(0, 0.17 - tk * 0.075, 0.023, 0.09 + tk * 0.012, 0.014, 0.004, TG, 0.35, 0.55, 'box');   // gold stripes on the bias
+      for (var tl = 0; tl < 7; tl++) { var lit = ((Math.floor(t * 5) + tl * 3) % 5) < 2; tb(tl % 2 ? 0.026 : -0.026, 0.15 - tl * 0.045, 0.027, 0.02, 0.02, 0.005, lit ? TLon : TLoff, lit ? 1 : 0, 0, 'box'); }   // binary lights
+      tb(0, 0.0, 0.034, 0.21, 0.018, 0.012, TG, 0.5, 0, 'box');   // the pin
+      add('octa', M4.trs(0, ty, tz + 0.055, t * 1.5, 0.065, 0.085, 0.065), hex('#c77dff', 1), 1);
+      tb(0.06, -0.035, 0.034, 0.012, 0.075, 0.006, TG, 0.45, 0.5, 'box');   // (a little chain from the pin)
+    }
+    if (look.lanyard && detail && look.tie !== 'grand') {   // (v199) a member of staff: a tie in their colour if they wear one, the school lanyard and an ID badge
       var sy3 = chestY + (bodyType === 'cube' ? -0.02 : 0.08), sz3 = front + 0.014;
       if (look.tieCol) { add('rbox', M4.trs(0, sy3 + 0.2, sz3 + 0.008, 0, 0.07, 0.05, 0.025), hex(look.tieCol), 0, 0); add('rbox', M4.trs(0, sy3 + 0.02, sz3 + 0.006, 0, 0.06, 0.32, 0.016), hex(look.tieCol), 0, 0); }
       [-1, 1].forEach(function (sd) { add('box', M4.trs(sd * 0.075, sy3 + 0.12, sz3 + 0.014, 0, 0.022, 0.3, 0.006, 0, sd * 0.42), hex('#c8202f'), 0.15); });
@@ -414,6 +430,12 @@
       else if (eyes !== 'visor') add('arc', F(0, eyeY - faceH * 0.25, 0, 0.13, 0.09, 0.13), glow, 0.8);
     }
 
+    if (look.robe && (bodyType === 'bot' || bodyType === 'mech')) {   // (v231) a wizard's robe
+      var RB = hex(look.robe), rY = (bodyType === 'mech' ? 0.6 : 0.4) + y0;
+      add('tcyl', M4.trs(0, rY, 0, 0, 0.86, 0.66, 0.74), RB, 0, 0);
+      if (detail) { add('torus', M4.trs(0, rY - 0.31, 0, 0, 0.84, 0.3, 0.72), hex('#ffd166'), 0.25, 9);
+        [[0.3, 0.1, 0.5], [-0.28, -0.05, 0.9], [0.05, 0.2, 1.6], [-0.12, -0.15, 2.4], [0.36, -0.12, 3.6]].forEach(function (st) { var a3 = st[2];
+          add('octa', M4.trs(Math.sin(a3) * 0.36, rY + st[1], Math.cos(a3) * 0.31, a3, 0.05, 0.05, 0.02), hex('#ffd166', 0.6), 0.6); }); } }
     // ---------- hats & hair ----------
     var h = look.hat, hy = head; function addH(mesh, m, c, g, mat) { add(mesh, mul(FM, m), c, g, mat); }
     if (h === 'quiff') { addH('sph', M4.trs(0, hy - 0.06, -0.05, 0, 0.78, 0.36, 0.76), c3); addH('sph', M4.trs(0, hy + 0.12, 0.2, 0, 0.42, 0.34, 0.5, -0.5), c3); }
@@ -428,6 +450,13 @@
     else if (h === 'cone') { addH('cone', M4.trs(0, hy + 0.25, 0, 0, 0.6, 0.8, 0.6), hex('#ff9f43')); addH('cyl', M4.trs(0, hy + 0.2, 0, 0, 0.45, 0.12, 0.45), WHITE); addH('rbox', M4.trs(0, hy - 0.12, 0, 0, 0.7, 0.06, 0.7), hex('#ff9f43')); }
     else if (h === 'propeller') { addH('sph', M4.trs(0, hy - 0.08, 0, 0, 0.68, 0.42, 0.68), c3); addH('cyl', M4.trs(0, hy + 0.18, 0, 0, 0.05, 0.2, 0.05), BLACK); addH('rbox', M4.trs(0, hy + 0.28, 0, t * 18, 0.95, 0.03, 0.14), hex('#ff6b81')); }
     else if (h === 'halo') { addH('torus', M4.trs(0, hy + 0.3 + Math.sin(t * 3) * 0.04, 0, 0, 0.6, 0.6, 0.6), hex('#feca57', 1), 1); }
+    if (look.tache && bodyType === 'bot') {   // (v231) a fine silver moustache and a little pointed beard, under the visor
+      [-1, 1].forEach(function (sd) { addH('rbox', M4.trs(sd * 0.1, 1.54 + y0, 0.33, 0, 0.17, 0.05, 0.07, 0, -sd * 0.32), hex('#dfe6e9'), 0, 0);
+        addH('sph', M4.trs(sd * 0.185, 1.515 + y0, 0.31, 0, 0.05, 0.05, 0.05), hex('#dfe6e9'), 0, 0); });
+      addH('cone', M4.trs(0, 1.37 + y0, 0.33, 0, 0.13, 0.2, 0.1, Math.PI - 0.3), hex('#dfe6e9'), 0, 0); }
+    if (h === 'wizard' && look.robe) { addH('cone', M4.trs(0, hy + 0.3, -0.02, 0, 0.66, 0.9, 0.66, -0.2), hex('#3b1e8a')); addH('cyl', M4.trs(0, hy - 0.12, 0, 0, 0.98, 0.05, 0.98), hex('#3b1e8a'));
+      addH('cyl', M4.trs(0, hy - 0.06, 0, 0, 0.8, 0.08, 0.8), hex('#ffd166', 0.3), 0.3);
+      [[0.16, 0.08, 0.28], [-0.17, 0.26, 0.2], [0.06, 0.48, 0.1]].forEach(function (st) { addH('octa', M4.trs(st[0], hy + st[1], st[2] + 0.06, t + st[1] * 4, 0.09, 0.09, 0.03), hex('#ffd166', 1), 1); }); }
     else if (h === 'wizard') { addH('cone', M4.trs(0, hy + 0.35, 0, 0, 0.72, 1.0, 0.72, -0.15), hex('#5f27cd')); addH('cyl', M4.trs(0, hy - 0.12, 0, 0, 1.02, 0.05, 1.02), hex('#5f27cd')); addH('octa', M4.trs(0.1, hy + 0.3, 0.3, t, 0.16, 0.16, 0.16), hex('#feca57', 1), 1); }
     else if (h === 'grad') { addH('sph', M4.trs(0, hy - 0.08, 0, 0, 0.64, 0.36, 0.64), BLACK); addH('rbox', M4.trs(0, hy + 0.06, 0, Math.PI / 4, 0.86, 0.05, 0.86), BLACK); addH('cyl', M4.trs(0.35, hy - 0.08, 0.1, 0, 0.03, 0.3, 0.03), hex('#feca57', 0.5)); }
 

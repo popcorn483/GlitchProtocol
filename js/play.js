@@ -29,6 +29,7 @@
     '#gHud{position:fixed;left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 46px);z-index:5;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:min(330px,62vw)}' +
     '.gh-card{background:rgba(14,20,30,.78);color:#fff;border-radius:12px;padding:8px 11px;font-size:13px}.gh-card b{font-size:14px}' +
     '.gh-bar{height:6px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:5px;overflow:hidden}.gh-bar i{display:block;height:100%;background:#39ff9e}.gh-bar.hp i{background:#ff6b81}' +
+    '#gRace{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 52px);transform:translateX(-50%);z-index:7;background:rgba(14,20,30,.85);color:#fff;border:1px solid #ffd166;border-radius:14px;padding:6px 14px;font:600 15px system-ui;text-align:center;pointer-events:none}#gRace small{display:block;font-weight:400;font-size:11px;opacity:.75}#gRace[hidden]{display:none}' +
     '.gh-trk{font-size:12px;color:#ffb3c0;margin-bottom:4px}.gh-trk b{color:#ff8a9a}#gInfBtn{background:rgba(120,16,32,.85);color:#fff}#gInfBtn.on{box-shadow:0 0 0 2px #ffd166 inset}#gInfBtn span{font-weight:700}' +
     '.gh-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;color:#cfe0ef}#gQuest b{color:#ffd166}#gQuest small{display:block;color:#cfe0ef;margin-top:3px;line-height:1.35}' +
     '#gBtns{position:fixed;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 46px);z-index:5;display:flex;flex-direction:column;gap:6px}body:not(.game) #gBtns .gonly{display:none}' +
@@ -270,7 +271,7 @@
     // (v199: the teachers stay robots - their own - dressed for school: the staff lanyard and ID badge, and a tie on most)
     if (!fallback) return fallback; var hsh = 0; String(id).split('').forEach(function (ch) { hsh = (hsh * 31 + ch.charCodeAt(0)) % 100003; });
     var l = JSON.parse(JSON.stringify(fallback)); l.lanyard = true; if (l.pattern === 'belly' || !l.pattern) l.pattern = 'none';
-    if (!/^(Mrs|Miss|Ms)\b/.test(name) && hsh % 5 !== 0) l.tieCol = ['#1b2142', '#7a1428', '#2c3e50', '#5b2c6f', '#145a32', '#8e1b1b'][hsh % 6];
+    if (l.tie !== 'grand' && !/^(Mrs|Miss|Ms)\b/.test(name) && hsh % 5 !== 0) l.tieCol = ['#1b2142', '#7a1428', '#2c3e50', '#5b2c6f', '#145a32', '#8e1b1b'][hsh % 6];
     return l; }
   function pupilLook(i) {
     var O = BC.Char && BC.Char.OPTIONS, rnd = (function (s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })(9001 + i * 31);
@@ -695,14 +696,31 @@
   var NOT_HERE = { s_gems: 1, s_cores: 1, s_roof: 1 };
   function qs(id) { return G.q[id] || (G.q[id] = { s: 0, done: false, started: false }); }
   function done(id) { return !!(G.q && G.q[id] && G.q[id].done); }
-  function available(Q) { return !NOT_HERE[Q.id] && (!Q.after || done(Q.after) || !!(G && G.q[Q.id] && G.q[Q.id].started)); }   // (a quest already under way stays open)
+  function available(Q) { if (NOT_HERE[Q.id]) return false; var st0 = !!(G && G.q[Q.id] && G.q[Q.id].started);
+    if (Q.side) return st0;   // (v231: a side quest is open only once you have taken it on from its giver - the one with a ! over their head)
+    return !Q.after || done(Q.after) || st0; }   // (a quest already under way stays open)
+  var SG = BC.SAGA || {};
+  function giverOf(Q) { return Q.giver && npc(Q.giver) ? Q.giver : 'mrb'; }
+  function offerable(Q) { if (!G || !Q.side || NOT_HERE[Q.id] || done(Q.id) || (G.q[Q.id] && G.q[Q.id].started)) return false; if (Q.after && !done(Q.after)) return false; var n = npc(giverOf(Q)); return !!(n && npcVisible(n)); }
+  var OFFERS = {}, offersT = -1;
+  function offersFor(id) { if (!G) return []; if (T - offersT > 0.5 || offersT < 0) { offersT = T; OFFERS = {}; Object.keys(S.Q).forEach(function (k) { var Q = S.Q[k]; if (offerable(Q)) (OFFERS[giverOf(Q)] = OFFERS[giverOf(Q)] || []).push(Q); }); } return OFFERS[id] || []; }
+  function offersReset() { offersT = -1; }
   function activeQuests() { return Object.keys(S.Q).map(function (k) { return S.Q[k]; }).filter(function (Q) { return available(Q) && !done(Q.id); }); }
   function mainQuest() { return activeQuests().filter(function (Q) { return Q.main; })[0] || null; }
   function tracked() { if (!G) return null; var t = G.track && S.Q[G.track]; if (t && available(t) && !done(t.id)) return t; return mainQuest() || activeQuests()[0] || null; }
   function stepOf(Q) { return Q ? Q.steps[qs(Q.id).s] : null; }
   function startNewQuests() {
-    activeQuests().forEach(function (Q) { var st = qs(Q.id); if (!st.started) { st.started = true; if (Q.id !== 'p_arrive') banner(Q.side ? 'New side quest' : 'New quest', esc(Q.title)); } });
+    activeQuests().forEach(function (Q) { var st = qs(Q.id); if (!st.started) { st.started = true; if (Q.id !== 'p_arrive') banner(Q.side ? 'New side quest' : 'New quest', esc(Q.title));
+      // (v231: a new chapter - Mr Butler warps in to brief you; and a main quest that starts with a word from him, he brings to you)
+      if (Q.main && Q.id !== 'p_arrive') { var br = SG.BRIEF && SG.BRIEF[Q.ch] && !G.flags['brief_' + Q.ch] ? SG.BRIEF[Q.ch] : null; if (br) G.flags['brief_' + Q.ch] = 1;
+        var s0 = stepOf(Q), mt = s0 && s0.kind === 'talk' && s0.npc === 'mrb';
+        if (br || mt) queueVisit({ lines: br, quest: mt ? Q.id : null }); } } });
+    announceOffers();
   }
+  function announceOffers() { if (!G) return; offersReset(); var seen = G.flags.offSeen || (G.flags.offSeen = {}), fresh = Object.keys(S.Q).map(function (k) { return S.Q[k]; }).filter(function (Q) { return offerable(Q) && !seen[Q.id]; });
+    if (!fresh.length) return; fresh.forEach(function (Q) { seen[Q.id] = 1; });
+    var names = []; fresh.forEach(function (Q) { var n = npc(giverOf(Q)); if (n && names.indexOf(n.name) < 0) names.push(n.name); });
+    setTimeout(function () { toast('❗ <b>' + (fresh.length > 1 ? fresh.length + ' new jobs' : 'A new job') + ' on offer</b><small>' + esc(names.slice(0, 3).join(', ')) + (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '') + ' - look for the ❗ over their heads</small>', 6000); }, 3200); save(); }
   function advanceQ(Q) {
     var st = qs(Q.id); st.s++;
     if (st.s >= Q.steps.length) completeQuest(Q); else { sfx('good'); hudT = 0; }
@@ -719,6 +737,10 @@
     sfx('quest');
     var rew = [bits ? '+' + bits + ' bits' : '', xp ? '+' + xp + ' XP' : '', (r.codex || []).length ? '📘 Codex: ' + r.codex.map(function (c) { return S.CODEX[c] ? S.CODEX[c].t : c; }).join(', ') : ''].filter(Boolean).join(' · ');
     banner('Quest complete: ' + Q.title, rew);
+    if (SG.FIX && SG.FIX[Q.id]) { var fq = SG.FIX[Q.id]; queueVisit({ spell: fq[0], what: fq[1], say: fq[2] }); visitAt = Math.max(visitAt, T + 2.6); }
+    if (SG.ECHO && SG.ECHO[Q.id]) { queueVisit({ echo: SG.ECHO[Q.id], echoKey: Q.id, tx: SG.TX && SG.TX[Q.id] }); visitAt = Math.max(visitAt, T + 2.6); }
+    else if (SG.TX && SG.TX[Q.id]) queueVisit({ tx: SG.TX[Q.id] });
+    offersReset();
     if (Q.id === 'p_arrive') { var mb = npc('mrb'); if (mb && mb.home) { mb.x = mb.home[0]; mb.y = mb.home[1]; mb.z = mb.home[2]; mb.ry = mb.ry0 = mb.home[3]; } }
     if (Q.id === 'f_end') { G.done = true; setTimeout(function () { banner('THE GLITCH PROTOCOL · COMPLETE', 'ADA is restored · thanks for playing'); }, 2600); }
     if (Q.id === 'p_arrive' && BC.cine && BC.cine.titleCard && !(G.flags && G.flags.titleSeen)) {   // (v181: the title card, once the first quest's talk is over)
@@ -756,6 +778,9 @@
     activeQuests().forEach(function (Q) {
       var s = stepOf(Q); if (!s) return;
       if (s.kind === 'clear') { if (zoneCleared(s.zone)) advanceQ(Q); return; }
+      if (s.kind === 'collect') { if (colCount(s.set) >= colNeed(s)) advanceQ(Q); return; }
+      if (s.kind === 'puzzle') { var pz = SPOT[s.at]; if (pz && !PUZ && !busy && !BC.uiBusy() && Math.hypot(me.x - pz[0], me.z - pz[2]) < 2.6 && Math.abs(me.y - pz[1]) < 2.5) openPuzzle(Q, s); return; }
+      if (s.kind === 'race') return;
       if (['packets', 'gallery', 'citizens', 'ctf', 'stations', 'links', 'eggs', 'trials'].indexOf(s.kind) >= 0 && counterFor(s.kind) >= needOf(s)) advanceQ(Q);
       else if (s.kind === 'fetch') { var fp = SPOT[s.at]; if (fp && Math.hypot(me.x - fp[0], me.z - fp[2]) < 2.6 && Math.abs(me.y - fp[1]) < 2.5) { G.inv[s.item] = 1; sfx('coin'); toast('🎒 You picked up: <b>' + (s.icon || '') + ' ' + esc(s.item) + '</b>'); advanceQ(Q); } }
       else if (s.kind === 'reach') { var p = SPOT[s.spot]; if (p && Math.hypot(me.x - p[0], me.z - p[2]) < (s.r || 4) && Math.abs(me.y - p[1]) < 3) advanceQ(Q); }
@@ -766,6 +791,9 @@
   function hintOf(Q) {
     if (!Q) return G && G.done ? 'Free roam: side quests, ICT stations, malware and data packets in your journal (J).' : '';
     var s = stepOf(Q); if (!s) return '';
+    if (s.kind === 'collect') return s.hint.replace(/\b6\b/, colNeed(s)) + ' · ' + Math.min(colCount(s.set), colNeed(s)) + '/' + colNeed(s);
+    if (s.kind === 'race') return RACE ? 'Run! Hoop ' + (RACE.i + 1) + ' of ' + RACE.rings.length + '.' : s.hint;
+    if (s.kind === 'puzzle') return s.hint;
     var n = s.npc ? npc(s.npc) : null;
     if (s.kind === 'talk') return 'Talk to ' + (n ? n.name : s.npc) + (n ? ' in ' + whereOf(n) : '') + '.';
     if (s.kind === 'game') return here(s.hint).replace(/\s*\(.*\)\s*$/, '') + (n ? ' · ' + n.name + ', ' + whereOf(n) : '');
@@ -782,6 +810,9 @@
   function targetOf(Q) {
     var s = stepOf(Q); if (!s) return null;
     function near(list) { var b = null, bd = 1e9; list.forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z) + Math.abs(o.y - me.y) * 3; if (d < bd) { bd = d; b = o; } }); return b ? [b.x, b.y, b.z] : null; }
+    if (s.kind === 'race' && RACE) { var rg = RACE.rings[RACE.i]; return rg ? [rg.x, rg.gy, rg.z] : null; }
+    if (s.kind === 'collect') return near((COL[s.set] || []).filter(function (o) { return !colGot(s.set, o.i); }));
+    if (s.kind === 'puzzle') { var pz = SPOT[s.at]; return pz ? [pz[0], pz[1], pz[2]] : null; }
     if (s.npc) { var n = npc(s.npc); return n ? [n.x, n.y, n.z] : null; }
     if (s.kind === 'custom') { var w = npc('wardrobe'); return w ? [w.x, w.y, w.z] : null; }
     if (s.kind === 'clear') { var zc = zoneOf(s.zone); if (!zc) return null; var en = BC.Combat.enemies().filter(function (e) { return e.zone === zc && e.alive && !e.t.minion; }); return en.length ? near(en) : [zc.cx, W.groundAt(zc.cx, zc.cz), zc.cz]; }
@@ -803,10 +834,10 @@
   function nearestZone(x, z, not) { var b = null, bd = 1e9; zonesLeft().forEach(function (q) { if (q.id === not) return; var d = Math.hypot(q.cx - x, q.cz - z); if (d < bd) { bd = d; b = q; } }); return b; }
   function trackZone(id) { if (!G) return; G.trackZone = id || null; save(); hudT = 0;
     var z = trackedZone(); if (z) toast('🎯 Tracking <b>' + esc(z.name) + '</b><small>' + BC.Combat.zoneAlive(z) + ' malware left · follow the arrow, or the red pillar of light</small>', 3600); }
-  function target() { if (!G) return null; var tz = trackedZone(); if (tz) return [tz.cx, W.groundAt(tz.cx, tz.cz), tz.cz]; return targetOf(tracked()); }
+  function target() { if (!G) return null; if (RACE) { var rg = RACE.rings[RACE.i]; if (rg) return [rg.x, rg.gy, rg.z]; } var tz = trackedZone(); if (tz) return [tz.cx, W.groundAt(tz.cx, tz.cz), tz.cz]; return targetOf(tracked()); }
   function pendingFor(id) { if (!G) return null; var list = activeQuests(); for (var i = 0; i < list.length; i++) { var s = stepOf(list[i]); if (s && s.npc === id) return list[i]; } return null; }
   function npcVisible(n) { if (n.kind === 'pupil' && !n.named) return false;   // (only pupils named from the CTF's list)
-    if (!G) return true; if (n.id === 'glitch') return !done('f_boss') && done('f_climb'); if (n.id === 'ada') return done('f_boss'); if (n.id === 'bandit') return done('c_cipher'); return true; }
+    if (!G) return true; if (n.id === 'glitch') return !done('f_boss') && done('f_climb'); if (n.id === 'ada') return done('f_boss'); if (n.id === 'bandit' || n.id === 'proxy') return done('c_cipher'); return true; }
   function npc(id) { return NPCS.filter(function (n) { return n.id === id; })[0]; }
 
   // ---------------- sounds (the mini-games' tiny synth) ----------------
@@ -821,6 +852,8 @@
       coin: function () { tone(988, 0.07, 'square', 0.06); tone(1319, 0.18, 'square', 0.06, 0, 0.06); }, jump: function () { tone(300, 0.15, 'sine', 0.08, 600); },
       hit: function () { tone(140, 0.12, 'square', 0.1, 60); tone(880, 0.2, 'triangle', 0.1, 1760, 0.05); }, talk: function () { tone(440 + Math.random() * 200, 0.04, 'square', 0.025); },
       quest: function () { [392, 523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.3, 'triangle', 0.1, 0, i * 0.09); }); },
+      warp: function () { tone(260, 0.4, 'sine', 0.08, 1300); tone(520, 0.35, 'triangle', 0.05, 2600, 0.06); },
+      spell: function () { [784, 988, 1175, 1568, 1976, 2349].forEach(function (f, i) { tone(f, 0.22, 'triangle', 0.06, 0, i * 0.05); }); tone(196, 0.6, 'sine', 0.07, 392); },
       glitch: function () { for (var i = 0; i < 6; i++) tone(80 + Math.random() * 900, 0.06, 'sawtooth', 0.05, 0, i * 0.05); }, splash: function () { tone(400, 0.4, 'sine', 0.1, 80); }, ach: function () { [523.3, 659.3, 784, 1046.5].forEach(function (f, i) { tone(f, 0.22 + i * 0.05, 'triangle', 0.075, 0, i * 0.085); }); tone(1568, 0.5, 'sine', 0.03, 0, 0.36); }, title: function () { tone(55, 6.5, 'sine', 0.12); [[220, 0.2], [277.2, 0.9], [329.6, 1.6], [440, 2.3], [554.4, 3.1]].forEach(function (q) { tone(q[0], 6.2 - q[1], 'triangle', 0.045, 0, q[1]); }); [880, 1108.7, 1318.5, 1760].forEach(function (f, i) { tone(f, 1.6, 'sine', 0.03, 0, 3.4 + i * 0.22); }); }, rise: function () { tone(55, 0.7, 'sawtooth', 0.05, 150); tone(140, 0.5, 'triangle', 0.05, 520, 0.35); tone(980, 0.25, 'sine', 0.04, 1500, 0.8); }, boing: function () { tone(180, 0.35, 'sine', 0.14, 720); } };
     return { play: function (n) { if (lib[n]) try { lib[n](); } catch (e) { } }, set: function () { }, unlock: ac };
   })();
@@ -840,6 +873,7 @@
     else if (kind === 'pixel') { G.flags.pixel = 1; sfx('win'); toast('🛸 <b>PIXEL</b> has joined you - your drone companion.'); }
     else if (kind === 'restore') { sfx('quest'); banner('ADA restored', 'The school’s systems are coming back online'); }
     else if (kind === 'confetti') { sfx('win'); toast('🎉🎉🎉'); }
+    else if (kind === 'cast') castSpell(CUR_SPELL && CUR_SPELL.spell, CUR_SPELL && CUR_SPELL.what);
   }
   var HERE = [
     [/Hub-Bot in the middle of the STEAM Block runs our network\./, 'Hub-Bot runs our network from the ICT Hub - a cupboard of server cabinets on the ground floor.'],
@@ -984,6 +1018,239 @@
     });
   }
 
+  // ================= (v231) the story, built out: Mr Butler's visits, jobs on offer, and the grounds' activities =================
+  // ---- Mr Butler, techno-wizard: he warps in beside you, says his piece, casts a spell that fixes what THE GLITCH broke, and warps
+  //  out again. Visits queue up and play one after another - he stays for the next one if there is one ----
+  var VQ = [], VIS = { here: false, running: false, endT: 0, home: null }, visitAt = 0, SPK = [], RINGS = [], CUR_SPELL = null;
+  function queueVisit(v) { if (G) VQ.push(v); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function sparkle(x, y, z, n, col) {
+    for (var i = 0; i < n; i++) { var a = Math.random() * 6.283, v = 0.5 + Math.random() * 2;
+      SPK.push({ x: x + Math.sin(a) * 0.25, y: y + Math.random() * 1.6, z: z + Math.cos(a) * 0.25, vx: Math.sin(a) * v, vy: 0.4 + Math.random() * 2.4, vz: Math.cos(a) * v, age: 0, life: 0.7 + Math.random() * 0.9,
+        col: col || (Math.random() < 0.5 ? [0.78, 0.5, 1, 1] : Math.random() < 0.5 ? [0.3, 1, 0.65, 1] : [1, 0.85, 0.35, 1]), s: 0.05 + Math.random() * 0.07 }); }
+    if (SPK.length > 700) SPK.splice(0, SPK.length - 700); }
+  function butlerSpot() {   // (in front of you, on your floor, with room to stand and nothing between you)
+    var fx0 = -Math.sin(me.yaw), fz0 = -Math.cos(me.yaw), b = npc('mrb');
+    for (var k = 0; k < 18; k++) { var a = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.38, d = k > 11 ? 1.4 : 2.3, ca = Math.cos(a), sa = Math.sin(a), dx = fx0 * ca - fz0 * sa, dz = fx0 * sa + fz0 * ca;
+      var x = me.x + dx * d, z = me.z + dz * d, y = floorAt(x, z, me.y + 0.5);
+      if (Math.abs(y - me.y) > 0.45 || !clearAt(x, z, y, 0.32, b) || wallBetween(me.x, me.z, x, z, me.y + 1.0)) continue;
+      if (W.waterDist && W.waterDist(x, z) < 0.5 && y < W.groundAt(x, z) + 0.5) continue;
+      return [x, y, z]; }
+    return null; }
+  async function butlerArrive() {
+    var b = npc('mrb'); if (!b) return false; var p = butlerSpot(); if (!p) return false;
+    if (!VIS.here) VIS.home = [b.x, b.y, b.z, b.ry, b.ry0];
+    b.x = p[0]; b.y = p[1]; b.z = p[2]; b.ry = b.ry0 = Math.atan2(me.x - p[0], me.z - p[2]); b.warpT = T; b.warpOut = 0; VIS.here = true;
+    sparkle(p[0], p[1], p[2], 80); sfx('warp'); await sleep(700); return true; }
+  function butlerLeave() {
+    var b = npc('mrb'); VIS.here = false; if (!b || !VIS.home) return; sparkle(b.x, b.y, b.z, 70); sfx('warp'); b.warpOut = T; var h = VIS.home;
+    setTimeout(function () { if (VIS.here) return; b.x = h[0]; b.y = h[1]; b.z = h[2]; b.ry = h[3]; b.ry0 = h[4]; b.warpOut = 0; b.warpT = T; }, 450); }
+  function castSpell(name, what) {
+    var b = npc('mrb'), x = b && VIS.here ? b.x : me.x, y = b && VIS.here ? b.y : me.y, z = b && VIS.here ? b.z : me.z;
+    if (b) b.castT = T; sparkle(x, y + 0.3, z, 110); RINGS.push({ x: x, y: y + 0.07, z: z, t: T }); RINGS.push({ x: me.x, y: me.y + 0.07, z: me.z, t: T + 0.25 }); sfx('spell');
+    var f = el('div', { style: 'position:fixed;inset:0;z-index:18;background:radial-gradient(circle,rgba(160,110,255,0) 35%,rgba(120,255,190,.4));pointer-events:none;transition:opacity 1.2s' }, '', document.body);
+    setTimeout(function () { f.style.opacity = 0; }, 90); setTimeout(function () { f.remove(); }, 1400);
+    if (name) toast('✨ <b>' + esc(name) + '</b><small>Mr Butler fixed ' + esc(what || 'it') + '</small>', 4600);
+    pillarsPop(me.x, me.z, 45); }
+  var CAST_INTRO = ['Nicely done, Cadet! Now - stand back a little…', 'Excellent work. Right. This calls for a spell.', 'Well done! Allow me to tidy up.', 'Lovely. Let me just put the rest right…', 'Good job. Mind your eyebrows.'];
+  async function runVisit(v) {
+    VIS.running = true;
+    try {
+      if (!VIS.here) await butlerArrive();   // (no room to stand beside you: he speaks anyway, over PIXEL's speaker)
+      if (v.lines) await dialog(v.lines);
+      if (v.spell) { CUR_SPELL = v; await dialog([['mrb', CAST_INTRO[Math.floor(Math.random() * CAST_INTRO.length)]], ['fx', 'cast'], ['mrb', '<b>' + esc(v.spell.toUpperCase()) + '</b><br>' + esc(v.say)]]); CUR_SPELL = null; }
+      if (v.echo) { G.flags['echo_' + v.echoKey] = 1; save(); toast('💾 <b>ADA memory fragment ' + v.echo.n + ' of 6</b><small>“' + esc(v.echo.title) + '” - saved to your Journal (J → Story)</small>', 5200);
+        await dialog([['mrb', 'Hold on. What’s this, caught in the code… a fragment of ADA’s memory. Listen.']].concat(v.echo.say)); }
+      if (v.tx) await dialog([['fx', 'flicker'], ['pix', '⚠ Incoming transmission…']].concat(v.tx));
+      if (v.quest) { var Q = S.Q[v.quest], s = Q && stepOf(Q); if (Q && s && s.kind === 'talk' && s.npc === 'mrb' && available(Q) && !done(Q.id)) { await dialog(s.say); advanceQ(Q); } }
+    } finally { VIS.running = false; VIS.endT = T; visitAt = T + 0.7; hudT = 0; }
+  }
+  function visitTick() {
+    if (VIS.running) return;
+    if (!VQ.length) { if (VIS.here && T - VIS.endT > 1.6 && !busy && !BC.uiBusy()) butlerLeave(); return; }
+    if (!G || !gameOn || me.fly || busy || BC.uiBusy() || (BC.cine && BC.cine.on) || T < visitAt) return;
+    runVisit(VQ.shift()).catch(function () { VIS.running = false; });
+  }
+  function sagaZone(zn) {   // (an area cleared: he restores its network device)
+    if (!G || !zn || G.flags['zfix_' + zn.id]) return; var zf = SG.ZONE && SG.ZONE[zn.name]; if (!zf) return;
+    G.flags['zfix_' + zn.id] = 1; queueVisit({ spell: zf[0], what: 'the ' + (zn.node && zn.node.kind ? zn.node.kind : 'network') + ' at ' + zn.name, say: zf[1] }); visitAt = Math.max(visitAt, T + 3); }
+
+  // ---- jobs on offer: talk to someone with a ! over their head; they explain; take it on, or not yet ----
+  async function offerJob(n, Q) {
+    var s0 = Q.steps[0] || {}, lines = Q.offer ? Q.offer.slice() : [[n.id, 'Have you got a minute, Cadet? I could use a hand.'], [n.id, esc(here(s0.hint || ''))]];
+    var c = await dialog(lines, ['✅ I’ll do it', 'Not right now']);
+    if (c !== 0) { toast('❗ ' + esc(n.name) + ' will keep the job for you.', 3000); return false; }
+    qs(Q.id).started = true; offersReset(); sfx('quest'); banner('New side quest', esc(Q.title)); save(); hudT = 0;
+    var s = stepOf(Q);
+    if (s && s.npc === n.id && s.kind === 'talk') { await dialog(s.say); advanceQ(Q); }
+    else if (s && s.npc === n.id && s.kind === 'race') await startRace(n, Q, s);
+    else if (s && s.npc === n.id && s.kind === 'game') { var ok = await playGame(s.game); if (ok) advanceQ(Q); }
+    else toast('📜 <b>' + esc(Q.title) + '</b><small>' + esc(hintOf(Q)) + '</small>', 6000);
+    checkPassive(); return true; }
+
+  // ---- out in the grounds: things to collect (runaway mowers, rugby balls, oars, ducklings), dead drops to crack, a sprint to run ----
+  var COL = {}, PUZ = null, RACE = null, COURSES = {};
+  function colGot(set, i) { return !!(G && G.flags['c_' + set + '_' + i]); }
+  function colCount(set) { return (COL[set] || []).filter(function (o) { return colGot(set, o.i); }).length; }
+  function colActive(set) {   // (the quest whose step is collecting this set, while it is)
+    if (!G) return null; var qq = activeQuests(); for (var i = 0; i < qq.length; i++) { var s = stepOf(qq[i]); if (s && s.kind === 'collect' && s.set === set) return { Q: qq[i], s: s }; } return null; }
+  function questOn(id) { var Q = S.Q[id]; return !!(Q && G && available(Q) && !done(id)); }
+  function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+  function okGround(x, z, o) {
+    if (W.inFoot && W.inFoot(x, z)) return false;
+    var wd = W.waterDist ? W.waterDist(x, z) : 99; if (wd < (o.wmin != null ? o.wmin : 2.5) || (o.wmax != null && wd > o.wmax)) return false;
+    var g = W.groundAt(x, z); if (Math.abs(W.groundAt(x + 0.8, z) - g) > 0.5 || Math.abs(W.groundAt(x, z + 0.8) - g) > 0.5 || Math.abs(W.groundAt(x - 0.8, z) - g) > 0.5) return false;
+    if (RP.nearAll(x, z, 1.2).some(function (c) { if ((c.kind === 3 || c.kind === 4) && c.y1 < g + 0.35) return false; var l = W.cols.local(c, x, z); return Math.abs(l[0]) < c.hw + (o.pad || 0.9) && Math.abs(l[1]) < c.hd + (o.pad || 0.9) && c.y1 > g + 0.12 && c.y0 < g + 2.2; })) return false;
+    return true; }
+  function groundSpot(x0, z0, R, o, r) { o = o || {}; r = r || rng(Math.round(Math.abs(x0 * 131 + z0 * 71)) + 7);
+    for (var k = 0; k < 400; k++) { var a = r() * 6.283, d = k === 0 ? 0 : Math.sqrt(r()) * R * Math.min(1, 0.25 + k / 120), x = x0 + Math.sin(a) * d, z = z0 + Math.cos(a) * d;
+      if (o.avoid && o.avoid.some(function (p) { return Math.hypot(p[0] - x, p[2] - z) < (o.sep || 6); })) continue;
+      if (okGround(x, z, o)) return [x, floorAt(x, z, W.groundAt(x, z) + 1.5), z]; }
+    return null; }
+  function scatter(set, n, x0, z0, R, o, seed) { var r = rng(seed), out = [], av = [];
+    for (var i = 0; i < n; i++) { var p = groundSpot(x0, z0, R, Object.assign({ avoid: av, sep: o.sep || 7 }, o), r);
+      if (!p) p = groundSpot(x0, z0, R * 1.6, Object.assign({}, o, { avoid: av, sep: (o.sep || 7) * 0.6, wmin: o.wmin != null ? Math.min(o.wmin, 0.3) : 2, wmax: o.wmax != null ? o.wmax + 4 : null, pad: 0.4 }), r);   // (a second, wider look)
+      if (!p) continue; av.push(p);
+      out.push({ i: out.length, x: p[0], y: p[1], z: p[2], h: r() * 6.283, hx: x0, hz: z0, R: R, ph: r() * 6 }); }
+    COL[set] = out; }
+  function colNeed(s) { var L = (COL[s.set] || []).length; return L ? Math.min(s.n, L) : s.n; }
+  function placeSaga() {
+    COL = {}; COURSES = {};
+    var info = function (id) { return (S.NPCS || []).filter(function (x) { return x.id === id; })[0]; };
+    function put(id, x0, z0, R, where, o) { var d = info(id); if (!d) return; var p = groundSpot(x0, z0, R, o || {}); if (!p) return; take(p);
+      NPCS.push({ id: id, kind: 'story', name: d.name, role: d.role, look: d.look || {}, idle: d.idle || [], duck: !!d.duck, x: p[0], y: p[1], z: p[2], ry: 0, ry0: Math.atan2(-p[0], -p[2]), seed: Math.random() * 10, room: where, inside: false, grounds: true }); }
+    put('gr8', -22, 24, 14, 'grounds, on the front lawns'); put('scrum', -68, -466, 12, 'grounds by the rugby pavilion'); put('cox', 128, 47, 14, 'Boat Club yard');
+    put('quack', 122, 98, 30, 'reeds on the lough shore, north of the Boat Club', { wmin: 0.8, wmax: 4.5, pad: 0.6 }); put('proxy', -37, 171, 12, 'grounds by the main gates');
+    // the jobs' things, out in the grounds (the same places every time)
+    scatter('mowers', 6, -10, 50, 26, { sep: 7 }, 1201); scatter('balls', 6, -98, -452, 46, { sep: 9 }, 1303); scatter('oars', 6, 134, 58, 55, { wmin: 0.6, wmax: 5, pad: 0.6, sep: 8 }, 1409); scatter('ducks', 6, 118, 40, 70, { wmin: 0.5, wmax: 4, pad: 0.5, sep: 9 }, 1511);
+    // the four dead drops
+    var dd = { drop_boat: [149, 70, 16, { wmin: 0.6, wmax: 4, pad: 0.5 }, 'under the slipway by the Boat Club'], drop_pav: [-52, -480, 12, {}, 'behind the rugby pavilion'], drop_field: [40, -186, 18, {}, 'by the hedge at the Eisenhower Fields'] };
+    if (CASTLE) dd.drop_castle = [CASTLE.x - 14, CASTLE.z + 9, 12, { pad: 0.4 }, 'in the castle wall at Portora Castle'];
+    Object.keys(dd).forEach(function (k) { var e = dd[k], p = groundSpot(e[0], e[1], e[2], e[3]) || groundSpot(e[0], e[1], e[2] * 2, { pad: 0.3, wmin: 0.3 }) || groundSpot(e[0], e[1], e[2] * 3, { pad: 0.2, wmin: 0 }); if (p) { SPOT[k] = p; SPOTNAME[k] = e[4]; } });
+    // Scrum-E's Pitch Sprint: ten hoops weaving round the far pitch (try line to try line), its own frame turned with the pitch
+    var P = BC.PITCHES && BC.PITCHES[2];
+    if (P) { var ca = Math.cos(P.a), sa = Math.sin(P.a), L = [[0, 19], [10, 13], [14, 2], [8, -8], [13, -18], [0, -21], [-13, -16], [-8, -5], [-14, 6], [-6, 15]];
+      COURSES.sprint = L.map(function (q, i) { var x = P.x + q[0] * ca + q[1] * sa, z = P.z - q[0] * sa + q[1] * ca, n = L[(i + 1) % L.length], nx = P.x + n[0] * ca + n[1] * sa, nz = P.z - n[0] * sa + n[1] * ca, gy = W.groundAt(x, z);
+        return { x: x, z: z, gy: gy, y: gy + 1.35, ry: Math.atan2(nx - x, nz - z) }; }); }
+  }
+  // ---- collecting: run into a mower to trip its cut-out, pick up a ball or an oar, find a duckling (it follows you home) ----
+  var COL_ICON = { mowers: ['🤖', 'Mower switched off'], balls: ['🏉', 'Rugby ball found'], oars: ['🚣', 'Oar found'], ducks: ['🐥', 'Duckling found - it’s following you'] };
+  function collectTick(dt) {
+    Object.keys(COL).forEach(function (set) { var on = colActive(set); if (!on) return;
+      COL[set].forEach(function (o) { if (colGot(set, o.i)) return;
+        if (set === 'mowers' && Math.hypot(o.x - me.x, o.z - me.z) < 90) {   // (the runaway mowers: they trundle about the lawn, turning away from anything in their way)
+          var sp = 1.6, nx = o.x + Math.sin(o.h) * sp * dt, nz = o.z + Math.cos(o.h) * sp * dt;
+          if (Math.hypot(nx - o.hx, nz - o.hz) > o.R || !okGround(nx, nz, { pad: 0.5, wmin: 2 })) o.h += 1.7 + Math.random() * 2.2; else { o.x = nx; o.z = nz; o.y = W.groundAt(nx, nz); }
+          if (Math.random() < dt * 0.4) o.h += (Math.random() - 0.5) * 1.6; }
+        if (Math.hypot(o.x - me.x, o.z - me.z) < (set === 'mowers' ? 1.5 : 1.7) && Math.abs(o.y - me.y) < 2) {
+          G.flags['c_' + set + '_' + o.i] = 1; var n = colCount(set); sfx('coin'); sparkle(o.x, o.y, o.z, 30, [0.4, 1, 0.6, 1]);
+          toast(COL_ICON[set][0] + ' <b>' + COL_ICON[set][1] + '</b><small>' + n + ' of ' + colNeed(on.s) + '</small>', 2600); hudT = 0; save(); checkPassive(); } }); });
+    // the ducklings you have found follow you in a line, and go home to Captain Quack when the job is done
+    var dk = COL.ducks; if (dk && G) { var Qd = npc('quack'), home = done('x_ducks'), lead = { x: me.x, z: me.z };
+      dk.forEach(function (o, k) { if (!colGot('ducks', o.i)) { if (!questOn('x_ducks')) return; return; }
+        if (home && Qd) { var a = k / dk.length * 6.283 + T * 0.15; o.x += (Qd.x + Math.sin(a) * 1.3 - o.x) * Math.min(1, dt * 2); o.z += (Qd.z + Math.cos(a) * 1.3 - o.z) * Math.min(1, dt * 2); o.y = W.groundAt(o.x, o.z); return; }
+        if (Math.hypot(o.x - me.x, o.z - me.z) > 60) { o.x = me.x; o.z = me.z; }
+        var dx = lead.x - o.x, dz = lead.z - o.z, d = Math.hypot(dx, dz) || 1; if (d > 0.75) { var mv = Math.min(d - 0.75, dt * 7); o.x += dx / d * mv; o.z += dz / d * mv; o.h = Math.atan2(dx, dz); }
+        o.y = floorAt(o.x, o.z, me.y + 0.6); lead = o; }); }
+  }
+  // ---- the dead drops: a tin with a message to crack ----
+  async function openPuzzle(Q, s) {
+    PUZ = s; try {
+      if (s.say) await dialog(s.say);
+      var a = await dialog([['pix', '<b>' + esc(s.q[0]) + '</b>']], s.q[1]);
+      if (a === s.q[2]) { sfx('good'); await dialog([['pix', 'Cracked it! ' + esc(s.q[3])]]); reward(30, 15); advanceQ(Q); }
+      else { sfx('bad'); await dialog([['pix', 'Hmm, not that one. Step away and come back to the tin to have another go.']]); PUZ = { wait: s }; return; }
+    } finally { if (PUZ === s) PUZ = null; } }
+  function puzzleTick() { if (PUZ && PUZ.wait) { var s = PUZ.wait, p = SPOT[s.at]; if (!p || Math.hypot(me.x - p[0], me.z - p[2]) > 5) PUZ = null; } }
+  // ---- the Pitch Sprint: the clock starts at the first hoop; all ten inside the limit ----
+  async function startRace(n, Q, s) {
+    var C = COURSES[s.course]; if (!C) { toast('The hoops aren’t out today.'); return; }
+    var go = await dialog([[n.id, 'TEN HOOPS. ' + (s.limit || 45) + ' SECONDS. THE CLOCK STARTS WHEN YOU RUN THROUGH THE FIRST ONE. THE GOLD ONE. GO!']], ['🏃 Go!', 'Not yet']); if (go !== 0) return;
+    RACE = { Q: Q, s: s, rings: C, i: 0, t0: 0, limit: s.limit || 45 }; hudT = 0; sfx('click'); }
+  function raceTick(dt) {
+    if (!RACE) { if (UI.race) UI.race.hidden = true; return; }
+    var rg = RACE.rings[RACE.i], el2 = UI.race || (UI.race = el('div', { id: 'gRace' }, '', document.body));
+    if (rg && Math.hypot(me.x - rg.x, me.z - rg.z) < 1.9 && Math.abs(me.y + 0.9 - rg.y) < 1.8) {
+      if (RACE.i === 0) RACE.t0 = T; sfx(RACE.i === RACE.rings.length - 1 ? 'win' : 'coin'); sparkle(rg.x, rg.y - 0.8, rg.z, 24, [1, 0.85, 0.3, 1]); RACE.i++; hudT = 0; }
+    var tt = RACE.t0 ? T - RACE.t0 : 0; el2.hidden = false;
+    el2.innerHTML = '⏱ <b>' + tt.toFixed(1) + ' s</b> · hoop ' + Math.min(RACE.i + 1, RACE.rings.length) + ' of ' + RACE.rings.length + (RACE.t0 ? '' : ' · run through the gold hoop to start') + '<small>limit ' + RACE.limit + ' s · gold 28 · silver 36</small>';
+    if (RACE.i >= RACE.rings.length) { var R0 = RACE; RACE = null; el2.hidden = true;
+      var md = tt < 28 ? '🥇 Gold' : tt < 36 ? '🥈 Silver' : tt <= R0.limit ? '🥉 Bronze' : null, best = G.flags.sprintBest;
+      if (md) { if (!best || tt < best) G.flags.sprintBest = tt; banner('Pitch Sprint · ' + md, tt.toFixed(1) + ' seconds' + (best && tt < best ? ' · a new best!' : best ? ' · your best ' + best.toFixed(1) + ' s' : ''));
+        if (tt < 28 && !G.flags.sprintGold) { G.flags.sprintGold = 1; reward(80, 60); toast('🥇 Scrum-E is speechless. Well - Scrum-E says “HUH.”'); }
+        if (R0.Q && stepOf(R0.Q) === R0.s) advanceQ(R0.Q); }
+      else { sfx('bad'); toast('⏱ ' + tt.toFixed(1) + ' s - over the ' + R0.limit + ' s limit. Talk to Scrum-E to try again.', 4200); }
+      save(); return; }
+    if (RACE.t0 && tt > RACE.limit + 25) { RACE = null; el2.hidden = true; toast('⏱ The sprint timed out. Talk to Scrum-E to try again.'); }
+    if (!RACE.t0 && Math.hypot(me.x - rg.x, me.z - rg.z) > 250) { RACE = null; el2.hidden = true; }
+  }
+  function sagaUpdate(m, dt, t) {
+    if (!started || !G) return; if (BC.cine && BC.cine.on) return;
+    for (var i = SPK.length - 1; i >= 0; i--) { var p = SPK[i]; p.age += dt; if (p.age > p.life) { SPK.splice(i, 1); continue; } var dk = Math.exp(-1.6 * dt); p.vx *= dk; p.vz *= dk; p.vy = p.vy * dk - 0.9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; }
+    for (var j = RINGS.length - 1; j >= 0; j--) if (T - RINGS[j].t > 1.4) RINGS.splice(j, 1);
+    if (!gameOn || me.fly) return;
+    visitTick(); collectTick(dt); puzzleTick(); raceTick(dt);
+  }
+  // ---- drawing: the things in the grounds, the hoops, the ducks, Mr Butler's staff and his magic ----
+  function duckModel(R, x, y, z, ry, s, adult) {
+    var mc = R.meshCache, sp = mc.sphere || mc.box, bx = mc.box, w = M4.trs(x, y, z, ry, s, s, s), bob = 0.02 * Math.sin(T * 6 + x);
+    function d(m, x2, y2, z2, sx, sy, sz, col, g, rx) { R.draw(m, M4.mul(w, M4.trs(x2, y2 + bob, z2, 0, sx, sy, sz, rx || 0)), col, g || 0); }
+    var body = adult ? [0.97, 0.97, 0.95, 1] : [1, 0.86, 0.25, 1];
+    d(sp, 0, 0.22, 0, 0.42, 0.32, 0.6, body); d(sp, 0, 0.27, -0.27, 0.22, 0.2, 0.3, body);   // (body, tail)
+    d(sp, 0, 0.52, 0.22, 0.26, 0.26, 0.26, adult ? [0.97, 0.97, 0.95, 1] : [1, 0.9, 0.35, 1]);   // (head)
+    d(bx, 0, 0.49, 0.38, 0.11, 0.045, 0.14, [1, 0.6, 0.12, 1]); [-1, 1].forEach(function (k) { d(sp, k * 0.085, 0.56, 0.33, 0.045, 0.045, 0.045, [0.05, 0.05, 0.08, 1]); });
+    if (adult) { d(mc.cyl || bx, 0, 0.68, 0.2, 0.24, 0.08, 0.24, [0.1, 0.16, 0.36, 1]); d(bx, 0, 0.65, 0.33, 0.2, 0.025, 0.1, [0.1, 0.16, 0.36, 1]); d(bx, 0, 0.7, 0.31, 0.06, 0.05, 0.01, [1, 0.82, 0.3, 1], 0.5); }   // (Captain Quack's cap)
+  }
+  function sagaDraw(R2, c, t) {
+    if (!started || !G || !gameOn || me.fly || !R.meshCache.box) return;
+    var mc = R.meshCache, bx = mc.box, sp = mc.sphere || bx, e = R.camEye || [me.x, me.y, me.z];
+    // the collectables, while their job is on
+    Object.keys(COL).forEach(function (set) { var on = colActive(set), dk = set === 'ducks'; if (!on && !(dk && (questOn('x_ducks') || done('x_ducks')))) return;
+      COL[set].forEach(function (o) { var got = colGot(set, o.i); if (got && !dk) return; if (!got && !on) return; if (Math.hypot(o.x - e[0], o.z - e[2]) > 90) return;
+        if (set === 'mowers') { var w = M4.trs(o.x, o.y, o.z, o.h, 1, 1, 1); R.draw(mc.rbox || bx, M4.mul(w, M4.trs(0, 0.22, 0, 0, 0.62, 0.26, 0.82)), [0.2, 0.62, 0.25, 1], 0);
+          R.draw(bx, M4.mul(w, M4.trs(0, 0.37, 0.12, 0, 0.42, 0.06, 0.3)), [0.12, 0.14, 0.18, 1], 0); R.draw(bx, M4.mul(w, M4.trs(0, 0.38, 0.31, 0, 0.3, 0.05, 0.02)), [1, 0.3, 0.25, 1], 0.6 + 0.4 * Math.sin(T * 10 + o.i));
+          [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { R.draw(mc.cyl || bx, M4.mul(w, M4.trs(q[0] * 0.33, 0.1, q[1] * 0.28, 0, 0.18, 0.08, 0.18, 0, Math.PI / 2)), [0.08, 0.08, 0.1, 1], 0); }); }
+        else if (set === 'balls') { R.draw(sp, M4.trs(o.x, o.y + 0.17, o.z, o.h, 0.22, 0.22, 0.34), [0.96, 0.96, 0.94, 1], 0); R.draw(bx, M4.trs(o.x, o.y + 0.17, o.z, o.h, 0.226, 0.06, 0.2), [0.48, 0.08, 0.16, 1], 0); }
+        else if (set === 'oars') { R.draw(bx, M4.trs(o.x, o.y + 0.05, o.z, o.h, 0.05, 0.05, 2.9), [0.95, 0.95, 0.92, 1], 0); R.draw(mc.rbox || bx, M4.trs(o.x + Math.sin(o.h) * 1.35, o.y + 0.05, o.z + Math.cos(o.h) * 1.35, o.h, 0.2, 0.03, 0.5), [0.1, 0.35, 0.85, 1], 0); }
+        else if (dk) duckModel(R, o.x, o.y, o.z, o.h, 0.4, false); }); });
+    // the dead drops: a tin with a soft purple glow while the job is on
+    activeQuests().forEach(function (Q) { var s = stepOf(Q); if (!s || s.kind !== 'puzzle') return; var p = SPOT[s.at]; if (!p || Math.hypot(p[0] - e[0], p[2] - e[2]) > 90) return;
+      R.draw(mc.rbox || bx, M4.trs(p[0], p[1] + 0.12, p[2], 0.4, 0.34, 0.2, 0.24), [0.55, 0.58, 0.62, 1], 0); R.draw(bx, M4.trs(p[0], p[1] + 0.23, p[2], 0.4, 0.3, 0.02, 0.2), [0.75, 0.45, 1, 1], 0.6 + 0.4 * Math.sin(T * 4)); });
+    // the sprint's hoops: gold the next, cyan the rest
+    if (RACE) RACE.rings.forEach(function (rg, i) { if (i < RACE.i) return; var nx = i === RACE.i, s0 = nx ? 1.55 + 0.08 * Math.sin(T * 6) : 1.4;
+      R.draw(mc.torus || bx, M4.trs(rg.x, rg.y, rg.z, rg.ry, s0, s0, s0, Math.PI / 2), nx ? [1, 0.82, 0.25, 1] : [0.3, 0.9, 1, 1], nx ? 1.2 : 0.7); });
+    // Captain Quack
+    NPCS.forEach(function (n) { if (!n.duck || Math.hypot(n.x - e[0], n.z - e[2]) > 80) return; duckModel(R, n.x, n.y, n.z, n.ry, 0.62, true); });
+  }
+  function sagaAlpha() {
+    if (!started || !G || !gameOn || me.fly) return;
+    var mc = R.meshCache, bm = mc.beam || mc.cyl, sp = mc.sphere || mc.box, e = R.camEye || [me.x, me.y, me.z];
+    SPK.forEach(function (p) { var k = 1 - p.age / p.life, sz = p.s * Math.min(1, k * 3); R.draw(sp, M4.trs(p.x, p.y, p.z, 0, sz, sz, sz), [p.col[0], p.col[1], p.col[2], Math.min(1, k * 1.5)], 1); });
+    RINGS.forEach(function (r) { var a = T - r.t; if (a < 0) return; var s = 0.4 + a * 3.2; R.draw(mc.torus || mc.box, M4.trs(r.x, r.y, r.z, a, s, s * 0.6, s), [0.55, 1, 0.75, Math.max(0, 0.8 - a * 0.6)], 1); });
+    var b = npc('mrb');   // (his arrival and his going: a column of light)
+    if (b && bm) { var wa = b.warpT ? T - b.warpT : 9, wo = b.warpOut ? T - b.warpOut : 9, a2 = Math.max(wa < 0.9 ? 1 - wa / 0.9 : 0, wo < 0.6 ? 1 - wo / 0.6 : 0);
+      if (a2 > 0) { R.draw(bm, M4.trs(b.x, b.y + 1.6, b.z, 0, 0.55, 3.2, 0.55), [0.7, 0.5, 1, 0.45 * a2], 1); R.draw(bm, M4.trs(b.x, b.y + 1.6, b.z, 0, 0.2, 3.2, 0.2), [0.85, 1, 0.9, 0.7 * a2], 1); } }
+    // a soft beacon over each thing still to find for a job that's on, so you can spot it across the grass
+    if (bm) Object.keys(COL).forEach(function (set) { if (!colActive(set)) return; COL[set].forEach(function (o) { if (colGot(set, o.i)) return; var d = Math.hypot(o.x - e[0], o.z - e[2]); if (d < 4 || d > 140) return;
+      R.draw(bm, M4.trs(o.x, o.y + 4, o.z, 0, 0.18, 8, 0.18), [1, 0.85, 0.3, 0.22], 1); }); });
+    if (bm) activeQuests().forEach(function (Q) { var s = stepOf(Q); if (!s || s.kind !== 'puzzle') return; var p = SPOT[s.at]; if (!p) return; var d = Math.hypot(p[0] - e[0], p[2] - e[2]); if (d < 4 || d > 160) return;
+      R.draw(bm, M4.trs(p[0], p[1] + 5, p[2], 0, 0.22, 10, 0.22), [0.75, 0.45, 1, 0.25], 1); });
+  }
+  // Mr Butler's staff (in his right hand, its crystal glowing - brighter as he casts) and the ! over everyone with a job on offer
+  function sagaChars(R, shadow, e) {
+    var mc = R.meshCache, bx = mc.box; if (!bx) return;
+    var b = npc('mrb'); if (b && npcVisible(b) && !(b.warpOut && T - b.warpOut > 0.2) && Math.hypot(b.x - e[0], b.z - e[2]) < 60) {
+      var s = (b.look && b.look.scale) || 0.72, ca = Math.cos(b.ry), sa = Math.sin(b.ry), rx = b.x + ca * 0.5 * s + sa * 0.22 * s, rz = b.z - sa * 0.5 * s + ca * 0.22 * s, H = 2.0 * s, cst = b.castT ? Math.max(0, 1 - (T - b.castT) / 1.4) : 0;
+      R.draw(mc.cyl || bx, M4.trs(rx, b.y + H / 2, rz, 0, 0.06 * s, H, 0.06 * s), [0.32, 0.2, 0.12, 1], 0);
+      if (!shadow) { R.draw(mc.torus || bx, M4.trs(rx, b.y + H + 0.02, rz, T, 0.18 * s, 0.18 * s, 0.18 * s, Math.PI / 2), [1, 0.82, 0.3, 1], 0.4);
+        R.draw(mc.octa || mc.sphere || bx, M4.trs(rx, b.y + H + 0.14 * s, rz, T * 1.8, 0.16 * s * (1 + cst), 0.24 * s * (1 + cst), 0.16 * s * (1 + cst)), [0.35, 1, 0.65, 1], 0.9 + 0.6 * cst + 0.2 * Math.sin(T * 4)); } }
+    if (shadow) return;
+    NPCS.forEach(function (n) { if (!npcVisible(n) || n.object) return; var d = Math.hypot(n.x - e[0], n.z - e[2]); if (d > 120 || pendingFor(n.id) || !offersFor(n.id).length) return;
+      var k = 1 + Math.max(0, d - 14) / 30, ry = Math.atan2(e[0] - n.x, e[2] - n.z), y = n.y + (n.duck ? 1.3 : 2.35) + 0.08 * Math.sin(T * 3 + n.seed), col = [1, 0.8, 0.15, 1];
+      R.draw(bx, M4.trs(n.x, y + 0.27 * k, n.z, ry, 0.12 * k, 0.4 * k, 0.07 * k), col, 1.4); R.draw(bx, M4.trs(n.x, y - 0.06 * k, n.z, ry, 0.12 * k, 0.12 * k, 0.07 * k), col, 1.4); });
+  }
+  BC.hooks = BC.hooks || []; BC.hooks.push({ update: sagaUpdate, draw: sagaDraw, alpha: sagaAlpha });
+
   // ---------------- talking ----------------
   async function talkTo(n) {
     n.talking = true; var who = { name: n.name, role: n.role, id: n.id };
@@ -992,6 +1259,7 @@
       if (Q) {
         var s = stepOf(Q);
         if (s.kind === 'talk') { await dialog(s.say); advanceQ(Q); return; }
+        if (s.kind === 'race') { await startRace(n, Q, s); return; }
         if (s.kind === 'game') {
           var go = await dialog([[n.id, gameIntro(s.game)]], ['Let’s do it!', 'Not right now']); if (go !== 0) return;
           var ok = await playGame(s.game);
@@ -999,6 +1267,9 @@
           return;
         }
       }
+      var offs = offersFor(n.id); if (offs.length) { await offerJob(n, offs[0]); return; }
+      if (n.id === 'scrum' && done('x_sprint')) { var bst = G.flags.sprintBest; var cs = await dialog([['scrum', 'BACK FOR MORE? THE HOOPS ARE STILL OUT.' + (bst ? ' YOUR BEST: ' + bst.toFixed(1) + ' SECONDS.' : '')]], ['🏃 Run the Pitch Sprint again', 'Bye']); if (cs === 0) await startRace(n, null, { course: 'sprint', limit: 45 }); return; }
+      if (n.duck) { await dialog([[n.id, esc(n.idle[Math.floor(Math.random() * n.idle.length)] || 'Quack.')]]); return; }
       if (n.id === 'wardrobe') return wardrobe();
       if (n.id === 'shop') return shop(n);
       if (n.id === 'board') return noticeBoard();
@@ -1201,7 +1472,7 @@
   function journal(tab) {
     if (!G) return; tab = tab || 'quests'; busy++; UI.jn.hidden = false;
     var B = bank(), h = '<div class="jn"><h2>📜 Journal</h2><small style="color:#9fb3c8">' + esc(B.long) + ' · ' + esc(B.spec) + ' · Level ' + lvl() + ' · ' + G.xp + ' XP</small>' +
-      '<div class="tabs"><button data-t="quests" class="' + (tab === 'quests' ? 'on' : '') + '">Quests</button><button data-t="codex" class="' + (tab === 'codex' ? 'on' : '') + '">Codex</button><button data-t="spec" class="' + (tab === 'spec' ? 'on' : '') + '">Specification</button><button data-t="notes" class="' + (tab === 'notes' ? 'on' : '') + '">Notes</button><button data-t="travel" class="' + (tab === 'travel' ? 'on' : '') + '">⚡ Travel</button><button data-t="ach" class="' + (tab === 'ach' ? 'on' : '') + '">🏆 Achievements</button><button data-t="x" style="margin-left:auto">Close ✕</button></div>';
+      '<div class="tabs"><button data-t="quests" class="' + (tab === 'quests' ? 'on' : '') + '">Quests</button><button data-t="codex" class="' + (tab === 'codex' ? 'on' : '') + '">Codex</button><button data-t="spec" class="' + (tab === 'spec' ? 'on' : '') + '">Specification</button><button data-t="notes" class="' + (tab === 'notes' ? 'on' : '') + '">Notes</button><button data-t="travel" class="' + (tab === 'travel' ? 'on' : '') + '">⚡ Travel</button><button data-t="ach" class="' + (tab === 'ach' ? 'on' : '') + '">🏆 Achievements</button><button data-t="story" class="' + (tab === 'story' ? 'on' : '') + '">📖 Story</button><button data-t="x" style="margin-left:auto">Close ✕</button></div>';
     if (tab === 'quests') {
       var tq = tracked();
       h += '<h3>The Glitch Protocol · the story</h3><ul>' + (S.CHAPTERS || []).map(function (c) {
@@ -1212,8 +1483,19 @@
       }).join('') + '</ul>';
       var side = activeQuests().filter(function (Q) { return Q.side; });
       h += '<h3>Side quests</h3><ul>' + (side.length ? side.map(function (Q) { return '<li>' + (Q === tq ? '📍 ' : '⭐ ') + '<b>' + esc(Q.title) + '</b><small>' + esc(hintOf(Q)) + '</small><button data-tr="' + Q.id + '" style="margin-top:4px;background:#25344a;font-size:12px;padding:4px 9px">' + (Q === tq ? 'Tracking' : 'Track') + '</button></li>'; }).join('') : '<li>None open right now.</li>') + '</ul>';
+      var offL = []; NPCS.forEach(function (n) { var o = offersFor(n.id); if (o.length && npcVisible(n)) offL.push('<li>❗ <b>' + esc(n.name) + '</b> has ' + (o.length > 1 ? o.length + ' jobs' : 'a job') + ' for you<small>' + esc(whereOf(n) || 'in the grounds') + '</small></li>'); });
+      if (offL.length) h += '<h3>Jobs on offer</h3><p style="color:#9fb3c8;font-size:13px;margin:0 0 6px">Talk to anyone with a ❗ over their head to hear what they need.</p><ul>' + offL.join('') + '</ul>';
       h += '<h3>Firewall Trials</h3><ul>' + TRIALS.map(function (t) { return '<li class="' + (G.trials[t.id] ? 'done' : '') + '">' + (G.trials[t.id] ? '✅ ' : '🔥 ') + esc(t.name) + '</li>'; }).join('') + '</ul>';
       h += '<h3>Collections</h3><ul><li>🔷 Data packets: ' + Object.keys(G.packets).length + ' / ' + SHARDS.length + '</li><li>🕹️ ICT stations: ' + stationsDone() + ' / ' + openStations().length + '</li><li>🥚 Easter eggs: ' + counterFor('eggs') + ' / ' + EGGS.length + '</li><li>🙂 Pupils helped: ' + Object.keys(G.citizens).length + '</li><li>💡 Subject links: ' + counterFor('links') + '</li><li>🤖 Glitch bots debugged: ' + G.botN + '</li><li>🦠 Malware defeated: ' + (G.kills || 0) + ' · <button data-arm style="background:#25344a;font-size:12px;padding:3px 8px">🛠️ Armoury &amp; Malware-dex</button></li><li>📘 Assignments signed off: ' + Object.keys(G.assign).length + '</li></ul>';
+    } else if (tab === 'story') {
+      // (v231) the story so far, chapter by chapter, and ADA's memory fragments as you recover them
+      var RC = SG.RECAP || {}, EC = SG.ECHO || {};
+      h += '<h3>📖 The story so far</h3>' + (S.CHAPTERS || []).map(function (c) { var qsC = Object.keys(S.Q).map(function (k) { return S.Q[k]; }).filter(function (Q) { return Q.main && Q.ch === c.n; });
+        var nd = qsC.filter(function (Q) { return done(Q.id); }).length, began = qsC.some(function (Q) { return G.q[Q.id] && G.q[Q.id].started; }); if (!began || !RC[c.n]) return '';
+        return '<div style="margin:0 0 10px"><b style="color:#ffd166">' + esc(c.title) + '</b>' + (nd < qsC.length ? ' <small style="color:#9fb3c8">(in progress)</small>' : '') + '<p style="margin:3px 0 0;color:#dfe6ee;font-size:13.5px;line-height:1.45">' + esc(nd < qsC.length && c.n > 0 ? RC[c.n].split('. ')[0] + '…' : RC[c.n]) + '</p></div>'; }).join('');
+      var ek = Object.keys(EC).filter(function (k) { return G.flags['echo_' + k]; });
+      h += '<h3>💾 ADA’s memory · ' + ek.length + ' of ' + Object.keys(EC).length + ' fragments</h3>' + (ek.length ? '<ul>' + ek.map(function (k) { var ec = EC[k];
+        return '<li><b>Fragment ' + ec.n + ' · ' + esc(ec.title) + '</b><small>' + ec.say.map(function (l) { return l[1]; }).join(' ') + '</small></li>'; }).join('') + '</ul>' : '<p style="color:#9fb3c8">Mr Butler recovers a fragment of ADA’s memory each time a chapter ends.</p>');
     } else if (tab === 'codex') {
       var cx = Object.keys(G.codex || {});
       h += '<h3>Codex · revision notes you have unlocked (' + cx.length + ' / ' + Object.keys(S.CODEX || {}).length + ')</h3>' + (cx.length ? '<ul>' + cx.map(function (k) { var c = S.CODEX[k]; return c ? '<li><b>' + esc(c.t) + '</b><small>' + esc(c.u || '') + '</small>' + esc(c.x || '') + '</li>' : ''; }).join('') + '</ul>' : '<p style="color:#9fb3c8">Finish quests to unlock revision notes.</p>');
@@ -1572,7 +1854,7 @@
       var w = Math.max(56, c[6] * (small ? 6 : 7.2)) + 18, h = small ? 18 : 24, bx = [p[0] - w / 2, p[1] - h, p[0] + w / 2, p[1]];
       if (placed.some(function (q) { return bx[0] < q[2] + 4 && bx[2] > q[0] - 4 && bx[1] < q[3] + 3 && bx[3] > q[1] - 3; })) return; placed.push(bx);
       var d = labelPool[shown] || (labelPool[shown] = el('div', null, '', UI.labels)); d.style.display = ''; d.className = c[5] || ''; if (d._h !== c[4]) { d.innerHTML = c[4]; d._h = c[4]; } d.style.left = p[0] + 'px'; d.style.top = p[1] + 'px'; shown++; }
-    NPCS.forEach(function (n) { if (!npcVisible(n)) return; var d = Math.hypot(n.x - me.x, n.z - me.z); if (d < 11 && Math.abs(n.y - me.y) < 2.5 && seen(n.x, n.y + 1, n.z)) put(n.x, n.y + 2.05, n.z, esc(n.name) + '<small>' + esc(n.role.split(' · ')[0]) + '</small>', '', d, Math.max(n.name.length, small ? 0 : n.role.split(' · ')[0].length)); });
+    NPCS.forEach(function (n) { if (!npcVisible(n)) return; var d = Math.hypot(n.x - me.x, n.z - me.z); if (d < 11 && Math.abs(n.y - me.y) < 2.5 && seen(n.x, n.y + 1, n.z)) put(n.x, n.y + 2.05, n.z, esc(n.name) + '<small>' + (offersFor(n.id).length ? '❗ Has a job for you' : esc(n.role.split(' · ')[0])) + '</small>', '', d, Math.max(n.name.length, small ? 0 : n.role.split(' · ')[0].length)); });
     BOTS.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - me.x, b.z - me.z); if (d < 9 && Math.abs(b.y - me.y) < 2.5 && seen(b.x, b.y + 1, b.z)) put(b.x, b.y + 1.7, b.z, esc(b.name) + '<small>Glitch bot · ' + esc(jobOf(b)) + '</small>', 'bad', d, Math.max(10, jobOf(b).length * 0.75)); });
     SCN.forEach(function (q) { var d = Math.hypot(q[0] - me.x, q[2] - me.z); if (d < 11 && Math.abs(q[1] - me.y) < 2.5) put(q[0], q[1] + 2.0, q[2], esc(q[3]) + '<small>' + esc(q[4]) + '</small>', '', d, Math.max(q[3].length, q[4].length * 0.8)); });
     cand.sort(function (a, b) { return a[0] - b[0]; }); cand.forEach(place);
@@ -1656,10 +1938,12 @@
   }
   function chars(R, shadow) {
     if (!BC.Char) return; var e = R.camEye || [me.x, me.y, me.z];
-    scenes(R, shadow, e);
+    scenes(R, shadow, e); sagaChars(R, shadow, e);
     var onRoad = BC.cine && BC.cine.on && BC.cineNearRoute ? function (o) { return BC.cineNearRoute(o.x, o.z, 3.2); } : function () { return false; };   // (nobody stands in the film car's way)
     NPCS.forEach(function (n) { if (!npcVisible(n) || n.id === 'glitch' || onRoad(n)) return; var d = Math.hypot(n.x - e[0], n.z - e[2]);   /* (THE GLITCH itself is drawn as the pixel hive: js/glitch.js) */ if (n.kind === 'pupil' && (shadow || d > 26 || Math.abs(n.y - e[1]) > 3.5)) return; if (d > (shadow ? 30 : n.id === 'glitch' ? 160 : 70) || !R.inView(n.x, n.y + 1, n.z, 1.5)) return;
       if (n.object) { objectModel(R, n); return; }
+      if (n.duck) return;   // (v231: Captain Quack - drawn as a duck, sagaDraw)
+      if (n.id === 'mrb' && ((n.warpOut && T - n.warpOut > 0.2) || (n.warpT && T - n.warpT < 0.15))) return;   // (mid-teleport)
       var face = !n.sit && (n.talking || Math.hypot(n.x - me.x, n.z - me.z) < 3.5); var ry = face ? Math.atan2(me.x - n.x, me.z - n.z) : n.ry0;   // (seated at a desk: stays facing it)
       n.ry += (((ry - n.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * 0.15;
       BC.Char.draw(R, n.look, { t: T + n.seed, walk: n.walk || 0, seed: n.seed, sit: !!n.sit, talk: !!n.talking, wave: !n.talking && d < 5 && G && pendingFor(n.id) ? 1 : 0, lookX: 0 }, n.x, n.y - (n.sit && !(n.look && n.look.human) ? 0.2 : 0) + (n.id === 'glitch' ? 0.3 * Math.sin(T * 1.7) : 0), n.z, n.ry); });   // (seated: down on the chair)
@@ -1786,7 +2070,7 @@
     if (BC.Char) BC.Char.init(R);
     BUTLER0 = null;
     placeRacks(); placeStaff(); placeExtras();   // (no un-named office staff: only the story's named teachers)
-    placeBots(); placePupils(); placeShards(); placeTrials(); placeRelays(); buildCastle(); buildScaffolds(); placeStory(); settle(); pillarsOffRoad();
+    placeBots(); placePupils(); placeShards(); placeTrials(); placeRelays(); buildCastle(); buildScaffolds(); placeStory(); placeSaga(); settle(); pillarsOffRoad();
     // (the school's people and robots a little smaller than life: the rooms read as roomy, not full)
     NPCS.concat(BOTS).forEach(function (n) { if (!n.look || n.id === 'glitch' || n.kind === 'boss') return; n.look = Object.assign({}, n.look, { scale: (n.look.scale || 1) * 0.69 }); });   // (about three quarters of a door's height)
     var gl = npc('glitch'); if (gl && BOSS) { gl.look = BOSS.look; gl.role = 'NullSec’s worm, wearing ADA'; }
@@ -1840,7 +2124,7 @@
     };
     BC.Combat.init({ R: R, W: CW, player: me, cam: { get eye() { return RP.cam ? RP.cam.eye : [me.x, me.y + 1.6, me.z]; }, get target() { return RP.cam ? RP.cam.target : [me.x - Math.sin(me.yaw), me.y + 1.6, me.z - Math.cos(me.yaw)]; } },
       FX: FX, Audio: BC.Audio, G: function () { if (G && !G.look) G.look = BC.avatarLook; return G; }, mode: function () { return started && gameOn && !me.fly ? (BC.uiBusy() ? 'dialog' : 'play') : 'off'; }, T: function () { return T; },
-      level: function () { return G ? lvl() : 1; }, npcs: function () { return NPCS; }, people: function () { return NPCS; }, malware: function () { return (G && G.malware) || 'calm'; }, cleared: function (zn) { checkPassive(); if (G && G.trackZone === zn.id) { var nz = nearestZone(me.x, me.z, zn.id); G.trackZone = nz ? nz.id : null; save(); hudT = 0;
+      level: function () { return G ? lvl() : 1; }, npcs: function () { return NPCS; }, people: function () { return NPCS; }, malware: function () { return (G && G.malware) || 'calm'; }, cleared: function (zn) { sagaZone(zn); checkPassive(); if (G && G.trackZone === zn.id) { var nz = nearestZone(me.x, me.z, zn.id); G.trackZone = nz ? nz.id : null; save(); hudT = 0;
         setTimeout(function () { toast(nz ? '🎯 Next infected area: <b>' + esc(nz.name) + '</b><small>' + zonesLeft().length + ' left to clear · tracking it now (change it on the map)</small>' : '🛡️ <b>Every infected area is clear!</b>', 5200); }, 4500); } if (BC.cine && BC.cine.zoneCleared) BC.cine.zoneCleared(zn); },
       toast: function (h) { toast(h); }, banner: function (a, b) { banner(a, b); }, burst: function (x, y, z, n) { FX.dust(x, y, z, Math.min(30, n || 10)); }, shake: function () { },
       openPanel: function (kind, html) { busy++; var box = el('div', { class: 'cbt-panel', style: 'position:fixed;inset:0;z-index:24;display:grid;place-items:center;background:rgba(6,10,16,.6)' }, '<div class="jn" style="max-width:860px">' + html + '</div>');
@@ -1869,5 +2153,5 @@
       R.draw(p.sh === 'sph' ? sp : bx, M4.trs(p.x, p.y, p.z, r, sz, sz * (p.sy || 1), sz, r * 0.7), p.col || [1, 1, 1], p.glow === undefined ? 1 : p.glow); }); }
   function combatAlpha() { if (!cbtOn || !G || !started || !gameOn || me.fly) return; if (BC.Combat.drawAlpha) BC.Combat.drawAlpha(); }
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: function (m, dt, t) { moversUpdate(m, dt, t); update(m, dt, t); combatUpdate(dt); }, draw: function (R2, c, t) { draw(R2, c, t); combatDraw(R2); }, alpha: combatAlpha, shadow: shadow, fly: fly, key: key });
-  BC.game = { npcList: function () { return NPCS; }, glitch: function () { return BOSS ? { x: BOSS.x, y: BOSS.y, z: BOSS.z, hp: BOSS.hp, max: BOSS.max, gone: !!(G && done('f_boss')) } : null; }, pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, trackZone: trackZone, trackedZone: function () { return trackedZone(); }, zonesLeft: zonesLeft, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS };
+  BC.game = { npcList: function () { return NPCS; }, glitch: function () { return BOSS ? { x: BOSS.x, y: BOSS.y, z: BOSS.z, hp: BOSS.hp, max: BOSS.max, gone: !!(G && done('f_boss')) } : null; }, pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, saga: { visit: function (v) { queueVisit(v); }, offers: function (id) { return offersFor(id).map(function (q) { return q.id; }); }, col: function () { return COL; }, spots: function () { return SPOT; }, courses: function () { return COURSES; }, race: function () { return RACE; }, start: function () { startNewQuests(); }, offer: offerJob }, trackZone: trackZone, trackedZone: function () { return trackedZone(); }, zonesLeft: zonesLeft, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS };
 })(window.BC = window.BC || {});
