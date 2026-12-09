@@ -54,16 +54,18 @@
   function update(m, dt, t) {
     T = t; if (!RP && BC.replica && BC.replica.W) { RP = BC.replica; W = RP.W; R = RP.R; me = RP.me; }
     if (!RP || !BC.Char) return; if (!built && BC.gameOn) build(); if (!playing()) return; dt = Math.min(dt, 0.1);
+    var rush = BC.lifeRush > t ? 2.3 : 1;   // (v234: the school bell - everyone hurries)
     LIFE.forEach(function (p) {
+      if (p.chat > t && !p.sit) { var ty0 = Math.atan2(me.x - p.x, me.z - p.z); p.ry += (((ty0 - p.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 6); p.walk = Math.max(0, p.walk - dt * 4); return; }   // (chatting to you: they stop and face you)
       if (p.sit) return;
       if (p.queue !== undefined) { var k = Math.sin(t * 0.5 + p.queue * 0.7); p.z = p.qz + Math.max(0, k) * 0.25; p.walk = k > 0.6 ? 0.6 : 0; return; }   // (shuffling up the queue)
       if (Math.hypot(p.x - me.x, p.z - me.z) > 120) return;
       if (p.tgt) { var dx = p.tgt[0] - p.x, dz = p.tgt[1] - p.z, d = Math.hypot(dx, dz);
         var ahead = Math.hypot(me.x - p.x, me.z - p.z) < 1.1 && Math.abs(me.y - p.y) < 1.5 && ((me.x - p.x) * dx + (me.z - p.z) * dz) > 0;   // (you're in the way: they wait)
         if (d < 0.15) { p.tgt = null; p.t = 1 + Math.random() * 4; p.walk = 0; }
-        else if (!ahead) { var mv = Math.min(d, p.sp * dt); p.x += dx / d * mv; p.z += dz / d * mv; var ty = Math.atan2(dx, dz); p.ry += (((ty - p.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 8); p.walk = Math.min(1, p.walk + dt * 4); }
+        else if (!ahead) { var mv = Math.min(d, p.sp * rush * dt); p.x += dx / d * mv; p.z += dz / d * mv; var ty = Math.atan2(dx, dz); p.ry += (((ty - p.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 8); p.walk = Math.min(1, p.walk + dt * 4); }
         else p.walk = Math.max(0, p.walk - dt * 4); }
-      else { p.t -= dt; p.walk = Math.max(0, p.walk - dt * 4);
+      else { p.t -= dt * rush; p.walk = Math.max(0, p.walk - dt * 4);
         if (p.t <= 0) { p.t = 0.6; for (var k2 = 0; k2 < 4; k2++) { var a = Math.random() * 6.283, r = 2 + Math.random() * p.R, x = p.hx + Math.sin(a) * r, z = p.hz + Math.cos(a) * r;
             if (Math.hypot(x - p.hx, z - p.hz) > p.R) continue; if (okAt(x, z, p.y) && lineOK(p.x, p.z, x, z, p.y)) { p.tgt = [x, z]; break; } } } }
     });
@@ -76,8 +78,8 @@
   }
   function draw(R2, c, t, sh) {
     if (!built || !playing()) return; var e = R.camEye || [me.x, me.y, me.z];
-    LIFE.forEach(function (p) { var d = Math.hypot(p.x - e[0], p.z - e[2]); if (d > (sh ? 25 : 60) || Math.abs(p.y - e[1]) > 6 || !R.inView(p.x, p.y + 1, p.z, 1.5)) return;
-      BC.Char.draw(R, p.look, { t: T + p.seed, walk: p.walk || 0, seed: p.seed, sit: !!p.sit, talk: !!p.talk && Math.sin(T * 0.7 + p.seed) > 0.3 }, p.x, p.y - (p.sit ? 0.2 : 0), p.z, p.ry); });
+    LIFE.forEach(function (p) { var d = Math.hypot(p.x - e[0], p.z - e[2]); if (d > (sh ? 25 : 60 * Math.max(1, (BC.farMul || 1) * 1.2)) || Math.abs(p.y - e[1]) > 6 || !R.inView(p.x, p.y + 1, p.z, 1.5)) return;
+      BC.Char.draw(R, p.look, { t: T + p.seed, walk: p.walk || 0, seed: p.seed, sit: !!p.sit, talk: p.chat > T || (!!p.talk && Math.sin(T * 0.7 + p.seed) > 0.3) }, p.x, p.y - (p.sit ? 0.2 : 0), p.z, p.ry); });
     CARS.forEach(function (cr) { var q = pt(cr.s); if (Math.hypot(q[0] - e[0], q[1] - e[2]) > 220) return; var hd = cr.dir > 0 ? q[2] : q[2] + Math.PI, gy = W.groundAt(q[0], q[1]);
       if (!R.inView(q[0], gy + 1, q[1], 4)) return; R.draw(cr.mesh, M4.trs(q[0], gy + 0.02, q[1], hd, 1, 1, 1), [1, 1, 1, 1], 0); });
   }

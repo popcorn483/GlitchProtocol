@@ -1,118 +1,114 @@
-/* The map: a plan of each storey of the new school, drawn from the same floors the 3D model is built from, with the main places
-   pinned on it. Tap a pin (or a name in the list) to go straight there. */
+/* The map (v234: redrawn so you can see it). Each storey is the school's own plan - the floors and walls from the 1 m grid the
+   wayfinding works on (js/wayfind.js) - every department's area in its colour, rooms a shade deeper than the corridors, the walls
+   drawn as lines, and one label per department. Zoom in (pinch, the wheel, the + button, or a double tap) and the rooms are named
+   with their numbers; drag to look about. Labels never overlap: where two would collide, the less important one waits until you
+   zoom in. Below the plan, the departments on that floor: tap one to show it, then let the arrow guide you there (in the game) or
+   go straight there. The grounds tab keeps to the places worth going; the infected areas have their own tab. */
 (function (BC) {
   'use strict';
-  var PLACES = [   // [label, storey, room name (data/school.js rooms) or 'spawn', icon]
-    ['Front of the school', 0, 'spawn', '🏫'],
-    ['Main entrance & Reception', 0, 'General Office', '🛎'],
-    ['Multi-Purpose Hall', 0, 'Multi-Purpose Hall', '🎭'],
-    ['Dining Room', 0, 'Dining Room', '🍽'],
-    ['Fitness Room', 0, 'Fitness Room', '🏋'],
-    ['Music', 0, 'Music Classroom', '🎵'],
-    ['Science (Biology)', 0, 'Biology Classroom', '🔬'],
-    ['Science (Physics)', 0, 'Physics Classroom', '⚛'],
-    ['ICT (ground floor)', 0, 'ICT Classroom', '💻'],
-    ['English', 0, 'English Classroom', '📚'],
-    ['Maths', 0, 'Maths Classroom', '➗'],
-    ['Languages', 0, 'Languages Classroom', '🌍'],
-    ['Technology (Manufacture)', 0, 'Manufacture Room', '🛠'],
-    ['Art (2D)', 4.15, '2D Classroom', '🎨'],
-    ['Home Economics', 4.15, 'Home Economics Room', '🍳'],
-    ['Staff Room', 4.15, 'Staff Room', '☕'],
-    ['Sixth Form Annex', 4.15, 'Sixth Form Annex', '🎓'],
-    ['History', 4.15, 'History Classroom', '🏛'],
-    ['RE', 4.15, 'RE Classroom', '🕊'],
-    ['Business Studies', 4.15, 'Business Studies', '📈'],
-    ['ICT (first floor)', 4.15, 'ICT Classroom', '💻'],
-    ['Sports Hall', -4.15, 'Sports Hall', '🏀'],
-    ['Gymnasium', -4.15, 'Gymnasium', '🤸'],
-    ['Changing rooms', -4.15, 'Male Changing', '🚿'],
-    ['PE Classroom', -4.15, 'PE Classroom', '📋']
-  ];
-  var STOREYS = [[-4.15, 'Lower ground (B1)'], [0, 'Ground floor (00)'], [4.15, 'First floor (01)'], [999, 'Grounds & estate'], [998, '🦠 Infected areas']];
-  var INF = 4;   // (that last tab: the areas malware still holds, on the grounds map, each with how much is left - track one, or go to it)
-  // the grounds and the estate (the map's last tab): [label, x, z, y (null: the ground there), icon]
+  var STOREYS = [[[-4.15], 'B1', 'Lower ground'], [[0], '00', 'Ground floor'], [[4.15, 2.81], '01', 'First floor'], [[7.58], '02', 'Portora House top floor'], [999, '🌳', 'Grounds & estate'], [998, '🦠', 'Infected areas']];
+  var INF = 5, EST = 4;
+  // the grounds and the estate: [label, x, z, y (null: the ground there), icon]
   var ESTATE = [
-    ['Lower courtyard', -6, -104, -4.15, '🌳'], ['Upper courtyard', -14, -62, null, '🌿'], ['Art terrace', 54.4, -116.2, 4.5, '🖌'],
+    ['Front of the school', -7, 12, 1.95, '🏫'], ['Lower courtyard', -6, -104, -4.15, '🌳'], ['Upper courtyard', -14, -62, null, '🌿'], ['Art terrace', 54.4, -116.2, 4.5, '🖌'],
     ['Main sports field', 66, -205, null, '🏟'], ['Rugby pitches', -107.5, -478.9, null, '🏉'], ['Rugby pavilion', -55.3, -484.1, null, '🏠'],
     ['Boat Club', 131.17, 49.59, null, '🚣'], ['Portora Castle', 18.6, -607.24, null, '🏰'], ['Portora Gates', -33.15, 187.43, null, '⛩']];
-  var S, Rp, places = [], cur = 0, ui = null;
+  var S, Rp, places = [], cur = 1, ui = null, VIEW = {}, SEL = null, cache = {};
 
-  function W(part, x, z) { var a = part.ang || 0, ca = Math.cos(a), sa = Math.sin(a); return [x * ca + z * sa, -x * sa + z * ca]; }
+  function Wp(part, x, z) { var a = part.ang || 0, ca = Math.cos(a), sa = Math.sin(a); return [x * ca + z * sa, -x * sa + z * ca]; }
   function free(x, z, y) {   // somewhere a person can stand: on this storey's floor, nothing solid within 0.4 m
     var f = Rp.floorUnder(x, z, y + 0.3, 0.05); if (Math.abs(f - y) > 0.35) return false;
     var L = Rp.nearAll(x, z, 0.45), C = Rp.W.cols;
     for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.y1 <= f + 0.1 || c.y0 >= f + 1.8) continue; if (c.kind === 3 || c.kind === 4 || c.kind === 6) continue;
       var l = C.local(c, x, z), qx = Math.max(-c.hw, Math.min(c.hw, l[0])), qz = Math.max(-c.hd, Math.min(c.hd, l[1])); if (Math.hypot(l[0] - qx, l[1] - qz) < 0.4) return false; }
-    return true;
-  }
+    return true; }
   function spot(x, z, y) {
-    for (var d = 0; d <= 6; d += 0.3) { var n = d === 0 ? 1 : Math.max(8, Math.round(d * 6.283 / 0.3));
+    for (var d = 0; d <= 8; d += 0.3) { var n = d === 0 ? 1 : Math.max(8, Math.round(d * 6.283 / 0.3));
       for (var k = 0; k < n; k++) { var a = k / n * 6.283, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d; if (free(px, pz, y)) return [px, pz]; } }
-    return null;
-  }
-  function build() {
-    S = BC.SCHOOL; Rp = BC.replica; places = [];
-    ESTATE.forEach(function (e) { places.push({ name: e[0], estate: true, x: e[1], z: e[2], y: e[3] == null ? Rp.W.groundAt(e[1], e[2]) : e[3], icon: e[4], outside: true }); });
-    PLACES.forEach(function (p) {
-      if (p[2] === 'spawn') { places.push({ name: p[0], y: 1.95, x: -7, z: 12, icon: p[3], outside: true }); return; }
-      var r = (S.rooms || []).filter(function (r) { return r[3] === p[2] && Math.abs(r[2] - p[1]) < 0.3; })[0]; if (!r) return;
-      var x = r[0], z = r[1];
-      if (p[2] === 'General Office') {   // (in front of the reception counter: the foyer nearest the office)
-        var f = (S.rooms || []).filter(function (q) { return q[3] === 'Foyer and Display' && Math.abs(q[2]) < 0.3; }).sort(function (a, b) { return Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z); })[0];
-        if (f && Math.hypot(f[0] - x, f[1] - z) < 25) { x = f[0]; z = f[1]; } }
-      places.push({ name: p[0], y: p[1], x: x, z: z, icon: p[3], room: r[3] });
-    });
-  }
+    return null; }
+  function build() { S = BC.SCHOOL; Rp = BC.replica; places = ESTATE.map(function (e) { return { name: e[0], x: e[1], z: e[2], y: e[3] == null ? Rp.W.groundAt(e[1], e[2]) : e[3], icon: e[4], outside: true }; }); }
   function go(p) {
     var me = Rp.me, s = p.outside ? [p.x, p.z] : spot(p.x, p.z, p.y);
     if (!s) { msg('No clear spot to stand in ' + p.name + '.'); return; }
     if (me.fly && Rp.setFly) Rp.setFly(false);
     me.x = s[0]; me.z = s[1]; me.y = p.outside ? Math.max(p.y, Rp.W.groundAt(s[0], s[1])) : p.y + 0.02; me.vy = 0;
     if (!p.outside && (Math.abs(s[0] - p.x) > 0.3 || Math.abs(s[1] - p.z) > 0.3)) me.yaw = Math.atan2(-(p.x - s[0]), -(p.z - s[1]));
-    close(); msg('🗺 ' + p.name);
-  }
-  function msg(t) {
-    var d = document.createElement('div'); d.className = 'mapToast'; d.textContent = t; document.body.appendChild(d);
-    setTimeout(function () { d.style.opacity = '0'; }, 1600); setTimeout(function () { d.remove(); }, 2200);
-  }
-  // ---- the plan ----
+    close(); msg('🗺 ' + p.name); }
+  function msg(t) { var d = document.createElement('div'); d.className = 'mapToast'; d.textContent = t; document.body.appendChild(d);
+    setTimeout(function () { d.style.opacity = '0'; }, 1600); setTimeout(function () { d.remove(); }, 2200); }
+
+  // ---- the view: where the map is centred and how many pixels to a metre (each tab its own) ----
+  function fitView(i, Wd, Hd) { var s = STOREYS[i][0], bb;
+    if (s === 999 || s === 998) bb = [-330, -665, 235, 300]; else if (s[0] === 7.58) bb = [-42, -34, 24, -2]; else if (s[0] === -4.15) bb = [-92, -150, 62, -28]; else bb = [-92, -150, 62, 2];
+    var k = Math.min((Wd - 20) / (bb[2] - bb[0]), (Hd - 20) / (bb[3] - bb[1])); return { cx: (bb[0] + bb[2]) / 2, cz: (bb[1] + bb[3]) / 2, k: k, k0: k }; }
+  function view(Wd, Hd) { if (!VIEW[cur]) VIEW[cur] = fitView(cur, Wd, Hd); return VIEW[cur]; }
+  // ---- the plan of a storey: cells by department, walls, labels ----
+  function lvls() { var s = STOREYS[cur][0]; return BC.ZG && Array.isArray(s) ? BC.ZG.lv.filter(function (L) { return s.some(function (y) { return Math.abs(L.y - y) < 0.1; }); }) : []; }
+  function mix(h, w, a) { var c = parseInt(h.slice(1), 16), r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return 'rgb(' + Math.round(r + (w[0] - r) * a) + ',' + Math.round(g + (w[1] - g) * a) + ',' + Math.round(b + (w[2] - b) * a) + ')'; }
+  function deptSpots() {   // each department's label spot on this tab: the middle of its biggest patch of rooms
+    var key = 'ds' + cur; if (cache[key]) return cache[key]; var ZG = BC.ZG, out = [];
+    lvls().forEach(function (L) { for (var d = 1; d <= BC.DEPTS.length; d++) { if (L.cnt[d] < 25) continue; var seen = new Uint8Array(L.zone.length), best = null;
+      for (var i = 0; i < L.zone.length; i++) { if (L.zone[i] !== d || seen[i] || !L.room[i]) continue; var st = [i], n = 0, sx = 0, sz = 0; seen[i] = 1;
+        while (st.length) { var c = st.pop(); n++; sx += ZG.cx(c); sz += ZG.cz(c); [c + 1, c - 1, c + ZG.NX, c - ZG.NX].forEach(function (q) { if (q >= 0 && q < L.zone.length && !seen[q] && L.zone[q] === d && L.room[q]) { seen[q] = 1; st.push(q); } }); }
+        if (!best || n > best[0]) best = [n, sx / n, sz / n]; }
+      if (best && !out.some(function (o) { return o.D.i === d && Math.hypot(o.x - best[1], o.z - best[2]) < 25; })) out.push({ D: BC.DEPTS[d - 1], x: best[1], z: best[2], n: best[0], y: L.y }); } });
+    return (cache[key] = out); }
   function draw() {
     var cv = ui.querySelector('canvas'), g = cv.getContext('2d'), dpr = window.devicePixelRatio || 1, Wd = cv.clientWidth, Hd = cv.clientHeight;
     cv.width = Wd * dpr; cv.height = Hd * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, Wd, Hd);
-    var y = STOREYS[cur][0], polys = [], bb = [1e9, 1e9, -1e9, -1e9];
-    if (y === 999 || y === 998) return drawEstate(g, Wd, Hd, y === 998);
-    (S.parts || []).forEach(function (part) { if (part.kind !== 'nb') return; (part.levels || []).forEach(function (L) { if (Math.abs(L.y - y) > 0.3) return;
-      (L.floor || []).forEach(function (r) { var q = [W(part, r[0], r[1]), W(part, r[2], r[1]), W(part, r[2], r[3]), W(part, r[0], r[3])]; polys.push(q);
-        q.forEach(function (p) { bb[0] = Math.min(bb[0], p[0]); bb[1] = Math.min(bb[1], p[1]); bb[2] = Math.max(bb[2], p[0]); bb[3] = Math.max(bb[3], p[1]); }); }); }); });
-    // (the same frame for every storey, so the building does not jump about between tabs)
-    bb = [-92, -150, 62, -28];
-    var k = Math.min((Wd - 16) / (bb[2] - bb[0]), (Hd - 16) / (bb[3] - bb[1])), ox = (Wd - (bb[2] - bb[0]) * k) / 2, oz = (Hd - (bb[3] - bb[1]) * k) / 2;
-    function P(x, z) { return [ox + (x - bb[0]) * k, oz + (z - bb[1]) * k]; }
-    g.fillStyle = '#3b4a5c'; g.strokeStyle = '#3b4a5c'; g.lineWidth = 1;
-    polys.forEach(function (q) { g.beginPath(); q.forEach(function (p, i) { var s = P(p[0], p[1]); if (i) g.lineTo(s[0], s[1]); else g.moveTo(s[0], s[1]); }); g.closePath(); g.fill(); g.stroke(); });
-    // you
+    var V = view(Wd, Hd), k = V.k; function P(x, z) { return [Wd / 2 + (x - V.cx) * k, Hd / 2 + (z - V.cz) * k]; }
+    ui._P = P; ui._pins = []; ui._zp = [];
+    var LB = [];   // labels: [x, y, text, prio, colour, font, pin?]
+    if (STOREYS[cur][0] === 999 || STOREYS[cur][0] === 998) { drawEstate(g, Wd, Hd, P, k, STOREYS[cur][0] === 998, LB); placeLabels(g, LB, Wd, Hd); legend(); return; }
+    var ZG = BC.ZG; if (!ZG) return;
+    var Ls = lvls(), x0 = Math.floor((V.cx - Wd / 2 / k) - ZG.X0) - 1, x1 = Math.ceil((V.cx + Wd / 2 / k) - ZG.X0) + 1, z0 = Math.floor((V.cz - Hd / 2 / k) - ZG.Z0) - 1, z1 = Math.ceil((V.cz + Hd / 2 / k) - ZG.Z0) + 1;
+    x0 = Math.max(0, x0); z0 = Math.max(0, z0); x1 = Math.min(ZG.NX - 1, x1); z1 = Math.min(ZG.NZ - 1, z1);
+    var W1 = [255, 255, 255], sk = k + 0.6;
+    Ls.forEach(function (L) {
+      for (var j = z0; j <= z1; j++) for (var i = x0; i <= x1; i++) { var c = j * ZG.NX + i; if (!L.floor[c]) continue; var d = L.zone[c], D = d ? BC.DEPTS[d - 1] : null, room = !L.corr[c];
+        var col = D ? (room ? mix(D.col, W1, 0.08) : mix(D.col, W1, 0.55)) : (room ? '#5d6b7c' : '#8592a1');
+        if (SEL && D && SEL !== D.id) col = room ? '#4d5866' : '#6d7887';
+        g.fillStyle = col; var p = P(ZG.X0 + i, ZG.Z0 + j); g.fillRect(p[0], p[1], sk, sk); }
+      // the walls: between floor cells you can't walk between, and round the edge of the floor
+      g.beginPath();
+      for (j = z0; j <= z1; j++) for (i = x0; i <= x1; i++) { c = j * ZG.NX + i; if (!L.floor[c]) continue; var p0 = P(ZG.X0 + i, ZG.Z0 + j);
+        if (i + 1 < ZG.NX && !L.ex[c]) { g.moveTo(p0[0] + k, p0[1]); g.lineTo(p0[0] + k, p0[1] + k); }
+        if (i > 0 && !L.floor[c - 1]) { g.moveTo(p0[0], p0[1]); g.lineTo(p0[0], p0[1] + k); }
+        if (j + 1 < ZG.NZ && !L.ez[c]) { g.moveTo(p0[0], p0[1] + k); g.lineTo(p0[0] + k, p0[1] + k); }
+        if (j > 0 && !L.floor[c - ZG.NX]) { g.moveTo(p0[0], p0[1]); g.lineTo(p0[0] + k, p0[1]); } }
+      g.strokeStyle = 'rgba(12,18,26,.9)'; g.lineWidth = Math.max(1, Math.min(2.5, k * 0.16)); g.stroke();
+      // the stairs and lifts: a small mark
+      if (k > 3) { g.fillStyle = 'rgba(255,255,255,.85)'; (L.stairSeeds || []).forEach(function (c2, n) { if (n % 3) return; var p2 = P(ZG.cx(c2) - 0.15, ZG.cz(c2) - 0.15); g.fillRect(p2[0], p2[1], Math.max(1.5, k * 0.3), Math.max(1.5, k * 0.3)); }); } });
+    // labels: departments first, then (zoomed in) the rooms with their numbers
+    deptSpots().forEach(function (o) { var p = P(o.x, o.z); LB.push([p[0], p[1], o.D.emo + ' ' + o.D.short, 100 + o.n / 50, o.D.col, '700 ' + (k > 6 ? 14 : 12) + 'px system-ui,sans-serif', { dept: o.D.id }]); });
+    if (k >= 6) (S.rooms || []).forEach(function (r) { if (!Ls.some(function (L) { return Math.abs(L.y - r[2]) < 0.3; }) || !r[4] || /store|wc|clean|cloak|shower|switch|tank|boiler|riser|hyg|dis\. ch|st$/i.test(r[3])) return;
+      var b = r[4], p = P((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), code = BC.ROOMCODE && BC.ROOMCODE[r[0] + ',' + r[1] + ',' + r[2]];
+      LB.push([p[0], p[1], (code ? code + ' · ' : '') + r[3].replace(/ Classroom$/, ''), 20 + (r[5] || 0) / 20, null, '600 11px system-ui,sans-serif', null]); });
+    // you, and where the guide is taking you
     var me = Rp.me;
-    if (Math.abs(me.y - y) < 2.2 && me.x > bb[0] && me.x < bb[2] && me.z > bb[1] && me.z < bb[3]) { var m = P(me.x, me.z);
-      g.save(); g.translate(m[0], m[1]); g.rotate(-me.yaw); g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(0, -9); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); g.fill(); g.restore(); }
-    ui._pins = [];
-    places.forEach(function (p) { if (p.outside || Math.abs(p.y - y) > 0.3) return; var s = P(p.x, p.z);
-      g.fillStyle = '#2e7d5b'; g.beginPath(); g.arc(s[0], s[1], 13, 0, 6.283); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
-      g.font = '14px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.icon, s[0], s[1] + 1);
-      g.font = '600 11px system-ui, sans-serif'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,20,.9)'; g.strokeText(p.name, s[0], s[1] + 22); g.fillStyle = '#e8eef2'; g.fillText(p.name, s[0], s[1] + 22);
-      ui._pins.push([s[0], s[1], p]); });
-    var list = ui.querySelector('.mapList'); list.innerHTML = '';
-    places.filter(function (p) { return !p.estate && (p.outside || Math.abs(p.y - y) < 0.3); }).forEach(function (p) {
-      var b = document.createElement('button'); b.textContent = p.icon + ' ' + p.name; b.onclick = function () { go(p); }; list.appendChild(b); });
+    if (Ls.some(function (L) { return Math.abs(me.y - L.y) < 2.2; })) { var m = P(me.x, me.z);
+      g.save(); g.translate(m[0], m[1]); g.rotate(-me.yaw); g.fillStyle = '#ffd23f'; g.strokeStyle = '#1b1b1b'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath(); g.stroke(); g.fill(); g.restore();
+      LB.push([m[0], m[1] + 18, 'You', 1000, '#ffd23f', '700 11px system-ui,sans-serif', null]); }
+    var gd = BC.game && BC.game.guiding && BC.game.guiding(); if (gd) { var sp = BC.deptSpot(gd, Ls.length ? Ls[0].y : 0); if (sp) { var q = P(sp.x, sp.z); g.beginPath(); g.arc(q[0], q[1], 9, 0, 6.283); g.lineWidth = 3; g.strokeStyle = '#ffd166'; g.stroke(); } }
+    placeLabels(g, LB, Wd, Hd); legend();
   }
-  // ---- the grounds and the estate: the lough, the roads, the school, the pitches, the Boat Club, the castle and the gates ----
-  function drawEstate(g, Wd, Hd, inf) {
-    var bb = [-330, -665, 235, 300], k = Math.min((Wd - 16) / (bb[2] - bb[0]), (Hd - 16) / (bb[3] - bb[1])), ox = (Wd - (bb[2] - bb[0]) * k) / 2, oz = (Hd - (bb[3] - bb[1]) * k) / 2;
-    function P(x, z) { return [ox + (x - bb[0]) * k, oz + (z - bb[1]) * k]; }
-    var Wm = Rp.W, st = 6; ui._zp = [];
-    g.fillStyle = '#3f7a46'; var a = P(bb[0], bb[1]), b2 = P(bb[2], bb[3]); g.fillRect(a[0], a[1], b2[0] - a[0], b2[1] - a[1]);
+  // labels in order of importance; one that would overlap one already down is left out (zoom in to see it)
+  function placeLabels(g, LB, Wd, Hd) {
+    var put = []; LB.sort(function (a, b) { return b[3] - a[3]; });
+    LB.forEach(function (l) { g.font = l[5]; var w = g.measureText(l[2]).width + (l[4] ? 14 : 6), h = 18, x = l[0] - w / 2, y = l[1] - h / 2;
+      if (x < 2 || y < 2 || x + w > Wd - 2 || y + h > Hd - 2) return; if (put.some(function (q) { return x < q[2] && x + w > q[0] && y < q[3] && y + h > q[1]; })) return; put.push([x, y, x + w, y + h]);
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (l[4]) { g.fillStyle = 'rgba(12,18,26,.82)'; rr(g, x, y, w, h, 9); g.fill(); g.fillStyle = l[4]; g.beginPath(); g.arc(x + 8, y + h / 2, 3.5, 0, 6.283); g.fill(); g.fillStyle = '#fff'; g.fillText(l[2], l[0] + 4, l[1] + 0.5); }
+      else { g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,20,.85)'; g.strokeText(l[2], l[0], l[1]); g.fillStyle = '#eef3f8'; g.fillText(l[2], l[0], l[1]); }
+      if (l[6]) ui._pins.push([l[0], l[1], l[6], w / 2]); }); }
+  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  // ---- the grounds and the estate ----
+  function drawEstate(g, Wd, Hd, P, k, inf, LB) {
+    var Wm = Rp.W, st = Math.max(2, Math.min(8, 6 / Math.max(0.5, k / 0.9)));
+    g.fillStyle = '#3f7a46'; g.fillRect(0, 0, Wd, Hd);
+    var V = VIEW[cur], xa = V.cx - Wd / 2 / k, xb = V.cx + Wd / 2 / k, za = V.cz - Hd / 2 / k, zb = V.cz + Hd / 2 / k;
     g.fillStyle = '#3a78b8';
-    for (var z = bb[1]; z < bb[3]; z += st) for (var x = bb[0]; x < bb[2]; x += st) if (Wm.waterDist && Wm.waterDist(x + st / 2, z + st / 2) <= 0) { var q = P(x, z); g.fillRect(q[0], q[1], st * k + 0.6, st * k + 0.6); }
+    for (var z = Math.floor(za / st) * st; z < zb; z += st) for (var x = Math.floor(xa / st) * st; x < xb; x += st) if (Wm.waterDist && Wm.waterDist(x + st / 2, z + st / 2) <= 0) { var q = P(x, z); g.fillRect(q[0], q[1], st * k + 0.6, st * k + 0.6); }
     function line(pts, col, w) { if (!pts) return; g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); pts.forEach(function (p, i) { var s = P(p[0], p[1]); if (i) g.lineTo(s[0], s[1]); else g.moveTo(s[0], s[1]); }); g.stroke(); }
     var SI = BC.SITE || {}; line(SI.a46, '#cfd3d8', Math.max(2, 7 * k)); line(SI.castleLane, '#cfd3d8', Math.max(1.5, 5 * k)); line(SI.gateDrive, '#e4dcc8', Math.max(1.5, 5 * k));
     function poly(R, fill, stroke) { g.beginPath(); R.forEach(function (p, i) { var s = P(p[0], p[1]); if (i) g.lineTo(s[0], s[1]); else g.moveTo(s[0], s[1]); }); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); } }
@@ -122,31 +118,31 @@
     (ES.boat || []).forEach(function (bt) { poly(rect(bt.x, bt.z, bt.w / 2, bt.l / 2, bt.a), '#2f5d3a', '#d7c27a'); });
     if (ES.castle) poly(rect(ES.castle.x, ES.castle.z, 11, 13, ES.castle.a || 0), '#9a948a', '#fff');
     (S.parts || []).forEach(function (part) { (part.levels || []).forEach(function (L) { if (Math.abs(L.y) > 0.3 && !(part.kind !== 'nb' && L === part.levels[0])) return;
-      (L.floor || []).forEach(function (r) { poly([W(part, r[0], r[1]), W(part, r[2], r[1]), W(part, r[2], r[3]), W(part, r[0], r[3])], part.kind === 'nb' ? '#55657a' : '#c9a990', null); }); }); });
-    // the zones: where malware roams (its level, how much is left, or secured), and the scaffold climbs
-    var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : [];
-    var TZ = BC.game && BC.game.trackedZone ? BC.game.trackedZone() : null;
-    Z.forEach(function (z) { var c = P(z.cx, z.cz), r = Math.max(z.r1 * k, inf && !z.secured ? 9 : 0);
-      g.beginPath(); g.arc(c[0], c[1], r, 0, 6.283); g.fillStyle = z.secured ? 'rgba(57,255,158,' + (inf ? 0.05 : 0.10) + ')' : 'rgba(255,59,92,' + (inf ? 0.3 : 0.12) + ')'; g.fill(); g.setLineDash(z.secured ? [5, 4] : []); g.lineWidth = z === TZ ? 3 : 1.5; g.strokeStyle = z === TZ ? '#ffd166' : z.secured ? '#39ff9e' : '#ff5a78'; g.stroke(); g.setLineDash([]);
-      if (!z.secured) ui._zp.push([c[0], c[1], z, r]);
-      var t = z.name + (z.secured ? ' · secured' : ' · 🦠 ' + BC.Combat.zoneAlive(z) + ' left'); g.font = '600 10px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,20,.85)'; g.strokeText(t, c[0], c[1] - r + 8); g.fillStyle = z.secured ? '#b9ffd9' : '#ffc2cc'; g.fillText(t, c[0], c[1] - r + 8); });
-    // (each zone's network node: what its malware is attacking - green safe, amber under attack with its integrity, red infected)
-    Z.forEach(function (z) { var n = z.node; if (!n) return; var c = P(n.x, n.z), att = !z.secured && !n.inf && BC.Combat.zoneAlive(z) > 0;
-      g.beginPath(); g.arc(c[0], c[1], 6, 0, 6.283); g.fillStyle = n.inf ? '#ff3b5c' : att ? '#ffb020' : '#39ff9e'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(10,14,20,.9)'; g.stroke();
-      if ((att && !inf) || n.inf) { var tt = n.inf ? '☣️ infected' : Math.round(n.hp) + '%'; g.font = '600 9px system-ui, sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,20,.85)'; g.strokeText(tt, c[0], c[1] + 14); g.fillStyle = '#fff'; g.fillText(tt, c[0], c[1] + 14); } });
-    (BC.SCAFS || []).forEach(function (q) { var c = P(q.x, q.z); g.font = '12px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(q.done ? '✅' : '🏗️', c[0], c[1]); });
+      (L.floor || []).forEach(function (r) { poly([Wp(part, r[0], r[1]), Wp(part, r[2], r[1]), Wp(part, r[2], r[3]), Wp(part, r[0], r[3])], part.kind === 'nb' ? '#55657a' : '#c9a990', null); }); }); });
+    if (inf) {   // the infected areas: where malware still roams, and what each is attacking
+      var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : [], TZ = BC.game && BC.game.trackedZone ? BC.game.trackedZone() : null;
+      Z.forEach(function (z) { var c = P(z.cx, z.cz), r = Math.max(z.r1 * k, z.secured ? 4 : 9);
+        g.beginPath(); g.arc(c[0], c[1], r, 0, 6.283); g.fillStyle = z.secured ? 'rgba(57,255,158,.08)' : 'rgba(255,59,92,.3)'; g.fill(); g.setLineDash(z.secured ? [5, 4] : []); g.lineWidth = z === TZ ? 3 : 1.5; g.strokeStyle = z === TZ ? '#ffd166' : z.secured ? '#39ff9e' : '#ff5a78'; g.stroke(); g.setLineDash([]);
+        if (!z.secured) ui._zp.push([c[0], c[1], z, r]);
+        LB.push([c[0], c[1] - r - 9, z.secured ? '🛡️ ' + z.name : '🦠 ' + z.name + ' · ' + BC.Combat.zoneAlive(z), z === TZ ? 900 : z.secured ? 10 : 200 - Math.hypot(z.cx - Rp.me.x, z.cz - Rp.me.z) / 10, null, '600 10px system-ui,sans-serif', null]); }); }
+    else places.forEach(function (p) { var s = P(p.x, p.z); g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], s[1], 4, 0, 6.283); g.fill(); g.strokeStyle = '#1b2430'; g.lineWidth = 2; g.stroke();
+      LB.push([s[0], s[1] - 13, p.icon + ' ' + p.name, 100, '#2e7d5b', '600 11px system-ui,sans-serif', { place: p }]); });
     var me = Rp.me, m = P(me.x, me.z);
-    g.save(); g.translate(m[0], m[1]); g.rotate(-me.yaw); g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(0, -9); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); g.fill(); g.restore();
-    ui._pins = [];
-    if (inf) return infList();
-    places.filter(function (p) { return p.estate; }).forEach(function (p) { var s = P(p.x, p.z);
-      g.fillStyle = '#2e7d5b'; g.beginPath(); g.arc(s[0], s[1], 12, 0, 6.283); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
-      g.font = '13px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.icon, s[0], s[1] + 1);
-      g.font = '600 11px system-ui, sans-serif'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,20,.9)'; g.strokeText(p.name, s[0], s[1] + 21); g.fillStyle = '#e8eef2'; g.fillText(p.name, s[0], s[1] + 21);
-      ui._pins.push([s[0], s[1], p]); });
-    var list = ui.querySelector('.mapList'); list.innerHTML = '';
-    places.filter(function (p) { return p.estate; }).forEach(function (p) { var bt = document.createElement('button'); bt.textContent = p.icon + ' ' + p.name; bt.onclick = function () { go(p); }; list.appendChild(bt); });
-  }
+    g.save(); g.translate(m[0], m[1]); g.rotate(-me.yaw); g.fillStyle = '#ffd23f'; g.strokeStyle = '#1b1b1b'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath(); g.stroke(); g.fill(); g.restore();
+    LB.push([m[0], m[1] + 18, 'You', 1000, '#ffd23f', '700 11px system-ui,sans-serif', null]); }
+  // ---- what is listed under the plan ----
+  function legend() {
+    var list = ui.querySelector('.mapList'), act = ui.querySelector('.mapAct'); list.innerHTML = ''; act.innerHTML = '';
+    if (STOREYS[cur][0] === 998) { infList(); return; }
+    if (STOREYS[cur][0] === 999) { places.forEach(function (p) { var b = document.createElement('button'); b.textContent = p.icon + ' ' + p.name; b.onclick = function () { go(p); }; list.appendChild(b); }); return; }
+    var seen = {}; deptSpots().slice().sort(function (a, b) { return b.n - a.n; }).forEach(function (o) { if (seen[o.D.id]) return; seen[o.D.id] = 1;
+      var b = document.createElement('button'); b.className = 'mapDept' + (SEL === o.D.id ? ' on' : ''); b.style.setProperty('--c', o.D.col); b.innerHTML = '<i></i>' + o.D.emo + ' ' + o.D.name;
+      b.onclick = function () { select(SEL === o.D.id ? null : o.D.id, true); }; list.appendChild(b); });
+    if (SEL) { var D = BC.deptById(SEL), sp = deptSpots().filter(function (o) { return o.D.id === SEL; })[0];
+      act.innerHTML = '<b style="color:' + D.col + '">' + D.emo + ' ' + D.name + '</b>';
+      if (BC.gameOn && BC.game && BC.game.guide) { var gb = document.createElement('button'); gb.className = 'go'; gb.textContent = '🧭 Guide me there'; gb.onclick = function () { close(); BC.game.guide(SEL); }; act.appendChild(gb); }
+      if (sp) { var tb = document.createElement('button'); tb.textContent = '➜ Go there now'; tb.onclick = function () { go({ name: D.name, x: sp.x, z: sp.z, y: sp.y }); }; act.appendChild(tb); } } }
+  function select(id, pan) { SEL = id; if (id && pan) { var sp = deptSpots().filter(function (o) { return o.D.id === id; })[0], V = VIEW[cur]; if (sp && V) { V.cx = sp.x; V.cz = sp.z; V.k = Math.max(V.k, V.k0 * 1.8); } } draw(); }
   // the infected areas, nearest first: what's left in each, track it (the arrow leads you there) or go straight to its edge
   function infList() {
     var list = ui.querySelector('.mapList'), Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : [], me = Rp.me, TZ = BC.game && BC.game.trackedZone ? BC.game.trackedZone() : null;
@@ -162,8 +158,7 @@
       var tb = document.createElement('button'); tb.textContent = z === TZ ? '✓ Tracking' : '🎯 Track'; tb.onclick = function () { if (BC.game && BC.game.trackZone) BC.game.trackZone(z === TZ ? null : z.id); draw(); };
       var gb = document.createElement('button'); gb.textContent = '➜ Go'; gb.onclick = function () { goZone(z); };
       row.appendChild(tb); row.appendChild(gb); list.appendChild(row); });
-    Z.filter(function (z) { return z.secured; }).forEach(function (z) { var row = document.createElement('div'); row.className = 'mapZone done'; row.innerHTML = '<span>🛡️ <b>' + z.name + '</b><small>cleared</small></span>'; list.appendChild(row); });
-  }
+    Z.filter(function (z) { return z.secured; }).forEach(function (z) { var row = document.createElement('div'); row.className = 'mapZone done'; row.innerHTML = '<span>🛡️ <b>' + z.name + '</b><small>cleared</small></span>'; list.appendChild(row); }); }
   // to the edge of an area (outside it, on the side nearest you), facing in - and it is tracked
   function goZone(z) { var me = Rp.me, a = Math.atan2(me.x - z.cx, me.z - z.cz), Wm = Rp.W, s = null;
     for (var k = 0; k < 24 && !s; k++) { var aa = a + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.26, d = z.r1 + 6, x = z.cx + Math.sin(aa) * d, zz = z.cz + Math.cos(aa) * d;
@@ -172,51 +167,78 @@
     if (BC.game && BC.game.trackZone) BC.game.trackZone(z.id);
     go({ name: z.name, x: s[0], z: s[1], y: Wm.groundAt(s[0], s[1]), outside: true });
     me.yaw = Math.atan2(-(z.cx - s[0]), -(z.cz - s[1])); }
+  // ---- zoom and drag ----
+  function zoomAt(f, sx, sy) { var cv = ui.querySelector('canvas'), V = VIEW[cur]; if (!V) return; var Wd = cv.clientWidth, Hd = cv.clientHeight;
+    var wx = V.cx + (sx - Wd / 2) / V.k, wz = V.cz + (sy - Hd / 2) / V.k; V.k = Math.max(V.k0 * 0.8, Math.min(V.k0 * 14, V.k * f)); V.cx = wx - (sx - Wd / 2) / V.k; V.cz = wz - (sy - Hd / 2) / V.k; draw(); }
+  function tap(x, y) {
+    var best = null, bd = 26; (ui._pins || []).forEach(function (q) { var d = Math.hypot(q[0] - x, q[1] - y); if (d < Math.max(bd, q[3] || 0) && d < bd + (q[3] || 0)) { bd = d; best = q[2]; } });
+    if (best && best.place) { go(best.place); return; } if (best && best.dept) { select(best.dept, false); return; }
+    var bz = null, bzd = 1e9; (ui._zp || []).forEach(function (q) { var d = Math.hypot(q[0] - x, q[1] - y); if (d < Math.max(q[3], 16) && d < bzd) { bzd = d; bz = q[2]; } });
+    if (bz && BC.game && BC.game.trackZone) { BC.game.trackZone(bz.id); if (cur !== INF) { cur = INF; tabsOn(); } draw(); return; }
+    // (a tap on a department's area picks it)
+    var V = VIEW[cur], ZG = BC.ZG; if (!V || !ZG || !Array.isArray(STOREYS[cur][0])) return; var cv = ui.querySelector('canvas'), wx = V.cx + (x - cv.clientWidth / 2) / V.k, wz = V.cz + (y - cv.clientHeight / 2) / V.k, c = ZG.cellOf(wx, wz);
+    if (c < 0) return; var hit = null; lvls().forEach(function (L) { if (L.floor[c] && L.zone[c]) hit = BC.DEPTS[L.zone[c] - 1]; }); select(hit ? (SEL === hit.id ? null : hit.id) : null, false); }
+  function wire(cv) {
+    var pts = new Map(), moved = 0, last = 0, pinch = null;
+    cv.addEventListener('pointerdown', function (e) { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pts.size === 2) { var a = Array.from(pts.values()); pinch = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); } });
+    cv.addEventListener('pointermove', function (e) { if (!pts.has(e.pointerId)) return; var p = pts.get(e.pointerId), dx = e.clientX - p[0], dy = e.clientY - p[1], V = VIEW[cur]; if (!V) return;
+      if (pts.size === 1) { V.cx -= dx / V.k; V.cz -= dy / V.k; moved += Math.abs(dx) + Math.abs(dy); pts.set(e.pointerId, [e.clientX, e.clientY]); draw(); }
+      else if (pts.size === 2) { pts.set(e.pointerId, [e.clientX, e.clientY]); var a = Array.from(pts.values()), d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), r = cv.getBoundingClientRect();
+        if (pinch) zoomAt(d / pinch, (a[0][0] + a[1][0]) / 2 - r.left, (a[0][1] + a[1][1]) / 2 - r.top); pinch = d; moved += 10; } });
+    function up(e) { if (!pts.has(e.pointerId)) return; var p = pts.get(e.pointerId); pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+      if (moved < 6 && pts.size === 0) { var r = cv.getBoundingClientRect(), now = Date.now(); if (now - last < 300) zoomAt(2, p[0] - r.left, p[1] - r.top); else tap(p[0] - r.left, p[1] - r.top); last = now; } }
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', function (e) { e.preventDefault(); var r = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  }
   function open(tab) {
     if (!places.length) build();
     if (!ui) {
       ui = document.createElement('div'); ui.id = 'mapUI';
       ui.innerHTML = '<div class="mapBox"><div class="mapHead"><b>🗺 Map</b><span class="mapTabs"></span><button class="mapX">✕</button></div>' +
-        '<canvas></canvas><div class="mapHint">Tap a pin or a place to go there.</div><div class="mapList"></div></div>';
+        '<div class="mapWrap"><canvas></canvas><div class="mapZoom"><button data-z="1">＋</button><button data-z="-1">－</button><button data-z="0" title="Centre on me">◎</button></div></div>' +
+        '<div class="mapHint"></div><div class="mapAct"></div><div class="mapList"></div></div>';
       document.body.appendChild(ui);
       var tabs = ui.querySelector('.mapTabs');
-      STOREYS.forEach(function (s, i) { var b = document.createElement('button'); b.textContent = s[1]; b.onclick = function () { cur = i; tabsOn(); draw(); }; tabs.appendChild(b); });
+      STOREYS.forEach(function (s, i) { var b = document.createElement('button'); b.innerHTML = '<b>' + s[1] + '</b> <span>' + s[2] + '</span>'; b.title = s[2]; b.onclick = function () { cur = i; SEL = null; tabsOn(); draw(); }; tabs.appendChild(b); });
       ui.querySelector('.mapX').onclick = close;
       ui.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
       ui.addEventListener('keydown', function (e) { e.stopPropagation(); });
       ui.onclick = function (e) { if (e.target === ui) close(); };
-      ui.querySelector('canvas').addEventListener('click', function (e) { var r = e.target.getBoundingClientRect(), x = e.clientX - r.left, z = e.clientY - r.top;
-        var best = null, bd = 22; (ui._pins || []).forEach(function (q) { var d = Math.hypot(q[0] - x, q[1] - z); if (d < bd) { bd = d; best = q[2]; } }); if (best) { go(best); return; }
-        // (a tap inside an infected area's circle tracks it)
-        var bz = null, bzd = 1e9; (ui._zp || []).forEach(function (q) { var d = Math.hypot(q[0] - x, q[1] - z); if (d < Math.max(q[3], 16) && d < bzd) { bzd = d; bz = q[2]; } });
-        if (bz && BC.game && BC.game.trackZone) { BC.game.trackZone(bz.id); if (STOREYS[cur][0] !== 998) { cur = INF; tabsOn(); } draw(); } });
+      Array.prototype.forEach.call(ui.querySelectorAll('.mapZoom button'), function (b) { b.onclick = function () { var z = +b.getAttribute('data-z'), cv = ui.querySelector('canvas'), V = VIEW[cur];
+        if (z) zoomAt(z > 0 ? 1.6 : 1 / 1.6, cv.clientWidth / 2, cv.clientHeight / 2); else if (V) { V.cx = Rp.me.x; V.cz = Rp.me.z; V.k = Math.max(V.k, V.k0 * 2.5); draw(); } }; });
+      wire(ui.querySelector('canvas'));
     }
-    var me = Rp.me, inSchool = me.x > -95 && me.x < 65 && me.z > -152 && me.z < -25;
-    cur = tab === 'infected' ? INF : !inSchool ? 3 : me.y < -2 ? 0 : me.y > 2.5 && me.y < 7 ? 2 : 1;
-    ui.style.display = 'flex'; tabsOn(); draw(); BC.mapOpen = true;
-  }
+    var me = Rp.me, inSchool = me.x > -95 && me.x < 65 && me.z > -152 && me.z < 2;
+    cur = tab === 'infected' ? INF : !inSchool ? EST : me.y < -2 ? 0 : me.y > 6.5 && me.x > -45 && me.x < 25 && me.z > -36 ? 3 : me.y > 2 ? 2 : 1;
+    ui.style.display = 'flex'; tabsOn(); requestAnimationFrame(draw); BC.mapOpen = true; }
   function tabsOn() { var cb = !!(BC.Combat && BC.Combat.zones && BC.Combat.zones().length && BC.gameOn);
-    if (cur === INF && !cb) cur = 3;
+    if (cur === INF && !cb) cur = EST;
     Array.prototype.forEach.call(ui.querySelectorAll('.mapTabs button'), function (b, i) { b.classList.toggle('on', i === cur); if (i === INF) b.style.display = cb ? '' : 'none'; });
-    var h = ui.querySelector('.mapHint'); if (h) h.textContent = cur === INF ? 'Tap an infected area to track it - the arrow at the top leads you there.' : 'Tap a pin or a place to go there.'; }
+    var h = ui.querySelector('.mapHint'); if (h) h.textContent = cur === INF ? 'Tap an infected area to track it - the arrow at the top leads you there.' : cur === EST ? 'Drag to look about, pinch or scroll to zoom. Tap a place to go there.' : 'Drag to look about, pinch or scroll to zoom (rooms are named when you zoom in). Tap a department to pick it.'; }
   function close() { if (ui) ui.style.display = 'none'; BC.mapOpen = false; }
   function init() {
     if (!BC.replica || !BC.SCHOOL) { setTimeout(init, 500); return; }
     var prevBusy = BC.uiBusy; BC.uiBusy = function () { return !!BC.mapOpen || !!(prevBusy && prevBusy()); };   // (no walking about while the map is up)
     var css = document.createElement('style');
     css.textContent = '#mapUI{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(8,12,18,.55)}' +
-      '#mapUI .mapBox{background:#1b2430;color:#fff;border-radius:14px;padding:10px;width:min(96vw,860px);max-height:94vh;display:flex;flex-direction:column;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.5)}' +
-      '#mapUI .mapHead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#mapUI .mapTabs{display:flex;gap:6px;flex-wrap:wrap}#mapUI .mapX{margin-left:auto}' +
-      '#mapUI .mapTabs button{padding:6px 10px;font-size:13px}#mapUI canvas{width:100%;height:min(52vh,430px);background:#121922;border-radius:10px;touch-action:manipulation}' +
+      '#mapUI .mapBox{background:#1b2430;color:#fff;border-radius:14px;padding:10px;width:min(96vw,920px);max-height:96vh;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 30px rgba(0,0,0,.5)}' +
+      '#mapUI .mapHead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#mapUI .mapTabs{display:flex;gap:5px;flex-wrap:wrap}#mapUI .mapX{margin-left:auto}' +
+      '#mapUI .mapTabs button{padding:5px 9px;font-size:12.5px;background:#2a3646}#mapUI .mapTabs button.on{background:#2e7d5b}#mapUI .mapTabs button span{opacity:.75;font-weight:500}' +
+      '@media (max-width:640px){#mapUI .mapTabs button span{display:none}}' +
+      '#mapUI .mapWrap{position:relative}#mapUI canvas{width:100%;height:min(58vh,480px);background:#121922;border-radius:10px;touch-action:none;display:block;cursor:grab}' +
+      '#mapUI .mapZoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px}#mapUI .mapZoom button{width:34px;height:34px;padding:0;font-size:18px;background:rgba(27,36,48,.9);border-radius:9px}' +
+      '#mapUI .mapAct{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}#mapUI .mapAct:empty{display:none}#mapUI .mapAct button{font-size:13px;padding:7px 11px;background:#2a3646}#mapUI .mapAct button.go{background:#2e7d5b}' +
       '#mapUI .mapNote{width:100%;font-size:13px;opacity:.9;margin:2px 0 4px}#mapUI .mapZone{width:100%;display:flex;gap:6px;align-items:center;background:#2a1820;border:1px solid #5a2533;border-radius:10px;padding:6px 8px}' +
       '#mapUI .mapZone span{flex:1;font-size:13px}#mapUI .mapZone small{display:block;opacity:.8;font-size:11.5px}#mapUI .mapZone i{color:#ff8a9a;font-style:normal;font-weight:700}#mapUI .mapZone.on{border-color:#ffd166}' +
       '#mapUI .mapZone.done{background:#18261f;border-color:#2c5a40;opacity:.75}#mapUI .mapZone button{background:#3a2430;white-space:nowrap}' +
-      '#mapUI .mapHint{font-size:12px;opacity:.7}#mapUI .mapList{display:flex;flex-wrap:wrap;gap:6px;overflow:auto;max-height:24vh}#mapUI .mapList button{font-size:13px;padding:7px 10px;background:#2a3646}' +
+      '#mapUI .mapHint{font-size:12px;opacity:.7}#mapUI .mapList{display:flex;flex-wrap:wrap;gap:6px;overflow:auto;max-height:22vh}#mapUI .mapList button{font-size:13px;padding:6px 10px;background:#2a3646}' +
+      '#mapUI .mapDept{display:flex;align-items:center;gap:6px}#mapUI .mapDept i{width:11px;height:11px;border-radius:3px;background:var(--c);display:inline-block}#mapUI .mapDept.on{outline:2px solid var(--c);background:#33435a}' +
       '.mapToast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:rgba(20,26,34,.85);color:#fff;padding:8px 14px;border-radius:10px;font:600 14px system-ui,sans-serif;z-index:41;transition:opacity .5s}';
     document.head.appendChild(css);
     var b = document.createElement('button'); b.id = 'mapBtn'; b.textContent = '🗺 Map'; b.onclick = function () { if (BC.mapOpen) close(); else open(); };
     var top = document.getElementById('top'), mode = document.getElementById('mode'); if (top) top.insertBefore(b, mode || null);
     window.addEventListener('keydown', function (e) { if (e.code === 'KeyM' && !/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { if (BC.mapOpen) close(); else open(); } if (e.code === 'Escape' && BC.mapOpen) close(); });
+    window.addEventListener('resize', function () { if (BC.mapOpen) draw(); });
   }
   BC.map = { open: open, close: close, places: function () { if (!places.length) build(); return places; }, go: function (i) { if (!places.length) build(); go(places[i]); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

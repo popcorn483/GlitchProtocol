@@ -25,6 +25,7 @@
     '.gt-in p{color:#c9d6e3;line-height:1.5;margin:.6em 0 1.2em}.gt-lv{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0 0 16px}' +
     '.gt-lv button{background:#1d2a3d;border:2px solid #2c3e57;border-radius:14px;padding:12px;text-align:left;color:#eef3f8}.gt-lv button b{display:block;font-size:17px}' +
     '.gt-lv button span{font-size:12px;color:#9fb3c8;font-weight:500}.gt-lv button.on{border-color:#39ff9e;background:#173a2f}' +
+    '.gt-far{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}.gt-far span{font-weight:700;margin-right:4px}.gt-far button{background:#25344a;border-radius:10px;padding:7px 11px;font-size:13px;color:#eef3f8}.gt-far button.on{background:#2e7d5b}.gt-far small{flex-basis:100%;color:#9fb3c8;font-size:11.5px}' +
     '.gt-go{display:flex;flex-direction:column;gap:9px}.gt-go button{font-size:16px;padding:13px;border-radius:14px}.gt-go .pri{background:#2e7d5b}.gt-go .sec{background:#25344a}' +
     '#gHud{position:fixed;left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 46px);z-index:5;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:min(330px,62vw)}' +
     '.gh-card{background:rgba(14,20,30,.78);color:#fff;border-radius:12px;padding:8px 11px;font-size:13px}.gh-card b{font-size:14px}' +
@@ -834,7 +835,18 @@
   function nearestZone(x, z, not) { var b = null, bd = 1e9; zonesLeft().forEach(function (q) { if (q.id === not) return; var d = Math.hypot(q.cx - x, q.cz - z); if (d < bd) { bd = d; b = q; } }); return b; }
   function trackZone(id) { if (!G) return; G.trackZone = id || null; save(); hudT = 0;
     var z = trackedZone(); if (z) toast('🎯 Tracking <b>' + esc(z.name) + '</b><small>' + BC.Combat.zoneAlive(z) + ' malware left · follow the arrow, or the red pillar of light</small>', 3600); }
-  function target() { if (!G) return null; if (RACE) { var rg = RACE.rings[RACE.i]; if (rg) return [rg.x, rg.gy, rg.z]; } var tz = trackedZone(); if (tz) return [tz.cx, W.groundAt(tz.cx, tz.cz), tz.cz]; return targetOf(tracked()); }
+  // (v234) the guide: a department chosen at a sign or on the map - the arrow follows the corridors and the stairs there
+  //  (BC.wayNext: the walking-distance fields of js/wayfind.js), and lets go when you arrive
+  var GW = null;
+  function guideDept() { return G && G.guide && BC.deptById ? BC.deptById(G.guide) : null; }
+  function guideStep() { var D = guideDept(); if (!D) { GW = null; return null; }
+    var w = BC.wayNext ? BC.wayNext(me.x, me.y, me.z, D.id) : null;
+    if (w && w.arrived) { G.guide = null; GW = null; save(); toast('📍 <b>You’ve reached ' + esc(D.name) + '</b><small>The guide has switched off. Pick another place at any sign.</small>', 3200); sfx('ach'); return null; }
+    if (!w) { var sp = BC.deptSpot(D.id, me.y); GW = sp ? { x: sp.x, y: sp.y, z: sp.z, d: Math.hypot(sp.x - me.x, sp.z - me.z), straight: true, D: D } : null; return GW; }
+    w.D = D; GW = w; return w; }
+  function setGuide(id) { if (!G) return; G.guide = id || null; save(); GW = null; hudT = 0; var D = guideDept();
+    if (D) toast('🧭 Guiding you to <b>' + esc(D.name) + '</b><small>Follow the arrow at the top - it keeps to the corridors and the stairs.</small>', 3400); }
+  function target() { if (!G) return null; if (RACE) { var rg = RACE.rings[RACE.i]; if (rg) return [rg.x, rg.gy, rg.z]; } if (G.guide) { var gw = guideStep(); if (gw) return [gw.x, gw.y, gw.z]; } var tz = trackedZone(); if (tz) return [tz.cx, W.groundAt(tz.cx, tz.cz), tz.cz]; return targetOf(tracked()); }
   function pendingFor(id) { if (!G) return null; var list = activeQuests(); for (var i = 0; i < list.length; i++) { var s = stepOf(list[i]); if (s && s.npc === id) return list[i]; } return null; }
   function npcVisible(n) { if (n.kind === 'pupil' && !n.named) return false;   // (only pupils named from the CTF's list)
     if (!G) return true; if (n.id === 'glitch') return !done('f_boss') && done('f_climb'); if (n.id === 'ada') return done('f_boss'); if (n.id === 'bandit' || n.id === 'proxy') return done('c_cipher'); return true; }
@@ -1450,13 +1462,14 @@
     BOTS.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - me.x, b.z - me.z); if (d < 3.6 && Math.abs(b.y - me.y) < 1.8 + HY && d < bd) { bd = d; best = { k: 'bot', o: b, label: 'Debug ' + b.name + ' (glitch bot)' }; } });
     if (done('p_arrive')) TRIALS.forEach(function (t) { if (G.trials[t.id]) return; var d = Math.hypot(t.x - me.x, t.z - me.z); if (d < 3.2 && d < bd) { bd = d; best = { k: 'trial', o: t, label: 'Firewall Trial: ' + t.name }; } });
     if (BC.partitionNear) { var pn = BC.partitionNear(me); if (pn) { var dp = Math.hypot(pn.o.btn[0] - me.x, pn.o.btn[1] - me.z); if (dp < bd) { bd = dp; best = pn; } } }
+    if (BC.IX) { var ixn = BC.IX.near(me, HY, bd); if (ixn) { bd = ixn.d; best = { k: 'ix', o: ixn.o, label: ixn.label }; } }   // (v234: js/interact.js - signs, lockers, fountains, pianos...)
     ((W.doors && W.doors.list) || []).forEach(function (d) { if (!d.store) return; var dd = Math.hypot(d.x - me.x, d.z - me.z); if (dd < 1.9 + (HY ? 1 : 0) && Math.abs(d.y - me.y) < 1.4 + HY && dd < bd) { bd = dd; best = { k: 'store', o: d, label: 'Search the ' + d.store.name.replace(/\s+/g, ' ') }; } });
     return best;
   }
   function interact() {
     if (!gameOn || BC.uiBusy()) return; var n = nearest(); if (!n) return;
     if (me.fly && n.k === 'bot') { BC.replica.setFly(false); }   // (a glitch bot is debugged on foot: you land beside it)
-    if (n.k === 'cache') openCache(n.o); else if (n.k === 'board') useBoard(n.o); else if (n.k === 'npc') talkTo(n.o); else if (n.k === 'station') station(n.o); else if (n.k === 'egg') openEgg(n.o); else if (n.k === 'bot') duel(n.o); else if (n.k === 'trial') trial(n.o); else if (n.k === 'boss') bossFight(); else if (n.k === 'store') searchStore(n.o); else if (n.k === 'partition') BC.togglePartition(n.o);
+    if (n.k === 'cache') openCache(n.o); else if (n.k === 'board') useBoard(n.o); else if (n.k === 'npc') talkTo(n.o); else if (n.k === 'station') station(n.o); else if (n.k === 'egg') openEgg(n.o); else if (n.k === 'bot') duel(n.o); else if (n.k === 'trial') trial(n.o); else if (n.k === 'boss') bossFight(); else if (n.k === 'store') searchStore(n.o); else if (n.k === 'partition') BC.togglePartition(n.o); else if (n.k === 'ix') BC.IX.use(n.o);
   }
   // a store's shut door: knock and look through the gap once for a find (+5 XP, +2 bits); after that it is just a store
   var FINDS = ['a box of whiteboard markers', 'a spare USB stick', 'a coil of network cable', 'a roll of gaffer tape', 'a crate of old keyboards', 'a stack of exam paper', 'a lost PE bag', 'a box of batteries', 'a spare mouse', 'a bundle of HDMI leads'];
@@ -1541,7 +1554,9 @@
     { id: 'trials', i: '🔥', n: 'Firewall Fighter', d: 'Pass every Firewall Trial.' },
     { id: 'boss', i: '👾', n: 'Ctrl+Alt+Defeat', d: 'Defeat THE GLITCH at Portora Castle.' },
     { id: 'end', i: '🎓', n: 'System Restored', d: 'Finish The Glitch Protocol.' },
-    { id: 'film', i: '🎬', n: 'Director’s Cut', d: 'Watch the opening film again from the menu.' }
+    { id: 'film', i: '🎬', n: 'Director’s Cut', d: 'Watch the opening film again from the menu.' },
+    { id: 'passport', i: '🗺️', n: 'Know Your Way Around', d: 'Get your department passport stamped in every department of the school.' },
+    { id: 'regular', i: '🧰', n: 'Part of the Furniture', d: 'Use 25 different things around the school - lockers, fountains, pianos, boards, benches...' }
   ];
   function fmtT(t) { var m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
   function achieve(id) {
@@ -1631,11 +1646,12 @@
       '<div class="gt-go">' + (started ? '<button class="pri" id="gtRes">▶ Resume</button>' : '') + (sv && !started ? '<button class="pri" id="gtCont">▶ Continue · ' + esc(L[sv.level].name) + ' · Level ' + (Math.floor(Math.sqrt(sv.xp / 60)) + 1) + '</button>' : '') +
       '<button class="' + (sv || started ? 'sec' : 'pri') + '" id="gtNew">' + (sv || started ? '↺ New game at ' : '▶ Play at ') + '<span id="gtLv">' + L[selLevel].name + '</span></button>' +
       (started && BC.cine ? '<button class="sec" id="gtFilm">🎬 Watch the opening film</button>' : '') + '<button class="sec" id="gtTour">🚁 Drone tour only - no NPCs or tasks</button></div>' +
-      '' +
+      (BC.setFar ? '<div class="gt-far"><span>🔭 Draw distance</span>' + [['near', 'Near'], ['standard', 'Standard'], ['far', 'Far'], ['max', 'Max']].map(function (q) { return '<button data-f="' + q[0] + '" class="' + (BC.farKey() === q[0] ? 'on' : '') + '">' + q[1] + '</button>'; }).join('') + '<small>How far away grass, furniture, signs and detail appear. Lower it if the game feels slow.</small></div>' : '') +
       '<p style="font-size:12px;color:#9fb3c8;margin-top:14px">WASD / arrows to move · drag to look · Shift to run · Space to jump · E to talk or interact · click or K to attack · 1-6 weapons · B armoury · J journal · V first / third person · F drone</p><p style="font-size:12px;margin:0"><a style="color:#9fb3c8" href="game/classic.html">The original Byte City</a> · <a style="color:#9fb3c8" href="https://popcorn483.github.io/MrButlersCTF/index.html">Mr B’s CTF</a></p></div>';
     UI.title.querySelectorAll('.gt-lv button').forEach(function (b) { b.onclick = function () { selLevel = b.getAttribute('data-l'); UI.title.querySelectorAll('.gt-lv button').forEach(function (x) { x.classList.toggle('on', x === b); }); $('gtLv').textContent = L[selLevel].name; armed = false; }; });
     UI.title.querySelectorAll('.gt-sty button').forEach(function (b) { b.onclick = function () { if (BC.replica && BC.replica.R) BC.replica.R.setStyle(+b.getAttribute('data-s'));
       UI.title.querySelectorAll('.gt-sty button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+    UI.title.querySelectorAll('.gt-far button').forEach(function (b) { b.onclick = function () { BC.setFar(b.getAttribute('data-f')); UI.title.querySelectorAll('.gt-far button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     var armed = false;
     $('gtNew').onclick = function () { if ((sv || started) && !armed) { armed = true; this.innerHTML = 'Start over at ' + L[selLevel].name + '? Tap again'; return; } begin(fresh(selLevel)); };
     if ($('gtCont')) $('gtCont').onclick = function () { begin(sv); };
@@ -1779,6 +1795,7 @@
       if (!n) SR.forEach(function (r) { if (Math.abs(r[2] - me.y) > 1.2) return; var d = Math.hypot(r[0] - me.x, r[1] - me.z); if (d < bd && DEPTS.some(function (q) { return q[0].test(r[3]); })) { bd = d; best = r[3]; } });
       var nm = n || best || '', dp = DEPTS.filter(function (q) { return q[0].test(nm); })[0];
       if (me.x > -45 && me.x < 25 && me.z > -36 && me.z < 0) return { name: 'Portora House', sub: storeyName(me.y), inside: true };
+      var zw = BC.zoneAt ? BC.zoneAt(me.x, me.y, me.z) : null; if (zw && zw.dept) return { name: zw.dept.name, sub: zw.lname[0] + ' · ' + zw.lname[1], inside: true, dept: zw.dept };   // (v234: the department's area, from js/wayfind.js)
       return { name: dp ? dp[1] : /Circulation|Staircore|Lift|Corridor/.test(nm) || !nm ? 'Corridors' : nm, sub: storeyName(me.y), inside: true };
     }
     for (var i = 0; i < AREAS.length; i++) { var a = AREAS[i]; if (Math.hypot(me.x - a[1], me.z - a[2]) < a[3]) return { name: a[0], sub: 'School grounds', safe: true }; }
@@ -1825,7 +1842,7 @@
       (ZNOW ? '<div class="gh-zone" style="margin-top:4px;font-size:12px;color:' + (ZNOW.danger ? '#ff8a9a' : '#bfe3ff') + '">📍 ' + esc(ZNOW.name) + ' <span style="opacity:.75">· ' + esc(ZNOW.sub) + '</span></div>' : '');
     var Qt = tracked(), ch = Qt && (S.CHAPTERS || []).filter(function (c) { return c.n === Qt.ch; })[0], ZL = zonesLeft(), TZ = trackedZone(), ib = $('gInfBtn');
     if (ib) { var cbt = BC.Combat && BC.Combat.zones && BC.Combat.zones().length; ib.hidden = !cbt; ib.lastChild.textContent = ZL.length ? ' to clear' : ' all clear'; ib.querySelector('span').textContent = ZL.length || '✓'; ib.classList.toggle('on', !!TZ); }
-    $('gQuest').innerHTML = (TZ ? '<div class="gh-trk">🎯 Clearing <b>' + esc(TZ.name) + '</b> · ' + BC.Combat.zoneAlive(TZ) + ' malware left</div>' : '') + (Qt ? '<span style="font-size:11px;color:#9fb3c8;text-transform:uppercase;letter-spacing:.06em">' + esc(Qt.side ? 'Side quest' : ch ? ch.title : '') + '</span><br>' : '') + '<b>' + esc(Qt ? Qt.title : 'Free roam') + '</b><small>' + esc(hintOf(Qt)) + '</small>';
+    var GD = guideDept(); $('gQuest').innerHTML = (GD ? '<div class="gh-trk" style="border-color:' + GD.col + '">🧭 Heading to <b>' + esc(GD.name) + '</b></div>' : '') + (TZ ? '<div class="gh-trk">🎯 Clearing <b>' + esc(TZ.name) + '</b> · ' + BC.Combat.zoneAlive(TZ) + ' malware left</div>' : '') + (Qt ? '<span style="font-size:11px;color:#9fb3c8;text-transform:uppercase;letter-spacing:.06em">' + esc(Qt.side ? 'Side quest' : ch ? ch.title : '') + '</span><br>' : '') + '<b>' + esc(Qt ? Qt.title : 'Free roam') + '</b><small>' + esc(hintOf(Qt)) + '</small>';
     var tg = target(); UI.arrow.hidden = !tg || me.fly; if (!tg || me.fly) UI.mark.hidden = true;
     if (tg) {
       // the pill at the top says it in words (ahead / turn left / turn right / behind you, how far, which way to change floor); a
@@ -1834,7 +1851,8 @@
       var dy = tg[1] - me.y, d = Math.hypot(dx, dz), deg = ang * 180 / Math.PI, side = deg > 0 ? 'right' : 'left';
       var word = Math.abs(deg) < 20 ? 'Ahead' : Math.abs(deg) > 135 ? 'Behind you' : 'Turn ' + side;
       UI.arrow.firstChild.textContent = Math.abs(deg) < 20 ? '⬆' : Math.abs(deg) > 135 ? '⬇' : deg > 0 ? '➡' : '⬅';
-      UI.arrow.lastChild.innerHTML = (TZ ? '🦠 ' + esc(TZ.name) + ' · ' : '') + '<b>' + word + '</b> · ' + Math.round(d) + ' m' + (TZ ? '' : dy > 2.5 ? ' · go <b>up</b> a floor' : dy < -2.5 ? ' · go <b>down</b> a floor' : '');   // (an area outside: the ground's rise and fall is no floor to change)
+      if (GW && G.guide && !RACE) UI.arrow.lastChild.innerHTML = '🧭 ' + esc(GW.D.name) + ' · <b>' + word + '</b> · ' + Math.round(GW.straight ? d : GW.d) + ' m' + (GW.stairs ? ' · take the stairs <b>' + (GW.up ? 'up' : 'down') + '</b>' : '');
+      else UI.arrow.lastChild.innerHTML = (TZ ? '🦠 ' + esc(TZ.name) + ' · ' : '') + '<b>' + word + '</b> · ' + Math.round(d) + ' m' + (TZ ? '' : dy > 2.5 ? ' · go <b>up</b> a floor' : dy < -2.5 ? ' · go <b>down</b> a floor' : '');   // (an area outside: the ground's rise and fall is no floor to change)
       if (!me.fly) {
         var p = R.project ? R.project(tg[0], tg[1] + 1.6, tg[2]) : null, W2 = innerWidth, H2 = innerHeight, m = 46, x, y, edge = false;
         if (p && Math.abs(deg) < 90) { x = p[0]; y = p[1]; if (x < m || x > W2 - m || y < m + 40 || y > H2 - m) edge = true; x = Math.max(m, Math.min(W2 - m, x)); y = Math.max(m + 40, Math.min(H2 - m, y)); }
@@ -2153,5 +2171,7 @@
       R.draw(p.sh === 'sph' ? sp : bx, M4.trs(p.x, p.y, p.z, r, sz, sz * (p.sy || 1), sz, r * 0.7), p.col || [1, 1, 1], p.glow === undefined ? 1 : p.glow); }); }
   function combatAlpha() { if (!cbtOn || !G || !started || !gameOn || me.fly) return; if (BC.Combat.drawAlpha) BC.Combat.drawAlpha(); }
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: function (m, dt, t) { moversUpdate(m, dt, t); update(m, dt, t); combatUpdate(dt); }, draw: function (R2, c, t) { draw(R2, c, t); combatDraw(R2); }, alpha: combatAlpha, shadow: shadow, fly: fly, key: key });
-  BC.game = { npcList: function () { return NPCS; }, glitch: function () { return BOSS ? { x: BOSS.x, y: BOSS.y, z: BOSS.z, hp: BOSS.hp, max: BOSS.max, gone: !!(G && done('f_boss')) } : null; }, pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, saga: { visit: function (v) { queueVisit(v); }, offers: function (id) { return offersFor(id).map(function (q) { return q.id; }); }, col: function () { return COL; }, spots: function () { return SPOT; }, courses: function () { return COURSES; }, race: function () { return RACE; }, start: function () { startNewQuests(); }, offer: offerJob }, trackZone: trackZone, trackedZone: function () { return trackedZone(); }, zonesLeft: zonesLeft, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS };
+  BC.game = { npcList: function () { return NPCS; }, glitch: function () { return BOSS ? { x: BOSS.x, y: BOSS.y, z: BOSS.z, hp: BOSS.hp, max: BOSS.max, gone: !!(G && done('f_boss')) } : null; }, pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, saga: { visit: function (v) { queueVisit(v); }, offers: function (id) { return offersFor(id).map(function (q) { return q.id; }); }, col: function () { return COL; }, spots: function () { return SPOT; }, courses: function () { return COURSES; }, race: function () { return RACE; }, start: function () { startNewQuests(); }, offer: offerJob }, trackZone: trackZone, trackedZone: function () { return trackedZone(); }, zonesLeft: zonesLeft, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS,
+    reward: function (xp, bits, ach) { if (!G) return; reward(xp || 0, bits || 0); if (ach) achieve(ach); save(); hudT = 0; }, achieve: function (id) { achieve(id); }, sfx: function (k) { sfx(k); },
+    guide: function (id) { setGuide(id); }, guiding: function () { return G && G.guide; }, flags: function () { return G ? (G.flags = G.flags || {}) : null }, save: function () { save(); }, busy: function (d) { busy += d; } };
 })(window.BC = window.BC || {});

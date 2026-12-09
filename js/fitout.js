@@ -58,7 +58,7 @@
     if (edge) runs(function (rr, gg) { return rr > 110 && gg <= 110; }, opt.edgeCol, 0.008);   // (their rim: the stroke outside the fill)
   };
   BC.fitout = function (ctx) {
-    BC.BOARDS = [];
+    BC.BOARDS = []; BC.DRESS = [];
     var S = ctx.S, info = ctx.info, FB = ctx.FB, cols = ctx.cols, PRIMS = ctx.PRIMS, hex = ctx.hex, MT = ctx.MT, P = ctx.P, R = ctx.R;
     var walls = function (x, z, y) { return cols.near(x, z).filter(function (c) { return (c.kind === 1 || c.kind === 2) && c.y0 <= y + 1.2 && c.y1 >= y + 1.2; }); };
     function hitWall(x, z, y) { var L = cols.near(x, z), yh = y + 1.2; for (var i = 0; i < L.length; i++) { var c = L[i]; if ((c.kind !== 1 && c.kind !== 2) || c.y0 > yh || c.y1 < yh) continue;   // (v215: walked in place - no filtered copy for each of a ray's 200 steps)
@@ -489,7 +489,7 @@
         if (!ok) return false; p = [bx0 + nx * (f0 + 0.006), bz0 + nz * (f0 + 0.006)]; return true; }); });
       if (!p) return;
       quad(FB, p, ux, uz, W2, 0.12, r.y + 1.48, hex('#e8eef2'), MT.paint, nx, nz);
-      quad(FB, [p[0] - nx * 0.003, p[1] - nz * 0.003], ux, uz, W2 + 0.02, 0.14, r.y + 1.47, hex('#1f4e79'), MT.paint, nx, nz);
+      quad(FB, [p[0] - nx * 0.003, p[1] - nz * 0.003], ux, uz, W2 + 0.02, 0.14, r.y + 1.47, hex(((BC.deptOf && BC.deptOf(r.name)) || {}).col || '#1f4e79'), MT.paint, nx, nz);   // (v234: edged in the department's colour)
       text(FB, label, [p[0] + nx * 0.002, p[1] + nz * 0.002], ux, uz, nx, nz, r.y + 1.51, px, hex('#1b2a38'), MT);
       stats.signs++;
     });
@@ -690,6 +690,7 @@
             if (kind !== 'board' && (!free(ix + A[0] * len / 2, iz + A[1] * len / 2, y, 0.05) || !free(ix - A[0] * len / 2, iz - A[1] * len / 2, y, 0.05))) continue;
             var ry = Math.atan2(A[0], A[1]) + Math.PI / 2;   // (the piece's width along the corridor)
             var ra = Math.atan2(-A[1], A[0]);
+            (BC.DRESS = BC.DRESS || []).push({ k: kind, ci: kind === 'lock' ? n.lock : n.board, x: ix, z: iz, y: y, a: ra, len: len, dep: dep, ux: A[0], uz: A[1], nx: -Bv[0] * side, nz: -Bv[1] * side, wx: wx, wz: wz });   // (v234: for the wayfinding signs to keep clear of, and the game's lockers and notice boards)
             if (kind === 'plant') {   // a round pot and a bushy plant of soft balls of leaves
               var pc = POT[n.plant % 4]; FB.add(P.cyl(14, 1, 1, true), M4.trs(ix, y + 0.24, iz, 0, 0.46, 0.48, 0.46), pc, MT.paint);
               FB.add(P.cyl(14, 1, 1, true), M4.trs(ix, y + 0.49, iz, 0, 0.5, 0.04, 0.5), pc, MT.paint);
@@ -749,6 +750,7 @@
             nP++; } }); });
       if (window.console) console.log('painted wall pieces', nP);
     })();
+    if (BC.wayfind) try { BC.wayfind({ S: S, info: info, FB: FB, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, doors: DOORS }); } catch (e) { if (window.console) console.error('wayfinding', e); }   // (v234: js/wayfind.js)
     if (window.console) console.log('fit-out: classrooms', stats.rooms, 'systems and design panes', stats.sdPanes, 'fronts from the plans', stats.planFront, 'teaching walls', stats.twall, 'teachers desks', stats.tdesk, 'missing', JSON.stringify(stats.tmiss || []), 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length, 'store doors', stats.stores || 0, 'dropped (no doorway)', stats.dropped || 0, 'unseated', stats.unseated || 0, 'sliding', DOORS.filter(function (d) { return d.slide; }).length);
   };
   var SCREEN = null;

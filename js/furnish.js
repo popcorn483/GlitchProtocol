@@ -6,6 +6,7 @@
 (function (BC) {
   'use strict';
   BC.furnish = function (ctx) {
+    BC.PROPS = [];
     var S = ctx.S, info = ctx.info, FB = ctx.FB, cols = ctx.cols, PRIMS = ctx.PRIMS, hex = ctx.hex, MT = ctx.MT, P = ctx.P, M4 = BC.M4;
     var WOOD = hex('#c9b48e'), WOOD2 = hex('#b9a27c'), LEG = hex('#555a60'), GREYT = hex('#3d4248'), WHITE = hex('#eceae4'), BLACK = hex('#121416'),
       DARK = hex('#2a2d31'), STEEL = hex('#b7bcc1'), CHAIRS = ['#2b4766', '#33373d', '#2b4766', '#3c4147'].map(hex), SOFA = [hex('#3b6e8f'), hex('#8f4a3b'), hex('#4f7a3a')];
@@ -307,6 +308,7 @@
         rows(2.4, 1.0, 1.6, 2.7, 3.6, Lr - 1.4, function (u, v) {
           cabinet(o, u, v, 2.4, 1.0, y, 0.9, WHITE, GREYT);
           var g = at(o, u, v); bx(g[0], g[1], y + 0.9, y + 1.15, o.a, 0.04, 0.04, STEEL, MT.metal);   // gas tap
+          (BC.PROPS = BC.PROPS || []).push({ k: 'gas', x: g[0], z: g[1], y: y + 0.9, room: rmName });
           [-0.8, 0, 0.8].forEach(function (vv) { stool(o, u + 0.75, v + vv, y, 0.65); });
         });
         if (fits(Lr - 0.35, 0, Math.min(Wd - 1.2, 6), 0.6, 0.02)) cabinet(o, Lr - 0.35, 0, Math.min(Wd - 1.2, 6), 0.6, y, 0.9, WHITE, GREYT);   // the worktop along the back wall
@@ -324,6 +326,7 @@
           cabinet(o, u, v, w, d, y, 0.9, BODY, WTOP);
           var c = at(o, u, v), fc = at(o, u + out[0] * (d / 2 + 0.005), v + out[1] * (w / 2 + 0.005));
           if (type === 'hob') {
+            (BC.PROPS = BC.PROPS || []).push({ k: 'hob', x: c[0], z: c[1], y: y + 0.9, f: [fc[0] - c[0], fc[1] - c[1]] });
             bx(c[0], c[1], y + 0.9, y + 0.912, o.a, Math.min(w, d) * 0.85, Math.min(w, d) * 0.85, OVEN, MT.glass);
             [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { var q = at(o, u + e[0] * 0.13, v + e[1] * 0.13); FB.add(P.cyl(14, 1, 1, true), M4.trs(q[0], y + 0.914, q[1], 0, 0.17, 0.004, 0.17), hex('#3a3e44'), MT.metal); });
             var ofw = out[0] ? w * 0.9 : 0.02, ofd = out[0] ? 0.02 : d * 0.9;   // (the oven's glass door on the unit's front)
@@ -353,12 +356,12 @@
       } else if (kind === 'music' && /keyb/i.test(rmName + ' ' + name)) {
         // the Keyboard Room: keyboards on stands round the walls, a stool at each, the middle of the room left clear
         function kbAt(u, v, a2) { var c = at(o, u, v); FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.76, c[1], o.a + a2, 1.15, 0.08, 0.32), BLACK, MT.paint); FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.805, c[1], o.a + a2, 1.05, 0.01, 0.14), WHITE, MT.paint);
-          FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.36, c[1], o.a + a2, 0.9, 0.72, 0.05), LEG, MT.metal); cols.add(c[0], c[1], 0.55, 0.16, o.a + a2, y, y + 0.8, 7); stats.items++; }
+          FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.36, c[1], o.a + a2, 0.9, 0.72, 0.05), LEG, MT.metal); cols.add(c[0], c[1], 0.55, 0.16, o.a + a2, y, y + 0.8, 7); stats.items++; (BC.PROPS = BC.PROPS || []).push({ k: 'keys', x: c[0], z: c[1], y: y + 0.8 }); }
         for (var ku = 2.2; ku < Lr - 0.8; ku += 1.3) [-1, 1].forEach(function (e) { var vv = e * (Wd / 2 - 0.3); if (fits(ku, vv, 0.4, 1.2, 0.02)) { kbAt(ku, vv, Math.PI / 2); stool(o, ku, vv - e * 0.6, y, 0.55); } });
         var bv = Wd / 2 - 1.2; for (var kv = -bv; kv <= bv + 0.01; kv += 1.3) if (fits(Lr - 0.3, kv, 1.2, 0.4, 0.02)) { kbAt(Lr - 0.3, kv, 0); stool(o, Lr - 0.9, kv, y, 0.55); }
       } else if (kind === 'music') {
         rows(1.3, 0.45, 1.1, 1.9, 2.6, Lr - 1.0, function (u, v) {
-          table(o, u, v, 1.3, 0.45, y, 0.7, DARK); var k = at(o, u - 0.05, v); bx(k[0], k[1], y + 0.7, y + 0.78, o.a, 1.15, 0.3, BLACK, MT.paint); bx(k[0], k[1], y + 0.78, y + 0.785, o.a, 1.05, 0.14, WHITE, MT.paint);
+          table(o, u, v, 1.3, 0.45, y, 0.7, DARK); var k = at(o, u - 0.05, v); bx(k[0], k[1], y + 0.7, y + 0.78, o.a, 1.15, 0.3, BLACK, MT.paint); bx(k[0], k[1], y + 0.78, y + 0.785, o.a, 1.05, 0.14, WHITE, MT.paint); (BC.PROPS = BC.PROPS || []).push({ k: 'keys', x: k[0], z: k[1], y: y + 0.78 });
           chair(o, u + 0.5, v, y, 1, ci++); });
       } else if (kind === 'ensemble' && /comb|ensemble/i.test(rmName + ' ' + name)) {
         // a band's kit: drum kit at the back, amps, guitars on stands, a keyboard, a mic stand at the front (the band themselves:
@@ -376,7 +379,7 @@
         var d1 = at(o, Lr / 2, -0.4), d2 = at(o, Lr / 2 + 1.2, 0.5); drums(d1[0], d1[1], o.a); drums(d2[0], d2[1], o.a + 0.4);
         [[Lr / 2 - 1.0, 0.6, '#151515'], [Lr / 2 - 1.3, 0.2, '#5b3a22']].forEach(function (q) { var c = at(o, q[0], q[1]); FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.55, c[1], o.a + 0.3, 0.4, 1.1, 0.14), hex(q[2]), MT.paint); });
       } else if (kind === 'ensemble') {
-        if (fits(0.6, 0, 1.5, 0.6, 0.05)) { cabinet(o, 0.6, 0, 1.5, 0.6, y, 1.25, BLACK, BLACK); var kb = at(o, 0.95, 0); bx(kb[0], kb[1], y + 0.72, y + 0.76, o.a, 1.3, 0.25, WHITE, MT.paint); }   // an upright piano
+        if (fits(0.6, 0, 1.5, 0.6, 0.05)) { cabinet(o, 0.6, 0, 1.5, 0.6, y, 1.25, BLACK, BLACK); var kb = at(o, 0.95, 0); bx(kb[0], kb[1], y + 0.72, y + 0.76, o.a, 1.3, 0.25, WHITE, MT.paint); (BC.PROPS = BC.PROPS || []).push({ k: 'piano', x: kb[0], z: kb[1], y: y + 0.74 }); }   // an upright piano
         for (var k2 = 0; k2 < 4; k2++) { var vv = (k2 - 1.5) * 0.7, uu = Math.min(Lr - 0.6, 2.3) + Math.abs(vv) * -0.2; if (fits(uu, vv, 0.45, 0.45, 0.05)) chair(o, uu, vv, y, 1, ci++); }
       } else if (kind === 'office' && /head of|\bhod\b|^pe office|home economics office|learning support office|principal(?!'s secretary)/i.test(rmName + ' ' + name)) {
         // a head of department's office: one corner desk (an L, in the corner farthest from the door), an executive chair and a PC
@@ -826,7 +829,7 @@
           if (pieceInDoor(x, z, y, a, L, D)) return;   // (nothing stands in a doorway or across the swing of its door)
           if (lib && D < 0.6 && L > 0.8) {   // a bookcase
             bx(x, z, y, y + 1.9, a, L, D, SHELF, MT.wood); for (var sh = 0; sh < 5; sh++) bx(x, z, y + 0.12 + sh * 0.37, y + 0.36 + sh * 0.37, a, L - 0.08, D + 0.02, BOOKS[(sh + ci++) % 4], MT.paint);
-            cols.add(x, z, L / 2, D / 2, a, y, y + 1.9, 7); placed.push([x, z, Y, 0]); return; }
+            cols.add(x, z, L / 2, D / 2, a, y, y + 1.9, 7); placed.push([x, z, Y, 0]); (BC.PROPS = BC.PROPS || []).push({ k: 'books', x: x, z: z, y: y + 1.0, a: a, L: L, D: D }); return; }
           if (kit) { bx(x, z, y, y + 0.87, a, L, D, WHITE, MT.paint); bx(x, z, y + 0.87, y + 0.9, a, L + 0.02, D + 0.02, GREYT, MT.tile); cols.add(x, z, L / 2, D / 2, a, y, y + 0.9, 7); placed.push([x, z, Y, 0]); return; }
           // a desk or a table
           var hgt2 = 0.72; bx(x, z, y + hgt2 - 0.04, y + hgt2, a, L, D, D < 0.9 && L < 2 ? DESK : TOP, MT.wood); legs(x, z, y, hgt2, a, L, D);

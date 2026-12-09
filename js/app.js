@@ -263,7 +263,8 @@
     var fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
     var fz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y;
     var run = keys.ShiftLeft || document.getElementById('run').classList.contains('on');
-    var sp = me.fly ? (run ? 30 : 12) : (run ? 5.2 : 2.6) * (BC.speedMul || 1), sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
+    BC.moveIn = Math.abs(fx) + Math.abs(fz);   // (v234: js/interact.js - moving gets you up off a seat)
+    var sp = me.fly ? (run ? 30 : 12) : (run ? 5.2 : 2.6) * (BC.speedMul || 1) * (BC.speedBoost || 1), sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
     // forward is -z rotated by yaw
     var mx = (-sy * fz + cy * fx) * sp * dt, mz = (-cy * fz - sy * fx) * sp * dt;
     if (me.fly) {
@@ -275,7 +276,7 @@
       DR.tf += (Math.max(-lim, Math.min(lim, -fwd * 0.045)) - DR.tf) * Math.min(1, dt * 6); DR.tr += (Math.max(-lim, Math.min(lim, -rgt * 0.045)) - DR.tr) * Math.min(1, dt * 6);
       DR.spin += dt * 55;
     } else {
-      var nsub = Math.max(1, Math.ceil(Math.hypot(mx, mz) / 0.1));
+      var nsub = BC.sitLock ? 0 : Math.max(1, Math.ceil(Math.hypot(mx, mz) / 0.1));   // (seated: held where you sit)
       for (var s = 0; s < nsub; s++) { var ox = me.x, oz = me.z; me.x += mx / nsub; me.z += mz / nsub; pushOut(me);
         // (no wading into the river or the lough: a step that would take you deeper into the water, off any jetty, deck or wall, is
         //  not taken - slide along the bank instead)
@@ -295,7 +296,7 @@
     else { var kh = 1 - Math.exp(-dt / 0.045), kv = 1 - Math.exp(-dt / (me.y > vw[1] ? 0.085 : 0.03));
       vw[0] += (me.x - vw[0]) * kh; vw[2] += (me.z - vw[2]) * kh; vw[1] += (me.y - vw[1]) * kv; }
     me.view = vw;
-    var eye = [vw[0], vw[1] + (me.fly ? 0 : EYE), vw[2]], cp = Math.cos(me.pitch);
+    var eye = [vw[0], vw[1] + (me.fly ? 0 : EYE - (BC.sitDrop || 0)), vw[2]], cp = Math.cos(me.pitch);
     var dir = [-Math.sin(me.yaw) * cp, -Math.sin(me.pitch), -Math.cos(me.yaw) * cp];
     var third = TP && !me.fly, droneSeen = false;
     if (me.fly && TP) {   // (the drone from behind and a little above, the camera closing in where a wall is in the way)
@@ -329,7 +330,8 @@
     //  is what keeps movement smooth - a heavy frame four times a second was a judder, and moving things' shadows stepped behind them)
     shAge += dt;
     if (R.shadowsOn) {
-      if (R.beginShadow(me.x, me.y, me.z, me.fly ? 90 : 45, T)) { R.draw(W.mesh, IDM); R.draw(W.meshFine, IDM); R.draw(W.props, IDM); R.draw(W.propsFine, IDM); W.forest.draw(eye, true, me.fly ? 90 : 45); hook('shadow', R); R.endShadow(); }
+      var shR = me.fly ? 90 : 45 * Math.min(1.5, BC.farMul || 1);   // (v234: shadows reach further with the draw distance)
+      if (R.beginShadow(me.x, me.y, me.z, shR, T)) { R.draw(W.mesh, IDM); R.draw(W.meshFine, IDM); R.draw(W.props, IDM); R.draw(W.propsFine, IDM); W.forest.draw(eye, true, shR); hook('shadow', R); R.endShadow(); }
       shAt = [me.x, me.y, me.z, me.fly]; shAge = 0; }
     // (indoors - under a ceiling - the cool outdoor shade of the painted look is eased off, so rooms stay warm and their colours true)
     if (R.styleCool == null) R.styleCool = R.env.cool || 0;
@@ -344,7 +346,7 @@
     // blades of grass round you on the lawns and meadows (not up in the air, not indoors), the heights under them re-laid every 14 m
     if (GF !== false && W.grassMask && R.setupGrass) { var gy0 = W.groundAt(me.x, me.z);
       if (me.y - gy0 < 18 && !(W.inFoot && W.inFoot(me.x, me.z) && me.y < gy0 + 6)) { grassTick(me.x, me.z);
-        if (GF) R.drawGrass([me.x, gy0, me.z], BC.cineQ ? 20 : R.maxPix < 0.9e6 ? 10 : 14, 1); } } if (GF && GP && !GP.done && !GJ && gridWork(GP, 3)) GP.done = true; W.forest.draw(eye, false); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null); if (BC.drawScreen) BC.drawScreen(R, T);
+        if (GF) R.drawGrass([me.x, gy0, me.z], grassR(), 1); } } if (GF && GP && !GP.done && !GJ && gridWork(GP, 3)) GP.done = true; W.forest.draw(eye, false); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null); if (BC.drawScreen) BC.drawScreen(R, T);
     if (droneSeen) drawDrone(R, vw[0], vw[1], vw[2], me.yaw);
     // (in the game the right arm holds the current weapon - posed by js/combat.js - and the weapon is drawn in that hand, in its frame)
     AV.scale = 0.69; me.handW = null; me.handMW = null; me.ry = avRy;
@@ -365,7 +367,7 @@
     if (perfT > 1.2 && !BC.stepMode) { perfT = 0;
       if (ftA > 1 / 40) { slowN++; fastN = 0; } else if (ftA < 1 / 57) { fastN++; slowN = 0; } else { slowN = fastN = 0; }
       if (slowN >= 2 && R.pcf !== 0) { slowN = 0; R.pcf = 0; }   // (first the shadows' softening drops to four taps - unseen at a glance)
-      else if (slowN >= 2 && R.maxPix > 0.32e6) { slowN = 0; downs++; R.maxPix = Math.max(0.32e6, R.maxPix * 0.75); if (R.maxPix < 0.9e6 && R.shadowSize > 1024) R.setShadowSize(1024); }
+      else if (slowN >= 2 && R.maxPix > 0.32e6) { slowN = 0; downs++; if (!farChosen() && downs >= 2 && farKey() !== 'standard' && farKey() !== 'near') { AUTOFAR = 'standard'; applyFar(); } R.maxPix = Math.max(0.32e6, R.maxPix * 0.75); if (R.maxPix < 0.9e6 && R.shadowSize > 1024) R.setShadowSize(1024); }
       else if (fastN >= 5 && downs < 2 && R.maxPix < PIX0) { fastN = 0; R.maxPix = Math.min(PIX0, R.maxPix * 1.15); } }
     if ((T * 4 | 0) !== ((T - dt) * 4 | 0) && !BC.gameOn) where();
     window.__state = { x: me.x, y: me.y, z: me.z, yaw: me.yaw, fly: me.fly, t: T, cd: camD, eye: eye, third: third };
@@ -375,14 +377,26 @@
   BC.step = function (dt) { BC.__stepping = true; BC.fixedDt = dt; try { frame(last + dt * 1000); } finally { BC.__stepping = false; } };
   BC.stepOff = function () { BC.stepMode = false; requestAnimationFrame(frame); };
   var GF = null;   // (the grass field: null until first laid, false where it cannot be drawn)
-  function grassLay(x, z) { var N = 256, cell = 0.3, x0 = Math.round((x - N * cell / 2) / 3) * 3, z0 = Math.round((z - N * cell / 2) / 3) * 3, d = new Uint8Array(N * N * 4);
+  // (v234) the draw distance: how far the grass, the furniture and fittings, the small details, the shrubs' leaves and the trees'
+  //  finer versions reach. Near / Standard / Far / Max from the game's menu (kept); unchosen, Far on a capable screen and Standard on
+  //  a small one - and if the frame rate can't keep up, it steps itself down before the picture does.
+  var FARS = { near: 0.6, standard: 1, far: 1.6, max: 2.4 }, AUTOFAR = null;
+  function farChosen() { try { var k = localStorage.getItem('bc.far'); return FARS[k] ? k : null; } catch (e) { return null; } }
+  function farKey() { return farChosen() || AUTOFAR || (R && R.maxPix < 0.9e6 ? 'standard' : 'far'); }
+  function applyFar() { var m = FARS[farKey()]; BC.farMul = m; if (!W) return;
+    if (W.furnFine) W.furnFine.maxD = 60 * m; if (W.furn) W.furn.maxD = 130 * m; if (W.propsFine) W.propsFine.maxD = 140 * m; if (W.meshFine) W.meshFine.maxD = 200 * m; if (W.props) W.props.maxD = 400 * m;
+    if (W.forest && W.forest.setFar) W.forest.setFar(m); }
+  BC.farKey = farKey; BC.setFar = function (k) { if (!FARS[k]) return; try { localStorage.setItem('bc.far', k); } catch (e) { } applyFar(); };
+  function grassR() { var m = BC.farMul || 1; return BC.cineQ ? Math.max(24, 30 * m) : Math.min(55, (R.maxPix < 0.9e6 ? 20 : 30) * m); }
+  var GC = 0.6;   // (v234: the heights under the blades every 0.6 m - a field 154 m across, so the grass can reach 50 m and more)
+  function grassLay(x, z) { var N = 256, cell = GC, x0 = Math.round((x - N * cell / 2) / 3) * 3, z0 = Math.round((z - N * cell / 2) / 3) * 3, d = new Uint8Array(N * N * 4);
     for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) { var h = W.groundAt(x0 + i * cell, z0 + j * cell), v = Math.max(0, Math.min(65535, Math.round((h + 64) / 128 * 65535))), k = (j * N + i) * 4; d[k] = v >> 8; d[k + 1] = v & 255; d[k + 3] = 255; }
     if (!GF) { if (!R.setupGrass(d, W.grassMask.data, W.grassMask.res, W.grassMask.box)) { GF = false; return; } GF = {}; }
     R.grassHeights(d, x0, z0, cell); GF.cx = x0 + N * cell / 2; GF.cz = z0 + N * cell / 2; GF.d = d; GF.x0 = x0; GF.z0 = z0; }
   // (the next field of heights is worked out a few rows a frame, ahead of you, while the last one is still drawn: it is 77 m across
   //  and the blades reach 14 m round you, so it serves until you are 24 m from its middle. Out on the roads beyond the survey a whole
   //  field at once took up to a fifth of a second - a hitch every 14 m, every second and a half at driving speed in the film)
-  var GJ = null, GP = null, GN = 256, GC = 0.3;
+  var GJ = null, GP = null, GN = 256;
   function gridJob(cx, cz) { var x0 = Math.round((cx - GN * GC / 2) / 3) * 3, z0 = Math.round((cz - GN * GC / 2) / 3) * 3;
     return { x0: x0, z0: z0, cx: x0 + GN * GC / 2, cz: z0 + GN * GC / 2, d: new Uint8Array(GN * GN * 4), j: 0, src: GF && GF.d ? { d: GF.d, x0: GF.x0, z0: GF.z0 } : null }; }
   function gridWork(J, ms) {   // (rows until the time is up; where the last field already has the height - its cells fall on the same 0.3 m lattice - it is copied)
@@ -413,7 +427,7 @@
     var tb0 = performance.now(); W = BC.buildSchool(R); BC.loadTimes = { build: Math.round(performance.now() - tb0), at: Math.round(performance.now()) };   // (v215: how long the school took to build, for checking load speed)
     if (!Q('at')) { me.y = Math.max(me.y, W.groundAt(me.x, me.z)); }
     setFly(me.fly);
-    document.getElementById('load').style.display = 'none';
+    document.getElementById('load').style.display = 'none'; applyFar();
     BC.replica = { drone: DR, me: me, W: W, R: R, floorUnder: floorUnder, pushOut: pushOut, setFly: setFly, setView: setView, nearAll: nearAll, keys: function () { return keys; }, camRoom: camRoom, camStep: function (r, dt) { return camStep(r, dt); }, camReset: function (d) { camD = d; camClear = 0; } };
     hook('ready', BC.replica);
     if (BC.Char && !R.meshCache.sph) BC.Char.init(R);

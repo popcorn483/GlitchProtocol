@@ -504,7 +504,7 @@
   // grass field: a patch of blades tiled round the camera; terrain height and a grass mask come from textures
   var VSG = HP + [NOISE,
     'attribute vec4 aG; attribute vec3 aR;',
-    'uniform vec4 uHB; uniform mat4 uPV; uniform mat4 uLPV; uniform vec2 uOrg; uniform sampler2D uHT; uniform sampler2D uMT; uniform vec4 uMB; uniform vec3 uCam; uniform vec3 uFoc; uniform float uTime; uniform float uRad; uniform float uDen;',
+    'uniform vec4 uHB; uniform mat4 uPV; uniform mat4 uLPV; uniform vec2 uOrg; uniform sampler2D uHT; uniform sampler2D uMT; uniform vec4 uMB; uniform vec3 uCam; uniform vec3 uFoc; uniform float uTime; uniform float uRad; uniform float uDen; uniform float uWide;',
     'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT;',
     'float hv(vec2 g){ vec4 c = texture2D(uHT, (g + 0.5) / 256.0); return (c.r*65280.0 + c.g*255.0) / 65535.0 * 128.0 - 64.0; }',
     'float hAt(vec2 p){ vec2 q = clamp((p - uHB.xy) / uHB.z, vec2(0.0), vec2(254.0)); vec2 g = floor(q); vec2 f = q - g;',   // (a 256-square of the ground's heights round you, re-laid as you go)
@@ -521,7 +521,7 @@
     '  float H = (0.16 + 0.42*aR.y) * mix(0.42, 1.0, mk.a) * fade * on;',
     '  float a = aR.x * 6.2832; vec2 sd = vec2(cos(a), sin(a)); vec2 lean = vec2(-sd.y, sd.x) * (0.2 + 0.35*fract(aR.x*13.7));',
     '  float t = aG.z;',
-    '  float w = 0.034 * (1.0 - t*0.9) * (0.7 + aR.y*0.6) * step(0.001, H);',
+    '  float w = 0.034 * uWide * (1.0 - t*0.9) * (0.7 + aR.y*0.6) * step(0.001, H);',   // (v234: far patches are drawn thinner - fewer blades - and each blade a little wider, so the field still covers the ground)
     // wind: gusts roll across the field as waves (bigger, slower ones and small fast ripples), every blade flutters a little in them
     '  vec2 WD = normalize(vec2(0.82, 0.46)), WP = vec2(-WD.y, WD.x);',
     '  float along = dot(root, WD), across = dot(root, WP);',
@@ -701,7 +701,7 @@
       this.postOn = true;
     } catch (e) { this.postOn = false; }
     try {   // grass blades need texture reads in the vertex shader (almost every device has them)
-      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uHB', 'uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel']);
+      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uHB', 'uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uWide', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel']);
     } catch (e) { this.grassP = null; if (window.console) console.warn('grass field off', e); }
     this.skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -988,7 +988,10 @@
       var cx = (i + 0.5) * S, cz = (j + 0.5) * S, dx = Math.max(0, Math.abs(cx - focus[0]) - S / 2), dz = Math.max(0, Math.abs(cz - focus[2]) - S / 2);
       if (dx * dx + dz * dz > rad * rad) continue;
       if (!this.inView(cx, focus[1], cz, S * 0.9 + 6)) continue;
-      gl.uniform2f(P.u.uOrg, i * S, j * S); gl.drawArrays(gl.TRIANGLES, 0, n);
+      // (v234: levels of detail - full density within 14 m, thinning with distance beyond, each blade wider to make up)
+      var pd = Math.hypot(cx - focus[0], cz - focus[2]), dp = pd < 14 ? 1 : Math.max(0.05, Math.pow(14 / pd, 1.7)), np = Math.max(9, Math.floor(n * dp / 9) * 9);
+      gl.uniform1f(P.u.uWide, Math.min(3.2, Math.pow(1 / dp, 0.6)));
+      gl.uniform2f(P.u.uOrg, i * S, j * S); gl.drawArrays(gl.TRIANGLES, 0, np);
     }
     gl.enable(gl.CULL_FACE); gl.activeTexture(gl.TEXTURE0);
     gl.disableVertexAttribArray(P.a.aG); gl.disableVertexAttribArray(P.a.aR);

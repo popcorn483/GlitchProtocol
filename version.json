@@ -1,9 +1,13 @@
 {
- "version": "glitch-v233",
- "date": "2026-12-07",
+ "version": "glitch-v234",
+ "date": "2026-12-09",
  "notes": [
-  "🍽️ The canteen thinned out so you can walk round it: two round tables by the bar, a row of four square tables and a row of four round ones, with wide aisles",
-  "🧑‍🎓 Pupils everywhere: walking the corridors, crossing the courtyard and the front of the school, at the bus drop-off, sitting at the canteen tables and queueing at the servery (they stop and wait if you're in their way)",
-  "🚗 Cars come and go up the drive - from Lough Shore Road to the front of Portora House and back - and stop for you if you're in the road"
+  "🧭 Wayfinding: every corridor wall carries a band in its department's colour with the name set into it, big department graphics mark where each area starts, and the door frames and flag signs over the doors are in the department's colour too (room numbers like SC 0.04)",
+  "🪧 Signs hung across the corridors show which way each department and the stairs are - worked out along the corridors, so the arrows are right - and a floor directory at every stair core lists each level with YOU ARE HERE",
+  "📍 A chip at the top always says which department you're in and the level, and your department passport gets stamped the first time you walk into each one",
+  "🗺️ Use any sign to pick a department: the arrow then leads you there along the corridors and up or down the stairs",
+  "🔐 Lots to use: lockers (some have things in them), notice boards, drinking fountains, vending machines (Byte-Boost makes you fast), lunch at the servery and the café, the trophy cabinet and the school bell, flame tests in the science labs, cooking in Home Economics, keyboards and the piano (play Ode to Joy), library books, basketball in the sports hall, chairs and benches to sit on - and pupils to chat to or ask the way",
+  "🗺️ The map is redrawn so you can actually read it: zoom and drag, each floor coloured by department with its walls, labels that never overlap, rooms named when you zoom in, and far fewer icons",
+  "🌱 Grass, furniture, signs and detail now appear from much further away, with a new Draw distance setting in the menu (Near / Standard / Far / Max)"
  ]
 }
