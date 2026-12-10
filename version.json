@@ -1,12 +1,9 @@
 {
- "version": "glitch-v235",
+ "version": "glitch-v236",
  "date": "2026-12-10",
  "notes": [
-  "🚪 Steele Hall: the door from the hall into the main reception foyer is in - a wall block had been drawn straight across it",
-  "🔢 Every door on the plans counted against the game: 443 drawn, 432 built (some doors are drawn twice). The 6 left over are the lift's own doors, four small hatches under 0.7 m and an open doorway you can already walk through",
-  "🏫 Rooms you couldn't get into now have their doors: the three Group Rooms by the practice rooms, Portora House's back corridor and office, the first-floor Store/Workroom and the plant room; two tight first-floor doors in Portora House widened to the plans",
-  "🛡️ A gap in Steele Hall's gallery balustrade over the hall (a door misread from the drawings) is closed",
-  "✨ Flickering surfaces fixed all over: wall tops showing through floors, window cills, ceilings, the courtyard deck and paving, the Steele Hall stair tower's roof, skirting boards, painted classroom walls, whiteboards and signs, the floors of Portora House's fronts, the game's hover pads, road markings, and the ground at the edge of the grounds and on the horizon",
-  "🧱 The lower ground storey's walls are dark brick all the way along, where some taller walls were light"
+  "🎒 Weapons away in school: inside any of the buildings (and under their canopies and the courtyard deck) your weapon is put away - not in your hand, nothing fires - and the hotbar says WEAPONS AWAY",
+  "🧒 And around pupils and staff: within 8 m of anyone about the school, outside too, the weapon goes away; it comes back out once you're clear (10 m) in the open",
+  "🛡️ Malware already keeps out of the buildings and away from people, so you're never caught without a weapon in a fight"
  ]
 }

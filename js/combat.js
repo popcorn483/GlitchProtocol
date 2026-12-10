@@ -95,6 +95,44 @@
   var SAFE_NPC = 22;
   function inTown(x, z, m) { return A.W.inside(x, z, m || 0); }   // (in or beside a building: safe)
   function nearPeople(x, z, r) { var ps = A.people(); for (var i = 0; i < ps.length; i++) if (Math.abs(ps[i].x - x) < r && Math.abs(ps[i].z - z) < r && Math.hypot(ps[i].x - x, ps[i].z - z) < r) return true; return false; }
+  // ---- weapons away (v236): in the school and around pupils the weapon is put away - not drawn, the arm at the side, nothing
+  //  fires - and comes back out in the open. (Malware keeps out of the buildings and away from people anyway: js/combat.js
+  //  spawning and chasing, so this never leaves you without a weapon in a fight.) Indoors: within the buildings' footprint, or
+  //  under one of their floors or roofs (the canopies and the deck over the courtyard too); pupils: anyone about the school -
+  //  the pupils walking the corridors and grounds and sitting at lunch, the teachers - within 8 m on your level, 10 m to draw again.
+  var HOL = { on: false, why: '', want: '', wt: 0, chk: 0, told: 0, warn: 0 };
+  function indoorsAt(p) {
+    if (A.W.inside(p.x, p.z, 0) && p.y < 13) return true;
+    var RP = BC.replica; if (!RP || !RP.nearAll || !RP.W || !RP.W.cols) return false;
+    return RP.nearAll(p.x, p.z, 0.1).some(function (c) { if ((c.kind !== 3 && c.kind !== 4) || c.off || c.y0 < p.y + 2.2 || c.y0 > p.y + 9) return false;
+      var l = RP.W.cols.local(c, p.x, p.z); return Math.abs(l[0]) < c.hw && Math.abs(l[1]) < c.hd; });
+  }
+  function pupilsNear(p, r) {
+    function near(q) { return q && Math.abs(q.x - p.x) < r && Math.abs(q.z - p.z) < r && Math.abs((q.y || 0) - p.y) < 3 && Math.hypot(q.x - p.x, q.z - p.z) < r; }
+    var L = BC.life && BC.life.list ? BC.life.list() : [];
+    for (var i = 0; i < L.length; i++) if (near(L[i])) return true;
+    var N = A.people ? A.people() : [];
+    for (var j = 0; j < N.length; j++) if (N[j].kind !== 'robot' && near(N[j])) return true;
+    return false;
+  }
+  function holsterTick(dt) {
+    var p = A.player; if (!p) return;
+    if ((HOL.chk -= dt) <= 0) { HOL.chk = 0.15;
+      HOL.want = p.fly ? '' : indoorsAt(p) ? 'school' : pupilsNear(p, HOL.on && HOL.why === 'pupils' ? 10 : 8) ? 'pupils' : ''; }
+    var want = !!HOL.want;
+    if (want === HOL.on && (!want || HOL.why === HOL.want)) { HOL.wt = 0; return; }
+    if (want && HOL.on) { HOL.why = HOL.want; renderAway(); return; }   // (still away: only the reason changed)
+    if ((HOL.wt += dt) < 0.3) return;                                    // (a moment's grace, so a doorway or a passing pupil does not flicker it)
+    HOL.on = want; HOL.why = HOL.want; HOL.wt = 0; atk.held = false; atk.swing = 0; atk.beam = null;
+    if (A.mode() === 'play') A.Audio.play('click');
+    if (want && !HOL.told) { HOL.told = 1; A.toast('🎒 <b>Weapons away</b> in school and around pupils<small>They come back out when you are outside and clear of people.</small>'); }
+    renderAway();
+  }
+  function renderAway() {
+    var hb = document.getElementById('hotbar'); if (hb) hb.classList.toggle('away', HOL.on); document.body.classList.toggle('wpn-away', HOL.on);
+    var nm = document.getElementById('hbName'), g = G();
+    if (nm && g && WBY[g.wpn]) nm.textContent = HOL.on ? '🎒 Weapons away · ' + (HOL.why === 'school' ? 'in school' : 'pupils about') : WBY[g.wpn].name;
+  }
   function wet(x, z, m) { return A.W.inLough(x, z) || A.W.waterDist(x, z) < (m || 1.5); }   // (no malware in the river or the lough)
   function onRoad(x, z, m) { return A.W.nearRoad ? A.W.nearRoad(x, z, m) : false; }
   function freeSpot(x, z, r) {
@@ -247,6 +285,7 @@
   }
   function attack() {
     var g = G(); if (!g || A.mode() !== 'play' || atk.dead > 0) return;
+    if (HOL.on) { if (T() - HOL.warn > 4) { HOL.warn = T(); A.toast('🎒 Weapons stay away ' + (HOL.why === 'school' ? 'inside the school' : 'around pupils') + ' - head outside, clear of people, to use them.'); } return; }
     ensure();
     var w = WBY[g.wpn], p = A.player;
     if (atk.lock > 0 && w.id === atk.lockW) { if (atk.cd <= 0) { A.toast('🔒 ' + w.name + ' is encrypted by ransomware! Switch weapon (1–6) while it recovers. <i>Backups beat ransomware!</i>'); atk.cd = 0.8; } return; }
@@ -374,8 +413,8 @@
     if (inTown(p.x, p.z, 0) && g.hp < maxHp()) g.hp = Math.min(maxHp(), g.hp + 25 * dt);
     // held attacks
     var w = WBY[g.wpn];
-    atk.beam = null;
-    if (playing && atk.held) {
+    atk.beam = null; holsterTick(dt);
+    if (playing && atk.held && !HOL.on) {
       if (w.kind === 'beam' && !(atk.lock > 0 && atk.lockW === w.id)) beam(w, dt);
       else if (w.kind === 'shot') attack();
     }
@@ -727,7 +766,7 @@
     }
     if (sh) return;
     // held weapon
-    var p = A.player; if (A.mode() === 'play' || A.mode() === 'panel') drawWeapon(p, g, t);
+    var p = A.player; if ((A.mode() === 'play' || A.mode() === 'panel') && !HOL.on) drawWeapon(p, g, t);
     // security patches
     pops.forEach(function (pk) {
       var py = pk.y + Math.sin(t * 3 + pk.x) * 0.2;
@@ -945,6 +984,7 @@
     bar.querySelectorAll('[data-w]').forEach(function (b) { b.onclick = function () { equip(b.dataset.w); }; });
     bar.querySelector('[data-arm]').onclick = openArmoury;
     var nm = document.getElementById('hbName'); if (nm) nm.textContent = WBY[g.wpn].name; var tw = document.getElementById('tWpn'); if (tw) tw.textContent = WBY[g.wpn].icon;
+    renderAway();
   }
   function updateBar() {
     var g = G(); if (!g || !hpEl) return;
@@ -991,7 +1031,8 @@
     return [-1.45, 0.05];   // blasters: arm straight out in front
   }
   BC.Combat = {
-    holdPose: holdPose, showing: function () { var g = G(); return !!(A && g && WBY[g.wpn] && (A.mode() === 'play' || A.mode() === 'panel')); },
+    holdPose: holdPose, showing: function () { var g = G(); return !!(A && g && WBY[g.wpn] && !HOL.on && (A.mode() === 'play' || A.mode() === 'panel')); },
+    away: function () { return HOL.on ? HOL.why : ''; },
     init: function (api) { A = api; buildHUD(); setup(); },
     reset: function () { setup(); atk.dead = 0; atk.lock = 0; var cr = document.getElementById('crash'); if (cr) cr.hidden = true; ensure(); renderHotbar(); updateBar(); },
     update: update, draw: draw, drawAlpha: drawAlpha, overlay: overlay,
