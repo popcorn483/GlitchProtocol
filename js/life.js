@@ -78,7 +78,7 @@
   }
   function draw(R2, c, t, sh) {
     if (!built || !playing()) return; var e = R.camEye || [me.x, me.y, me.z];
-    LIFE.forEach(function (p) { var d = Math.hypot(p.x - e[0], p.z - e[2]); if (d > (sh ? 25 : 60 * Math.max(1, (BC.farMul || 1) * 1.2)) || Math.abs(p.y - e[1]) > 6 || !R.inView(p.x, p.y + 1, p.z, 1.5)) return;
+    LIFE.forEach(function (p) { var d = Math.hypot(p.x - e[0], p.z - e[2]); if (d > (sh ? 25 : 45 * (BC.farMul || 1)) || Math.abs(p.y - e[1]) > 6 || !R.inView(p.x, p.y + 1, p.z, 1.5) || (BC.seeChar && !BC.seeChar(p, e))) return;   // (v237: not through walls)
       BC.Char.draw(R, p.look, { t: T + p.seed, walk: p.walk || 0, seed: p.seed, sit: !!p.sit, talk: p.chat > T || (!!p.talk && Math.sin(T * 0.7 + p.seed) > 0.3) }, p.x, p.y - (p.sit ? 0.2 : 0), p.z, p.ry); });
     CARS.forEach(function (cr) { var q = pt(cr.s); if (Math.hypot(q[0] - e[0], q[1] - e[2]) > 220) return; var hd = cr.dir > 0 ? q[2] : q[2] + Math.PI, gy = W.groundAt(q[0], q[1]);
       if (!R.inView(q[0], gy + 1, q[1], 4)) return; R.draw(cr.mesh, M4.trs(q[0], gy + 0.02, q[1], hd, 1, 1, 1), [1, 1, 1, 1], 0); });

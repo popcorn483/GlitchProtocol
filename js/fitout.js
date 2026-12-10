@@ -60,6 +60,7 @@
   BC.fitout = function (ctx) {
     BC.BOARDS = []; BC.DRESS = [];
     var S = ctx.S, info = ctx.info, FB = ctx.FB, cols = ctx.cols, PRIMS = ctx.PRIMS, hex = ctx.hex, MT = ctx.MT, P = ctx.P, R = ctx.R;
+    var REC = []; FB.rec = REC; if (FB.fine) FB.fine.rec = REC;   // (v237: every piece of the fit-out recorded, for the doorways' clearing at the end)
     var walls = function (x, z, y) { return cols.near(x, z).filter(function (c) { return (c.kind === 1 || c.kind === 2) && c.y0 <= y + 1.2 && c.y1 >= y + 1.2; }); };
     function hitWall(x, z, y) { var L = cols.near(x, z), yh = y + 1.2; for (var i = 0; i < L.length; i++) { var c = L[i]; if ((c.kind !== 1 && c.kind !== 2) || c.y0 > yh || c.y1 < yh) continue;   // (v215: walked in place - no filtered copy for each of a ray's 200 steps)
       var dx = x - c.cx, dz = z - c.cz; if (Math.abs(dx * c.ca - dz * c.sa) <= c.hw && Math.abs(dx * c.sa + dz * c.ca) <= c.hd) return c; } return null; }
@@ -374,7 +375,7 @@
       if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) { var a = (b[2] - b[0]) * (b[3] - b[1]); if (a < ba) { ba = a; best = r; } } }); return best; }
     S.parts.forEach(function (part) { var W = info.parts[part.id].W, pa = part.ang || 0;
       part.levels.forEach(function (L) { (L.doors || []).forEach(function (d) {
-        var w = d[2] - d[0], h = d[3] - d[1], along = w >= h, len = along ? w : h; if (len < 0.7 || len > 3.2 || Math.min(w, h) > (part.kind === 'nb' ? 0.8 : 1.5)) return;   // (v235: thick old walls too)
+        var w = d[2] - d[0], h = d[3] - d[1], along = w >= h, len = along ? w : h; if (len < 0.6 || len > 3.2 || Math.min(w, h) > (part.kind === 'nb' ? 0.8 : 1.5)) return;   // (v235: thick old walls too)
         var c = W((d[0] + d[2]) / 2, (d[1] + d[3]) / 2), a = pa + (along ? 0 : -Math.PI / 2), y = L.y + (part.id === 'ph' && L.y > 2 && L.y < 3 ? -0.26 : 0);
         if (info.dropDoor && info.dropDoor(c[0], c[1], L.y)) stats.dropped = (stats.dropped || 0) + 1;   // (a door out over a drop - onto steps - is still a door: its leaf goes in)
         // (where no clean doorway is found round the plans' door - a jamb missing, glazing beside it - the leaf still goes in, exactly
@@ -763,7 +764,67 @@
             nP++; } }); });
       if (window.console) console.log('painted wall pieces', nP);
     })();
-    if (BC.wayfind) try { BC.wayfind({ S: S, info: info, FB: FB, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, doors: DOORS }); } catch (e) { if (window.console) console.error('wayfinding', e); }   // (v234: js/wayfind.js)
+    if (BC.wayfind) try { BC.wayfind({ S: S, info: info, FB: FB, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, doors: DOORS }); } catch (e) { if (window.console) console.error('wayfinding', e); } 
+    try { clearDoorways(); } catch (e) { if (window.console) console.error('doorways', e); }
+    FB.rec = null; if (FB.fine) FB.fine.rec = null;
+    // ---- v237: DOORWAYS KEPT CLEAR. Every door has a clear space in front of it on both sides - its width, and a metre and a bit
+    //      out (more for a wide leaf, the arc it swings through): any piece of furniture or fitting there - a desk, a table, an easel,
+    //      a bench, a locker bank, a bin, a plant - comes out, the whole of it (its pieces gathered by touching, so no half desk is left
+    //      floating), with its collision. Things on the wall itself stay: signs, boards, the frame, skirting, paint. And where the floor
+    //      on one side of a door is higher than the other by a step's height or two - the art terrace's roof paving outside the 3D
+    //      Classroom - a stone step is laid on the lower side, so it reads as a step and not a kerb across the doorway ----
+    function clearDoorways() {
+      // the pieces gathered into things: each piece joins the thing before it if it touches it (within 12 cm) and the thing stays
+      //  under 4 m across; thin, flat pieces on the walls - signs, skirting, boards, paint, lettering - are left out of it all
+      var things = [], cur = null;
+      function thin(r) { var hy = r.bb[4] - r.bb[1], th = 2 * Math.min(r.hx, r.hz);   // (a plate on a wall, lettering, a strip of skirting, a mat)
+        return (r.id && r.k <= 12) || th < 0.045 || (hy < 0.2 && th < 0.06) || hy < 0.04; }
+      REC.forEach(function (r) { var bb = r.bb; if (!(bb[3] > bb[0] - 1)) return; if (thin(r)) { cur = null; return; }
+        if (cur) { var U = cur.bb, g = 0.12;
+          if (bb[0] < U[3] + g && bb[3] > U[0] - g && bb[2] < U[5] + g && bb[5] > U[2] - g && bb[1] < U[4] + g && bb[4] > U[1] - g &&
+            Math.max(U[3], bb[3]) - Math.min(U[0], bb[0]) < 4 && Math.max(U[5], bb[5]) - Math.min(U[2], bb[2]) < 4) {
+            cur.parts.push(r); cur.bb = [Math.min(U[0], bb[0]), Math.min(U[1], bb[1]), Math.min(U[2], bb[2]), Math.max(U[3], bb[3]), Math.max(U[4], bb[4]), Math.max(U[5], bb[5])]; return; } }
+        cur = { parts: [r], bb: bb.slice() }; things.push(cur); });
+      // each door's clear space: its jambs' depth either side (the wall's thickness there), then out from the wall
+      var Z = [];
+      DOORS.forEach(function (d) { if (d.slide && d.len > 2.6) return; var ux = Math.cos(d.a), uz = -Math.sin(d.a), nx = Math.sin(d.a), nz = Math.cos(d.a);
+        function depth(sg) { var jx = d.x + ux * (d.len / 2 + 0.12), jz = d.z + uz * (d.len / 2 + 0.12), w = 0.05;
+          for (var q = 0.02; q < 1.0; q += 0.02) { if (!hitWall(jx + nx * sg * q, jz + nz * sg * q, d.y)) { w = q; break; } } return Math.min(0.9, w); }
+        var leaf = d.pair ? d.len / 2 : d.len, D = Math.max(1.15, leaf + 0.2);
+        Z.push({ d: d, ux: ux, uz: uz, nx: nx, nz: nz, hl: d.len / 2 - 0.02, a: depth(1), b: depth(-1), D: D }); });
+      function hits(z, cx, cz, yaw, hx, hz, y0, y1) {   // a box (centre, turn, half sizes, heights) in this door's clear space?
+        if (y1 < z.d.y + 0.08 || y0 > z.d.y + 2.0) return false;
+        var ux = Math.cos(yaw), uz = -Math.sin(yaw), vx = Math.sin(yaw), vz = Math.cos(yaw), ts = [], ss = [];
+        [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (k) { var x = cx + ux * hx * k[0] + vx * hz * k[1], zz = cz + uz * hx * k[0] + vz * hz * k[1], dx = x - z.d.x, dz = zz - z.d.z; ts.push(dx * z.ux + dz * z.uz); ss.push(dx * z.nx + dz * z.nz); });
+        var t0 = Math.min.apply(null, ts), t1 = Math.max.apply(null, ts), s0 = Math.min.apply(null, ss), s1 = Math.max.apply(null, ss);
+        if (Math.min(t1, z.hl) - Math.max(t0, -z.hl) < 0.06) return false;
+        return Math.min(s1, z.a + z.D) - Math.max(s0, z.a + 0.04) > 0.06 || Math.min(s1, -z.b - 0.04) - Math.max(s0, -z.b - z.D) > 0.06; }
+      var gone = 0, pieces = 0;
+      things.forEach(function (t) { var bb = t.bb; if (Math.max(Math.abs(bb[0]), Math.abs(bb[2])) > 5000) return;
+        var near = Z.filter(function (z) { return Math.abs(z.d.y - bb[1]) < 3 && Math.abs(z.d.x - (bb[0] + bb[3]) / 2) < 6 && Math.abs(z.d.z - (bb[2] + bb[5]) / 2) < 6; });
+        if (!near.length || !t.parts.some(function (r) { var b2 = r.bb, cx = (b2[0] + b2[3]) / 2, cz = (b2[2] + b2[5]) / 2;
+          return near.some(function (z) { return hits(z, cx, cz, r.yaw, r.hx, r.hz, b2[1], b2[4]); }); })) return;
+        t.parts.forEach(function (r) { r.b.collapse(r); pieces++; }); gone++; });
+      // and their collisions: anything to bump into (furniture, rails) in a door's clear space
+      var cg = 0;
+      cols.list.forEach(function (c) { if (c.dead || (c.kind !== 7 && c.kind !== 8) || c.game) return;
+        var ex = Math.abs(c.hw * c.ca) + Math.abs(c.hd * c.sa), ez = Math.abs(c.hw * c.sa) + Math.abs(c.hd * c.ca);
+        var near = Z.filter(function (z) { return Math.abs(z.d.y - c.y0) < 3 && Math.abs(z.d.x - c.cx) < 6 && Math.abs(z.d.z - c.cz) < 6; });
+        if (near.some(function (z) { return hits(z, c.cx, c.cz, Math.atan2(c.sa, c.ca), c.hw, c.hd, c.y0, c.y1); })) { c.dead = true; cg++; } });
+      if (cg) cols.rebuild();
+      // a step where the floors either side differ by a step or two
+      var STEPC = hex('#c9c1b3'), st = 0;
+      function topAt(x, z, y) { var L = cols.near(x, z), best = -1e9; for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.dead || (c.kind !== 3 && c.kind !== 4) || c.y1 > y + 0.7 || c.y1 < y - 0.7) continue;
+        var dx = x - c.cx, dz = z - c.cz; if (Math.abs(dx * c.ca - dz * c.sa) <= c.hw && Math.abs(dx * c.sa + dz * c.ca) <= c.hd && c.y1 > best) best = c.y1; } return best; }
+      Z.forEach(function (z) { var d = z.d, hA = topAt(d.x + z.nx * (z.a + 0.45), d.z + z.nz * (z.a + 0.45), d.y), hB = topAt(d.x - z.nx * (z.b + 0.45), d.z - z.nz * (z.b + 0.45), d.y);
+        if (hA < -1e8 || hB < -1e8) return; var dh = hA - hB; if (Math.abs(dh) < 0.2 || Math.abs(dh) > 0.5) return;
+        var lowSg = dh > 0 ? -1 : 1, off = (lowSg > 0 ? z.a : z.b) + 0.2, lo = Math.min(hA, hB), hi = Math.max(hA, hB), top = lo + (hi - lo) / 2;
+        var cx = d.x + z.nx * lowSg * off, cz = d.z + z.nz * lowSg * off;
+        FB.add(P.box(), M4.trs(cx, (lo + top) / 2, cz, d.a, d.len + 0.1, top - lo, 0.4), STEPC, MT.paving);
+        cols.add(cx, cz, d.len / 2 + 0.05, 0.2, d.a, lo, top, 3); st++; });
+      stats.cleared = gone; if (window.console) console.log('doorways kept clear:', gone, 'things (' + pieces + ' pieces),', cg, 'collisions;', st, 'threshold steps');
+      BC.__doorClear = { things: gone, pieces: pieces, cols: cg, steps: st };
+    }  // (v234: js/wayfind.js)
     if (window.console) console.log('fit-out: classrooms', stats.rooms, 'systems and design panes', stats.sdPanes, 'fronts from the plans', stats.planFront, 'teaching walls', stats.twall, 'teachers desks', stats.tdesk, 'missing', JSON.stringify(stats.tmiss || []), 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length, 'store doors', stats.stores || 0, 'dropped (no doorway)', stats.dropped || 0, 'unseated', stats.unseated || 0, 'sliding', DOORS.filter(function (d) { return d.slide; }).length);
   };
   var SCREEN = null;

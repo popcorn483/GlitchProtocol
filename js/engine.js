@@ -177,10 +177,19 @@
       OC[ic] = r; OC[ic + 1] = g; OC[ic + 2] = b; OC[ic + 3] = e;
       OM[im] = mt;
     }
+    if (this.rec) {   // (v237: a record of each piece - where it went and how big - for the doorways' clearing: js/fitout.js)
+      var ip0 = ip - K * 3, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+      for (var q = ip0; q < ip; q += 3) { var qx = OP[q], qy = OP[q + 1], qz = OP[q + 2]; if (qx < x0) x0 = qx; if (qx > x1) x1 = qx; if (qy < y0) y0 = qy; if (qy > y1) y1 = qy; if (qz < z0) z0 = qz; if (qz > z1) z1 = qz; }
+      var pe = primExt(prim), idm = m0 === 1 && m5 === 1 && m10 === 1 && m12 === 0 && m13 === 0 && m14 === 0;
+      this.rec.push({ b: this, s: this.count, k: K, bb: [x0, y0, z0, x1, y1, z1], yaw: idm ? 0 : Math.atan2(-m2, m0), id: idm,
+        hx: idm ? (x1 - x0) / 2 : pe[0] * Math.sqrt(m0 * m0 + m2 * m2) / 2, hz: idm ? (z1 - z0) / 2 : pe[2] * Math.sqrt(m8 * m8 + m10 * m10) / 2 }); }
     this.p.n = ip; this.n.n = iq; this.c.n = ic; this.m.n = im;
     this.count += K;
     return this;
   };
+  // (v237) a recorded piece taken out again: its corners all moved onto its first, so its triangles have no area and draw nothing
+  Builder.prototype.collapse = function (r) { var a = this.p.a, i0 = r.s * 3, i1 = (r.s + r.k) * 3, x = a[i0], y = a[i0 + 1], z = a[i0 + 2];
+    for (var i = i0; i < i1; i += 3) { a[i] = x; a[i + 1] = y; a[i + 2] = z; } };
 
   // ---------- shaders ----------
   var HP = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';

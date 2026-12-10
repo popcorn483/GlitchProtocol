@@ -256,6 +256,7 @@
   // ---------- loop ----------
   function frame(now) {
     if (BC.stepMode && !BC.__stepping) return;   // (the film renderer steps the frames itself, one at a time: tools/film/render.py)
+    SEE_T = 0;
     if (BC.__noRender) { requestAnimationFrame(frame); return; }   // (the checks switch the world's drawing off while they test the panels)
     var dt = BC.__stepping ? BC.fixedDt : Math.min(0.05, (now - last) / 1000); last = now; T += dt;
     var frozen = BC.uiBusy && BC.uiBusy(); if (frozen) { keys = {}; stick.x = stick.y = 0; }
@@ -371,8 +372,9 @@
     // twice it stays put - so the picture does not keep changing sharpness, which reads as a judder)
     if (perfT > 1.2 && !BC.stepMode) { perfT = 0;
       if (ftA > 1 / 40) { slowN++; fastN = 0; } else if (ftA < 1 / 57) { fastN++; slowN = 0; } else { slowN = fastN = 0; }
-      if (slowN >= 2 && R.pcf !== 0) { slowN = 0; R.pcf = 0; }   // (first the shadows' softening drops to four taps - unseen at a glance)
-      else if (slowN >= 2 && R.maxPix > 0.32e6) { slowN = 0; downs++; if (!farChosen() && downs >= 2 && farKey() !== 'standard' && farKey() !== 'near') { AUTOFAR = 'standard'; applyFar(); } R.maxPix = Math.max(0.32e6, R.maxPix * 0.75); if (R.maxPix < 0.9e6 && R.shadowSize > 1024) R.setShadowSize(1024); }
+      if (slowN >= 2 && !farChosen() && farKey() !== 'near') { slowN = 0; AUTOFAR = 'near'; applyFar(); }   // (v237: first the draw distance comes in)
+      else if (slowN >= 2 && R.pcf !== 0) { slowN = 0; R.pcf = 0; }   // (then the shadows' softening drops to four taps - unseen at a glance)
+      else if (slowN >= 2 && R.maxPix > 0.32e6) { slowN = 0; downs++; R.maxPix = Math.max(0.32e6, R.maxPix * 0.75); if (R.maxPix < 0.9e6 && R.shadowSize > 1024) R.setShadowSize(1024); }
       else if (fastN >= 5 && downs < 2 && R.maxPix < PIX0) { fastN = 0; R.maxPix = Math.min(PIX0, R.maxPix * 1.15); } }
     if ((T * 4 | 0) !== ((T - dt) * 4 | 0) && !BC.gameOn) where();
     window.__state = { x: me.x, y: me.y, z: me.z, yaw: me.yaw, fly: me.fly, t: T, cd: camD, eye: eye, third: third };
@@ -385,14 +387,39 @@
   // (v234) the draw distance: how far the grass, the furniture and fittings, the small details, the shrubs' leaves and the trees'
   //  finer versions reach. Near / Standard / Far / Max from the game's menu (kept); unchosen, Far on a capable screen and Standard on
   //  a small one - and if the frame rate can't keep up, it steps itself down before the picture does.
-  var FARS = { near: 0.6, standard: 1, far: 1.6, max: 2.4 }, AUTOFAR = null;
+  // (v237: the v234 distances were far too much for a school laptop - furniture drawn 200 m off through every wall, the grass out
+  //  to 48 m, and Far chosen by itself on any full-HD screen: everything judders. Now each setting has its own measured distances,
+  //  close to v233's for the furniture and fine detail (which is almost all indoors, behind walls), with the grass - which was the
+  //  point of v234 - still reaching well beyond the old 14 m. Standard unless you choose; when frames run slow it steps down to Near
+  //  before the picture loses sharpness)
+  var FARS = { near: 0.8, standard: 1, far: 1.25, max: 1.6 }, AUTOFAR = null;
+  var FARD = { near: { ff: 28, f: 55, mf: 90, pf: 70, p: 200, g: 16 }, standard: { ff: 35, f: 75, mf: 120, pf: 90, p: 260, g: 24 },
+    far: { ff: 45, f: 100, mf: 160, pf: 120, p: 340, g: 34 }, max: { ff: 60, f: 130, mf: 200, pf: 150, p: 440, g: 46 } };
   function farChosen() { try { var k = localStorage.getItem('bc.far'); return FARS[k] ? k : null; } catch (e) { return null; } }
-  function farKey() { return farChosen() || AUTOFAR || (R && R.maxPix < 0.9e6 ? 'standard' : 'far'); }
-  function applyFar() { var m = FARS[farKey()]; BC.farMul = m; if (!W) return;
-    if (W.furnFine) W.furnFine.maxD = 60 * m; if (W.furn) W.furn.maxD = 130 * m; if (W.propsFine) W.propsFine.maxD = 140 * m; if (W.meshFine) W.meshFine.maxD = 200 * m; if (W.props) W.props.maxD = 400 * m;
+  function farKey() { return farChosen() || AUTOFAR || 'standard'; }
+  function applyFar() { var k = farKey(), m = FARS[k], D = FARD[k]; BC.farMul = m; BC.farD = D; if (!W) return;
+    if (W.furnFine) W.furnFine.maxD = D.ff; if (W.furn) W.furn.maxD = D.f; if (W.propsFine) W.propsFine.maxD = D.pf; if (W.meshFine) W.meshFine.maxD = D.mf; if (W.props) W.props.maxD = D.p;
     if (W.forest && W.forest.setFar) W.forest.setFar(m); }
-  BC.farKey = farKey; BC.setFar = function (k) { if (!FARS[k]) return; try { localStorage.setItem('bc.far', k); } catch (e) { } applyFar(); };
-  function grassR() { var m = BC.farMul || 1; return BC.cineQ ? Math.max(24, 30 * m) : Math.min(55, (R.maxPix < 0.9e6 ? 20 : 30) * m); }
+  BC.farKey = farKey; BC.setFar = function (k) { if (!FARS[k]) return; try { localStorage.setItem('bc.far', k); } catch (e) { } AUTOFAR = null; applyFar(); };
+  // (v237) can the camera see this person? The people - pupils, staff, bots - were most of a frame's draws: every one within 60 m
+  //  drawn, behind however many walls, each in thirty pieces. Now a line from the eye to their chest is checked against the walls
+  //  (and the floors between storeys), a few people a frame, the answer kept for a third of a second: people out of sight are
+  //  not drawn. Near by (5 m) everyone is drawn, so nobody pops in at a doorway.
+  var SEE_T = 0;
+  BC.seeChar = function (o, e) {
+    if (!W || !W.cols || !e) return true; var dx = o.x - e[0], dz = o.z - e[2], d = Math.hypot(dx, dz); if (d < 5) return true;
+    var now = T; if (o.__seeT !== undefined && now - o.__seeT < 0.33 + (o.seed || 0) % 0.1) return o.__see;
+    if (SEE_T > 14) return o.__see !== undefined ? o.__see : true;   // (no more than fourteen new looks a frame)
+    SEE_T++; o.__seeT = now;
+    var ty = o.y + 1.2, ey = e[1], n = Math.ceil(d / 0.35), C = W.cols, see = true;
+    for (var i = 1; i < n && see; i++) { var u = i / n, x = e[0] + dx * u, z = e[2] + dz * u, y = ey + (ty - ey) * u, L = C.near(x, z);
+      for (var k = 0; k < L.length; k++) { var c = L[k]; if (c.dead || c.off) continue;
+        if (c.kind === 1) { if (c.y0 > y || c.y1 < y) continue; }
+        else if (c.kind === 3 || c.kind === 4) { if (!((ey < c.y0 && y > c.y1) || (ey > c.y1 && y < c.y0) || (y > c.y0 && y < c.y1))) continue; }
+        else continue;
+        var lx = (x - c.cx) * c.ca - (z - c.cz) * c.sa, lz = (x - c.cx) * c.sa + (z - c.cz) * c.ca; if (Math.abs(lx) <= c.hw && Math.abs(lz) <= c.hd) { see = false; break; } } }
+    o.__see = see; return see; };
+  function grassR() { var D = BC.farD || FARD.standard; return BC.cineQ ? 30 : (R.maxPix < 0.6e6 ? Math.min(D.g, 18) : D.g); }
   var GC = 0.6;   // (v234: the heights under the blades every 0.6 m - a field 154 m across, so the grass can reach 50 m and more)
   function grassLay(x, z) { var N = 256, cell = GC, x0 = Math.round((x - N * cell / 2) / 3) * 3, z0 = Math.round((z - N * cell / 2) / 3) * 3, d = new Uint8Array(N * N * 4);
     for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) { var h = W.groundAt(x0 + i * cell, z0 + j * cell), v = Math.max(0, Math.min(65535, Math.round((h + 64) / 128 * 65535))), k = (j * N + i) * 4; d[k] = v >> 8; d[k + 1] = v & 255; d[k + 3] = 255; }
@@ -415,11 +442,12 @@
   function gridUse(J) { R.grassHeights(J.d, J.x0, J.z0, GC); GF.cx = J.cx; GF.cz = J.cz; GF.d = J.d; GF.x0 = J.x0; GF.z0 = J.z0; }
   function grassTick(x, z) {
     var dd = GF ? Math.hypot(x - GF.cx, z - GF.cz) : 1e9;
-    if (!GF || dd > 22) { GJ = null;
+    var lim = Math.max(22, GN * GC / 2 - grassR() - 6);   // (v237: the field is 154 m across - it serves until the blades' reach nears its edge)
+    if (!GF || dd > lim) { GJ = null;
       if (GF && GP && GP.done && Math.hypot(x - GP.cx, z - GP.cz) < 12) { gridUse(GP); GP = null; return; }   // (one made ready beforehand - the film's next shot)
       grassLay(x, z); return; }
-    if (!GJ && dd > 6) GJ = gridJob(x + (x - GF.cx) * 0.9, z + (z - GF.cz) * 0.9);   // (centred ahead, the way you are going)
-    if (GJ && gridWork(GJ, BC.stepMode ? 1000 : dd > 14 ? 10 : 3)) { gridUse(GJ); GJ = null; }
+    if (!GJ && dd > 12) GJ = gridJob(x + (x - GF.cx) * 1.6, z + (z - GF.cz) * 1.6);   // (centred ahead, the way you are going)
+    if (GJ && gridWork(GJ, BC.stepMode ? 1000 : dd > lim * 0.7 ? 6 : 2)) { gridUse(GJ); GJ = null; }
   }
   // (a field made ready, a few rows a frame, for somewhere you are about to be - the film's next shot: js/cine.js)
   BC.grassAhead = function (x, z) { if (GF === false) return; if (GP && Math.hypot(GP.cx - x, GP.cz - z) < 6) return; if (GF && Math.hypot(GF.cx - x, GF.cz - z) < 10) { GP = null; return; } GP = gridJob(x, z); };

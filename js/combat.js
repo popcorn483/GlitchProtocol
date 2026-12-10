@@ -212,18 +212,20 @@
   // ---------------- player attacks ----------------
   function camFwd() { var c = A.cam, dx = c.target[0] - c.eye[0], dz = c.target[2] - c.eye[2], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; }
   function visible(e) { return e.alive && !(e.hidden && e.reveal <= 0); }
-  function chooseTarget(range) {
-    var p = A.player, f = camFwd(), best = null, bs = 1e9;
+  function chooseTarget(range, w) {
+    // (v237: a gun or a beam fires where you are looking - at malware within a narrow cone ahead (35 deg either side), never one
+    //  behind you or off to the side; a swing still catches what is close round about, within reach)
+    var p = A.player, f = camFwd(), best = null, bs = 1e9, ranged = w && /^(shot|beam|pierce|lob)$/.test(w.kind);
     enemies.forEach(function (e) {
       if (!visible(e)) return;
       var dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz); if (d > range || d < 0.01) return;
-      var dot = (dx * f[0] + dz * f[1]) / d; if (dot < 0.35 && d > 3.5) return;
+      var dot = (dx * f[0] + dz * f[1]) / d; if (ranged ? dot < 0.82 : (dot < 0.35 && d > 2.2)) return;
       var s = d * (1.6 - dot); if (s < bs) { bs = s; best = e; }
     });
     return best;
   }
   function aimDir(w) {
-    var p = A.player, tg = chooseTarget(Math.min(w.range + 2, 34)); atk.target = tg;
+    var p = A.player, tg = chooseTarget(Math.min(w.range + 2, 34), w); atk.target = tg;
     var d;
     if (tg) { var dx = tg.x - p.x, dz = tg.z - p.z, l = Math.hypot(dx, dz) || 1; d = [dx / l, dz / l]; }
     else d = camFwd();

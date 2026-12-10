@@ -172,6 +172,11 @@
     for (var vi = 0; vi < FN.w; vi++) { var vx = FN.x0 + (vi + 0.5) * FN.res; if (vx < -39 || vx > -30) continue; if (FC[vj * FN.w + vi] === 2) FC[vj * FN.w + vi] = 4; } }
   if (FC) for (var sj = 0; sj < FN.h; sj++) { var sz0 = FN.z0 + (sj + 0.5) * FN.res; if (sz0 < -312 || sz0 > -140) continue;
     for (var si = 0; si < FN.w; si++) { var sx0 = FN.x0 + (si + 0.5) * FN.res; if (sx0 < -5 || sx0 > 130) continue; if (polyDist(sx0, sz0, SP_PAD) <= -2.5) FC[sj * FN.w + si] = 5; } }
+  // (v237) the turning circle at the pupils' entrance: the landscape drawing's paving ran over the east side of the loop of road round
+  //  the island, so the loop was broken off there - within the ring round the island, paving is road
+  if (FC) (function () { for (var j = 0; j < FN.h; j++) { var z = FN.z0 + (j + 0.5) * FN.res; if (z < -175 || z > -141) continue;
+    for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; if (x < -69 || x > -39) continue; var k = j * FN.w + i; if (FC[k] !== 4) continue;
+      var ox = (x + 54.2) / 13.9, oz = (z + 158) / 15.9, ix = (x + 54.2) / 7.4, iz = (z + 158) / 9.4; if (ox * ox + oz * oz < 1 && ix * ix + iz * iz > 1) FC[k] = 3; } } })();
   // (the yard south of the WC block, between it and the Maths block: at Level B1 under a deck at Level 00 - the B1 sheet's
   //  Circulation LB1_012 opens onto it at the foot of Staircore 6, the Level 00 sheet's doors 0015/0016 onto the deck above)
   function courtyard(x, z) {
@@ -440,7 +445,7 @@
               return q.levels.some(function (M) { return Math.abs(M.y - y) < 0.1 && (M.floor || []).some(function (f) { return f && qx > f[0] && qx < f[2] && qz > f[1] && qz < f[3]; }); }); })) return true;
             var t = groundAt(wc[0], wc[1]); return t > y - 0.45 && t < y + 0.3; }
           (L.doors || []).forEach(function (d) { var w = d[2] - d[0], h = d[3] - d[1], along = w >= h, len = along ? w : h;
-            if (len < 0.7 || len > 3.2 || Math.min(w, h) > (part.kind === 'nb' ? 0.8 : 1.5)) return;   // (v235: a doorway through the old houses' thick masonry - Portora House, Steele Hall - is a doorway too)
+            if (len < 0.6 || len > 3.2 || Math.min(w, h) > (part.kind === 'nb' ? 0.8 : 1.5)) return;   // (v235: a doorway through the old houses' thick masonry - Portora House, Steele Hall - is a doorway too)
             var cx = (d[0] + d[2]) / 2, cz = (d[1] + d[3]) / 2, n = along ? [0, 1] : [1, 0], o = Math.min(w, h) / 2 + 0.75;
             // (a few points each side: the plans' floors come in strips, and a single point can fall between two)
           function sideAny(sg) { return [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.15], [0, -0.15]].some(function (e) { var t = n[1] ? [e[0], e[1]] : [e[1], e[0]];
@@ -922,7 +927,7 @@
           else if (f === 3) box(B, d[0], d[3], d[2], d[3] + t, yb, t2, COL.plaster, MT.plaster, false, 0, PRIMS.pz);
           else box(B, d[0], d[1] - t, d[2], d[1], yb, t2, COL.plaster, MT.plaster, false, 0, PRIMS.nz); }); });
         // glazing: a frame at the floor and head, the pane between; spandrel panel to the floor above
-        var DRB = (L.doors || []).filter(function (d) { var w = d[2] - d[0], h = d[3] - d[1]; return Math.max(w, h) >= 0.7 && Math.max(w, h) <= 3.2; });
+        var DRB = (L.doors || []).filter(function (d) { var w = d[2] - d[0], h = d[3] - d[1]; return Math.max(w, h) >= 0.6 && Math.max(w, h) <= 3.2; });
         function inDoorBox(g) { var ga = (g[2] - g[0]) * (g[3] - g[1]); if (ga <= 0 || Math.min(g[2] - g[0], g[3] - g[1]) > 0.2) return false;   // (v235: a pane lying in a door's own opening - its leaf, drawn as glass - would shut the door)
           return DRB.some(function (d) { var ox = Math.min(g[2], d[2] + 0.05) - Math.max(g[0], d[0] - 0.05), oz = Math.min(g[3], d[3] + 0.05) - Math.max(g[1], d[1] - 0.05); return ox > 0 && oz > 0 && ox * oz >= 0.6 * ga; }); }
         (L.__glassBuilt || L.glass).forEach(function (g0) {
@@ -1603,7 +1608,8 @@
         cols.add(cx, cz, L / 2, 0.06, ang, 4.5, 5.6, 2); });
       // easels with canvases, painting tables with stools, planters (deterministic, on the paving only)
       var WOODE = hex('#b3874f'), CANV = [hex('#f4f0e6'), hex('#f8e9c8'), hex('#e9f1f6')], SPLASH = [hex('#ff6b6b'), hex('#48dbfb'), hex('#feca57'), hex('#1dd1a1'), hex('#5f27cd')];
-      function onT(x, z) { return inPoly(x, z, TER) && !hitAt(x, z, 3, 4.15) && hitAt(x, z, 4, 4.5) && inPoly(x + 0.6, z, TER) && inPoly(x - 0.6, z, TER) && inPoly(x, z + 0.6, TER) && inPoly(x, z - 0.6, TER); }
+      function onT(x, z) { return inPoly(x, z, TER) && !hitAt(x, z, 3, 4.15) && hitAt(x, z, 4, 4.5) && inPoly(x + 0.6, z, TER) && inPoly(x - 0.6, z, TER) && inPoly(x, z + 0.6, TER) && inPoly(x, z - 0.6, TER) &&
+        Math.hypot(x - 52.15, z + 116.41) > 2.6 && Math.hypot(x - 41.3, z + 111.8) > 2.4; }   // (v237: the doors onto the terrace kept clear)
       var n = 0;
       [[54.2, -118.5], [54.6, -115.2], [53.2, -111.8], [52.2, -108.2], [51.0, -104.6], [36.5, -111.2], [33.0, -112.2], [40.2, -109.6]].forEach(function (q, i) { var x = q[0], z = q[1]; if (!onT(x, z)) return; n++;
         var a = i < 5 ? -1.88 : 0.33;   // (facing the view: east over the lough, or south over the grounds)
@@ -2247,8 +2253,7 @@
       if (R.kind === 'path') { strip(-hw - 0.08, -hw, 0.11, hex('#6b5440'), MT.wood); strip(hw, hw + 0.08, 0.11, hex('#6b5440'), MT.wood); }   // (timber edging boards)
       if (R.kind === 'lane') { strip(-hw - 0.5, -hw, 0.085, hex('#8c8a7c'), MT.sand); strip(hw, hw + 0.5, 0.085, hex('#8c8a7c'), MT.sand); }   // (worn gravel verges)
       if (R.kind === 'a46') {
-        strip(-hw + 0.2, -hw + 0.32, 0.108, LINE, MT.paint); strip(hw - 0.32, hw - 0.2, 0.108, LINE, MT.paint);
-        strip(-0.06, 0.06, 0.108, LINE, MT.paint, function (i) { return i % 3 === 0; });   // (3 m dashes, 6 m gaps)
+        // (v237: no white lines - the edge and centre lines were laid badly on the bends and the joins, and are left off)
         strip(hw, hw + 0.15, 0.22, KERB, MT.concrete); strip(hw + 0.15, hw + 2.0, 0.2, FOOT, MT.paving); }
     });
     // (Castle Lane's houses: js/estate.js, where the aerial photograph puts them)

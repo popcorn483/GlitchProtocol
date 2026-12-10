@@ -5,13 +5,13 @@ a tail after each line so its joke lands before the next shot. Writes replica/me
 for js/cine.js. Usage: vo_assemble.py"""
 import json, os, subprocess, wave
 import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); RAW = os.path.join(HERE, 'vo_raw'); OUT = os.path.join(HERE, '..', '..', 'replica', 'media', 'voice')
+HERE = os.path.dirname(os.path.abspath(__file__)); RAW = os.path.join(HERE, 'vo_raw'); OUT = os.path.join(HERE, '..', '..', 'media', 'voice')
 SR = 24000
 # each line: lead-in, then [take, pause after it] ..., the last take's pause being the tail before the next shot
 LINES = [
     [0.25, ('s1a', 0.5), ('s1b', 0.6)],
     [0.25, ('s2a', 0.4), ('s2b', 0.4), ('s2c', 0.8), ('s2d', 1.1)],          # (the beat before the sticky note)
-    [0.25, ('s3a', 0.6), ('s3b', 0.5), ('s3c', 1.1)],
+    [0.25, ('s3a', 1.3)],                                                     # (v237: 'One click. There's always one click.' cut)
     [0.35, ('s4a', 1.2)],
     [0.25, ('s5a', 0.45), ('s5b', 0.8), ('s5c', 0.45), ('s5d', 1.1)],         # ('And yes.' ... 'We tried turning it off and on again.')
     [0.25, ('s6a', 0.8), ('s6b', 1.3)],                                       # (the Dunnes Stores voucher)

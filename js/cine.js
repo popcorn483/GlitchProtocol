@@ -3,12 +3,12 @@
      the visitors' parking; then the gates swing shut behind you and THE GLITCH's firewall flares across them; the malware loose on
      the Front Lawns, a glitch bot at work inside, THE GLITCH's banner over the scaffolding at Portora Castle; and down to the glazed
      visitor entrance, where the game begins. Letterboxed and narrated (the browser's own voice, a British one where there is one),
-     each line also shown as a subtitle. Not skippable: it is short.
+     each line also shown as a subtitle. Skippable (v237): a button, or Esc / Enter / Space.
    - a short scene when an area is cleared: the camera circles its network node as it comes back online.
    The camera is set each frame after the game's own (BC.replica.cam); the game's clock and the malware stand still meanwhile. */
 (function (BC) {
   'use strict';
-  var M4 = BC.M4, HID = [], on = false, T = 0, SH = null, cur = -1, t0s = 0, RENDER = false, VIDEO = null, FILM_SRC = 'media/intro.mp4?v=220', onEnd = null, ui = null, car = null, RP = null, W = null, R = null, gateAnim = null, fireFlash = 0;
+  var M4 = BC.M4, HID = [], on = false, T = 0, SH = null, cur = -1, t0s = 0, RENDER = false, VIDEO = null, FILM_SRC = 'media/intro.mp4?v=237', onEnd = null, ui = null, car = null, RP = null, W = null, R = null, gateAnim = null, fireFlash = 0;
   function sm(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function g(x, z) { return W.groundAt(x, z); }
@@ -29,7 +29,7 @@
   // the car's speed along the road: a gentle start, slowing for the gate, up the hill, easing to a stop
   // (v217: the shots' lengths - the narration's pauses and the jokes' beats made the film longer; the car's drive below is written for
   //  the old shots (0, 7, 12.5, 20.5, 26.5, 30.5 s) and each moment of a new shot is mapped onto the same moment of the old one)
-  var SHOT_D = [7.0, 5.32, 10.93, 9.19, 4.59, 9.87, 10.55, 9.22, 11.25, 7.49], OLD_B = [0, 7, 12.5, 20.5, 26.5, 30.5];
+  var SHOT_D = [7.0, 5.32, 10.93, 5.34, 4.59, 9.87, 10.55, 9.22, 11.25, 7.49], OLD_B = [0, 7, 12.5, 20.5, 26.5, 30.5];
   function oldT(t) { var nb = 0; for (var i = 0; i < 5; i++) { var nd = SHOT_D[i], od = OLD_B[i + 1] - OLD_B[i]; if (t <= nb + nd) return OLD_B[i] + (t - nb) / nd * od; nb += nd; } return OLD_B[5] + (t - nb); }
   function carS(t) {   // t: seconds since the film began
     t = oldT(t);
@@ -59,7 +59,7 @@
       { d: SHOT_D[2], vo: 2, cap: 'She opened the gates. She rang the bells. She knew every door, every screen… and every password on a sticky note.', say: 'She opened the gates. She rang the bells. She knew every door, every screen... and every password on a sticky note.', car: true,
         cam: function (u, t) { var c = carAt(t), hx = Math.sin(c[2]), hz = Math.cos(c[2]), rx = hz, rz = -hx, f = 6.5 - u * 1.5, sd = 2.6 + u * 0.6;   // (a tracking shot: ahead of the car on its near side, low, it coming on up the drive)
           var ex = c[0] + hx * f - rx * sd, ez = c[1] + hz * f - rz * sd; return { eye: [ex, Math.max(c[3], g(ex, ez)) + 0.9, ez], tgt: [c[0] + hx * 0.6, c[3] + 0.8, c[1] + hz * 0.6], fov: 0.85 }; } },
-      { d: SHOT_D[3], vo: 3, cap: 'Last night, a crew called NullSec got a worm inside. One click. There’s always one click.', say: 'Last night, a crew called Null Sec got a worm inside. One click. There’s always one click.', car: true,
+      { d: SHOT_D[3], vo: 3, cap: 'Last night, a crew called NullSec got a worm inside.', say: 'Last night, a crew called Null Sec got a worm inside.', car: true,
         cam: function (u, t) { var c = carAt(t), hx = Math.sin(c[2]), hz = Math.cos(c[2]); return { eye: [c[0] - hx * 9, c[3] + 3.2, c[1] - hz * 9], tgt: [c[0] + hx * 6, c[3] + 1, c[1] + hz * 6], fov: 1.0 }; } },
       { d: SHOT_D[4], vo: 4, cap: 'Someone is getting a strongly worded email.', say: 'Someone is getting a strongly worded email.', car: true,
         cam: function (u, t) { var c = carAt(t); return { eye: [-38, g(-38, 15) + 1.8, 15], tgt: [c[0], c[3] + 0.9, c[1]], fov: 0.9 }; } },
@@ -91,7 +91,12 @@
       '#cineBig.on{opacity:1;letter-spacing:.16em}#cineBig small{display:block;font:700 clamp(12px,1.7vw,21px)/1.6 system-ui,sans-serif;letter-spacing:.55em;margin-top:1.1em;opacity:.88;text-shadow:0 2px 8px #000}' +
       '#cineRed{position:fixed;inset:0;z-index:39;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,rgba(255,30,60,.45));opacity:0;transition:opacity .25s}';
     document.head.appendChild(st);
+    st.textContent += '#cineSkip{position:fixed;right:22px;bottom:calc(11vh + 14px);z-index:45;display:none;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(10,14,22,.62);color:#f4f1ea;font:600 14px/1 system-ui,sans-serif;letter-spacing:.04em;cursor:pointer;backdrop-filter:blur(6px);transition:background .2s,opacity .3s}#cineSkip:hover{background:rgba(255,255,255,.18)}#cineSkip kbd{font:600 11px/1 system-ui;padding:3px 6px;border-radius:5px;background:rgba(255,255,255,.16)}body.in-cine #cineSkip.on{display:flex}';
     ui = {}; ['cineBars', 'cineCap', 'cineTitle', 'cineRed', 'cineBig', 'cineFade', 'cineDay'].forEach(function (id) { var d = document.createElement('div'); d.id = id; document.body.appendChild(d); ui[id] = d; });
+    // (v237: the intro can be skipped - a button from its first second, and Esc / Enter / Space)
+    var sk = document.createElement('button'); sk.id = 'cineSkip'; sk.type = 'button'; sk.innerHTML = 'Skip intro ▸▸ <kbd>Esc</kbd>'; document.body.appendChild(sk); ui.cineSkip = sk;
+    sk.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); skipIntro(); });
+    window.addEventListener('keydown', function (e) { if (!on || !INTRO) return; if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); skipIntro(); } }, true);
     ui.cineBars.className = 'off'; hide(); return ui; }
   function hide() { if (!ui) return; ui.cineDay.className = ''; ui.cineFade.className = ''; ui.cineCap.className = ''; ui.cineTitle.className = ''; ui.cineBig.className = ''; ui.cineRed.style.opacity = 0; ui.cineBars.className = 'off'; }
   function show() { makeUI(); ui.cineBars.className = ''; }
@@ -141,7 +146,7 @@
   //  A take now starts at its shot's moment - joined part-way if the film is already past it - and runs to its end, overlapping
   //  nothing, as the shots are cut to the takes' lengths. The audio element stays as the fallback)
   var VOBUF = {}, VOSRC = [], VOCTX = null;
-  function voURL(f) { return 'media/voice/' + f + (/\?/.test(f) ? '' : '?v=220'); }
+  function voURL(f) { return 'media/voice/' + f + (/\?/.test(f) ? '' : '?v=237'); }
   function voCtx() { if (VOCTX) return VOCTX; try { VOCTX = (BC.Audio && BC.Audio.unlock && BC.Audio.unlock()) || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { VOCTX = null; } return VOCTX; }
   function voDecode() { var c = voCtx(); if (!c || !VO || !VO.lines) return;
     VO.lines.forEach(function (f, i) { if (!f || VOBUF[i + 1]) return; VOBUF[i + 1] = 'loading';
@@ -182,9 +187,11 @@
     Array.prototype.forEach.call(document.body.children, function (el) { if ((cv && el.contains(cv)) || /^cine/.test(el.id || '') || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return; HID.push([el, el.style.visibility]); el.style.visibility = 'hidden'; });
     if (BC.freePointer) BC.freePointer(); RP.setFly(false); var tpw = false; try { tpw = localStorage.getItem('replica.view') === 'third'; } catch (e) {} RP._tpWas = tpw; if (RP.setView) RP.setView(false);
     if (title) { dayCard(); filmLook(true); voInit(); if (BC.Music) BC.Music.play('cinema', 3); }   // (v200: the film opens on DAY #0001 - the game's own title, BYTE CITY, comes later)
+    if (ui && ui.cineSkip) ui.cineSkip.className = title ? 'on' : '';
   }
+  function skipIntro() { if (!on || !INTRO) return; try { localStorage.setItem('bc.introSeen', '1'); } catch (e) {} finish(); }
   function finish() {
-    if (!on) return; on = false; hush(); hide(); filmLook(false); if (R) R.env.cine = 0; BC.cineQ = false; if (VIDEO) { try { VIDEO.pause(); VIDEO.remove(); } catch (e) {} VIDEO = null; BC.__noRender = false; } if (BC.game && BC.game.pillarsReset) BC.game.pillarsReset(); document.body.classList.remove('in-cine'); car = null; caption('');
+    if (!on) return; on = false; hush(); hide(); if (ui && ui.cineSkip) ui.cineSkip.className = ''; filmLook(false); if (R) R.env.cine = 0; BC.cineQ = false; if (VIDEO) { try { VIDEO.pause(); VIDEO.remove(); } catch (e) {} VIDEO = null; BC.__noRender = false; } if (BC.game && BC.game.pillarsReset) BC.game.pillarsReset(); document.body.classList.remove('in-cine'); car = null; caption('');
     HID.forEach(function (h) { h[0].style.visibility = h[1]; }); HID = [];
     if (BC.PORTORA_GATE) BC.PORTORA_GATE.open = 0; gateAnim = null; fireFlash = 0;
     if (RP._tpWas && RP.setView) RP.setView(true);
@@ -326,7 +333,7 @@
     renderAt: function (t) { frameAt(t); },
     renderEnd: function () { RENDER = false; finish(); if (BC.stepOff) BC.stepOff(); },
     shotTimes: function () { var a = 0; return (SH || shots()).map(function (q) { var r = [a, q.d, q.cap || '', q.say || q.cap || '']; a += q.d; return r; }); },
-    zoneCleared: zoneCleared, titleCard: titleCard, pixelTitle: pixelTitle, skip: finish,   // (for the tests; there is no skip in the game)
+    zoneCleared: zoneCleared, titleCard: titleCard, pixelTitle: pixelTitle, skip: finish,   // (the tests; in the game: the Skip intro button, Esc, Enter or Space - v237)
     seek: function (t) { if (!on || !SH) return; hush(); var a = 0, k = 0; while (k < SH.length - 1 && t >= a + SH[k].d) { a += SH[k].d; k++; } T = t; t0s = a; cur = k; enter(SH[k]); if (gateAnim) gateAnim[0] = a; },   // (for the tests: the shots at their own lengths)
     entrance: [-40.06, -30.6],
     route: function (d) { return routeAt(d); }, routeLen: function () { routeInit(); return RLEN; }   // (for the tests: the car's road clear of every post and wall)

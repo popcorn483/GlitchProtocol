@@ -1,9 +1,15 @@
 {
- "version": "glitch-v236",
+ "version": "glitch-v237",
  "date": "2026-12-10",
  "notes": [
-  "🎒 Weapons away in school: inside any of the buildings (and under their canopies and the courtyard deck) your weapon is put away - not in your hand, nothing fires - and the hotbar says WEAPONS AWAY",
-  "🧒 And around pupils and staff: within 8 m of anyone about the school, outside too, the weapon goes away; it comes back out once you're clear (10 m) in the open",
-  "🛡️ Malware already keeps out of the buildings and away from people, so you're never caught without a weapon in a fight"
+  "🚪 Doorways kept clear: furniture, bins and fittings that stood in front of or just inside a door are gone, both sides; small doors (store and WC doors) now open too",
+  "🎨 Art's doors onto the roof terrace: a proper step up over the kerb, so you walk straight out",
+  "🧱 Wall holes filled: 68 gaps in the walls closed against the plans (the gym's double gap is now wall with a double door), with doors and glass where the plans show them",
+  "⚡ Smoother: lighter draw distances (Standard by default, Near picked automatically on slow devices), people behind walls and floors aren't drawn, and no hitch while the grass catches up",
+  "🎬 Skip the intro: Skip intro button (or Esc / Enter / Space); the 'one click' line is cut",
+  "🚧 Work-in-progress notice on the title screen: things may change",
+  "🛣️ Road white lines removed; the turning circle at the pupils' entrance is a full loop of road again; the Portora exit lane is open (one-way, firewall-barred like the gates) instead of a hedge",
+  "👩‍🏫 Every member of staff in their own department",
+  "🔫 Guns only fire at what's in front of you"
  ]
 }

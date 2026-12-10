@@ -921,7 +921,7 @@
   var PLACE = { mrb: ['ICT Classroom', 4.15], cipher: ['ICT Classroom', 0], sampla: ['Music Classroom'], hue: ['2D Classroom'], ohm: ['Manufacture Room'], zip: ['Business Studies'],
     chip: ['Physics Classroom'], mag: ['Chemistry Classroom'], patch: ['Biology Classroom'], hogg: ['Biology Classroom'], tcp: ['English Classroom'], penny: ['English Classroom'], dot: ['Maths Classroom'],
     hexer: ['Maths Classroom'], loop: ['Maths Classroom'], rhea: ['History Classroom'], nimbus: ['History Classroom'], morse: ['Languages Classroom'], judge: ['History Classroom'],
-    dpo: ['History Classroom'], dojo: ['PE Classroom'], val: ['Physics Classroom'], trace: ['Sixth Form Annex'], reed: ['RE Classroom'], kernel: ['Systems and Design'], bolt: ['Classroom'] };
+    dpo: ['History Classroom'], dojo: ['PE Classroom'], val: ['Physics Classroom'], trace: ['English Resource Room', 0, 'English Classroom'], reed: ['Geography Resource Room', 4.15, 'History Classroom', 1], kernel: ['Systems and Design'], bolt: ['Business Studies', 4.15, 'Classroom', 1] };   // (v237: each in their own department - the library, geography's own room, business)
   var USED_ROOM = {};
   function roomSpot(name, y, alt, off) {   // a free spot in the named room (the next of that name not yet used by a teacher)
     var list = roomsNamed(name, y); if (!list.length && alt) list = roomsNamed(alt, y); if (!list.length) return null;
@@ -1643,6 +1643,7 @@
     if (BC.cine && BC.cine.preload && !sv && !BC.tourOnly && !(G && G.flags && G.flags.introSeen)) setTimeout(function () { BC.cine.preload(); }, 400);   // (v215: a new player's opening film fetched while the title is read)
     UI.title.innerHTML = '<div class="gt-in"><small>Byte City · Enniskillen Royal Grammar School</small><h1>THE GLITCH PROTOCOL</h1>' +
       '<p>The new school’s AI, ADA, has been infected by NullSec’s worm and become THE GLITCH. Learn from every department, fight the malware loose in the grounds, and climb Portora Castle to restore ADA: Byte City’s whole story, in the real building.</p>' +
+      '<p style="font-size:12.5px;line-height:1.45;color:#ffd98a;background:rgba(255,190,60,.1);border:1px solid rgba(255,190,60,.35);border-radius:10px;padding:8px 11px;margin:10px 0 0">🚧 <b>Work in progress.</b> Byte City is built from the architects’ plans of the new school, and the game is still being made: rooms, layouts, people and details may change as the building is finished and as the game is updated.</p>' +
       '<div class="gt-lv">' + L.levels.map(function (k) { return '<button data-l="' + k + '" class="' + (k === selLevel ? 'on' : '') + '"><b>' + L[k].name + '</b><span>' + esc(L[k].spec) + '</span></button>'; }).join('') + '</div>' +
       '<div class="gt-go">' + (started ? '<button class="pri" id="gtRes">▶ Resume</button>' : '') + (sv && !started ? '<button class="pri" id="gtCont">▶ Continue · ' + esc(L[sv.level].name) + ' · Level ' + (Math.floor(Math.sqrt(sv.xp / 60)) + 1) + '</button>' : '') +
       '<button class="' + (sv || started ? 'sec' : 'pri') + '" id="gtNew">' + (sv || started ? '↺ New game at ' : '▶ Play at ') + '<span id="gtLv">' + L[selLevel].name + '</span></button>' +
@@ -1959,14 +1960,14 @@
     if (!BC.Char) return; var e = R.camEye || [me.x, me.y, me.z];
     scenes(R, shadow, e); sagaChars(R, shadow, e);
     var onRoad = BC.cine && BC.cine.on && BC.cineNearRoute ? function (o) { return BC.cineNearRoute(o.x, o.z, 3.2); } : function () { return false; };   // (nobody stands in the film car's way)
-    NPCS.forEach(function (n) { if (!npcVisible(n) || n.id === 'glitch' || onRoad(n)) return; var d = Math.hypot(n.x - e[0], n.z - e[2]);   /* (THE GLITCH itself is drawn as the pixel hive: js/glitch.js) */ if (n.kind === 'pupil' && (shadow || d > 26 || Math.abs(n.y - e[1]) > 3.5)) return; if (d > (shadow ? 30 : n.id === 'glitch' ? 160 : 70) || !R.inView(n.x, n.y + 1, n.z, 1.5)) return;
+    NPCS.forEach(function (n) { if (!npcVisible(n) || n.id === 'glitch' || onRoad(n)) return; var d = Math.hypot(n.x - e[0], n.z - e[2]); if (!n.object && BC.seeChar && !BC.seeChar(n, e)) return;   /* (v237: nobody drawn through walls) */   /* (THE GLITCH itself is drawn as the pixel hive: js/glitch.js) */ if (n.kind === 'pupil' && (shadow || d > 26 || Math.abs(n.y - e[1]) > 3.5)) return; if (d > (shadow ? 30 : n.id === 'glitch' ? 160 : 70) || !R.inView(n.x, n.y + 1, n.z, 1.5)) return;
       if (n.object) { objectModel(R, n); return; }
       if (n.duck) return;   // (v231: Captain Quack - drawn as a duck, sagaDraw)
       if (n.id === 'mrb' && ((n.warpOut && T - n.warpOut > 0.2) || (n.warpT && T - n.warpT < 0.15))) return;   // (mid-teleport)
       var face = !n.sit && (n.talking || Math.hypot(n.x - me.x, n.z - me.z) < 3.5); var ry = face ? Math.atan2(me.x - n.x, me.z - n.z) : n.ry0;   // (seated at a desk: stays facing it)
       n.ry += (((ry - n.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * 0.15;
       BC.Char.draw(R, n.look, { t: T + n.seed, walk: n.walk || 0, seed: n.seed, sit: !!n.sit, talk: !!n.talking, wave: !n.talking && d < 5 && G && pendingFor(n.id) ? 1 : 0, lookX: 0 }, n.x, n.y - (n.sit && !(n.look && n.look.human) ? 0.2 : 0) + (n.id === 'glitch' ? 0.3 * Math.sin(T * 1.7) : 0), n.z, n.ry); });   // (seated: down on the chair)
-    BOTS.forEach(function (b) { if (b.dead || onRoad(b)) return; var d = Math.hypot(b.x - e[0], b.z - e[2]); if (d > (shadow ? 30 : 70) || !R.inView(b.x, b.y + 1, b.z, 1.5)) return;
+    BOTS.forEach(function (b) { if (b.dead || onRoad(b)) return; var d = Math.hypot(b.x - e[0], b.z - e[2]); if (d > (shadow ? 30 : 70) || !R.inView(b.x, b.y + 1, b.z, 1.5) || (BC.seeChar && !BC.seeChar(b, e))) return;
       BC.Char.draw(R, b.look, { t: T + b.seed, walk: b.walk || 0, seed: b.seed, talk: !!b.fight }, b.x, b.y + 0.05 * Math.sin(T * 3 + b.seed), b.z, b.ry); });
     if (G.flags && G.flags.pixel && !shadow && R.meshCache.rbox) {   // PIXEL, your drone companion, at your shoulder
       var pm = M4.trs(PIX.x, PIX.y, PIX.z, me.yaw + Math.PI, 0.5, 0.5, 0.5);
