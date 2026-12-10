@@ -561,8 +561,9 @@
     bx(0, y - 0.085, 0, w, 0.15, d, T.slab, MT.metal);                                   // the slab
     bx(0, y - 0.006, 0, w - 0.24, 0.012, d - 0.24, T.top, MT.gloss);                      // its deck plate, inset
     bx(0, y - 0.004, 0, w - 0.24, 0.014, 0.025, T.seam, MT.metal); bx(0, y - 0.004, 0, 0.025, 0.014, d - 0.24, T.seam, MT.metal);   // (panel seams)
-    bx(0, y - 0.025, -d / 2 + 0.035, w, 0.05, 0.07, edge, MT.paint); bx(0, y - 0.025, d / 2 - 0.035, w, 0.05, 0.07, edge, MT.paint);   // the glowing rim
-    bx(-w / 2 + 0.035, y - 0.025, 0, 0.07, 0.05, d - 0.14, edge, MT.paint); bx(w / 2 - 0.035, y - 0.025, 0, 0.07, 0.05, d - 0.14, edge, MT.paint);
+    // the glowing rim - (v235) 3 mm proud of the slab's edges: in their plane the glow and the dark metal flickered through each other
+    bx(0, y - 0.025, -d / 2 + 0.032, w + 0.006, 0.05, 0.07, edge, MT.paint); bx(0, y - 0.025, d / 2 - 0.032, w + 0.006, 0.05, 0.07, edge, MT.paint);
+    bx(-w / 2 + 0.032, y - 0.025, 0, 0.07, 0.05, d - 0.14, edge, MT.paint); bx(w / 2 - 0.032, y - 0.025, 0, 0.07, 0.05, d - 0.14, edge, MT.paint);
     bx(0, y - 0.17, 0, w * 0.6, 0.02, d * 0.6, under, MT.paint);                          // the hover plate underneath
     bx(0, y - 0.165, 0, w - 0.1, 0.012, d - 0.1, T.slab, MT.metal); }
   // a light-bar rail (hard light: no posts), from (x0,z0) to (x1,z1) at height y over the deck

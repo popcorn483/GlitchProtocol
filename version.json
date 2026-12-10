@@ -1,13 +1,12 @@
 {
- "version": "glitch-v234",
- "date": "2026-12-09",
+ "version": "glitch-v235",
+ "date": "2026-12-10",
  "notes": [
-  "🧭 Wayfinding: every corridor wall carries a band in its department's colour with the name set into it, big department graphics mark where each area starts, and the door frames and flag signs over the doors are in the department's colour too (room numbers like SC 0.04)",
-  "🪧 Signs hung across the corridors show which way each department and the stairs are - worked out along the corridors, so the arrows are right - and a floor directory at every stair core lists each level with YOU ARE HERE",
-  "📍 A chip at the top always says which department you're in and the level, and your department passport gets stamped the first time you walk into each one",
-  "🗺️ Use any sign to pick a department: the arrow then leads you there along the corridors and up or down the stairs",
-  "🔐 Lots to use: lockers (some have things in them), notice boards, drinking fountains, vending machines (Byte-Boost makes you fast), lunch at the servery and the café, the trophy cabinet and the school bell, flame tests in the science labs, cooking in Home Economics, keyboards and the piano (play Ode to Joy), library books, basketball in the sports hall, chairs and benches to sit on - and pupils to chat to or ask the way",
-  "🗺️ The map is redrawn so you can actually read it: zoom and drag, each floor coloured by department with its walls, labels that never overlap, rooms named when you zoom in, and far fewer icons",
-  "🌱 Grass, furniture, signs and detail now appear from much further away, with a new Draw distance setting in the menu (Near / Standard / Far / Max)"
+  "🚪 Steele Hall: the door from the hall into the main reception foyer is in - a wall block had been drawn straight across it",
+  "🔢 Every door on the plans counted against the game: 443 drawn, 432 built (some doors are drawn twice). The 6 left over are the lift's own doors, four small hatches under 0.7 m and an open doorway you can already walk through",
+  "🏫 Rooms you couldn't get into now have their doors: the three Group Rooms by the practice rooms, Portora House's back corridor and office, the first-floor Store/Workroom and the plant room; two tight first-floor doors in Portora House widened to the plans",
+  "🛡️ A gap in Steele Hall's gallery balustrade over the hall (a door misread from the drawings) is closed",
+  "✨ Flickering surfaces fixed all over: wall tops showing through floors, window cills, ceilings, the courtyard deck and paving, the Steele Hall stair tower's roof, skirting boards, painted classroom walls, whiteboards and signs, the floors of Portora House's fronts, the game's hover pads, road markings, and the ground at the edge of the grounds and on the horizon",
+  "🧱 The lower ground storey's walls are dark brick all the way along, where some taller walls were light"
  ]
 }

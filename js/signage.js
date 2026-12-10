@@ -88,12 +88,12 @@
       if (o.measure) return tw * m;
       var desc = Math.ceil(RES * 0.3), th = RES + desc + 4, base = th - desc - 2; CV.width = tw; CV.height = th; CX.clearRect(0, 0, tw, th);
       CX.font = font; CX.fillStyle = '#fff'; CX.textBaseline = 'alphabetic'; CX.fillText(s, 2, base);
-      var nx = n[0], nz = n[1], ux = nz, uz = -nx, W = tw * m, sh = o.align === 'l' ? W / 2 : o.align === 'r' ? -W / 2 : 0, dz = o.dz || 0.003;
+      var nx = n[0], nz = n[1], ux = nz, uz = -nx, W = tw * m, sh = o.align === 'l' ? W / 2 : o.align === 'r' ? -W / 2 : 0, dz = Math.max(0.004, o.dz || 0.005);
       ink(tw, th, function (q) { var u = sh + ((q[0] + q[1]) / 2 - tw / 2) * m; quad(B, [p[0] + ux * u + nx * dz, p[1] + uz * u + nz * dz], ux, uz, (q[1] - q[0]) * m, (q[3] - q[2] + 1) * m, yb + (base - q[3] - 1) * m, col, PM, nx, nz); });
       stat.labels++; return W; }
     function icon(B, kind, p, n, y0, size, col, o) {   // a pictogram, centred at p, its foot at y0
       var f = ICON[kind]; if (!f) return; var RES = (o && o.res) || 48; CV.width = RES; CV.height = RES; CX.clearRect(0, 0, RES, RES); CX.fillStyle = '#fff'; CX.strokeStyle = '#fff'; f(CX, RES);
-      var m = size / RES, nx = n[0], nz = n[1], ux = nz, uz = -nx, dz = (o && o.dz) || 0.003;
+      var m = size / RES, nx = n[0], nz = n[1], ux = nz, uz = -nx, dz = Math.max(0.004, (o && o.dz) || 0.005);
       ink(RES, RES, function (q) { var u = ((q[0] + q[1]) / 2 - RES / 2) * m; quad(B, [p[0] + ux * u + nx * dz, p[1] + uz * u + nz * dz], ux, uz, (q[1] - q[0]) * m, (q[3] - q[2] + 1) * m, y0 + (RES - q[3] - 1) * m, col, PM, nx, nz); }); }
     function along(p, n, u) { return [p[0] + n[1] * u, p[1] - n[0] * u]; }   // u metres along a face (to the right as you look at it)
     function out(p, n, d) { return [p[0] + n[0] * d, p[1] + n[1] * d]; }
@@ -143,7 +143,7 @@
         GR.push({ x: p[0], z: p[1], y: f.y, d: r.d, n: f.n }); TAKEN.push({ x: p[0], z: p[1], y: f.y, n: f.n, half: W / 2 });
         var ry = ryOf(f.u), col = hex(D.col), y0 = f.y + 1.42, h = 0.66, q = out(p, f.n, 0.0225);
         box(p[0] + f.n[0] * 0.011, y0 + h / 2, p[1] + f.n[1] * 0.011, ry, W, h, 0.022, col, PM);
-        box(p[0] + f.n[0] * 0.012, y0 + 0.035, p[1] + f.n[1] * 0.012, ry, W, 0.07, 0.024, hex(D.col, 0).map(function (v, i) { return i < 3 ? v * 0.72 : v; }), PM);
+        box(p[0] + f.n[0] * 0.015, y0 + 0.035, p[1] + f.n[1] * 0.015, ry, W, 0.07, 0.03, hex(D.col, 0).map(function (v, i) { return i < 3 ? v * 0.72 : v; }), PM);
         icon(FB, D.icon, along(q, f.n, -W / 2 + 0.34), f.n, y0 + 0.14, 0.44, WHITE, { res: 56 });
         text(FB, D.name, along(q, f.n, -W / 2 + 0.66), f.n, y0 + 0.27, 0.2, WHITE, { align: 'l', maxW: W - 0.78, res: 44 });
         text(FB, ZG.LVNAME[String(f.y)][0].toUpperCase() + '  ·  ' + ZG.LVNAME[String(f.y)][1].toUpperCase(), along(q, f.n, -W / 2 + 0.67), f.n, y0 + 0.13, 0.05, hex('#ffffff'), { align: 'l', maxW: W - 0.8, res: 24 });
@@ -166,9 +166,7 @@
       [1, -1].forEach(function (s) { var jx = d.x + ux * s * (d.len / 2 + 0.25), jz = d.z + uz * s * (d.len / 2 + 0.25); if (!H.hitWallY(jx, jz, d.y + 1.2)) return; jam.push(s);
         if (f < 0) for (var t = 0; t < 0.7; t += 0.005) if (!H.hitWallY(jx + cn[0] * t, jz + cn[1] * t, d.y + 1.2)) { f = t; break; } });
       if (f < 0) return;
-      var col = hex(D.col), W2 = 0.075, H2 = 2.15, o = f + 0.011, head = !!H.hitWallY(d.x + cn[0] * (f - 0.05), d.z + cn[1] * (f - 0.05), d.y + 2.4);
-      if (head) box(d.x + cn[0] * o, d.y + H2 + W2 / 2, d.z + cn[1] * o, d.a, d.len + 2 * W2 + 0.004, W2 + 0.004, 0.026, col, GM);
-      jam.forEach(function (s) { var u = s * (d.len / 2 + W2 / 2); box(d.x + ux * u + cn[0] * o, d.y + (H2 + W2) / 2, d.z + uz * u + cn[1] * o, d.a, W2 + 0.004, H2 + W2 + 0.002, 0.026, col, GM); });
+      var col = hex(D.col), W2 = 0.075;   // (the frame itself is coloured where it is made: js/fitout.js)
       stat.frame++;
       // the flag sign: on the wall beside the door head, on the side with wall to take it
       var key = r[0] + ',' + r[1] + ',' + r[2]; if (flagged[key]) return;
@@ -179,7 +177,7 @@
       var mid = [bx + cn[0] * (f + 0.07 + Fw / 2), bz + cn[1] * (f + 0.07 + Fw / 2)];
       box(mid[0], yb + Fh / 2, mid[1], d.a, 0.026, Fh, Fw, hex('#f6f7f9'), GM, true);
       var code = RC[key] || '', nm = shortName(r[3]);
-      [1, -1].forEach(function (s) { var fn = [ux * s, uz * s], fc = out(mid, fn, 0.0135), rd = [fn[1], -fn[0]], outer = (rd[0] * cn[0] + rd[1] * cn[1]) > 0 ? 1 : -1;
+      [1, -1].forEach(function (s) { var fn = [ux * s, uz * s], fc = out(mid, fn, 0.017), rd = [fn[1], -fn[0]], outer = (rd[0] * cn[0] + rd[1] * cn[1]) > 0 ? 1 : -1;
         var blk = along(fc, fn, outer * (Fw / 2 - 0.12)); quad(FB, blk, fn[1], -fn[0], 0.24, Fh, yb, col, PM, fn[0], fn[1]);
         icon(FB, D.icon, blk, fn, yb + 0.04, 0.16, WHITE, { res: 40, dz: 0.002 });
         var tc = along(fc, fn, -outer * 0.12);
@@ -220,7 +218,7 @@
       var W = o.W, HH = 0.21, RH = 0.175, Hh = HH + rows * RH + (rows ? 0.045 : 0), yb = L.y + 2.4, ry = ryOf(o.B), top = yb + Hh, ceil = L.y + 3.9;
       box(o.p[0], yb + Hh / 2, o.p[1], ry, W, Hh, 0.04, NAVY, PM, true);
       [-1, 1].forEach(function (s) { var rx = o.p[0] + o.B[0] * s * (W / 2 - 0.12), rz = o.p[1] + o.B[1] * s * (W / 2 - 0.12); box(rx, (top + ceil) / 2, rz, ry, 0.014, ceil - top, 0.014, hex('#9aa3ab'), MT.metal, true); });
-      fc.forEach(function (F) { var n = F.n, f0 = out(o.p, n, 0.0205);
+      fc.forEach(function (F) { var n = F.n, f0 = out(o.p, n, 0.024);
         quad(FB, f0, n[1], -n[0], W, HH, top - HH, HD ? hex(HD.col) : hex('#33475c'), PM, n[0], n[1]);
         var f1 = out(f0, n, 0.002);
         icon(FB, HD ? HD.icon : 'pin', along(f1, n, -W / 2 + 0.13), n, top - HH + 0.03, 0.15, WHITE, { res: 40 });
@@ -252,14 +250,14 @@
         DIRS.push({ y: L.y, p: best.p, n: best.f.n }); TAKEN.push({ x: best.p[0], z: best.p[1], y: L.y, n: best.f.n, half: 0.85 });
         var f = best.f, n = f.n, p = best.p, ry = ryOf(f.u), W = 1.7, y0 = L.y + 0.98, rowsH = NB.map(function (y) { return 0.12 + Math.ceil(Math.max(1, DL[y].length) / 2) * 0.085; }), Hh = 0.36 + rowsH.reduce(function (a, b) { return a + b; }, 0) + 0.06;
         box(p[0] + n[0] * 0.015, y0 + Hh / 2, p[1] + n[1] * 0.015, ry, W, Hh, 0.03, hex('#f3f4f6'), GM);
-        var q = out(p, n, 0.031); quad(FB, q, n[1], -n[0], W, 0.3, y0 + Hh - 0.3, NAVY, PM, n[0], n[1]);
-        var q1 = out(q, n, 0.002), ln = ZG.LVNAME[String(L.y)];
+        var q = out(p, n, 0.034); quad(FB, q, n[1], -n[0], W, 0.3, y0 + Hh - 0.3, NAVY, PM, n[0], n[1]);
+        var q1 = out(q, n, 0.004), ln = ZG.LVNAME[String(L.y)];
         icon(FB, 'stairs', along(q1, n, -W / 2 + 0.17), n, y0 + Hh - 0.25, 0.2, WHITE, { res: 48 });
         text(FB, ln[0].toUpperCase(), along(q1, n, -W / 2 + 0.33), n, y0 + Hh - 0.165, 0.1, WHITE, { align: 'l', res: 40 });
         text(FB, ln[1] + '  ·  Floor directory', along(q1, n, -W / 2 + 0.34), n, y0 + Hh - 0.25, 0.042, hex('#c9d4df'), { align: 'l', res: 24, wt: '600' });
         var yy = y0 + Hh - 0.32;
         NB.forEach(function (ly, k) { var rh = rowsH[k], cur = Math.abs(ly - L.y) < 0.3, nm = ZG.LVNAME[String(ly)]; yy -= rh;
-          if (cur) quad(FB, out(q, n, 0.001), n[1], -n[0], W - 0.04, rh - 0.01, yy + 0.005, hex('#fff2c2'), PM, n[0], n[1]);
+          if (cur) quad(FB, q, n[1], -n[0], W - 0.04, rh - 0.01, yy + 0.005, hex('#fff2c2'), PM, n[0], n[1]);
           var tg = along(q1, n, -W / 2 + 0.17); quad(FB, tg, n[1], -n[0], 0.26, rh - 0.04, yy + 0.02, cur ? hex('#c62828') : hex('#4a5a6a'), PM, n[0], n[1]);
           text(FB, nm[0].replace('Level ', ''), out(tg, n, 0.002), n, yy + rh / 2 - 0.035, 0.075, WHITE, { res: 32 });
           if (cur) text(FB, 'YOU ARE HERE', out(tg, n, 0.002), n, yy + 0.03, 0.022, WHITE, { res: 20, maxW: 0.24 });
@@ -286,7 +284,7 @@
     var LK = (DRESS.filter(function (q) { return q.k === 'lock'; }).map(function (q) { return { x: q.wx, z: q.wz, y: q.y }; }));
     LVY.forEach(function (y) { var before = LK.length; wallSpots(1.8, 2.7, 8, LK, function (f) { return f.y === y; }, 9);
       LK.slice(before).forEach(function (o) { var d0 = zoneAtP(o.f, [o.x, o.z]), D = d0 ? DEPTS[d0 - 1] : null, colS = D ? D.col : '#5b7a99', col = hex(colS), dep = 0.45, len = 1.8;
-        var cxp = o.x + o.n[0] * (dep / 2 + 0.01), czp = o.z + o.n[1] * (dep / 2 + 0.01), ry = ryOf(o.u), fr = [o.x + o.n[0] * (dep + 0.012), o.z + o.n[1] * (dep + 0.012)];
+        var cxp = o.x + o.n[0] * (dep / 2 + 0.01), czp = o.z + o.n[1] * (dep / 2 + 0.01), ry = ryOf(o.u), fr = [o.x + o.n[0] * (dep + 0.016), o.z + o.n[1] * (dep + 0.016)];
         box(cxp, o.y + 0.9, czp, ry, len, 1.8, dep, col, MT.metal); box(cxp, o.y + 1.81, czp, ry, len + 0.02, 0.02, dep + 0.02, hex('#d9dee3'), MT.metal);
         box(cxp, o.y + 0.04, czp, ry, len - 0.02, 0.08, dep - 0.02, hex('#2b2f34'), MT.paint);
         var dk = hex(colS).map(function (v, i) { return i < 3 ? v * 0.55 : v; });
@@ -323,8 +321,8 @@
       quad(FB, along(out(g, o.n, 0.002), o.n, 0.34), o.n[1], -o.n[0], 0.14, 0.08, o.y + 1.36, hex('#22d3ee', 0.8), PM, o.n[0], o.n[1]);
       for (var kk = 0; kk < 9; kk++) quad(FB, along(out(g, o.n, 0.002), o.n, 0.3 + (kk % 3) * 0.04), o.n[1], -o.n[0], 0.03, 0.03, o.y + 1.08 + Math.floor(kk / 3) * 0.05, hex('#d1d5db'), PM, o.n[0], o.n[1]);
       quad(FB, along(out(g, o.n, 0.001), o.n, -0.12), o.n[1], -o.n[0], 0.5, 0.16, o.y + 0.2, hex('#05070a'), PM, o.n[0], o.n[1]);
-      quad(FB, out(g, o.n, 0.001), o.n[1], -o.n[0], 0.9, 0.2, o.y + 1.62, hex('#ffffff', 0.5), PM, o.n[0], o.n[1]);
-      text(FB, 'COOL DRINKS', out(g, o.n, 0.004), o.n, o.y + 1.67, 0.08, BODY, { res: 34 });
+      quad(FB, out(g, o.n, 0.006), o.n[1], -o.n[0], 0.9, 0.2, o.y + 1.62, hex('#ffffff', 0.5), PM, o.n[0], o.n[1]);
+      text(FB, 'COOL DRINKS', out(g, o.n, 0.008), o.n, o.y + 1.67, 0.08, BODY, { res: 34 });
       cols.add(c[0], c[1], 0.48, 0.4, ry, o.y, o.y + 1.86, 7); stat.vending = (stat.vending || 0) + 1; });
     // the trophy cabinet and the school bell, by reception
     var TR = BC.TROPHY = [];

@@ -394,6 +394,9 @@
         return [[y0, 0.35, FAC.dark, MT.brick], [0.35, y1, FAC.clad, MT.metal]]; }
       if (y1 <= 0.4) return [[y0, y1, FAC.dark, MT.brick]];                       // the lower ground storey
       if (wx > 5.5 && wx < 29 && wz > -57.5 && wz < -34) return [[y0, y1, FAC.dark, MT.brick]];   // the classroom block by Portora House
+      // (v235: a wall rising from the lower ground storey through the floors above is dark brick down there too, like the walls of
+      //  that storey round it - all light, it lay in the same plane as their dark faces where the two overlap and they flickered)
+      if (y0 < -0.5) return [[y0, 0.4, FAC.dark, MT.brick], [0.4, y1, FAC.light, MT.brick]];
       return [[y0, y1, FAC.light, MT.brick]];
     }
     var EXT = { nb: [MT.brick, COL.brick, MT.brick, COL.buff], ph: [MT.ashlar, COL.phRender], sh: [MT.ashlar, COL.shRender] };
@@ -437,7 +440,7 @@
               return q.levels.some(function (M) { return Math.abs(M.y - y) < 0.1 && (M.floor || []).some(function (f) { return f && qx > f[0] && qx < f[2] && qz > f[1] && qz < f[3]; }); }); })) return true;
             var t = groundAt(wc[0], wc[1]); return t > y - 0.45 && t < y + 0.3; }
           (L.doors || []).forEach(function (d) { var w = d[2] - d[0], h = d[3] - d[1], along = w >= h, len = along ? w : h;
-            if (len < 0.7 || len > 3.2 || Math.min(w, h) > 0.8) return;
+            if (len < 0.7 || len > 3.2 || Math.min(w, h) > (part.kind === 'nb' ? 0.8 : 1.5)) return;   // (v235: a doorway through the old houses' thick masonry - Portora House, Steele Hall - is a doorway too)
             var cx = (d[0] + d[2]) / 2, cz = (d[1] + d[3]) / 2, n = along ? [0, 1] : [1, 0], o = Math.min(w, h) / 2 + 0.75;
             // (a few points each side: the plans' floors come in strips, and a single point can fall between two)
           function sideAny(sg) { return [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.15], [0, -0.15]].some(function (e) { var t = n[1] ? [e[0], e[1]] : [e[1], e[0]];
@@ -479,6 +482,15 @@
           return; }
         if (prim === PRIMS.topSides && b === B && y1 - y0 > 0.3 && slabOver(c[0], c[1], y1)) prim = PRIMS.sides;
         var g0 = b.count, f0 = b.fine ? b.fine.count : 0;
+        if (prim === PRIMS.topSides && b === B && (kind === 0 || kind === 1 || kind === undefined) && y1 - y0 > 0.02) {
+          // (v235: a wall's top set 4 mm down inside its own sides. Tops level with a floor running over part of them - an outside
+          //  wall whose middle is past the slab's edge, Level B1's walls under the ground floor, a wall under a scrap of floor
+          //  filling a gap - lay in the floor's plane and fought it in the depth buffer: dark brick and plaster lines flickering
+          //  through the floor tiles all over the school. Where nothing is over it, the 4 mm cannot be seen; the top goes in the
+          //  main mesh even for a thin wall, never only near by, so a wall is never open-topped from the air)
+          b.add(PRIMS.sides, M4.trs(c[0], (y0 + y1) / 2, c[1], ang, x1 - x0, y1 - y0, z1 - z0), col, mat);
+          var fb = b.fine; b.fine = null; b.add(PRIMS.top, M4.trs(c[0], y1 - 0.0045, c[1], ang, x1 - x0, 0.001, z1 - z0), col, mat); b.fine = fb;
+        } else
         b.add(prim || P.box(), M4.trs(c[0], (y0 + y1) / 2, c[1], ang, x1 - x0, y1 - y0, z1 - z0), col, mat);
         GEOP.push([b, g0, b.count]); if (b.fine && b.fine.count > f0) GEOP.push([b.fine, f0, b.fine.count]);
         if (solid) cols.add(c[0], c[1], (x1 - x0) / 2, (z1 - z0) / 2, ang, y0, y1, kind);
@@ -663,7 +675,7 @@
           var nx = Math.max(1, Math.round((f[2] - f[0]) / 0.5)), nz = Math.max(1, Math.round((f[3] - f[1]) / 0.5)), dx = (f[2] - f[0]) / nx, dz = (f[3] - f[1]) / nz;
           for (var j = 0; j < nz; j++) { var run = 0, cls0 = null;
             for (var i = 0; i <= nx; i++) { var cl = i < nx ? roomBelow(f[0] + (i + 0.5) * dx, f[1] + (j + 0.5) * dz) : null;
-              if (cl !== cls0) { if (cls0 !== null) box(B, f[0] + run * dx, f[1] + j * dz, f[0] + i * dx, f[1] + (j + 1) * dz, fy - 0.25, fy, cls0 ? COL.ceiling : SOFFIT, cls0 ? CEILM : MT.render, false, 0, PRIMS.bottom); run = i; cls0 = cl; } } }
+              if (cl !== cls0) { if (cls0 !== null) box(B, f[0] + run * dx, f[1] + j * dz, f[0] + i * dx, f[1] + (j + 1) * dz, cls0 ? fy - 0.25 : fy - 0.247, fy, cls0 ? COL.ceiling : SOFFIT, cls0 ? CEILM : MT.render, false, 0, PRIMS.bottom); run = i; cls0 = cl; } } }   // (v235: the outdoor soffit 3 mm up: where two slabs' pieces overlap, a room's ceiling is seen, not the two flickering)
         }
         function builtBelow(w) {   // (anything of a lower storey under the wall - at its middle, ends or quarter points: a wall partly over a
           //  stair core or basement must not hang down into it)
@@ -869,7 +881,7 @@
             if (!nwin) { seg(0, wl, yb, top, EC, EM); return; }
             var pos = 0;
             for (var wi = 0; wi < nwin; wi++) { var c0 = 0.4 + wsp * (wi + 0.5), a0 = c0 - Math.min(0.9, wsp / 2 - 0.3), a1 = c0 + Math.min(0.9, wsp / 2 - 0.3);
-              seg(pos, a0, yb, top, EC, EM); seg(a0, a1, yb, y + 0.9, EC, EM); seg(a0, a1, y + 2.75, top, EC, EM);
+              seg(pos, a0, yb, top, EC, EM); seg(a0, a1, yb, y + 0.82, EC, EM); seg(a0, a1, y + 2.75, top, EC, EM);   // (the brick up to the cill's foot)
               var gq = wax ? [w[0] + a0, (w[1] + w[3]) / 2 - 0.03, w[0] + a1, (w[1] + w[3]) / 2 + 0.03] : [(w[0] + w[2]) / 2 - 0.03, w[1] + a0, (w[0] + w[2]) / 2 + 0.03, w[1] + a1];
               box(G, gq[0], gq[1], gq[2], gq[3], y + 0.9, y + 2.67, COL.glass, MT.glass, false);
               seg(a0, a1, y + 0.82, y + 0.9, COL.frame, MT.metal); seg(a0, a1, y + 2.67, y + 2.75, COL.frame, MT.metal);
@@ -910,8 +922,11 @@
           else if (f === 3) box(B, d[0], d[3], d[2], d[3] + t, yb, t2, COL.plaster, MT.plaster, false, 0, PRIMS.pz);
           else box(B, d[0], d[1] - t, d[2], d[1], yb, t2, COL.plaster, MT.plaster, false, 0, PRIMS.nz); }); });
         // glazing: a frame at the floor and head, the pane between; spandrel panel to the floor above
+        var DRB = (L.doors || []).filter(function (d) { var w = d[2] - d[0], h = d[3] - d[1]; return Math.max(w, h) >= 0.7 && Math.max(w, h) <= 3.2; });
+        function inDoorBox(g) { var ga = (g[2] - g[0]) * (g[3] - g[1]); if (ga <= 0 || Math.min(g[2] - g[0], g[3] - g[1]) > 0.2) return false;   // (v235: a pane lying in a door's own opening - its leaf, drawn as glass - would shut the door)
+          return DRB.some(function (d) { var ox = Math.min(g[2], d[2] + 0.05) - Math.max(g[0], d[0] - 0.05), oz = Math.min(g[3], d[3] + 0.05) - Math.max(g[1], d[1] - 0.05); return ox > 0 && oz > 0 && ox * oz >= 0.6 * ga; }); }
         (L.__glassBuilt || L.glass).forEach(function (g0) {
-          if (stairAt(L, g0) || inShaft(L, g0) || inPassage(g0, 0.4)) return;
+          if (stairAt(L, g0) || inShaft(L, g0) || inPassage(g0, 0.4) || inDoorBox(g0)) return;
           if (y < 0.1) { var gq = W((g0[0] + g0[2]) / 2, (g0[1] + g0[3]) / 2); if (onCySteps(gq[0], gq[1])) return; }
           if (Math.min(g0[2] - g0[0], g0[3] - g0[1]) <= 0.2 && Math.max(g0[2] - g0[0], g0[3] - g0[1]) < 2.5) { var gc = W((g0[0] + g0[2]) / 2, (g0[1] + g0[3]) / 2); if (inGP(gc[0], gc[1], y)) return; }
           if (part.id === 'ph' && Math.abs(y - 2.81) < 0.01 && g0[1] > -9.32 && g0[3] < -6.8 && ((g0[0] > -27.7 && g0[2] < -20.7) || (g0[0] > 3.95 && g0[2] < 10.85))) return;   // (door swings drawn in the porches)
@@ -962,7 +977,7 @@
           if (big) { box(B, g[0], g[1], g[2], g[3], y + sill - 0.08, y + sill, COL.frame, MT.metal, false, 0, PRIMS.topSides); box(B, g[0], g[1], g[2], g[3], head - 0.08, head, COL.frame, MT.metal, false, 0, PRIMS.sides); }
           var sb = ZN.length && nearZone(g, 0.6) ? ylow : y;
           if (outside && (li === 0 || !builtBelow(g))) sb = Math.min(sb, tmin(g) - 0.15);   // (down to the ground: no gap under a window)
-          if (sill > 0.1) box(B, g[0], g[1], g[2], g[3], sb, y + sill, PC, PM, false, 0, PRIMS.topSides);
+          if (sill > 0.1) box(B, g[0], g[1], g[2], g[3], sb, y + sill - (big ? 0.08 : 0), PC, PM, false, 0, PRIMS.topSides);   // (v235: up to the metal cill, not through it - their tops and faces coincided and flickered)
           box(G, cx0, cz0, cx1, cz1, y + sill, head - 0.08, COL.glass, MT.glass, false);
           cols.add.apply(cols, (function () { var c = W((g[0] + g[2]) / 2, (g[1] + g[3]) / 2); return [c[0], c[1], (g[2] - g[0]) / 2, (g[3] - g[1]) / 2, ang, y, top, 2]; })());
           });
@@ -1018,7 +1033,12 @@
           FS = FS2; }
         FS.concat(FZ).forEach(function (e) {
           var f = e[0], fy = e[1], hall = !!e[2], step = ZN.length && fy > ylow + 0.01 && nearZone(f, 0.3);
-          box(B, f[0], f[1], f[2], f[3], fy - 0.25, fy, hall ? COL.timber : fm[1], hall ? MT.wood : fm[0], true, 3, step ? PRIMS.topSides : PRIMS.top);
+          // (v235: a hall's sprung timber 3 mm up, so where its piece overlaps the tiles beside it the timber is seen, not the two in
+          //  turn; and a stepped slab's edges set 3 mm in from the walls they run along - in the wall's own face they flickered with it,
+          //  a band of floor colour round the old houses' fronts at every floor)
+          var fy2 = hall ? fy + 0.003 : fy;
+          box(B, f[0], f[1], f[2], f[3], fy2 - 0.25, fy2, hall ? COL.timber : fm[1], hall ? MT.wood : fm[0], true, 3, PRIMS.top);
+          if (step && f[2] - f[0] > 0.01 && f[3] - f[1] > 0.01) box(B, f[0] + 0.003, f[1] + 0.003, f[2] - 0.003, f[3] - 0.003, fy2 - 0.25, fy2 - 0.002, hall ? COL.timber : fm[1], hall ? MT.wood : fm[0], false, 3, PRIMS.sides);
           if (upper) ceilUnder(f, fy);
         });
         // furniture where the plans draw it: tables and desks (with legs), worktops and counters, chairs, round tables
@@ -1302,7 +1322,7 @@
       var NB = [];
       CT.boxes.forEach(function (b) { var f = b[5] <= 0.1 ? 0 : overNB(b[0], b[1], b[2], b[3]);
         if (f === 0) { NB.push(b); return; }
-        if (f >= 0.3) { if (b[5] > 8.2) { var c = b.slice(); c[4] = Math.max(c[4], 8.15); NB.push(c); } return; }
+        if (f >= 0.3) { if (b[5] > 8.2) { var c = b.slice(); c[4] = Math.max(c[4], 8.17); NB.push(c); } return; }   // (v235: from 2 cm over the roof's ceiling, not in its plane)
         // (partly inside - a long wall running in from the court: in 0.5 m pieces, those over the building's floors left out)
         var ax = (b[2] - b[0]) >= (b[3] - b[1]), Ln = ax ? b[2] - b[0] : b[3] - b[1], n = Math.max(1, Math.ceil(Ln / 0.5)), run = null;
         for (var i = 0; i <= n; i++) { var a0 = (ax ? b[0] : b[1]) + Ln * i / n, a1 = (ax ? b[0] : b[1]) + Ln * (i + 1) / n;
@@ -1319,11 +1339,16 @@
         while (b - a > 0.3 && strip(b - 0.25, b) >= 0.5) b -= 0.25;
         if (b - a <= 0.3) return null;
         q[lo] = a; q[hi] = b; q[5] = ya + (yb - ya) * (a - sl[lo]) / L0; q[6] = ya + (yb - ya) * (b - sl[lo]) / L0; return q; }).filter(function (q) { return q; });
-      CT.boxes.forEach(function (b) {
-        var x0 = b[0], z0 = b[1], x1 = b[2], z1 = b[3], y0 = b[4], y1 = b[5], k = b[8], yv = y0 <= -0.9 ? -3 : y0;   // (built ground goes down out of sight)
+      // (v235: a box capped by another - the link's roof slab over the Steele Hall stair tower - stops under the cap: two tops at one
+      //  height fought in the depth buffer, the roof and the bronze siding flickering through each other from the air)
+      var CAPY = CT.boxes.map(function (b) { var t = b[5];
+        CT.boxes.forEach(function (o) { if (o !== b && o[9] !== 'invisible' && Math.abs(o[5] - b[5]) < 0.004 && o[4] > b[4] + 0.01 && o[4] < t &&
+          o[0] < b[2] - 0.01 && o[2] > b[0] + 0.01 && o[1] < b[3] - 0.01 && o[3] > b[1] + 0.01) t = o[4]; }); return t; });
+      CT.boxes.forEach(function (b, bi) {
+        var x0 = b[0], z0 = b[1], x1 = b[2], z1 = b[3], y0 = b[4], y1 = CAPY[bi], k = b[8], yv = y0 <= -0.9 ? -3 : y0;   // (built ground goes down out of sight)
         var bc = b[7], bm = MT[b[6]]; if (bc === '#1d1e20' && y1 > 6) { bc = '#bfae8e'; bm = MT.metal; }   // (the stair tower: (4) Prefa aluminium siding, bronze - the Upper Courtyard render)
         if (b[9] !== 'invisible') B.add(y0 > 0.5 ? P.box() : PRIMS.topSides, M4.trs((x0 + x1) / 2, (yv + y1) / 2, (z0 + z1) / 2, 0, x1 - x0, y1 - yv, z1 - z0), hex(bc), bm);   // (overhead pieces - the porch soffit, the link's roof - have undersides)
-        if (k) cols.add((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y0, y1, k);
+        if (k) cols.add((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y0, b[5], k);
       });
       CT.slopes.forEach(function (sl) {   // a ramp: one sloping slab to look at, short level strips to walk on
         var x0 = sl[0], z0 = sl[1], x1 = sl[2], z1 = sl[3], ax = sl[4], ya = sl[5], yb = sl[6], yB = -3, col = hex(sl[8]), mat = MT[sl[7]];
@@ -1375,7 +1400,7 @@
         var dIn = polyDist(cx, cz, CY_LOW); if (dIn <= 0) continue; var dOut = -polyDist(cx, cz, CY_OUT); if (dOut < -2.9) continue;
         if (inFoot(cx, cz)) continue;   // (not inside the buildings round it)
         var f = dOut <= 0 ? 1 : dIn / (dIn + dOut), top, kind, col, mat, lq = nbl(cx, cz);
-        if (dOut <= 0) { top = CY_UP; kind = 3; col = hex('#bdb2a0'); mat = MT.paving; }   // (the paved strip along their top, over the ground's step)
+        if (dOut <= 0) { top = CY_UP - 0.004; kind = 3; col = hex('#bdb2a0'); mat = MT.paving; }   // (the paved strip along their top, over the ground's step - v235: 4 mm under a floor that reaches over it, not in its plane)
         else if (lq[0] < ST_X1) continue;   // (the steps: built below in the wing's frame)
         else if (dIn < 0.4) { top = CY_LO + 1.25; kind = 1; col = BRICK; mat = MT.brick; }
         else { top = CY_LO + 1.25 + Math.round(Math.pow(f, 0.8) * (CY_UP - CY_LO - 1.25) / 0.2) * 0.2; kind = 5; col = TURF; mat = MT.grass; }
@@ -1407,7 +1432,7 @@
           (drow[z.toFixed(2)] = drow[z.toFixed(2)] || []).push(x); }
         Object.keys(drow).forEach(function (kz) { var R = drow[kz], z = +kz, i = 0;
           while (i < R.length) { var j = i; while (j + 1 < R.length && Math.abs(R[j + 1] - R[j] - G0) < 1e-6) j++;
-            var x0 = R[i], x1 = R[j] + G0; B.add(P.box(), M4.trs((x0 + x1) / 2, CY_UP - 0.175, z + G0 / 2, 0, x1 - x0, 0.35, G0), hex('#bdb2a0'), MT.paving);
+            var x0 = R[i], x1 = R[j] + G0; B.add(P.box(), M4.trs((x0 + x1) / 2, CY_UP - 0.177, z + G0 / 2, 0, x1 - x0, 0.346, G0), hex('#bdb2a0'), MT.paving);   // (v235: its top 4 mm under the floor's, where a floor runs over it)
             B.add(P.box(), M4.trs((x0 + x1) / 2, CY_UP - 0.356, z + G0 / 2, 0, x1 - x0, 0.01, G0), hex('#e4e0d8'), MT.render);   // (its soffit: plain painted, as outside)
             cols.add((x0 + x1) / 2, z + G0 / 2, (x1 - x0) / 2, G0 / 2, 0, CY_UP - 0.35, CY_UP, 3); i = j + 1; } });
         var zA = -114.25, zB = -104, GL = hex('#a9c7d6'), RL = hex('#3a3d42');
@@ -2169,13 +2194,20 @@
       var fx = (x - x2) / st, fz = (z - z2) / st, h00 = terrain(x2, z2), h10 = terrain(x2 + st, z2), h01 = terrain(x2, z2 + st), h11 = terrain(x2 + st, z2 + st);
       return fz >= fx ? h00 + fz * (h01 - h00) + fx * (h11 - h01) : h00 + fx * (h10 - h00) + fz * (h11 - h10);
     }
+    // (v235: the 8 m pieces in the columns at x -180 and 164 ran 4 m on over the fine grounds (-176 .. 168), and the far country's
+    //  40 m pieces 20 m on over these 8 m ones at x -420 and z 420: two grounds in one place, fighting in the depth buffer in long
+    //  bands. The part over the finer ground is now sunk out of sight under it - kept, not left out, so no crack opens where the two
+    //  meshes meet. PH8: a point on a quad's own two triangles (u across x, v across z, its diagonal from the first corner)
+    function SK(x, z) { return x > -175.99 && x < 167.99 && z > -463.99 && z < 247.99 ? 1.0 : 0; }
+    function SK2(x, z) { return x > -419.99 && x < 519.99 && z > -719.99 && z < 419.99 ? 1.5 : 0; }
+    function PH8(h00, h10, h01, h11, u, v) { return v >= u ? h00 + v * (h01 - h00) + u * (h11 - h01) : h00 + u * (h10 - h00) + v * (h11 - h10); }
     for (var z2 = -720; z2 < 420; z2 += 8) for (var x2 = -420; x2 < 520; x2 += 8) {
       if (x2 >= -176 && x2 + 8 <= 168 && z2 >= -464 && z2 + 8 <= 248) continue;
       var c2 = clsAt(x2 + 4, z2 + 4), sf2 = (c2 > 2 && c2 !== 7 ? SURF[0] : SURF[c2]) || SURF[0], a00 = terrain(x2, z2), a10 = terrain(x2 + 8, z2), a01 = terrain(x2, z2 + 8), a11 = terrain(x2 + 8, z2 + 8);
       if (Math.max(a00, a10, a01, a11) < LOUGH - 1.5) continue;
       if (OSK && !ESTF(x2 + 4, z2 + 4)) sf2 = [sf2[0], MT.land];
       if (farSub(x2, z2)) {   // (by a road or a street, or at the water: in 2 m pieces, so the graded verges, the streets and the shore lie true)
-        for (var sz2 = 0; sz2 < 8; sz2 += 2) for (var sx2 = 0; sx2 < 8; sx2 += 2) { var X0 = x2 + sx2, Z0 = z2 + sz2, e00 = terrain(X0, Z0), e10 = terrain(X0 + 2, Z0), e01 = terrain(X0, Z0 + 2), e11 = terrain(X0 + 2, Z0 + 2);
+        for (var sz2 = 0; sz2 < 8; sz2 += 2) for (var sx2 = 0; sx2 < 8; sx2 += 2) { var X0 = x2 + sx2, Z0 = z2 + sz2, e00 = terrain(X0, Z0) - SK(X0, Z0), e10 = terrain(X0 + 2, Z0) - SK(X0 + 2, Z0), e01 = terrain(X0, Z0 + 2) - SK(X0, Z0 + 2), e11 = terrain(X0 + 2, Z0 + 2) - SK(X0 + 2, Z0 + 2);
           var nn = BC.norm([e00 - e10 + e01 - e11, 4, e00 - e01 + e10 - e11]);
           if (sf2[1] === MT.land) Tf.add({ p: [[X0, e00, Z0], [X0, e01, Z0 + 2], [X0 + 2, e11, Z0 + 2], [X0, e00, Z0], [X0 + 2, e11, Z0 + 2], [X0 + 2, e10, Z0]], n: [nn, nn, nn, nn, nn, nn] }, M4.ident(), sf2[0], sf2[1]);
           else {   // (v215: the woodland floor's tint at each corner, blended across the piece - not a 2 m staircase of flat squares)
@@ -2184,6 +2216,13 @@
               Tf.p.push(v[0], v[1], v[2]); Tf.n.push(nn[0], nn[1], nn[2]); Tf.c.push(v[3][0], v[3][1], v[3][2], v[3][3] || 0); Tf.m.push(sf2[1]); }); Tf.count += 6; } }
         continue; }
       var n2 = BC.norm([a00 - a10 + a01 - a11, 16, a00 - a01 + a10 - a11]);
+      if (x2 < 168 && x2 + 8 > -176 && z2 < 248 && z2 + 8 > -464) {   // (a piece half over the fine grounds: in quarters on its own surface)
+        var k2 = sf2[1] === MT.land ? sf2[0] : woodCol(sf2[0], x2 + 4, z2 + 4);
+        for (var qz = 0; qz < 8; qz += 4) for (var qx = 0; qx < 8; qx += 4) { var QX = x2 + qx, QZ = z2 + qz;
+          var q00 = PH8(a00, a10, a01, a11, qx / 8, qz / 8) - SK(QX, QZ), q10 = PH8(a00, a10, a01, a11, (qx + 4) / 8, qz / 8) - SK(QX + 4, QZ),
+            q01 = PH8(a00, a10, a01, a11, qx / 8, (qz + 4) / 8) - SK(QX, QZ + 4), q11 = PH8(a00, a10, a01, a11, (qx + 4) / 8, (qz + 4) / 8) - SK(QX + 4, QZ + 4);
+          Tf.add({ p: [[QX, q00, QZ], [QX, q01, QZ + 4], [QX + 4, q11, QZ + 4], [QX, q00, QZ], [QX + 4, q11, QZ + 4], [QX + 4, q10, QZ]], n: [n2, n2, n2, n2, n2, n2] }, M4.ident(), k2, sf2[1]); }
+        continue; }
       Tf.add({ p: [[x2, a00, z2], [x2, a01, z2 + 8], [x2 + 8, a11, z2 + 8], [x2, a00, z2], [x2 + 8, a11, z2 + 8], [x2 + 8, a10, z2]], n: [n2, n2, n2, n2, n2, n2] }, M4.ident(), sf2[1] === MT.land ? sf2[0] : woodCol(sf2[0], x2 + 4, z2 + 4), sf2[1]);
     }
     // the roads themselves: asphalt on the graded ground, the Lough Shore Road with white edge lines and a dashed centre line and a
@@ -2191,11 +2230,16 @@
     roadsInit();
     (ROADS || []).forEach(function (R) { var P = R.p, hw = R.hw, ASPH = hex(R.kind === 'path' ? '#8f7f66' : '#4b4c50'), LINE = hex('#e9e7e1'), FOOT = hex('#9d9a93'), KERB = hex('#b9b5ad');
       function nrm(i) { var a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [-dz / l, dx / l]; }
+      function hOn(p, nv, o) { if (o >= -hw - 1e-6 && o <= hw + 1e-6) { var l = terrain(p[0] - nv[0] * hw, p[1] - nv[1] * hw), r = terrain(p[0] + nv[0] * hw, p[1] + nv[1] * hw); return l + (o + hw) / (2 * hw) * (r - l); }
+        return terrain(p[0] + nv[0] * o, p[1] + nv[1] * o); }
       function strip(o0, o1, lift, col, mat, every) {   // a band from offset o0 to o1 across the road (metres from its centreline), all along it
         for (var i = 0; i < P.length - 1; i++) { if (every && !every(i)) continue; var na = nrm(i), nb = nrm(i + 1), a = P[i], b = P[i + 1];
           if (inFoot(a[0], a[1]) || inFoot(b[0], b[1])) continue;
           var A0 = [a[0] + na[0] * o0, a[1] + na[1] * o0], A1 = [a[0] + na[0] * o1, a[1] + na[1] * o1], B0 = [b[0] + nb[0] * o0, b[1] + nb[1] * o0], B1 = [b[0] + nb[0] * o1, b[1] + nb[1] * o1];
-          var hA0 = terrain(A0[0], A0[1]) + lift, hA1 = terrain(A1[0], A1[1]) + lift, hB0 = terrain(B0[0], B0[1]) + lift, hB1 = terrain(B1[0], B1[1]) + lift;
+          // (v235: across the carriageway every band - the asphalt, its lines - lies on the one straight section from edge to edge, the
+          //  asphalt's own: a line set on the ground's curve at its own few centimetres sank under the asphalt where the road crossed
+          //  a hump, and the two flickered)
+          var hA0 = hOn(a, na, o0) + lift, hA1 = hOn(a, na, o1) + lift, hB0 = hOn(b, nb, o0) + lift, hB1 = hOn(b, nb, o1) + lift;
           if (Math.max(hA0, hA1, hB0, hB1) < LOUGH) continue; var up = [0, 1, 0];
           Tf.add({ p: [[A0[0], hA0, A0[1]], [B0[0], hB0, B0[1]], [B1[0], hB1, B1[1]], [A0[0], hA0, A0[1]], [B1[0], hB1, B1[1]], [A1[0], hA1, A1[1]]], n: [up, up, up, up, up, up] }, M4.ident(), col, mat);
           Tf.add({ p: [[A0[0], hA0, A0[1]], [B1[0], hB1, B1[1]], [B0[0], hB0, B0[1]], [A0[0], hA0, A0[1]], [A1[0], hA1, A1[1]], [B1[0], hB1, B1[1]]], n: [up, up, up, up, up, up] }, M4.ident(), col, mat); } }
@@ -2218,6 +2262,12 @@
       var n3 = BC.norm([b00 - b10 + b01 - b11, 80, b00 - b01 + b10 - b11]);
       var fv = 0.5 + 0.3 * Math.sin(x3 * 0.0061 + Math.sin(z3 * 0.0043) * 2.1) * Math.cos(z3 * 0.0052 - x3 * 0.0017) + 0.2 * (hash(x3 * 0.05, z3 * 0.05) - 0.5);   // (fields fading gently into each other, not a chequerboard)
       var fcol = [SURF[0][0][0] + (SURF[2][0][0] - SURF[0][0][0]) * fv, SURF[0][0][1] + (SURF[2][0][1] - SURF[0][0][1]) * fv, SURF[0][0][2] + (SURF[2][0][2] - SURF[0][0][2]) * fv];
+      if (x3 < 520 && x3 + 40 > -420 && z3 < 420 && z3 + 40 > -720) {   // (half over the 8 m ground: in quarters, that half sunk)
+        for (var rz = 0; rz < 40; rz += 20) for (var rx = 0; rx < 40; rx += 20) { var RX = x3 + rx, RZ = z3 + rz;
+          var r00 = PH8(b00, b10, b01, b11, rx / 40, rz / 40) - SK2(RX, RZ), r10 = PH8(b00, b10, b01, b11, (rx + 20) / 40, rz / 40) - SK2(RX + 20, RZ),
+            r01 = PH8(b00, b10, b01, b11, rx / 40, (rz + 20) / 40) - SK2(RX, RZ + 20), r11 = PH8(b00, b10, b01, b11, (rx + 20) / 40, (rz + 20) / 40) - SK2(RX + 20, RZ + 20);
+          Tf.add({ p: [[RX, r00, RZ], [RX, r01, RZ + 20], [RX + 20, r11, RZ + 20], [RX, r00, RZ], [RX + 20, r11, RZ + 20], [RX + 20, r10, RZ]], n: [n3, n3, n3, n3, n3, n3] }, M4.ident(), fcol, MT.grass); }
+        continue; }
       Tf.add({ p: [[x3, b00, z3], [x3, b01, z3 + 40], [x3 + 40, b11, z3 + 40], [x3, b00, z3], [x3 + 40, b11, z3 + 40], [x3 + 40, b10, z3]], n: [n3, n3, n3, n3, n3, n3] }, M4.ident(), fcol, MT.grass);
     }
     // the lough

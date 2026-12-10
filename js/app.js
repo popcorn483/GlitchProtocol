@@ -340,8 +340,13 @@
     R.begin(cam, T);
     // (nearest-covering things first - the buildings and their fittings - so the ground and the trees behind them are mostly
     //  turned away by the depth test before any of their shading is worked out)
-    R.draw(W.mesh, IDM); R.draw(W.meshFine, IDM); R.draw(W.props, IDM); R.draw(W.propsFine, IDM);
-    if (!me.fly || me.y < 30 || window.__allD) { R.draw(W.furn, IDM); R.draw(W.furnFine, IDM); }
+    // (v235: what is fixed onto the building - furniture, signs and panels, then their lettering and the small details - drawn with a
+    //  slight depth bias, a step nearer than the surface it is fixed to: a sign a few millimetres off a wall, its letters a few
+    //  millimetres off the sign, no longer flicker with the wall behind them when seen from down a corridor)
+    var gl0 = R.gl; R.draw(W.mesh, IDM); R.draw(W.meshFine, IDM);
+    gl0.enable(gl0.POLYGON_OFFSET_FILL); gl0.polygonOffset(-0.6, -2); R.draw(W.props, IDM); gl0.polygonOffset(-1, -4); R.draw(W.propsFine, IDM);
+    if (!me.fly || me.y < 30 || window.__allD) { gl0.polygonOffset(-0.6, -2); R.draw(W.furn, IDM); gl0.polygonOffset(-1, -4); R.draw(W.furnFine, IDM); }
+    gl0.polygonOffset(0, 0); gl0.disable(gl0.POLYGON_OFFSET_FILL);
     R.draw(W.ground, IDM); R.draw(W.far, IDM);
     // blades of grass round you on the lawns and meadows (not up in the air, not indoors), the heights under them re-laid every 14 m
     if (GF !== false && W.grassMask && R.setupGrass) { var gy0 = W.groundAt(me.x, me.z);

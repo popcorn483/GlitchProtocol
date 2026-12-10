@@ -681,7 +681,7 @@
   }
 
   function Renderer(canvas) {
-    var gl = canvas.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'high-performance' }) || canvas.getContext('experimental-webgl');
+    var gl = canvas.getContext('webgl', { antialias: true, alpha: false, stencil: true, depth: true, powerPreference: 'high-performance' }) || canvas.getContext('experimental-webgl');   // (v235: with a stencil the drawing buffer's depth comes as 24 bits on every device - some gave 16 without, and coplanar-near faces fought a few metres off)
     if (!gl) throw new Error('WebGL not available');
     this.gl = gl; this.canvas = canvas;
     var ca = gl.getContextAttributes ? gl.getContextAttributes() : null; this.msaa = !!(ca && ca.antialias && gl.getParameter(gl.SAMPLES) > 1) && !/[?&]msaa=0/.test(location.search);
