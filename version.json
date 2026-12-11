@@ -1,12 +1,9 @@
 {
- "version": "glitch-v243",
+ "version": "glitch-v244",
  "date": "2026-12-11",
  "notes": [
-  "⚡ Random events: every few minutes of play something happens near you, marked by a column of light and a card at the top of the screen (time left, distance, which way)",
-  "🦠 Malware outbreak in the grounds - a pack breaks out of a hacked smart sprinkler: clear it (+40 XP +25 bits)",
-  "📦 Data drop - a packet falls from the sky with malware guarding it: get there first (+40 bits)",
-  "🏉 Ball over the hedge - find the Medallions' ball in the long grass by the pitches",
-  "🔔 Fire drill - the alarm goes, everyone hurries: get out to the assembly point on the front lawn in time",
-  "🎧 Lost property - a pupil has lost their AirPods (or calculator, lunch card, PE bag…) somewhere in a department: find it for them"
+  "🦠 Smarter malware in the grounds: when several come for you they spread out and close in from different sides instead of queueing down one line",
+  "⚠️ The lunge: from a few metres away melee malware crouches - the red ! over its head - then leaps at you. Sidestep it",
+  "💬 They shout when they spot you: “FREE GAME!! 🎁” (Trojan), “CLICK HERE!!” (Adware), “Nice files. Mine now.” (Ransomware), “Open me! 📎” (Virus)…"
  ]
 }

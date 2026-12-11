@@ -163,6 +163,11 @@
     enemies.push(e); return e;
   }
   // (v195) the worm's special: it copies itself - every few seconds while it is after you, and whenever it bites - up to a limit
+  // (v243) what each kind shouts when it spots you
+  var BARK = { virus: ['Open me! 📎', 'Run me.exe!', 'Achoo! 🤧', 'Just one click…'], worm: ['We are many!', 'Ctrl+C…', 'Spreading! 🪱', 'Copy that!'], trojan: ['FREE GAME!! 🎁', 'Totally safe!', 'Install me!', 'Trust me!'],
+    adware: ['CLICK HERE!!', 'YOU WON A PRIZE!', 'Limited offer!!', '50% OFF!!'], ransomware: ['PAY UP 💰', 'Nice files. Mine now.', 'Got backups? 😈'], rootkit: ['…', 'You never saw me.', '*hides*'],
+    bot: ['beep.', 'obey.'], botnet: ['DDoS INCOMING', 'All bots: attack!'], megaware: ['I AM THE OVERLORD'] };
+  function bark(e) { if (e.type === 'spyware' || (atk.barkT && T() - atk.barkT < 4) || Math.random() < 0.35) return; var L = BARK[e.type]; if (!L) return; atk.barkT = T(); floater(e.x, e.y + 1.9 * e.t.size, e.z, pick(L), e.t.col2, 1); }
   function copyWorm(e) {
     var near = 0, all = 0; enemies.forEach(function (o) { if (!o.alive || o.type !== 'worm') return; all++; if (Math.hypot(o.x - e.x, o.z - e.z) < 30) near++; });
     if (near >= 9 || all >= 32) return null;
@@ -424,6 +429,7 @@
     for (var pi = pops.length - 1; pi >= 0; pi--) { var pk = pops[pi]; pk.t += dt; if (pk.t > 40) { pops.splice(pi, 1); continue; } if (Math.hypot(pk.x - p.x, pk.z - p.z) < 1.4 && Math.abs(pk.y - p.y) < 2.5) { g.hp = Math.min(maxHp(), g.hp + maxHp() * 0.35); atk.infect = 0; floater(p.x, p.y + 2.3, p.z, '+ Security patch', '#39ff9e', 1); A.Audio.play('good'); pops.splice(pi, 1); } }
     // enemies
     var bossNear = null, playerSafe = inTown(p.x, p.z, 6) || nearPeople(p.x, p.z, SAFE_NPC - 4);
+    var CHASE = 0; for (var ci0 = 0; ci0 < enemies.length; ci0++) { var c0 = enemies[ci0]; if (c0.alive && c0.state === 'chase' && !c0.t.ranged && Math.abs(c0.x - p.x) < 15 && Math.abs(c0.z - p.z) < 15) CHASE++; }
     for (var i = 0; i < enemies.length; i++) {
       var e = enemies[i];
       if (!e.alive) { e.deadT += dt; continue; }
@@ -438,7 +444,7 @@
       var home = Math.hypot(e.x - e.hx, e.z - e.hz);
       var aggro = 8 + (e.t.ranged ? 3 : 0) + (e.t.boss ? 12 : 0);
       if (e.disguised) aggro = 4.5;
-      if (e.state === 'idle' && d < aggro && !safe) { e.state = 'chase'; if (e.disguised) { e.disguised = false; for (var pv = 0; pv < 2; pv++) { var pa2 = e.ry + (pv ? 1.2 : -1.2), pvv = make('virus', e.lvl, e.x + Math.sin(pa2) * 1.6, e.z + Math.cos(pa2) * 1.6, e.zone); pvv.copy = true; pvv.state = 'chase'; pvv.vy = 6; } floater(e.x, e.y + 2.2, e.z, 'BACKDOOR OPEN!', '#feca57', 1.1); A.toast('🎁➡️🐴 That free gift was a <b>Trojan</b>! Never install “free” things from unknown sources.'); e.vy = 8; A.Audio.play('glitch'); } }
+      if (e.state === 'idle' && d < aggro && !safe) { e.state = 'chase'; bark(e); if (e.disguised) { e.disguised = false; for (var pv = 0; pv < 2; pv++) { var pa2 = e.ry + (pv ? 1.2 : -1.2), pvv = make('virus', e.lvl, e.x + Math.sin(pa2) * 1.6, e.z + Math.cos(pa2) * 1.6, e.zone); pvv.copy = true; pvv.state = 'chase'; pvv.vy = 6; } floater(e.x, e.y + 2.2, e.z, 'BACKDOOR OPEN!', '#feca57', 1.1); A.toast('🎁➡️🐴 That free gift was a <b>Trojan</b>! Never install “free” things from unknown sources.'); e.vy = 8; A.Audio.play('glitch'); } }
       if (e.state === 'chase' && !safe) {
         if (e.type === 'spyware' && !e.told) { e.told = 1; var nAl = 0; enemies.forEach(function (o) { if (o.alive && o !== e && o.state === 'idle' && !o.disguised && Math.hypot(o.x - e.x, o.z - e.z) < 28) { o.state = 'chase'; nAl++; } });
           floater(e.x, e.y + 1.8, e.z, '📡 TARGET SPOTTED', '#48dbfb', 1); if (nAl) A.toast('👁️ Spyware <b>reported your location</b> - ' + nAl + ' more malware ' + (nAl === 1 ? 'is' : 'are') + ' coming for you!'); }
@@ -473,7 +479,13 @@
             else shoot('e', e.x, sy, e.z, dx / l, (ty - sy) / l, dz / l, 17, e.dmg, { col: c, r: 0.25, src: e });
           }
         } else {
-          if (d > e.t.range * 0.8) { mvx = dx; mvz = dz; }
+          // (v243) flanking: with others after you too, each comes at you from its own side rather than all down one line
+          if (d > e.t.range * 0.8) { if (CHASE > 1 && d > 2.6 && !e.t.brute) { var fa = (e.id * 2.39996) % 6.283; mvx = dx + Math.sin(fa) * Math.min(2.2, d * 0.4); mvz = dz + Math.cos(fa) * Math.min(2.2, d * 0.4); } else { mvx = dx; mvz = dz; } }
+          // (v243) the lunge: from three to six and a half metres it crouches - the red "!" - and then leaps at you; sidestep it
+          if (!e.t.brute) { if (e.lcd === undefined) { e.lcd = rnd(1.5, 3); e.lw = 0; e.lunge = 0; } e.lcd -= dt;
+            if (e.lw > 0) { spd = 0; e.lw -= dt; if (e.lw <= 0) { var ll = d || 1; e.vx = dx / ll * 12; e.vz = dz / ll * 12; e.lunge = 0.42; e.lhit = false; A.Audio.play('click'); } }
+            else if (e.lunge > 0) { e.lunge -= dt; spd = 0; if (!e.lhit && d < e.t.range + 0.35 && Math.abs(p.y - e.y) < 2) { e.lhit = true; hurtPlayer(e.dmg, e); p.vx += dx / (d || 1) * 6; p.vz += dz / (d || 1) * 6; } }
+            else if (e.lcd <= 0 && d > 3 && d < 6.5 && e.wind <= 0 && e.stun <= 0 && Math.abs(p.y - e.y) < 1.5) { e.lcd = rnd(3.5, 6.5); e.lw = 0.5; } }
           if (e.wind > 0) { spd = 0; e.wind -= dt; if (e.wind <= 0) {
             var reach = e.t.range + (e.t.brute ? 1 : 0.4);
             if (e.t.brute) { A.FX.dust(e.x + Math.sin(e.ry) * 1.6, e.y, e.z + Math.cos(e.ry) * 1.6, 20); A.shake(0.2); A.Audio.play('hit'); }
@@ -948,7 +960,7 @@
       rr(c, x, y, wdt * e.shown, 7, 3.5); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();
       var gr = c.createLinearGradient(0, y, 0, y + 7); var hc = f > 0.5 ? ['#7dff8a', '#1fbf4f'] : f > 0.25 ? ['#ffe066', '#f0a020'] : ['#ff7b7b', '#d62828'];
       gr.addColorStop(0, hc[0]); gr.addColorStop(1, hc[1]); rr(c, x, y, wdt * f, 7, 3.5); c.fillStyle = gr; c.fill();
-      if (e.wind > 0) { c.fillStyle = '#ff4d4d'; c.font = '900 16px system-ui'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText('!', s[0], y - (e.t.minion ? 4 : 22)); }
+      if (e.wind > 0 || e.lw > 0) { c.fillStyle = '#ff4d4d'; c.font = '900 16px system-ui'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText('!', s[0], y - (e.t.minion ? 4 : 22)); }
       c.globalAlpha = 1;
     });
     floaters.forEach(function (f) {
