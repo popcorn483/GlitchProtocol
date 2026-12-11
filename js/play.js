@@ -1018,6 +1018,10 @@
       ['printer', '🖨️ The Reprographics printer', 'Reprographics', 0, null, null, ['A sticky note on the printer: “PC LOAD LETTER”. Underneath, in three different pens: “what does that MEAN”.', 'Printers are output devices. This one mostly outputs error messages.']],
       ['socks', '🧦 Lost property', 'PE Classroom', -4.15, null, null, ['The lost property box: fourteen left socks, a gum shield, and a calculator still showing 0.1 + 0.2 = 0.30000000000000004.', 'That last one is a real floating-point rounding error. The socks are a mystery nobody in Computer Science can solve.']],
       ['wifi', '📶 The Wi-Fi sweet spot', 'Dining Room', 0, null, null, ['A worn patch of floor by the window. Full Wi-Fi bars, here and only here. Every Year 8 in the school knows it.', 'Signal strength drops with distance and walls - that is why big buildings need lots of access points.']]];
+    // (v238) each one a real thing in its room, where it belongs - a screen on the wall, a PC on a desk, a mug on a shelf - with a
+    //  glint and a few sparkles round it until you have found it (js/play.js drawEgg)
+    var EGGKIND = { ergslive: 'tv', ctfpc: 'pc', dtapp: 'pc', byteception: 'pc', newsletter: 'board', mug: 'mug', wilde: 'plaque', medallion: 'kit', rowers: 'oars',
+      goldball: 'goldball', duck: 'duck', biscuits: 'tin', printer: 'printer', socks: 'lost', wifi: 'wap' };
     EG.forEach(function (e) {
       var at = null;
       if (e[2] === '@castle' && CASTLE) at = outside(CASTLE.x + 4, CASTLE.z + 14);
@@ -1027,8 +1031,11 @@
       else { var rr0 = roomsNamed(e[2], e[3] || null)[0];   // (indoors: on a little stand back against a solid stretch of the room's wall, not floating in the middle of it)
         if (rr0) { var rm0 = BC.roomAt ? BC.roomAt(rr0[0], rr0[2], rr0[1]) : null, ws = wallSpotNear(rr0[0], rr0[1], rr0[2], rm0, 9); if (ws) at = { p: take(ws.p), ry: ws.ry, room: e[2], inside: true }; }
         if (!at) { USED_ROOM = {}; at = roomSpot(e[2], e[3], null, 1.3 + EGGS.length); } }
-      if (at) EGGS.push({ id: e[0], name: e[1], url: e[4], btn: e[5], lines: e[6], x: at.p[0], y: at.p[1], z: at.p[2] });
+      if (at) EGGS.push({ id: e[0], name: e[1], url: e[4], btn: e[5], lines: e[6], x: at.p[0], y: at.p[1], z: at.p[2], ry: at.ry || 0, kind: EGGKIND[e[0]] || 'shelf', inside: !!at.inside });
     });
+    // (the ones that stand on the floor are solid: the desk, the copier, the box, the plinth)
+    EGGS.forEach(function (o) { var d = { pc: [0.5, 0.3, -0.03, 0.78], printer: [0.31, 0.29, -0.02, 1.03], lost: [0.31, 0.21, -0.08, 0.4], plaque: [0.3, 0.2, 0, 0.9] }[o.kind]; if (!d || !W.cols) return;
+      var c = W.cols.add(o.x + Math.sin(o.ry) * d[2], o.z + Math.cos(o.ry) * d[2], d[0], d[1], o.ry, o.y, o.y + d[3], 7); c.game = true; });
   }
 
   // ================= (v231) the story, built out: Mr Butler's visits, jobs on offer, and the grounds' activities =================
@@ -1993,6 +2000,68 @@
     else { bx(0, 0.55, 0, 0.5, 1.1, 0.4, [0.12, 0.14, 0.18]); bx(0, 1.25, 0.05, 0.56, 0.42, 0.06, [0.1, 0.4, 0.9], 0.9); bx(0, 1.25, 0.09, 0.46, 0.08, 0.01, [1, 1, 1], 1); }
   }
   var MESH = {};
+  // ---- (v238) the Easter eggs as things in the room: local frame - origin on the floor 0.33 m out from the wall, +z into the room, the
+  //      wall's face at z -0.33 (outdoors: on the ground, facing the way given). Until found: a soft glint and sparkles about the
+  //      thing's 'hot' point; once found it stays, an ordinary part of the room
+  var EGM = {};
+  function egMesh() { if (EGM.box) return; EGM.box = R.prim('egg_box', BC.P.box()); EGM.cyl = R.prim('egg_cyl', BC.P.cyl(16)); EGM.sph = R.prim('egg_sph', BC.P.sphere(12)); }
+  function drawEgg(o, live) {
+    egMesh(); var w = M4.trs(o.x, o.y, o.z, o.ry), T = performance.now() / 1000, gl = live ? 0.35 + 0.35 * Math.max(0, Math.sin(T * 2.2 + o.x)) : 0, hot = [0, 1, 0];
+    function B(x, y, z, sx, sy, sz, c, em, ry2) { R.draw(EGM.box, M4.mul(w, M4.trs(x, y, z, ry2 || 0, sx, sy, sz)), c, em || 0); }
+    function C(x, y, z, sx, sy, sz, c, em) { R.draw(EGM.cyl, M4.mul(w, M4.trs(x, y, z, 0, sx, sy, sz)), c, em || 0); }
+    function S(x, y, z, sx, sy, sz, c, em) { R.draw(EGM.sph, M4.mul(w, M4.trs(x, y, z, 0, sx, sy, sz)), c, em || 0); }
+    function desk() { B(0, 0.735, -0.03, 1.0, 0.03, 0.6, [0.78, 0.72, 0.62]); [[-0.46, -0.3], [0.46, -0.3], [-0.46, 0.24], [0.46, 0.24]].forEach(function (q) { B(q[0], 0.36, q[1], 0.04, 0.72, 0.04, [0.3, 0.32, 0.35]); }); }
+    function shelf(h) { B(0, h, -0.2, 0.62, 0.03, 0.26, [0.74, 0.62, 0.46]); [-0.24, 0.24].forEach(function (q) { B(q, h - 0.08, -0.31, 0.03, 0.14, 0.03, [0.35, 0.36, 0.38]); }); }
+    var k = o.kind;
+    if (k === 'tv') {   // the canteen's scoreboard screen, on the wall
+      B(0, 2.05, -0.3, 1.3, 0.76, 0.05, [0.06, 0.06, 0.07]); B(0, 2.05, -0.272, 1.2, 0.66, 0.01, [0.05, 0.22, 0.12], 0.9);
+      B(-0.28, 2.18, -0.265, 0.36, 0.14, 0.004, [1, 1, 1], 1.4); B(0.28, 2.18, -0.265, 0.36, 0.14, 0.004, [1, 0.8, 0.2], 1.4); B(0, 1.92, -0.265, 0.7, 0.1, 0.004, [0.7, 1, 0.8], 1.1);
+      hot = [0, 2.05, -0.25]; }
+    else if (k === 'pc') {   // a PC on a little desk against the wall, its screen on
+      desk(); B(0, 0.76, -0.16, 0.2, 0.02, 0.16, [0.15, 0.15, 0.17]); B(0, 0.86, -0.18, 0.04, 0.2, 0.03, [0.15, 0.15, 0.17]);
+      B(0, 1.06, -0.18, 0.58, 0.36, 0.03, [0.08, 0.08, 0.09]);
+      var sc = o.id === 'ctfpc' ? [0.05, 0.35, 0.12] : o.id === 'dtapp' ? [0.15, 0.35, 0.8] : [0.5 + 0.5 * Math.sin(T * 3), 0.5 + 0.5 * Math.sin(T * 3 + 2), 0.5 + 0.5 * Math.sin(T * 3 + 4)];
+      B(0, 1.06, -0.163, 0.53, 0.31, 0.005, sc, 1.1); B(0, 1.15, -0.159, 0.36, 0.04, 0.003, [1, 1, 1], 1.3);
+      B(0, 0.755, 0.06, 0.44, 0.015, 0.14, [0.2, 0.2, 0.22]); B(0.32, 0.755, 0.08, 0.06, 0.02, 0.1, [0.2, 0.2, 0.22]); hot = [0, 1.06, -0.12]; }
+    else if (k === 'board') {   // a cork noticeboard on the wall, the newsletter pinned in the middle
+      B(0, 1.5, -0.31, 1.1, 0.78, 0.03, [0.62, 0.45, 0.28]); B(0, 1.5, -0.317, 1.16, 0.84, 0.02, [0.85, 0.85, 0.82]);
+      [[-0.32, 1.66, [1, 1, 0.95]], [0.3, 1.7, [0.95, 0.85, 0.4]], [-0.34, 1.3, [0.6, 0.8, 1]], [0.33, 1.3, [1, 0.7, 0.75]]].forEach(function (q) { B(q[0], q[1], -0.292, 0.28, 0.24, 0.004, q[2]); });
+      B(0, 1.5, -0.29, 0.3, 0.4, 0.004, [1, 1, 1], 0.3); B(0, 1.64, -0.288, 0.24, 0.05, 0.002, [0.12, 0.35, 0.75], 0.4); hot = [0, 1.5, -0.27]; }
+    else if (k === 'mug' || k === 'duck' || k === 'tin') {   // on a little shelf on the wall
+      shelf(1.12); var y0 = 1.135;
+      if (k === 'mug') { C(0, y0 + 0.055, -0.2, 0.09, 0.11, 0.09, [0.96, 0.96, 0.94]); C(0, y0 + 0.105, -0.2, 0.075, 0.005, 0.075, [0.28, 0.15, 0.08]); B(0.06, y0 + 0.055, -0.2, 0.02, 0.06, 0.02, [0.96, 0.96, 0.94]); B(0, y0 + 0.06, -0.153, 0.05, 0.04, 0.002, [0.8, 0.1, 0.15]); B(-0.08, y0 + 0.02, -0.15, 0.07, 0.07, 0.003, [1, 0.92, 0.3]); hot = [0, y0 + 0.08, -0.2]; }
+      else if (k === 'duck') { S(0, y0 + 0.06, -0.2, 0.15, 0.11, 0.12, [1, 0.86, 0.15]); S(0.04, y0 + 0.15, -0.2, 0.08, 0.08, 0.08, [1, 0.86, 0.15]); B(0.09, y0 + 0.145, -0.2, 0.05, 0.02, 0.035, [1, 0.5, 0.1]); B(0, y0 + 0.07, -0.2, 0.155, 0.04, 0.125, [0.9, 1, 0.2], 0.3); hot = [0, y0 + 0.1, -0.2]; }
+      else { C(0, y0 + 0.07, -0.2, 0.22, 0.14, 0.22, [0.7, 0.12, 0.14]); C(0, y0 + 0.145, -0.2, 0.225, 0.01, 0.225, [0.85, 0.75, 0.3]); B(0, y0 + 0.07, -0.088, 0.12, 0.06, 0.003, [0.95, 0.92, 0.85]); hot = [0, y0 + 0.08, -0.2]; } }
+    else if (k === 'printer') {   // the copier against the wall, a sticky note on its lid
+      B(0, 0.5, -0.02, 0.62, 1.0, 0.58, [0.86, 0.87, 0.88]); B(0, 1.01, -0.02, 0.62, 0.03, 0.58, [0.3, 0.32, 0.35]); B(0, 0.7, 0.27, 0.5, 0.06, 0.01, [0.2, 0.2, 0.22]);
+      B(0.18, 0.92, 0.272, 0.12, 0.06, 0.004, [0.2, 0.6, 1], 0.8); B(-0.15, 1.03, 0.1, 0.08, 0.004, 0.08, [1, 0.92, 0.3]); B(0.05, 0.3, 0.27, 0.5, 0.1, 0.01, [0.75, 0.76, 0.78]); hot = [0, 1.05, 0.05]; }
+    else if (k === 'lost') {   // the lost property box on the floor by the wall: socks spilling over its edge
+      B(0, 0.18, -0.08, 0.62, 0.36, 0.42, [0.32, 0.45, 0.62]); B(0, 0.35, -0.08, 0.56, 0.02, 0.36, [0.1, 0.1, 0.12]);
+      [[-0.18, 0.37, -0.1, [1, 1, 1]], [0.05, 0.38, -0.02, [0.85, 0.2, 0.2]], [0.2, 0.37, -0.14, [0.2, 0.3, 0.8]], [-0.02, 0.39, -0.16, [0.95, 0.85, 0.2]], [0.24, 0.3, 0.14, [0.2, 0.7, 0.3]]].forEach(function (q, i) { B(q[0], q[1], q[2], 0.18, 0.05, 0.07, q[3], 0, i * 0.7); });
+      B(0, 0.24, 0.133, 0.3, 0.08, 0.004, [1, 1, 1]); hot = [0, 0.4, -0.08]; }
+    else if (k === 'wap') {   // the Wi-Fi access point high on the wall, its light blinking; the floor worn pale under it
+      R.draw(EGM.cyl, M4.mul(w, M4.trs(0, 2.45, -0.278, 0, 0.26, 0.04, 0.26, Math.PI / 2)), [0.95, 0.95, 0.96], 0);
+      B(0, 2.45, -0.255, 0.03, 0.03, 0.005, Math.sin(T * 6) > 0 ? [0.3, 0.7, 1] : [0.1, 0.2, 0.3], 2);
+      C(0, 0.003, 0.4, 0.9, 0.004, 0.7, [0.72, 0.72, 0.7]); hot = [0, 2.45, -0.25]; }
+    else if (k === 'plaque') {   // a stone plinth with a bronze plaque
+      B(0, 0.45, 0, 0.6, 0.9, 0.4, [0.62, 0.6, 0.56]); R.draw(EGM.box, M4.mul(w, M4.trs(0, 0.92, 0.03, 0, 0.5, 0.04, 0.32, -0.5)), [0.62, 0.42, 0.18], 0.15); hot = [0, 0.95, 0.03]; }
+    else if (k === 'kit') {   // a kit bag, a ball and a line of cones on the grass
+      B(0, 0.14, 0, 0.7, 0.28, 0.32, [0.08, 0.12, 0.35]); B(0, 0.29, 0, 0.5, 0.03, 0.04, [0.1, 0.1, 0.1]); S(0.6, 0.11, 0.2, 0.3, 0.19, 0.19, [0.95, 0.95, 0.95]);
+      [-0.9, -0.4, 0.1, 0.6].forEach(function (q) { C(q, 0.06, 0.9, 0.18, 0.12, 0.18, [1, 0.5, 0.1]); }); hot = [0, 0.3, 0]; }
+    else if (k === 'oars') {   // a pair of oars resting on a trestle
+      [-0.4, 0.4].forEach(function (q) { B(q, 0.35, 0, 0.06, 0.7, 0.5, [0.4, 0.3, 0.2]); });
+      [-0.1, 0.1].forEach(function (q) { B(0, 0.73, q, 3.6, 0.04, 0.04, [0.9, 0.9, 0.88]); B(1.65, 0.73, q, 0.4, 0.02, 0.14, [0.1, 0.35, 0.2]); }); hot = [0, 0.75, 0]; }
+    else if (k === 'goldball') {   // a golden rugby ball on its tee
+      C(0, 0.05, 0, 0.14, 0.1, 0.14, [0.9, 0.4, 0.1]); R.draw(EGM.sph, M4.mul(w, M4.trs(0, 0.25, 0, T * 0.4, 0.2, 0.2, 0.32, 0.6)), [1, 0.8, 0.25], 0.5 + gl); hot = [0, 0.25, 0]; }
+    else { shelf(1.12); hot = [0, 1.2, -0.2]; }
+    if (!live) return;
+    // the glint and the sparkles
+    var hp = M4.mul(w, M4.trs(hot[0], hot[1], hot[2], 0, 1, 1, 1)), hx = hp[12], hy = hp[13], hz = hp[14];
+    for (var i = 0; i < 4; i++) { var ph = T * (0.9 + i * 0.13) + i * 1.7 + o.x, r = 0.28 + 0.06 * Math.sin(T * 1.3 + i), tw = Math.max(0, Math.sin(T * 3.1 + i * 2.3));
+      if (tw < 0.15) continue; var sz = 0.035 * tw + 0.01;
+      R.draw(MESH.oct, M4.trs(hx + Math.cos(ph) * r, hy + 0.12 * Math.sin(ph * 1.7) + 0.08, hz + Math.sin(ph) * r, T * 2 + i, sz, sz * 1.6, sz), [1, 0.92, 0.55, 1], 2.4); }
+    var gp = 0.5 + 0.5 * Math.sin(T * 2.2 + o.x); if (gp > 0.85) R.draw(MESH.oct, M4.trs(hx, hy + 0.05, hz, T * 4, 0.06 * (gp - 0.85) / 0.15, 0.12 * (gp - 0.85) / 0.15, 0.06 * (gp - 0.85) / 0.15), [1, 1, 0.9, 1], 3);
+  }
   function shapes() { if (MESH.oct) return; MESH.oct = R.prim('g_oct', BC.P.octa()); MESH.cyl = R.prim('g_cyl', BC.P.cyl(16)); MESH.tor = R.prim('g_tor', BC.P.torus(24, 0.08)); }
   // ---------------- the computer pillars (the Firewall Trials' posts and the data relays): each sunk under a steel hatch in the
   //  grass, it bursts up out of the ground - a shudder, a spray of earth, a hum - when you come within 26 m, and sinks back once you
@@ -2063,10 +2132,7 @@
       R.draw(R.meshCache.box, M4.mul(w, M4.trs(0, 0.85, 0, 0, 0.7, 1.7, 0.6)), [0.13, 0.12, 0.2], 0); var cor = o.corrupt && !o.corrupt.dead, fl = cor && Math.sin(T * 23 + o.x) > 0.2;
       R.draw(R.meshCache.box, M4.mul(w, M4.trs(0, 1.25, 0.31, 0, 0.55, 0.45, 0.02)), cor ? (fl ? [1, 0.15, 0.25] : [0.35, 0.02, 0.08]) : dn ? [0.25, 0.95, 0.5] : [0.3, 0.6, 1], 1.2);
       R.draw(R.meshCache.box, M4.mul(w, M4.trs(0, 1.78, 0.2, 0, 0.66, 0.16, 0.24)), [1, 0.3, 0.75], 1); R.draw(R.meshCache.box, M4.mul(w, M4.trs(0, 0.9, 0.36, 0, 0.6, 0.08, 0.2)), [0.25, 0.25, 0.3], 0); });
-    EGGS.forEach(function (o) { if (G.flags['egg_' + o.id] || Math.hypot(o.x - e[0], o.z - e[2]) > 40) return;   // (a golden egg on a white stand, turning slowly)
-      R.draw(R.meshCache.cyl || R.meshCache.box, M4.trs(o.x, o.y + 0.45, o.z, 0, 0.32, 0.9, 0.32), [0.95, 0.95, 0.97], 0);
-      R.draw(R.meshCache.sph, M4.trs(o.x, o.y + 1.12 + 0.03 * Math.sin(T * 2 + o.x), o.z, T * 0.8, 0.2, 0.27, 0.2), [1, 0.82, 0.25], 0.7);
-      R.draw(R.meshCache.sph, M4.trs(o.x, o.y + 1.12 + 0.03 * Math.sin(T * 2 + o.x), o.z, T * 0.8, 0.205, 0.05, 0.205), [0.85, 0.2, 0.35], 0.5); });
+    EGGS.forEach(function (o) { if (Math.hypot(o.x - e[0], o.z - e[2]) > 40 || !R.inView(o.x, o.y + 1, o.z, 1.5)) return; drawEgg(o, !G.flags['egg_' + o.id]); });
     activeQuests().forEach(function (Q) { var st = stepOf(Q); if (!st || st.kind !== 'fetch') return; var fp = SPOT[st.at]; if (!fp || Math.hypot(fp[0] - e[0], fp[2] - e[2]) > 60) return;
       R.draw(MESH.oct, M4.trs(fp[0], fp[1] + 1.0 + 0.1 * Math.sin(T * 3), fp[2], T * 2, 0.26, 0.36, 0.26), [1, 0.62, 0.2, 1], 1.6); R.draw(MESH.tor, M4.trs(fp[0], fp[1] + 0.06, fp[2], T, 0.7, 0.7, 0.7, Math.PI / 2), [1, 0.62, 0.2, 1], 1.2); });
     // a yellow diamond over everyone who has a story step for you
