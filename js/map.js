@@ -53,6 +53,38 @@
         if (!best || n > best[0]) best = [n, sx / n, sz / n]; }
       if (best && !out.some(function (o) { return o.D.i === d && Math.hypot(o.x - best[1], o.z - best[2]) < 25; })) out.push({ D: BC.DEPTS[d - 1], x: best[1], z: best[2], n: best[0], y: L.y }); } });
     return (cache[key] = out); }
+  // (v245) a storey's own outlines from the plans, in the world frame: every floor, wall and pane as a four-cornered shape
+  var PLC = {};
+  function planOf(y) { var key = String(y); if (PLC[key]) return PLC[key]; var out = { floor: [], walls: [], glass: [] };
+    (S.parts || []).forEach(function (part) { (part.levels || []).forEach(function (Lv) { if (Math.abs(Lv.y - y) > 0.3) return;
+      function quad(r, pad) { pad = pad || 0; return [Wp(part, r[0] - pad, r[1] - pad), Wp(part, r[2] + pad, r[1] - pad), Wp(part, r[2] + pad, r[3] + pad), Wp(part, r[0] - pad, r[3] + pad)]; }
+      (Lv.floor || []).forEach(function (r) { out.floor.push(quad(r, 0.06)); }); (Lv.walls || []).forEach(function (r) { out.walls.push(quad(r)); out.floor.push(quad(r, 0.02)); }); (Lv.glass || []).forEach(function (r) { out.glass.push(quad(r)); out.floor.push(quad(r, 0.02)); }); }); });
+    return (PLC[key] = out); }
+  // (and the departments' colours under that outline, on a 25 cm grid: each metre cell's colour flows out from its centre and stops at
+  //  the plans' walls, so a room's colour meets the corridor's at the wall between them, not in a smudge or a staircase; remade only
+  //  when a department is picked)
+  var OWN = {}, CIM = {};
+  function owners(L) { var key = String(L.y); if (OWN[key]) return OWN[key]; var ZG = BC.ZG, F = 4, i0 = 1e9, j0 = 1e9, i1 = -1, j1 = -1;
+    for (var c = 0; c < L.floor.length; c++) if (L.floor[c]) { var ci = c % ZG.NX, cj = (c / ZG.NX) | 0; if (ci < i0) i0 = ci; if (ci > i1) i1 = ci; if (cj < j0) j0 = cj; if (cj > j1) j1 = cj; }
+    if (i1 < 0) return (OWN[key] = null); i0 = Math.max(0, i0 - 2); j0 = Math.max(0, j0 - 2); i1 = Math.min(ZG.NX - 1, i1 + 2); j1 = Math.min(ZG.NZ - 1, j1 + 2);
+    var W = (i1 - i0 + 1) * F, H = (j1 - j0 + 1) * F, X0 = ZG.X0 + i0, Z0 = ZG.Z0 + j0, blk = new Uint8Array(W * H), own = new Int32Array(W * H).fill(-1), q = new Int32Array(W * H), qh = 0, qt = 0;
+    planOf(L.y).walls.forEach(function (Q) { var xs = Q.map(function (p) { return p[0]; }), zs = Q.map(function (p) { return p[1]; }), cx = (xs[0] + xs[2]) / 2, cz = (zs[0] + zs[2]) / 2;
+      var ex = [Q[1][0] - Q[0][0], Q[1][1] - Q[0][1]], ez = [Q[3][0] - Q[0][0], Q[3][1] - Q[0][1]], lx = Math.hypot(ex[0], ex[1]) || 1e-6, lz = Math.hypot(ez[0], ez[1]) || 1e-6, hx = lx / 2 + 0.09, hz = lz / 2 + 0.09;
+      ex = [ex[0] / lx, ex[1] / lx]; ez = [ez[0] / lz, ez[1] / lz];
+      var a0 = Math.floor((Math.min.apply(null, xs) - 0.1 - X0) * F), a1 = Math.ceil((Math.max.apply(null, xs) + 0.1 - X0) * F), b0 = Math.floor((Math.min.apply(null, zs) - 0.1 - Z0) * F), b1 = Math.ceil((Math.max.apply(null, zs) + 0.1 - Z0) * F);
+      for (var b = Math.max(0, b0); b <= Math.min(H - 1, b1); b++) for (var a = Math.max(0, a0); a <= Math.min(W - 1, a1); a++) { var px = X0 + (a + 0.5) / F - cx, pz = Z0 + (b + 0.5) / F - cz;
+        if (Math.abs(px * ex[0] + pz * ex[1]) <= hx && Math.abs(px * ez[0] + pz * ez[1]) <= hz) blk[b * W + a] = 1; } });
+    for (var cj2 = j0; cj2 <= j1; cj2++) for (var ci2 = i0; ci2 <= i1; ci2++) { var cc = cj2 * ZG.NX + ci2; if (!L.floor[cc]) continue; var s0 = ((cj2 - j0) * F + 2) * W + (ci2 - i0) * F + 2; if (blk[s0]) continue; own[s0] = cc; q[qt++] = s0; }
+    while (qh < qt) { var s1 = q[qh++], sa = s1 % W, o = own[s1]; [sa > 0 ? s1 - 1 : -1, sa < W - 1 ? s1 + 1 : -1, s1 - W, s1 + W].forEach(function (n) { if (n < 0 || n >= W * H || blk[n] || own[n] >= 0) return; own[n] = o; q[qt++] = n; }); }
+    for (var k2 = 0; k2 < W * H; k2++) if (own[k2] < 0) { var nb = [k2 - 1, k2 + 1, k2 - W, k2 + W].filter(function (n) { return n >= 0 && n < W * H && own[n] >= 0 && !blk[n]; })[0]; if (nb !== undefined) own[k2] = own[nb]; }
+    return (OWN[key] = { own: own, W: W, H: H, X0: X0, Z0: Z0, F: F }); }
+  function colourImg(L) { var key = L.y + '|' + (SEL || ''); if (CIM[key]) return CIM[key]; var O = owners(L); if (!O) return null;
+    function rgb(h, a) { var c = parseInt(h.slice(1), 16), r = c >> 16 & 255, gg = c >> 8 & 255, b = c & 255; return [r + (255 - r) * a, gg + (255 - gg) * a, b + (255 - b) * a]; }
+    var memo = {}, cv = document.createElement('canvas'); cv.width = O.W; cv.height = O.H; var cx = cv.getContext('2d'), im = cx.createImageData(O.W, O.H), A = im.data;
+    function colOf(c) { if (memo[c]) return memo[c]; var d = L.zone[c], D = d ? BC.DEPTS[d - 1] : null, room = !L.corr[c], col;
+      if (SEL && D && SEL !== D.id) col = room ? [77, 88, 102] : [109, 120, 135]; else col = D ? rgb(D.col, room ? 0.08 : 0.55) : (room ? [93, 107, 124] : [133, 146, 161]); return (memo[c] = col); }
+    for (var k = 0; k < O.W * O.H; k++) { var o = O.own[k], col = o >= 0 ? colOf(o) : [133, 146, 161]; A[k * 4] = col[0]; A[k * 4 + 1] = col[1]; A[k * 4 + 2] = col[2]; A[k * 4 + 3] = 255; }
+    cx.putImageData(im, 0, 0); Object.keys(CIM).forEach(function (q2) { if (q2.split('|')[0] === String(L.y)) delete CIM[q2]; }); return (CIM[key] = { cv: cv, O: O }); }
   function draw() {
     var cv = ui.querySelector('canvas'), g = cv.getContext('2d'), dpr = window.devicePixelRatio || 1, Wd = cv.clientWidth, Hd = cv.clientHeight;
     cv.width = Wd * dpr; cv.height = Hd * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, Wd, Hd);
@@ -65,18 +97,13 @@
     x0 = Math.max(0, x0); z0 = Math.max(0, z0); x1 = Math.min(ZG.NX - 1, x1); z1 = Math.min(ZG.NZ - 1, z1);
     var W1 = [255, 255, 255], sk = k + 0.6;
     Ls.forEach(function (L) {
-      for (var j = z0; j <= z1; j++) for (var i = x0; i <= x1; i++) { var c = j * ZG.NX + i; if (!L.floor[c]) continue; var d = L.zone[c], D = d ? BC.DEPTS[d - 1] : null, room = !L.corr[c];
-        var col = D ? (room ? mix(D.col, W1, 0.08) : mix(D.col, W1, 0.55)) : (room ? '#5d6b7c' : '#8592a1');
-        if (SEL && D && SEL !== D.id) col = room ? '#4d5866' : '#6d7887';
-        g.fillStyle = col; var p = P(ZG.X0 + i, ZG.Z0 + j); g.fillRect(p[0], p[1], sk, sk); }
-      // the walls: between floor cells you can't walk between, and round the edge of the floor
-      g.beginPath();
-      for (j = z0; j <= z1; j++) for (i = x0; i <= x1; i++) { c = j * ZG.NX + i; if (!L.floor[c]) continue; var p0 = P(ZG.X0 + i, ZG.Z0 + j);
-        if (i + 1 < ZG.NX && !L.ex[c]) { g.moveTo(p0[0] + k, p0[1]); g.lineTo(p0[0] + k, p0[1] + k); }
-        if (i > 0 && !L.floor[c - 1]) { g.moveTo(p0[0], p0[1]); g.lineTo(p0[0], p0[1] + k); }
-        if (j + 1 < ZG.NZ && !L.ez[c]) { g.moveTo(p0[0], p0[1] + k); g.lineTo(p0[0] + k, p0[1] + k); }
-        if (j > 0 && !L.floor[c - ZG.NX]) { g.moveTo(p0[0], p0[1]); g.lineTo(p0[0] + k, p0[1]); } }
-      g.strokeStyle = 'rgba(12,18,26,.9)'; g.lineWidth = Math.max(1, Math.min(2.5, k * 0.16)); g.stroke();
+      // (v245: drawn from the plans themselves, not the 1 m grid - the floors' own outlines, the turned wing at its own angle, the walls
+      //  as the plans draw them; the departments' colours laid under, blended between the metre cells, so nothing is stepped or jagged)
+      var PL = planOf(L.y), img = colourImg(L);
+      g.save(); g.beginPath(); PL.floor.forEach(function (q) { var a = P(q[0][0], q[0][1]); g.moveTo(a[0], a[1]); for (var n = 1; n < 4; n++) { var b = P(q[n][0], q[n][1]); g.lineTo(b[0], b[1]); } g.closePath(); }); g.clip();
+      if (img) { g.imageSmoothingEnabled = true; var o0 = P(img.O.X0, img.O.Z0); g.drawImage(img.cv, o0[0], o0[1], img.O.W / img.O.F * k, img.O.H / img.O.F * k); } g.restore();
+      g.fillStyle = 'rgba(12,18,26,.92)'; g.beginPath(); PL.walls.forEach(function (q) { var a = P(q[0][0], q[0][1]); g.moveTo(a[0], a[1]); for (var n = 1; n < 4; n++) { var b = P(q[n][0], q[n][1]); g.lineTo(b[0], b[1]); } g.closePath(); }); g.fill();
+      g.fillStyle = 'rgba(150,205,235,.85)'; g.beginPath(); PL.glass.forEach(function (q) { var a = P(q[0][0], q[0][1]); g.moveTo(a[0], a[1]); for (var n = 1; n < 4; n++) { var b = P(q[n][0], q[n][1]); g.lineTo(b[0], b[1]); } g.closePath(); }); g.fill();
       // the stairs and lifts: a small mark
       if (k > 3) { g.fillStyle = 'rgba(255,255,255,.85)'; (L.stairSeeds || []).forEach(function (c2, n) { if (n % 3) return; var p2 = P(ZG.cx(c2) - 0.15, ZG.cz(c2) - 0.15); g.fillRect(p2[0], p2[1], Math.max(1.5, k * 0.3), Math.max(1.5, k * 0.3)); }); } });
     // labels: departments first, then (zoomed in) the rooms with their numbers
@@ -103,12 +130,18 @@
       if (l[6]) ui._pins.push([l[0], l[1], l[6], w / 2]); }); }
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   // ---- the grounds and the estate ----
+  var WIMG = null;
+  function waterImg(Wm) { if (WIMG) return WIMG; var x0 = -440, z0 = -740, sc = 2, w = 390, h = 535, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var cx = cv.getContext('2d'), im = cx.createImageData(w, h), A = im.data;
+    for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) { var wd = Wm.waterDist(x0 + (i + 0.5) * sc, z0 + (j + 0.5) * sc), al = Math.max(0, Math.min(1, 0.5 - wd / (sc * 1.2))), q = (j * w + i) * 4;
+      A[q] = 58; A[q + 1] = 120; A[q + 2] = 184; A[q + 3] = Math.round(al * 255); }
+    cx.putImageData(im, 0, 0); return (WIMG = { cv: cv, x0: x0, z0: z0, w: w, h: h, s: sc }); }
   function drawEstate(g, Wd, Hd, P, k, inf, LB) {
     var Wm = Rp.W, st = Math.max(2, Math.min(8, 6 / Math.max(0.5, k / 0.9)));
     g.fillStyle = '#3f7a46'; g.fillRect(0, 0, Wd, Hd);
     var V = VIEW[cur], xa = V.cx - Wd / 2 / k, xb = V.cx + Wd / 2 / k, za = V.cz - Hd / 2 / k, zb = V.cz + Hd / 2 / k;
-    g.fillStyle = '#3a78b8';
-    for (var z = Math.floor(za / st) * st; z < zb; z += st) for (var x = Math.floor(xa / st) * st; x < xb; x += st) if (Wm.waterDist && Wm.waterDist(x + st / 2, z + st / 2) <= 0) { var q = P(x, z); g.fillRect(q[0], q[1], st * k + 0.6, st * k + 0.6); }
+    // (v245: the river and the lough from a smoothed picture of the water, made once - their banks curve instead of stepping)
+    if (Wm.waterDist) { var WI = waterImg(Wm), a0 = P(WI.x0, WI.z0); g.imageSmoothingEnabled = true; g.drawImage(WI.cv, a0[0], a0[1], WI.w * WI.s * k, WI.h * WI.s * k); }
     function line(pts, col, w) { if (!pts) return; g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); pts.forEach(function (p, i) { var s = P(p[0], p[1]); if (i) g.lineTo(s[0], s[1]); else g.moveTo(s[0], s[1]); }); g.stroke(); }
     var SI = BC.SITE || {}; line(SI.a46, '#cfd3d8', Math.max(2, 7 * k)); line(SI.castleLane, '#cfd3d8', Math.max(1.5, 5 * k)); line(SI.gateDrive, '#e4dcc8', Math.max(1.5, 5 * k));
     function poly(R, fill, stroke) { g.beginPath(); R.forEach(function (p, i) { var s = P(p[0], p[1]); if (i) g.lineTo(s[0], s[1]); else g.moveTo(s[0], s[1]); }); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); } }
