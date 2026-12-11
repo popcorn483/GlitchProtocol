@@ -609,13 +609,19 @@
         if (MV[i] === 2) { addMover(cx + px, gy + h, cz + pz, 1.7, 1.7, 0, 1, 0, 0.45, 4.0, i); return; }
         techPad(B, cx + px, gy + h, cz + pz, 1.7, 1.7, T.cyan, T.cyanS, b[4]); col(px, pz, 0.85, 0.85, h - 0.1, h, 3);
         bx(px, h + 0.004, pz, 0.08, 0.006, 0.08, T.line, MT.paint); });   // (a point of light at its middle: where to land)
-      // the top deck: a bigger pad, light-bar rails on three sides (open where the last jump arrives), and a holo banner over it
-      var D = 7.0; techPad(B, cx, gy + D, cz, 2.6, 2.6, T.cyan, T.cyanS); col(0, 0, 1.3, 1.3, D - 0.16, D, 3);
-      [[-1.27, -1.27, 1.27, -1.27], [-1.27, 1.27, 1.27, 1.27], [-1.27, -1.27, -1.27, 1.27]].forEach(function (r) { techRail(B, cx + r[0], cz + r[1], cx + r[2], cz + r[3], gy + D, T.cyan);
+      // the top deck: a bigger pad, light-bar rails round it - left open on the side (or the two sides) the last pad is on, where the
+      //  last jump arrives (v248: the rails used to stand on the same three sides at every climb, and where the spiral ended on one of
+      //  them the last jump hit the rail), and a holo banner over the far side
+      var D = 7.0, LB = BDS[BDS.length - 1], lbl = Math.hypot(LB[0], LB[1]) || 1, lx = LB[0] / lbl, lz = LB[1] / lbl;
+      techPad(B, cx, gy + D, cz, 2.6, 2.6, T.cyan, T.cyanS); col(0, 0, 1.3, 1.3, D - 0.16, D, 3);
+      [[-1.27, -1.27, 1.27, -1.27, 0, -1], [-1.27, 1.27, 1.27, 1.27, 0, 1], [-1.27, -1.27, -1.27, 1.27, -1, 0], [1.27, -1.27, 1.27, 1.27, 1, 0]].forEach(function (r) {
+        if (r[4] * lx + r[5] * lz > 0.3) return;   // (the way on: open)
+        techRail(B, cx + r[0], cz + r[1], cx + r[2], cz + r[3], gy + D, T.cyan);
         col((r[0] + r[2]) / 2, (r[1] + r[3]) / 2, Math.abs(r[2] - r[0]) / 2 + 0.03, Math.abs(r[3] - r[1]) / 2 + 0.03, D, D + 1.1, 8); });
-      bx(0, D + 2.6, -1.25, 1.4, 0.7, 0.04, T.navy, MT.paint); bx(0, D + 2.6, -1.22, 1.2, 0.5, 0.01, T.gold, MT.paint);   // the climb's banner, hovering
-      bx(0, D + 2.22, -1.25, 1.4, 0.03, 0.06, T.cyan, MT.paint); bx(0, D + 2.98, -1.25, 1.4, 0.03, 0.06, T.cyan, MT.paint);
-      SCAFS.push({ id: st[0], name: st[1], x: cx, z: cz, y: gy + D, gy: gy });
+      var bnx = -lx, bnz = -lz, ba = Math.atan2(bnx, bnz) + Math.PI, bpx = bnx * 1.25, bpz = bnz * 1.25;   // (the banner over the side away from the way on, facing it)
+      [[2.6, 1.4, 0.7, 0.04, T.navy], [2.6, 1.2, 0.5, 0.01, T.gold], [2.22, 1.4, 0.03, 0.06, T.cyan], [2.98, 1.4, 0.03, 0.06, T.cyan]].forEach(function (q, k) { var o = k === 1 ? 0.03 : 0;
+        B.add(BC.P.box(), M4.trs(cx + bpx - bnx * o, gy + D + q[0], cz + bpz - bnz * o, ba, q[1], q[2], q[3]), q[4], MT.paint); });
+      SCAFS.push({ id: st[0], name: st[1], x: cx, z: cz, y: gy + D, gy: gy, last: [cx + LB[0], gy + LB[2], cz + LB[1]] });
     });
     if (SCAFS.length) SCAF2 = R.upload(B); BC.SCAFS = SCAFS;
   }

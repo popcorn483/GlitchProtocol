@@ -2,7 +2,7 @@
    Network first for the game's own files (the browser's cache answers quickly when nothing has changed), the stored copy when
    offline; the film is left to the network (a <video> asks for byte ranges a stored whole file cannot answer). A new version takes
    over at once - the next load runs it whole, never half old and half new. */
-var VERSION = 'glitch-v247';
+var VERSION = 'glitch-v248';
 var CACHE = VERSION;
 var CORE = ['./', 'index.html', 'manifest.webmanifest', 'js/gate.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'version.json']
   .map(function (p) { return new URL(p, self.location).toString(); });
