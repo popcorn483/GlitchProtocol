@@ -1949,18 +1949,18 @@
       cols.add(c[0], c[1], L2 / 2, 0.05, a2, y, y + 2.2, 2);
       return true; });
     info.inGP = inGP; info.dropDoor = function (x, z, y) { return DROPS.concat(DEAD).some(function (d) { return Math.abs(d.y - y) < 0.3 && Math.hypot(d.c[0] - x, d.c[1] - z) < 1.2; }); };
-    // the Bin Store west of the sports hall (B1 sheet, LB1_049): an open-topped enclosure on the apron, fenced in galvanised weld mesh
-    //  panels (2.4 m, posts and rails) on three sides against the hall's wall on the fourth, a pair of mesh gates in its west side
-    //  (kept shut), its name on them; inside, the school's bins - four 1100-litre Eurobins and a row of wheelie bins
-    (function () { var x0 = -86.4, x1 = -78.25, z0 = -107.1, z1 = -97.6, y = -4.15, h = 2.4, MESH = hex('#9aa3a8'), POST = hex('#7d878d');
-      function run(ax, az, bx2, bz, gate) { var L = Math.hypot(bx2 - ax, bz - az), along = Math.abs(bx2 - ax) > Math.abs(bz - az), ry = 0;
-        function at(t, o) { return [ax + (bx2 - ax) * t + (along ? 0 : o), az + (bz - az) * t + (along ? o : 0)]; }
+    // the Bin Store west of the sports hall (B1 sheet, LB1_049): an open-topped enclosure on the apron, fenced (v259) in green weld-mesh
+    //  panels like the hockey pitch's - dark green posts every 2.5 m, top, middle and bottom rails, the mesh - 2.4 m high, on three
+    //  sides against the hall's wall on the fourth; a pair of mesh gates in its west side (kept shut), its name on them; inside, the
+    //  school's bins - four 1100-litre Eurobins and a row of wheelie bins
+    (function () { var x0 = -86.4, x1 = -78.25, z0 = -107.1, z1 = -97.6, y = -4.15, h = 2.4, FEN = hex('#2d4a38'), MESH = hex('#b9cdbf');
+      function run(ax, az, bx2, bz, gate) { var L = Math.hypot(bx2 - ax, bz - az), along = Math.abs(bx2 - ax) > Math.abs(bz - az), mx = (ax + bx2) / 2, mz = (az + bz) / 2;
         var np = Math.max(1, Math.round(L / 2.5));
-        for (var k = 0; k <= np; k++) { var q = at(k / np, 0); B.add(P.box(), M4.trs(q[0], y + h / 2, q[1], 0, 0.07, h, 0.07), POST, MT.metal); }   // posts
-        [0.08, h - 0.04, h / 2].forEach(function (yy) { var q = at(0.5, 0); B.add(P.box(), M4.trs(q[0], y + yy, q[1], ry, along ? L : 0.04, 0.04, along ? 0.04 : L), POST, MT.metal); });   // rails
-        var nv = Math.round(L / 0.2); for (var i = 1; i < nv; i++) { var q2 = at(i / nv, 0); B.add(P.box(), M4.trs(q2[0], y + h / 2, q2[1], 0, 0.012, h - 0.1, 0.012), MESH, MT.metal); }   // vertical wires
-        for (var yy = 0.2; yy < h - 0.05; yy += 0.2) { var q3 = at(0.5, 0); B.add(P.box(), M4.trs(q3[0], y + yy, q3[1], 0, along ? L : 0.012, 0.012, along ? 0.012 : L), MESH, MT.metal); }   // horizontal wires
-        cols.add((ax + bx2) / 2, (az + bz) / 2, along ? L / 2 : 0.05, along ? 0.05 : L / 2, 0, y, y + h, 1); }
+        for (var k = 0; k <= np; k++) { var t = k / np; B.add(P.box(), M4.trs(ax + (bx2 - ax) * t, y + h / 2, az + (bz - az) * t, 0, 0.08, h, 0.08), FEN, MT.metal); }   // posts
+        if (gate) B.add(P.box(), M4.trs(mx, y + h / 2 - 0.02, mz, 0, 0.06, h - 0.04, 0.06), FEN, MT.metal);   // (the gates' meeting stiles)
+        [0.05, h / 2, h - 0.05].forEach(function (yy) { B.add(P.box(), M4.trs(mx, y + yy, mz, 0, along ? L : 0.06, 0.06, along ? 0.06 : L), FEN, MT.metal); });   // rails
+        G.add(P.box(), M4.trs(mx, y + h / 2, mz, 0, along ? L : 0.02, h, along ? 0.02 : L), MESH, MT.glass);   // the mesh
+        cols.add(mx, mz, along ? L / 2 : 0.06, along ? 0.06 : L / 2, 0, y, y + h, 1); }
       run(x0, z0, x1, z0); run(x0, z1, x1, z1); run(x0, z0, x0, -103.6); run(x0, -101.1, x0, z1); run(x0, -103.6, x0, -101.1, true);
       [-102.95, -101.75].forEach(function (gz) { B.add(P.box(), M4.trs(x0 - 0.06, y + 1.1, gz, 0, 0.04, 0.05, 0.3), hex('#2a2d31'), MT.metal); });   // the gate handles
       B.add(P.box(), M4.trs(x0 - 0.08, y + 1.75, -102.35, 0, 0.03, 0.5, 2.2), hex('#2e5b3c'), MT.paint);   // the sign plate

@@ -1,10 +1,7 @@
 {
- "version": "glitch-v258",
+ "version": "glitch-v259",
  "date": "2026-12-11",
  "notes": [
-  "🏠 Roofs no longer shimmer. The tiled and slate roofs sparkled with white dots that flickered as you moved: each row of tiles had a hard edge that caught the light in a single pixel. The edges are now rounded off, and the tile detail fades out smoothly with distance. Up close the tiles look the same.",
-  "🟫 The flat roofs are now a plain grey roofing membrane with faint seams instead of roof tiles, so they don't flicker either. Stone, slate, paving and timber boards fade their fine detail with distance in the same way.",
-  "📐 Every wall and window in the new building and Portora House was checked against the architects' plans. 226 leftover pieces that aren't on any plan have been removed: thin strips stuck to the faces of walls, bits inside lift shafts and stairwells, a row of glass slivers left inside the north wall, glass boxes outside doors, and stray walls outside the building.",
-  "🚪 After the clean-up every room is still closed off exactly as before, with no new gaps to the outside, and every stair still climbs to the floor above."
+  "♻️ The Bin Store beside the sports hall is now enclosed only by a green weld-mesh fence, the same as round the hockey pitch: dark green posts and rails with mesh panels, 2.4 m high, and a pair of mesh gates with the BIN STORE sign. The brick walls that had been built round it (they're not on the plans) are gone, so you can see the bins through the fence."
  ]
 }
