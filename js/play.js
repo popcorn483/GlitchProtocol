@@ -335,9 +335,21 @@
         var ry = Math.atan2(c[0] - p[0], c[1] - p[2]);
         NPCS.push({ id: id0 + i, kind: 'robot', name: m[2], role: m[3], look: look(i + id0.length, m[4], m[5], m[6]), x: p[0], y: p[1], z: p[2], ry: ry, ry0: ry, seed: 90 + i * 2.3, room: roomName, inside: true, lines: lines }); });
     }
-    group('Ensemble Practice Room', /Comb|Ens/i, [[-0.8, 0.9, 'Riff-Bot', 'Lead guitar · The Bit Shifters', '#c0392b', 'headphones'], [0.9, 0.9, 'Bass-Bot', 'Bass · The Bit Shifters', '#2980b9', 'none'],
-      [0, -1.2, 'Kick-Bot', 'Drums · The Bit Shifters', '#27ae60', 'spikes'], [0.2, 1.6, 'Echo-Bot', 'Vocals · The Bit Shifters', '#8e44ad', 'quiff']],
-      ['We’re The Bit Shifters - rehearsing for the school concert!', 'One, two, one-two-three-four!', 'Our drummer runs at 120 beats per minute. Exactly. Every time. It’s a bit robotic.', 'Sound is just numbers - we sample it 44,100 times a second.'], 'band');
+    var BANDM = [[-0.8, 0.9, 'Riff-Bot', 'Lead guitar · The Bit Shifters', '#c0392b', 'headphones', 'guitar'], [0.9, 0.9, 'Bass-Bot', 'Bass · The Bit Shifters', '#2980b9', 'none', 'bass'],
+      [0, -1.2, 'Kick-Bot', 'Drums · The Bit Shifters', '#27ae60', 'spikes', 'drums'], [0.2, 1.6, 'Echo-Bot', 'Vocals · The Bit Shifters', '#8e44ad', 'quiff', 'vocals']],
+      BANDL = ['We’re The Bit Shifters - rehearsing for the school concert!', 'One, two, one-two-three-four!', 'Our drummer runs at 120 beats per minute. Exactly. Every time. It’s a bit robotic.', 'Sound is just numbers - we sample it 44,100 times a second.', 'This one’s in E minor. Four chords and the truth - well, four chords.', 'Turn it up to eleven! (We’re robots. It goes to 255.)'];
+    // (v256) at their instruments, playing (js/band.js): the guitarist and bassist either side at the front, the singer at the mic, the
+    //  drummer sat behind the kit - all facing the front of the room, where js/furnish.js set the kit up
+    var bLab = (W.labels || []).filter(function (l) { return /Comb|Ens/i.test(l[4] || '') && Math.abs(l[2]) < 0.5; })[0];
+    var BK = bLab && BC.Band ? (BC.BANDKIT || []).filter(function (b) { return Math.abs(b.y) < 0.5; }).sort(function (a, b) { return Math.hypot(a.kit[0] - bLab[0], a.kit[1] - bLab[1]) - Math.hypot(b.kit[0] - bLab[0], b.kit[1] - bLab[1]); })[0] : null;
+    if (BK && Math.hypot(BK.kit[0] - bLab[0], BK.kit[1] - bLab[1]) < 6) {
+      var fy = Math.atan2(-BK.f[0], -BK.f[1]), cx = 0, cz = 0;
+      BANDM.forEach(function (m, i) { var at = { guitar: BK.gtr, bass: BK.bass, drums: BK.stool, vocals: BK.voc }[m[6]], y = BK.y;
+        take([at[0], y, at[1]]); cx += at[0] / 4; cz += at[1] / 4;
+        NPCS.push({ id: 'band' + i, kind: 'robot', name: m[2], role: m[3], look: look(i + 4, m[4], m[5], m[6] === 'guitar' ? 'none' : undefined), x: at[0], y: y, z: at[1], ry: fy, ry0: fy, seed: 90 + i * 2.3,
+          room: 'Ensemble Practice Room', inside: true, lines: BANDL, band: m[6] }); });
+      BC.Band.setKit(BK, fy); BC.Band.setMic(BK, BK.voc[0], BK.voc[1], fy); BC.Band.place(BK, [cx, cz]);
+    } else group('Ensemble Practice Room', /Comb|Ens/i, BANDM, BANDL, 'band');
     group('Fitness Room', /Fitness/i, [[-1.5, 0.5, 'Flex-Bot', 'Working out', '#e67e22', 'none'], [1.2, -0.8, 'Rep-Bot', 'Working out', '#16a085', 'cap'], [0.4, 1.6, 'Cardio-Bot', 'Working out', '#c0392b', 'none']],
       ['Rep 47... rep 48... my servos are burning!', 'Leg day. I don’t have legs. I’m doing it anyway.', 'Cardio keeps my fans spinning. Want to spot me?', 'Hydrate! (I use coolant.)'], 'gym');
   }
@@ -2083,6 +2095,9 @@
       if (n.object) { objectModel(R, n); return; }
       if (n.duck) return;   // (v231: Captain Quack - drawn as a duck, sagaDraw)
       if (n.id === 'mrb' && ((n.warpOut && T - n.warpOut > 0.2) || (n.warpT && T - n.warpT < 0.15))) return;   // (mid-teleport)
+      if (n.band && BC.Band) {   // (v256: The Bit Shifters - playing, js/band.js; they don't stop to face you)
+        var bp = BC.Band.pose(n.band, T, n.seed); if (n.talking) bp.talk = true;
+        BC.Char.draw(R, n.look, bp, n.x, n.y, n.z, n.ry0); if (!shadow) BC.Band.held(R, n, bp); return; }
       if (n.gym) {   // (v249: on a machine - working it; a pause to talk; the bar or handles drawn in its hands)
         var gp = Object.assign({ t: T + n.seed, seed: n.seed, talk: !!n.talking }, BC.Char.exercise(n.gym, n.talking ? 0 : T + n.seed)); if (n.talking && n.gym === 'tread') gp.walk = 0;
         if (n.g.seat) gp.seat = n.g.seat; if (n.gym === 'bench') gp.lie = n.g.lie;

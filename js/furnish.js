@@ -376,7 +376,11 @@
       } else if (kind === 'ensemble' && /comb|ensemble/i.test(rmName + ' ' + name)) {
         // a band's kit: drum kit at the back, amps, guitars on stands, a keyboard, a mic stand at the front (the band themselves:
         //  js/play.js)
-        var dk = at(o, Lr - 1.1, 0); drums(dk[0], dk[1], o.a);
+        // (v256: the kit faces the front - the drummer behind it on the stool, the room's back wall behind them - and where everything
+        //  stands is kept, for the band to play it: js/band.js)
+        var ka = Math.atan2(o.f[0], o.f[1]), dk = at(o, Lr - 1.55, 0); drums(dk[0], dk[1], ka);
+        (BC.BANDKIT = BC.BANDKIT || []).push({ name: rmName, y: y, f: o.f.slice(), s: o.s.slice(), front: at(o, 0, 0), Lr: Lr, Wd: Wd, kit: dk, ka: ka,
+          stool: [dk[0] + Math.sin(ka) * 0.8, dk[1] + Math.cos(ka) * 0.8], mic: at(o, 1.0, 0), voc: at(o, 1.4, 0), gtr: at(o, 2.05, -(Wd / 2 - 1.05)), bass: at(o, 2.05, Wd / 2 - 1.15) });
         [[Lr - 0.4, -Wd / 2 + 0.7, '#2a2a2a'], [Lr - 0.4, Wd / 2 - 0.7, '#3a2a1f']].forEach(function (q) { var c = at(o, q[0], q[1]); FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.35, c[1], o.a, 0.6, 0.7, 0.32), hex(q[2]), MT.paint); FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.35, c[1] , o.a, 0.5, 0.5, 0.01 + 0.32), hex('#7a6a55'), MT.paint); cols.add(c[0], c[1], 0.3, 0.16, o.a, y, y + 0.7, 7); });
         [[1.6, -Wd / 2 + 0.5, '#b4232a'], [1.6, Wd / 2 - 0.5, '#1f4f8f']].forEach(function (q) { guitar(at(o, q[0], q[1]), o.a, q[2]); });
         if (fits(Lr / 2, Wd / 2 - 0.4, 0.4, 1.2, 0.0)) { var kc = at(o, Lr / 2, Wd / 2 - 0.4); FB.add(PRIMS.topSides, M4.trs(kc[0], y + 0.8, kc[1], o.a + Math.PI / 2, 1.15, 0.08, 0.32), BLACK, MT.paint); FB.add(PRIMS.topSides, M4.trs(kc[0], y + 0.4, kc[1], o.a + Math.PI / 2, 0.9, 0.8, 0.05), LEG, MT.metal); }
