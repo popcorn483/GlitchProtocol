@@ -564,9 +564,10 @@
       [-1, 1].forEach(function (s) { b.add(PRIMS.topSides, M4.trs(0.9, 0.48, s * 1.6, 0, 0.1, 0.012, 1.2), hex('#c9ccd0'), MT.metal); });
       return R.upload(b);
     }
-    function storeMesh() {   // a painted steel store door: kick plate, push plate, no vision panel
+    function storeMesh() {   // a painted steel store door: kick plate, push plate, no vision panel - (v261) a deep green, set apart at a
+      //  glance from the wooden doors into rooms: a green door is a store or a cupboard, and it stays shut
       var b = new BC.Builder();
-      b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 1, 1, 1), hex('#5b6f7d'), MT.paint);
+      b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 1, 1, 1), hex('#2f5a45'), MT.paint);
       [-1, 1].forEach(function (s) { b.add(PRIMS.topSides, M4.trs(0.5, 0.06, s * 0.55, 0, 0.94, 0.1, 0.1), hex('#a9b0b6'), MT.metal);
         b.add(PRIMS.topSides, M4.trs(0.88, 0.47, s * 0.6, 0, 0.06, 0.08, 0.2), hex('#2a2f33'), MT.metal); });
       return R.upload(b);
@@ -1004,6 +1005,42 @@
       if (/stair|lift|circ|corridor|lobby|chang/i.test(nm) || side(d, sd, 8).other) return;
       d.store = { name: nm, side: sd, late: true }; d.glass = false; d.t = 0; W.cols.add(d.x, d.z, d.len / 2, 0.05, d.a, d.y, d.y + 2.1, 1); ns++; });
     if (window.console) console.log('fit-out: small rooms shut', ns);
+    // (v261) the stores and cupboards the passes above missed. Every door's two sides are flooded (to 30 m2): a side whose space holds
+    //  only stores' names on the plans - Level 00/01 and Portora House's own room schedule - is a store, its door shut whatever else
+    //  opens into it (the kitchen's cold store and equipment store, Portora House's music store, switch room, plant rooms, cleaners'
+    //  store); a side that is a dead end of 7 m2 or less with no name at all is a cupboard (a riser, a shaft with no lift in it). A
+    //  space holding any other room's name (an office, a recording booth) is left alone, and so is a glass door, a lift's, a slider.
+    var LBL = (BC.SCHOOL.rooms || []).map(function (r) { return [r[0], r[1], r[2], r[3]]; })
+      .concat((BC.SCHOOL.labels || []).map(function (l) { return [l[0], l[1], l[2], l[4]]; }))
+      .concat((BC.PH_LABELS || []).map(function (l) { return [l[0], l[1], l[2], l[4]]; }));
+    var LIFTB = (W.lifts || []).map(function (l) { return [Math.min(l.x0, l.x1) - 1, Math.min(l.z0, l.z1) - 1, Math.max(l.x0, l.x1) + 1, Math.max(l.z0, l.z1) + 1]; });
+    var NOTSTORE = /\b(wc|toilets?|shower|chang|lift|stair|lobby|corridor|circ|office|record|practice|studio|classroom|teaching|kitchen|common)/i;
+    function fill(d, sg, cap, pts) {   // the space a door opens into on one side: its area (or 1e9 past cap), another door off it, which of pts lie in it
+      var ND = DL.filter(function (o) { return Math.abs(o.y - d.y) < 0.5 && Math.hypot(o.x - d.x, o.z - d.z) < 12; }), G = 0.25;
+      var nx = Math.sin(d.a), nz = Math.cos(d.a), x0 = d.x + nx * sg * 0.35, z0 = d.z + nz * sg * 0.35, seen = { '0,0': 1 }, q = [[0, 0]], n = 0, other = false, inn = pts.map(function () { return false; });
+      function shut(x, z) { if (wallAt(x, z, d.y)) return true;
+        for (var i = 0; i < ND.length; i++) { var o = ND[i], dx = x - o.x, dz = z - o.z, ua = Math.cos(o.a), ub = -Math.sin(o.a);
+          if (Math.abs(dx * ua + dz * ub) < o.len / 2 + 0.05 && Math.abs(-dx * ub + dz * ua) < 0.14) { if (o !== d && Math.hypot(o.x - d.x, o.z - d.z) > 0.8) other = true; return true; } } return false; }
+      while (q.length) { var c = q.pop(); n++; if (n * G * G > cap) return { area: 1e9 };
+        var cx = x0 + c[0] * G, cz = z0 + c[1] * G;
+        for (var k = 0; k < pts.length; k++) if (!inn[k] && Math.abs(cx - pts[k][0]) < 0.3 && Math.abs(cz - pts[k][1]) < 0.3) inn[k] = true;
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (e) { var i = c[0] + e[0], j = c[1] + e[1], kk = i + ',' + j; if (seen[kk]) return; seen[kk] = 1; if (shut(x0 + i * G, z0 + j * G)) return; q.push([i, j]); }); }
+      return { area: n * G * G, other: other, names: pts.filter(function (p2, k) { return inn[k]; }).map(function (p2) { return p2[3]; }) }; }
+    var nst = 0, ncu = 0, STOR2 = /\belect/i;
+    DL.forEach(function (d) { if (d.store || d.slide || d.glass || (BC.neverStore && BC.neverStore(d.x, d.z, d.y))) return;
+      if (LIFTB.some(function (b) { return d.x > b[0] && d.x < b[2] && d.z > b[1] && d.z < b[3]; })) return;
+      var near = LBL.filter(function (r) { return Math.abs(r[2] - d.y) < 1.3 && Math.hypot(r[0] - d.x, r[1] - d.z) < 8; });
+      [1, -1].some(function (sg) { var f = fill(d, sg, 30, near); if (f.area > 30) return false;
+        var nm = '';
+        if (f.names.length) { if (!f.names.every(function (q) { return (STOREISH.test(q) || STOR2.test(q)) && !NOTSTORE.test(q); })) return false; nm = f.names[0]; nst++; }
+        else { if (f.other || f.area > 7) return false;
+          var rn = BC.roomAt(d.x + Math.sin(d.a) * sg * 0.9, d.y + 0.3, d.z + Math.cos(d.a) * sg * 0.9) || '', ro = BC.roomAt(d.x - Math.sin(d.a) * sg * 0.9, d.y + 0.3, d.z - Math.cos(d.a) * sg * 0.9) || '';
+          // (no name of its own: the room it opens off is the name the plans' outline gives it too - a cupboard off the kitchen - or none)
+          if (rn && !STOREISH.test(rn) && rn !== ro) return false; nm = rn && rn !== ro ? rn : 'Cupboard'; ncu++; }
+        if (/^elect\.?$/i.test(nm)) nm = 'Electrical Cupboard';
+        d.store = { name: nm, side: sg, late: true }; d.glass = false; d.t = 0; W.cols.add(d.x, d.z, d.len / 2, 0.05, d.a, d.y, d.y + 2.1, 1);
+        (BC.__lateLock = BC.__lateLock || []).push(['v261 ' + nm, +d.x.toFixed(2), +d.z.toFixed(2), d.y]); return true; }); });
+    if (window.console) console.log('fit-out: stores', nst, 'cupboards', ncu, 'shut (v261)');
 
   } });
 })(window.BC = window.BC || {});
