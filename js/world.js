@@ -151,6 +151,12 @@
   // (the steps, Level 00 sheet, in the wing's own frame: between the circulation core (west) and the rock garden's cheek wall,
   //  from the foot by the Chemistry Classroom's south wall up to the upper courtyard)
   var ST_X0 = -59.2, ST_XB = -50.2, ST_XS = -48.1, ST_X1 = -47.6, ST_Z0 = -81.9, ST_Z1 = -72.1;
+  // (v238) the light well between the fitness room, the sports hall and the corridor by the Dining Room - LIGHT WELL on the roof plan
+  //  (RF-1403): open to the sky, walled by the sports hall (west), the fitness room's glazing (north), the corridor's glazing (east and
+  //  south, with its double doors). World frame, on the walls' centre lines
+  var LWELL = [[-42.3, -102.4], [-35.23, -100.11], [-37.5, -93.1], [-42.3, -93.1]];
+  function inLWell(x, z, m) { if (!inPoly(x, z, LWELL)) return false; if (!m) return true;
+    for (var i = 0; i < 4; i++) { var a = LWELL[i], b = LWELL[(i + 1) % 4], ux = b[0] - a[0], uz = b[1] - a[1], L = Math.hypot(ux, uz); if (Math.abs((x - a[0]) * uz - (z - a[1]) * ux) / L < m) return false; } return true; }
   function nbl(x, z) { var c = Math.cos(NB1A), s = Math.sin(NB1A); return [x * c - z * s, x * s + z * c]; }
   function onCySteps(x, z) { var q = nbl(x, z); return q[0] > ST_X0 - 0.05 && q[0] < ST_X1 && q[1] > ST_Z0 - 0.15 && q[1] < ST_Z1 + 0.1; }   // (on the courtyard steps: the sheets' lines drawn on them are not walls)
   function nbw(x, z) { var c = Math.cos(NB1A), s = Math.sin(NB1A); return [x * c + z * s, -x * s + z * c]; }
@@ -376,6 +382,10 @@
     var S = BC.SCHOOL;
     // (Portora House's rooms, named from the conservation architects' plans - data/ph_rooms.js - join the new build's)
     if (BC.PH_LABELS && !S.phLabelled) { S.labels = (S.labels || []).concat(BC.PH_LABELS); S.phLabelled = true; }
+    // (v238) a door the extraction read off the Level B1 sheet's lines where the sheet has none - a pair of leaves standing on their own
+    //  in the lobby by the B1 stair, no wall on one side of them: taken out (part, level, centre in the part's frame)
+    if (!S.doorsDropped) { [['nb0', -4.15, 19.18, -109.35]].forEach(function (q) { S.parts.forEach(function (p) { if (p.id !== q[0]) return;
+      p.levels.forEach(function (Lv) { if (Math.abs(Lv.y - q[1]) > 0.05 || !Lv.doors) return; Lv.doors = Lv.doors.filter(function (d) { return Math.hypot((d[0] + d[2]) / 2 - q[2], (d[1] + d[3]) / 2 - q[3]) > 0.3; }); }); }); }); S.doorsDropped = true; }
     var RG_SHRUBS = [];   // (the rock garden's shrubs, planted with the beds')
     var PAR = [], B = new BC.Builder().splitDetail(), G = new BC.Builder(), FB = new BC.Builder().splitDetail(0.1), cols = new Cols(), info = { parts: {}, labels: S.labels };
     // (the building's boxes remember their geometry until the collider that goes with them is made: a sliver found at the end - a
@@ -561,7 +571,14 @@
         for (var hz = z0; hz < z1; hz += G) { var run = null;
           for (var hx = x0; hx < x1 + G; hx += G) { var w = W(hx + G / 2, hz + G / 2), on = hx < x1 && onCySteps(w[0], w[1]);
             if (on && run === null) run = hx; else if (!on && run !== null) { hl.push([run, hz, hx, hz + G]); run = null; } } } })();
-      // (a wall inside a lift shaft, or a thin line across it: not built)
+      // (v238: no roof, no ceiling and no indoor floor over the light well - its paving and parapets are built with the parapets below;
+      //  the roof is cut a little inside the walls' centre lines, the floor on them, so the steps of the cut stay inside the walls)
+      if (part.kind === 'nb') (function () { var P4 = LWELL.map(function (q) { return [q[0] * ca - q[1] * sa, q[0] * sa + q[1] * ca]; });
+        var x0 = Math.min.apply(null, P4.map(function (q) { return q[0]; })) - 0.2, x1 = Math.max.apply(null, P4.map(function (q) { return q[0]; })) + 0.2, z0 = Math.min.apply(null, P4.map(function (q) { return q[1]; })) - 0.2, z1 = Math.max.apply(null, P4.map(function (q) { return q[1]; })) + 0.2;
+        var hF = holes[0] || (holes[0] = []), hR = holes[4.15] || (holes[4.15] = []), G = 0.1;
+        [[hF, 0], [hR, 0.05]].forEach(function (e) { for (var hz = z0; hz < z1; hz += G) { var run = null;
+          for (var hx = x0; hx < x1 + G; hx += G) { var w = W(hx + G / 2, hz + G / 2), on = hx < x1 && inLWell(w[0], w[1], e[1]);
+            if (on && run === null) run = hx; else if (!on && run !== null) { e[0].push([run, hz, hx, hz + G]); run = null; } } } }); })();
       function inShaft(L, r) { var c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
         if (liftAt(c[0], c[1], L.y, -0.02)) return true;
         if (Math.min(r[2] - r[0], r[3] - r[1]) > 0.16) return false;
@@ -1120,7 +1137,7 @@
           var e3 = 0.03; if (r[2] - r[0] > 2 * e3 + 0.01 && r[3] - r[1] > 2 * e3 + 0.01) box(B, r[0] + e3, r[1] + e3, r[2] - e3, r[3] - e3, top, top + 0.34, EC, EM, false, 0, PRIMS.sides);
           box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.ceiling, CEILM, false, 0, PRIMS.bottom);
         }); });
-        (L.parapet || []).forEach(function (r0) { zsplit(r0, 0.3).forEach(function (pc) { var r = pc[0], top = pc[1]; if (atGround(r, top) || underPitch(part.id, r) || overUStair(r)) return; var pq = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2); if (onCySteps(pq[0], pq[1])) return;
+        (L.parapet || []).forEach(function (r0) { zsplit(r0, 0.3).forEach(function (pc) { var r = pc[0], top = pc[1]; if (atGround(r, top) || underPitch(part.id, r) || overUStair(r)) return; var pq = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2); if (onCySteps(pq[0], pq[1]) || inLWell(pq[0], pq[1], 0.2)) return;
           PAR.push({ r: r, y0: top + 0.35, y1: top + 1.05, W: W, ang: ang, col: EC, mat: EM });   // (built once every wall is in: see below)
         }); });
       });
@@ -1396,6 +1413,22 @@
       B.add(PRIMS.topSides, M4.trs(c[0], (q.y0 + q.y1) / 2, c[1], q.ang, r[2] - r[0], q.y1 - q.y0, r[3] - r[1]), pf[2], pf[3]);
       cols.add(c[0], c[1], (r[2] - r[0]) / 2, (r[3] - r[1]) / 2, q.ang, q.y0, q.y1, 8);
     });
+    // ---- (v238) the light well: paved, open to the sky, a parapet round its top on the three single-storey sides (the sports hall's
+    //      wall rises past it on the fourth); a gully along the middle
+    (function () { var A = LWELL, y = -0.004, PV = hex('#b4b0a7'), tri = { p: [], n: [] };
+      function V(q) { return [q[0], y, q[1]]; }
+      [[0, 1, 2], [0, 2, 3]].forEach(function (t) { var a = A[t[0]], b = A[t[1]], c = A[t[2]], up = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) > 0;
+        (up ? [a, b, c] : [a, c, b]).forEach(function (q) { tri.p.push(V(q)); tri.n.push([0, 1, 0]); }); });
+      B.add(tri, M4.trs(0, 0, 0, 0, 1, 1, 1), PV, MT.paving);
+      for (var z = -102.6; z < -92.9; z += 0.5) { var xs = []; for (var x = -42.6; x < -34.8; x += 0.05) if (inPoly(x, z + 0.25, A)) xs.push(x);
+        if (xs.length) { var xa = xs[0] - 0.15, xb = xs[xs.length - 1] + 0.15; cols.add((xa + xb) / 2, z + 0.25, (xb - xa) / 2, 0.27, 0, -0.25, 0, 3); } }
+      B.add(P.box(), M4.trs(-39.6, 0.002, -97.4, -0.15, 0.18, 0.012, 7.2), hex('#6e6c68'), MT.metal);   // (the gully grating down its middle)
+      [[0, 1], [1, 2], [2, 3]].forEach(function (e) { var a = A[e[0]], b = A[e[1]], ux = b[0] - a[0], uz = b[1] - a[1], L = Math.hypot(ux, uz), cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2, ry = Math.atan2(-uz, ux);
+        var y0 = 4.15, y1 = 5.2, pf = nbFacade(cx, cz, y0, y1)[0];
+        B.add(PRIMS.topSides, M4.trs(cx, (y0 + y1) / 2, cz, ry, L + 0.36, y1 - y0, 0.36), pf[2], pf[3]);
+        B.add(P.box(), M4.trs(cx, y1 + 0.025, cz, ry, L + 0.42, 0.05, 0.44), hex('#b8b9b6'), MT.metal);   // (the coping)
+        cols.add(cx, cz, (L + 0.36) / 2, 0.18, ry, y0, y1 + 0.05, 8); });
+    })();
     // ---- the courtyard's two levels, as in the walkthrough: round the lower courtyard's south side, between its curve and the
     //      second curve on the Level 00 sheet, the wide terrace of steps to sit on and climb (west) and the raised rock garden in
     //      its curved dark brick wall (east); on the upper courtyard, two lawns and the covered walkways ----

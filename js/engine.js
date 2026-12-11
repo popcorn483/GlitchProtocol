@@ -189,7 +189,7 @@
   };
   // (v237) a recorded piece taken out again: its corners all moved onto its first, so its triangles have no area and draw nothing
   Builder.prototype.collapse = function (r) { var a = this.p.a, i0 = r.s * 3, i1 = (r.s + r.k) * 3, x = a[i0], y = a[i0 + 1], z = a[i0 + 2];
-    for (var i = i0; i < i1; i += 3) { a[i] = x; a[i + 1] = y; a[i + 2] = z; } };
+    for (var i = i0; i < i1; i += 3) { a[i] = x; a[i + 1] = y; a[i + 2] = z; } r.gone = true; };
 
   // ---------- shaders ----------
   var HP = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';

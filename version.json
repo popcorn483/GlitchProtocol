@@ -1,15 +1,12 @@
 {
- "version": "glitch-v237",
- "date": "2026-12-10",
+ "version": "glitch-v238",
+ "date": "2026-12-11",
  "notes": [
-  "🚪 Doorways kept clear: furniture, bins and fittings that stood in front of or just inside a door are gone, both sides; small doors (store and WC doors) now open too",
-  "🎨 Art's doors onto the roof terrace: a proper step up over the kerb, so you walk straight out",
-  "🧱 Wall holes filled: 68 gaps in the walls closed against the plans (the gym's double gap is now wall with a double door), with doors and glass where the plans show them",
-  "⚡ Smoother: lighter draw distances (Standard by default, Near picked automatically on slow devices), people behind walls and floors aren't drawn, and no hitch while the grass catches up",
-  "🎬 Skip the intro: Skip intro button (or Esc / Enter / Space); the 'one click' line is cut",
-  "🚧 Work-in-progress notice on the title screen: things may change",
-  "🛣️ Road white lines removed; the turning circle at the pupils' entrance is a full loop of road again; the Portora exit lane is open (one-way, firewall-barred like the gates) instead of a hedge",
-  "👩‍🏫 Every member of staff in their own department",
-  "🔫 Guns only fire at what's in front of you"
+  "☀️ The light well between the fitness room, the sports hall and the canteen corridor is open to the sky as on the roof plan: no roof slab or ceiling with a hole in it, no stray floor strips - paved, with a gully and a coped parapet round the top. You look straight through the glass into the fitness room",
+  "🪧 Signs and fittings on the walls: 85 boards, plaques, frames and panels that stood off their walls by a few centimetres to 40 cm are back on the wall, their lettering with them",
+  "🔗 Hanging signs reach the ceiling: corridor signs under a roof no longer stop 25 cm short; PAY HERE and the CAFE sign in the canteen hang on wires from the 6 m ceiling",
+  "🍽️ Servery menu boards on the wall above the counter",
+  "🧹 Nothing left floating where a doorway was cleared: a laptop, a gym machine's bar and a few others that stood on cleared furniture are gone with it",
+  "🚪 A pair of doors standing on their own in the lobby by the B1 stair (not on the plans) taken out"
  ]
 }

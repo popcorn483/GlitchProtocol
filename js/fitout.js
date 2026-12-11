@@ -766,6 +766,8 @@
     })();
     if (BC.wayfind) try { BC.wayfind({ S: S, info: info, FB: FB, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, doors: DOORS }); } catch (e) { if (window.console) console.error('wayfinding', e); } 
     try { clearDoorways(); } catch (e) { if (window.console) console.error('doorways', e); }
+    try { snapToWalls(); } catch (e) { if (window.console) console.error('snap', e); }
+    if (/floatchk/.test(location.search)) BC.__REC = REC;   // (for the floating-pieces check: tools/checks)
     FB.rec = null; if (FB.fine) FB.fine.rec = null;
     // ---- v237: DOORWAYS KEPT CLEAR. Every door has a clear space in front of it on both sides - its width, and a metre and a bit
     //      out (more for a wide leaf, the arc it swings through): any piece of furniture or fitting there - a desk, a table, an easel,
@@ -773,6 +775,74 @@
     //      floating), with its collision. Things on the wall itself stay: signs, boards, the frame, skirting, paint. And where the floor
     //      on one side of a door is higher than the other by a step's height or two - the art terrace's roof paving outside the 3D
     //      Classroom - a stone step is laid on the lower side, so it reads as a step and not a kerb across the doorway ----
+    // (v238) flat things meant to be on a wall - boards, plaques, frames, lettering - that stand off it (the wall's line on the plans
+    //  and where the fitting was set out differ by a few centimetres to a few tens): moved back onto the wall's face
+    function snapToWalls() {
+      function floorBelow(x, z, y) { var best = -1e9; cols.near(x, z).forEach(function (k) { if (k.dead || (k.kind !== 3 && k.kind !== 4 && k.kind !== 5 && k.kind !== 7) || k.y1 > y) return; var l = cols.local(k, x, z); if (Math.abs(l[0]) <= k.hw && Math.abs(l[1]) <= k.hd && k.y1 > best) best = k.y1; }); return best; }
+      var R = REC.filter(function (r) { var b = r.bb; return !r.gone && b[3] >= b[0] && Math.abs(b[0]) < 5000 && b[4] - b[1] < 6 && b[3] - b[0] < 8 && b[5] - b[2] < 8; });
+      var n = R.length, par = new Int32Array(n), G = new Map(), g = 0.015; for (var i = 0; i < n; i++) par[i] = i;
+      function f(i) { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; }
+      R.forEach(function (r, i) { var b = r.bb, x0 = Math.floor(b[0]), x1 = Math.floor(b[3]), z0 = Math.floor(b[2]), z1 = Math.floor(b[5]);
+        for (var x = x0; x <= x1; x++) for (var z = z0; z <= z1; z++) { var k = x * 100000 + z, L = G.get(k); if (!L) G.set(k, L = []);
+          for (var j = 0; j < L.length; j++) { var q = R[L[j]].bb; if (b[0] <= q[3] + g && b[3] >= q[0] - g && b[1] <= q[4] + g && b[4] >= q[1] - g && b[2] <= q[5] + g && b[5] >= q[2] - g) { var a = f(i), c = f(L[j]); if (a !== c) par[a] = c; } }
+          L.push(i); } });
+      var T = new Map(); R.forEach(function (r, i) { var k = f(i), t = T.get(k); if (!t) T.set(k, t = []); t.push(r); });
+      var moved = 0, pcs = 0, MOV = [], LIST = [];
+      // (first: whatever stood on something the doorways' clearing took out - a laptop on the desk, a bar on a machine - goes too)
+      var GONEP = REC.filter(function (r) { return r.gone && r.bb[3] > r.bb[0] - 1 && Math.abs(r.bb[0]) < 5000; }), orphans = 0;
+      function restsOnGone(b) { return GONEP.some(function (q) { var Q = q.bb; return Math.abs(Q[4] - b[1]) < 0.06 && b[0] < Q[3] && b[3] > Q[0] && b[2] < Q[5] && b[5] > Q[2]; }); }
+      function heldUp(b) { var cx = (b[0] + b[3]) / 2, cz = (b[2] + b[5]) / 2;
+        return cols.near(cx, cz).some(function (k) { if (k.dead) return false; var l = cols.local(k, cx, cz), ex = Math.max(0, Math.abs(l[0]) - k.hw), ez = Math.max(0, Math.abs(l[1]) - k.hd), d = Math.hypot(ex, ez), r2 = Math.max(b[3] - b[0], b[5] - b[2]) / 2;
+          if ((k.kind === 3 || k.kind === 4 || k.kind === 5 || k.kind === 7) && Math.abs(k.y1 - b[1]) < 0.05 && d < 0.02) return true;
+          return (k.kind === 1 || k.kind === 2) && k.y1 > b[1] && k.y0 < b[4] && d < r2 + 0.05; }); }
+      if (GONEP.length) T.forEach(function (t) { if (t.length > 200) return; var b = t.reduce(function (u, r) { var q = r.bb; return [Math.min(u[0], q[0]), Math.min(u[1], q[1]), Math.min(u[2], q[2]), Math.max(u[3], q[3]), Math.max(u[4], q[4]), Math.max(u[5], q[5])]; }, [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]);
+        if (Math.max(b[3] - b[0], b[5] - b[2]) > 1.6 || !restsOnGone(b) || heldUp(b)) return;
+        t.forEach(function (r) { r.b.collapse(r); }); t.moved = true; orphans++; });
+      T.forEach(function (t) { LIST.push(t); if (t.length > 400 || t.moved) return;
+        var a = t[0].yaw, ux = Math.cos(a), uz = -Math.sin(a), vx = Math.sin(a), vz = Math.cos(a), u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9, y0 = 1e9, y1 = -1e9, ok = true;
+        t.forEach(function (r) { var b = r.bb, cx = (b[0] + b[3]) / 2, cz = (b[2] + b[5]) / 2, d = Math.abs(Math.sin(2 * (r.yaw - a)));
+          if (d > 0.25) { ok = false; return; }   // (pieces turned to one another: not a flat thing - the papers pinned to a board are a little askew)
+          var px = Math.cos(r.yaw), pz = -Math.sin(r.yaw), qx = Math.sin(r.yaw), qz = Math.cos(r.yaw);
+          [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (e) { var x = cx + px * r.hx * e[0] + qx * r.hz * e[1], z = cz + pz * r.hx * e[0] + qz * r.hz * e[1], u = x * ux + z * uz, v = x * vx + z * vz;
+            if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; });
+          if (b[1] < y0) y0 = b[1]; if (b[4] > y1) y1 = b[4]; });
+        if (!ok) return;
+        var du = u1 - u0, dv = v1 - v0, thinU = du < dv, th = Math.min(du, dv), ln = Math.max(du, dv);
+        if (th > 0.25 || ln < 0.15 || y1 - y0 < 0.08 || (th > 0.1 && (ln > 1.2 || y1 - y0 > 1.2))) return;   // (flat things, and small boxes on a wall: a dispenser, a panel)
+        var fl = floorBelow((u0 + u1) / 2 * ux + (v0 + v1) / 2 * vx, (u0 + u1) / 2 * uz + (v0 + v1) / 2 * vz, y0 + 0.05); if (y0 - fl < 0.3) return;   // (standing on the floor)
+        var nx = thinU ? ux : vx, nz = thinU ? uz : vz, mid = thinU ? (u0 + u1) / 2 : (v0 + v1) / 2, mo = thinU ? (v0 + v1) / 2 : (u0 + u1) / 2, lx = thinU ? vx : ux, lz = thinU ? vz : uz;
+        var cx = mid * nx + mo * lx, cz = mid * nz + mo * lz;
+        // the nearest wall face parallel to it, either side, across most of its length and height
+        var best = null;
+        [1, -1].forEach(function (sg) { var gap = null;
+          for (var d = th / 2 + 0.005; d <= th / 2 + 0.42; d += 0.01) { var hitN = 0, tot = 0;
+            for (var s2 = -0.4; s2 <= 0.41; s2 += 0.2) { tot++; var x = cx + nx * sg * d + lx * s2 * ln, z = cz + nz * sg * d + lz * s2 * ln;
+              if (cols.near(x, z).some(function (k) { if (k.dead || (k.kind !== 1 && k.kind !== 2) || k.y1 < y1 - 0.02 || k.y0 > y0 + 0.02) return false; var l = cols.local(k, x, z); return Math.abs(l[0]) <= k.hw && Math.abs(l[1]) <= k.hd; })) hitN++; }
+            if (hitN >= tot - 1) { gap = d - th / 2; break; } }
+          if (gap !== null && (!best || gap < best.gap)) best = { gap: gap, sg: sg }; });
+        if (!best || best.gap < 0.03) return;
+        // (not through something else: lettering on a board, a sign on a panel - something of the fit-out between it and the wall - stays)
+        var own = new Set(t), b0 = cx + nx * best.sg * (th / 2 + 0.004), c0 = cz + nz * best.sg * (th / 2 + 0.004), b1 = cx + nx * best.sg * (th / 2 + best.gap - 0.015), c1 = cz + nz * best.sg * (th / 2 + best.gap - 0.015);
+        var SX0 = Math.min(b0, b1) - Math.abs(lx) * ln * 0.45, SX1 = Math.max(b0, b1) + Math.abs(lx) * ln * 0.45, SZ0 = Math.min(c0, c1) - Math.abs(lz) * ln * 0.45, SZ1 = Math.max(c0, c1) + Math.abs(lz) * ln * 0.45, SY0 = y0 + 0.01, SY1 = y1 - 0.01, inGap = false;
+        for (var gx = Math.floor(SX0); gx <= Math.floor(SX1) && !inGap; gx++) for (var gz = Math.floor(SZ0); gz <= Math.floor(SZ1) && !inGap; gz++) { var GL = G.get(gx * 100000 + gz); if (!GL) continue;
+          for (var gi = 0; gi < GL.length; gi++) { var q = R[GL[gi]]; if (own.has(q) || q.gone) continue; var Q = q.bb; if (Q[0] < SX1 && Q[3] > SX0 && Q[2] < SZ1 && Q[5] > SZ0 && Q[1] < SY1 && Q[4] > SY0) { inGap = true; break; } } }
+        if (inGap) return;
+        var mx = nx * best.sg * (best.gap - 0.008), mz = nz * best.sg * (best.gap - 0.008);
+        MOV.push({ nx: -nx * best.sg, nz: -nz * best.sg, f: (cx * nx + cz * nz) * -best.sg + th / 2, lx: lx, lz: lz, l0: mo - ln / 2, l1: mo + ln / 2, y0: y0, y1: y1, mx: mx, mz: mz, t: t });
+        t.forEach(function (r) { var A = r.b.p.a; for (var q = r.s * 3; q < (r.s + r.k) * 3; q += 3) { A[q] += mx; A[q + 2] += mz; } r.bb[0] += mx; r.bb[3] += mx; r.bb[2] += mz; r.bb[5] += mz; pcs++; });
+        t.moved = true; moved++; });
+      // (lettering, papers, plates fixed to the face of a board that moved go with it)
+      var rode = 0;
+      if (MOV.length) LIST.forEach(function (t) { if (t.length > 400 || t.moved) return; var b = t.reduce(function (u, r) { var q = r.bb; return [Math.min(u[0], q[0]), Math.min(u[1], q[1]), Math.min(u[2], q[2]), Math.max(u[3], q[3]), Math.max(u[4], q[4]), Math.max(u[5], q[5])]; }, [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]);
+        var cx = (b[0] + b[3]) / 2, cz = (b[2] + b[5]) / 2, cy = (b[1] + b[4]) / 2;
+        for (var i = 0; i < MOV.length; i++) { var M = MOV[i]; if (cy < M.y0 - 0.02 || cy > M.y1 + 0.02) continue;
+          var l = cx * M.lx + cz * M.lz; if (l < M.l0 - 0.02 || l > M.l1 + 0.02) continue;
+          var ext = Math.abs((b[3] - b[0]) / 2 * M.nx) + Math.abs((b[5] - b[2]) / 2 * M.nz), d = cx * M.nx + cz * M.nz - M.f;   // (how far in front of the board's face it stands, its depth either side)
+          if (ext > 0.06 || d - ext < -0.01 || d - ext > 0.04) continue;
+          t.forEach(function (r) { var A = r.b.p.a; for (var q = r.s * 3; q < (r.s + r.k) * 3; q += 3) { A[q] += M.mx; A[q + 2] += M.mz; } r.bb[0] += M.mx; r.bb[3] += M.mx; r.bb[2] += M.mz; r.bb[5] += M.mz; });
+          t.moved = true; rode++; break; } });
+      BC.__snap = { things: T.size, moved: moved, pieces: pcs, rode: rode, orphans: orphans };
+    }
     function clearDoorways() {
       // the pieces gathered into things: each piece joins the thing before it if it touches it (within 12 cm) and the thing stays
       //  under 4 m across; thin, flat pieces on the walls - signs, skirting, boards, paint, lettering - are left out of it all

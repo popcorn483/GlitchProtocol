@@ -67,6 +67,9 @@
     var PM = MT.paint, GM = MT.gloss || MT.paint, WHITE = hex('#ffffff'), INK = hex('#1b2633'), NAVY = hex('#17222e');
     var LVY = [-4.15, 0, 4.15], DRESS = BC.DRESS || [], cellOf = ZG.cellOf, FAR = ZG.FAR;
     function lvOf(y) { for (var i = 0; i < ZG.lv.length; i++) if (Math.abs(ZG.lv[i].y - y) < 0.3) return ZG.lv[i]; return null; }
+    // (v238) the underside of whatever is overhead - the floor slab above (3.9 m up) or, under a roof, the roof's own ceiling (4.15 m):
+    //  a hanging sign's rods run right up to it
+    function ceilAt(x, z, y, def) { var best = 1e9; cols.near(x, z).forEach(function (k) { if (k.dead || (k.kind !== 3 && k.kind !== 4) || k.y0 < y + 2.9 || k.y0 > y + 6) return; var l = cols.local(k, x, z); if (Math.abs(l[0]) <= k.hw + 0.02 && Math.abs(l[1]) <= k.hd + 0.02 && k.y0 < best) best = k.y0; }); return best < 1e8 ? best : def; }
     // ---- drawing ----
     function quad(B, p, ux, uz, w, h, y0, col, mat, nx, nz) {
       var a = [p[0] - ux * w / 2, p[1] - uz * w / 2], b = [p[0] + ux * w / 2, p[1] + uz * w / 2], n = [nx, 0, nz];
@@ -217,7 +220,8 @@
       var rows = Math.max(fc[0].ent.length, fc[1].ent.length); if (!rows && !HD) return;
       var W = o.W, HH = 0.21, RH = 0.175, Hh = HH + rows * RH + (rows ? 0.045 : 0), yb = L.y + 2.4, ry = ryOf(o.B), top = yb + Hh, ceil = L.y + 3.9;
       box(o.p[0], yb + Hh / 2, o.p[1], ry, W, Hh, 0.04, NAVY, PM, true);
-      [-1, 1].forEach(function (s) { var rx = o.p[0] + o.B[0] * s * (W / 2 - 0.12), rz = o.p[1] + o.B[1] * s * (W / 2 - 0.12); box(rx, (top + ceil) / 2, rz, ry, 0.014, ceil - top, 0.014, hex('#9aa3ab'), MT.metal, true); });
+      [-1, 1].forEach(function (s) { var rx = o.p[0] + o.B[0] * s * (W / 2 - 0.12), rz = o.p[1] + o.B[1] * s * (W / 2 - 0.12), cl = ceilAt(rx, rz, L.y, ceil); box(rx, (top + cl) / 2, rz, ry, 0.014, cl - top, 0.014, hex('#9aa3ab'), MT.metal, true);
+        box(rx, cl - 0.006, rz, ry, 0.06, 0.012, 0.06, hex('#9aa3ab'), MT.metal, true); });   // (and a ceiling plate where each meets it)
       fc.forEach(function (F) { var n = F.n, f0 = out(o.p, n, 0.024);
         quad(FB, f0, n[1], -n[0], W, HH, top - HH, HD ? hex(HD.col) : hex('#33475c'), PM, n[0], n[1]);
         var f1 = out(f0, n, 0.002);

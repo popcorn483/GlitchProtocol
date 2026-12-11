@@ -495,14 +495,18 @@
           FB.add(PRIMS.topSides, M4.trs(-61.86, y + 0.96, tz - 0.25, 0, 0.12, 0.06, 0.08), DK, MT.paint); });
         FB.add(PRIMS.topSides, M4.trs(-61.0, y + 2.35, -85.2, 0, 1.3, 0.32, 0.04), hex('#1f6f3a'), MT.paint);
         if (BC.blockText) { BC.blockText(FB, 'PAY HERE', [-61.0, -85.23], -1, 0, 0, -1, y + 2.27, 0.03, hex('#ffffff', 0.6), MT); BC.blockText(FB, 'PAY HERE', [-61.0, -85.17], 1, 0, 0, 1, y + 2.27, 0.03, hex('#ffffff', 0.6), MT); }
-        [-61.55, -60.45].forEach(function (hx) { FB.add(PRIMS.topSides, M4.trs(hx, y + 2.9, -85.2, 0, 0.01, 0.8, 0.01), LEG, MT.metal); });
+        // (v238: hung on wires right up to the ceiling - the dining room's is 6 m up - with a plate where each meets it)
+        function ceilOver(x, z, def) { var best = 1e9; cols.near(x, z).forEach(function (k) { if (k.dead || (k.kind !== 3 && k.kind !== 4) || k.y0 < y + 2.6 || k.y0 > y + 9) return; var l = cols.local(k, x, z); if (Math.abs(l[0]) <= k.hw + 0.02 && Math.abs(l[1]) <= k.hd + 0.02 && k.y0 < best) best = k.y0; }); return best < 1e8 ? best : def; }
+        function wires(x0, z0, x1, z1, top) { [[x0, z0], [x1, z1]].forEach(function (q) { var cl = ceilOver(q[0], q[1], y + 4.15);
+          FB.add(PRIMS.topSides, M4.trs(q[0], (top + cl) / 2, q[1], 0, 0.008, cl - top, 0.008), LEG, MT.metal); FB.add(PRIMS.topSides, M4.trs(q[0], cl - 0.008, q[1], 0, 0.07, 0.016, 0.07), LEG, MT.metal); }); }
+        wires(-61.55, -85.2, -60.45, -85.2, y + 2.51);
         // the café counter in the north-east corner, as drawn: a U open to the north wall, its till on the south side
         var CF = hex('#e9e6df'), CT = hex('#5b4a3a');
         [[-50.15, -91.6, 0.35, 2.4], [-48.0, -90.2, 4.6, 0.4], [-45.65, -91.5, 0.4, 2.3]].forEach(function (b) { FB.add(PRIMS.topSides, M4.trs(b[0], y + 0.5, b[1], 0, b[2], 1.0, b[3]), CF, MT.paint);
           FB.add(PRIMS.topSides, M4.trs(b[0], y + 1.02, b[1], 0, b[2] + 0.06, 0.04, b[3] + 0.06), CT, MT.wood); cols.add(b[0], b[1], b[2] / 2, b[3] / 2, 0, y, y + 1.05, 7); });
         FB.add(PRIMS.topSides, M4.trs(-49.0, y + 1.2, -90.25, 0, 0.36, 0.26, 0.04), BLACK, MT.glass); FB.add(PRIMS.topSides, M4.trs(-49.0, y + 1.2, -90.22, 0, 0.32, 0.22, 0.02), hex('#3a7bd5', 0.7), MT.paint);
         FB.add(PRIMS.topSides, M4.trs(-47.2, y + 1.25, -90.6, 0, 0.5, 0.42, 0.45), hex('#2b2d31'), MT.metal);   // (the coffee machine)
-        FB.add(PRIMS.topSides, M4.trs(-49.0, y + 2.45, -90.2, 0, 1.4, 0.32, 0.04), hex('#5b4a3a'), MT.paint); if (BC.blockText) BC.blockText(FB, 'CAFE', [-49.0, -90.17], 1, 0, 0, 1, y + 2.37, 0.04, hex('#ffd23f', 0.6), MT);
+        FB.add(PRIMS.topSides, M4.trs(-49.0, y + 2.45, -90.2, 0, 1.4, 0.32, 0.04), hex('#5b4a3a'), MT.paint); wires(-49.6, -90.2, -48.4, -90.2, y + 2.61); if (BC.blockText) BC.blockText(FB, 'CAFE', [-49.0, -90.17], 1, 0, 0, 1, y + 2.37, 0.04, hex('#ffd23f', 0.6), MT);
       } else if (kind === 'wc' || kind === 'accwc') {
         // WCs: a row of cubicles (laminate partitions, a pan each on a boxed-in cistern) along the long wall away from the door, the
         //  basins on a vanity with a mirror along the wall by the door; an accessible WC: one pan, a basin, grab rails
