@@ -80,11 +80,13 @@
     }
     function chair(o, u, v, y, face, ci) {   // face +1: facing the front (back towards the back of the room)
       var c = at(o, u, v), col = CHAIRS[ci % 4], b = at(o, u + face * 0.2, v);
+      if (CURROOM) (BC.CSEATS = BC.CSEATS || []).push([c[0], c[1], y, Math.atan2(c[0] - b[0], c[1] - b[1]), CURROOM]);   // (v240: where a pupil sits in a lesson - js/life.js - and where you can sit in on one)
       bx(c[0], c[1], y + 0.43, y + 0.47, o.a, 0.42, 0.4, col, MT.paint);
       bx(b[0], b[1], y + 0.47, y + 0.85, o.a, 0.42, 0.03, col, MT.paint);
       [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { var q = at(o, u + e[1] * 0.17, v + e[0] * 0.18); FB.add(PRIMS.sides, M4.trs(q[0], y + 0.215, q[1], o.a, 0.025, 0.43, 0.025), LEG, MT.metal); });
     }
     function chairAt(x, z, y, a) { var col = CHAIRS[Math.abs(Math.round(x * 3 + z)) % 4], bxk = x - Math.cos(a) * 0.2, bzk = z + Math.sin(a) * 0.2;   // (facing the way a turns local x to)
+      (BC.CSEATS = BC.CSEATS || []).push([x, z, y, Math.atan2(Math.cos(a), -Math.sin(a)), CURROOM]);   // (v240: a seat for a lesson - its room found where it stands: js/life.js)
       bx(x, z, y + 0.43, y + 0.47, a, 0.4, 0.42, col, MT.paint); bx(bxk, bzk, y + 0.47, y + 0.85, a, 0.03, 0.42, col, MT.paint); FB.add(PRIMS.sides, M4.trs(x, y + 0.215, z, a, 0.3, 0.43, 0.3), LEG, MT.metal); }
     function stool(o, u, v, y, h) { var c = at(o, u, v); FB.add(P.cyl(10, 1, 1, true), M4.trs(c[0], y + h - 0.02, c[1], 0, 0.34, 0.04, 0.34), GREYT, MT.paint); FB.add(P.cyl(6, 1, 1, false), M4.trs(c[0], y + (h - 0.04) / 2, c[1], 0, 0.05, h - 0.04, 0.05), LEG, MT.metal); stats.items++; }
     function monitor(o, u, v, y, face) { var c = at(o, u, v); bx(c[0], c[1], y + 0.8, y + 1.15, o.a, 0.52, 0.03, BLACK, MT.glass); var s = at(o, u + face * 0.04, v); bx(s[0], s[1], y + 0.74, y + 0.82, o.a, 0.06, 0.06, DARK, MT.metal);
@@ -126,8 +128,9 @@
       if (LAB.some(function (l) { return Math.abs(l[2] - r[2]) < 0.5 && Math.hypot(l[0] - r[0], l[1] - r[1]) < 3 && kindOf(l[4]); })) return;
       LAB.push([r[0], r[1], r[2], 'SCHED', r[3], r[5]]); });
     var RMlog = null, seen = [];
+    var CURROOM = null;
     LAB.forEach(function (lab) {
-      var name = lab[4] || '', kind = kindOf(name); if (!kind) return;
+      var name = lab[4] || '', kind = kindOf(name); CURROOM = null; if (!kind) return; CURROOM = name;
       if (BC.PH_FURN && lab[2] > 2 && lab[0] > -38.5 && lab[0] < 20 && lab[1] > -37 && lab[1] < -3) return;   // (Portora House's two upper storeys: furnished from its own sheets, below)
       var x = lab[0], z = lab[1], y = lab[2]; if (y > 3 && y < 5) y = 4.15; else if (y < -3) y = -4.15; else y = Math.abs(y) < 0.5 ? 0 : y;
       if (done.some(function (d) { return Math.hypot(d[0] - x, d[1] - z) < 2.5 && Math.abs(d[2] - y) < 0.5; })) return; done.push([x, z, y]);
@@ -242,7 +245,7 @@
             var fx, fz;
             if (best) { fx = best[0] - t[1]; fz = best[1] - t[2]; }
             else { fx = o.x + o.f[0] * Lr / 2 - t[1]; fz = o.z + o.f[1] * Lr / 2 - t[2]; }   // (no table by it: facing the room)
-            var fl = Math.hypot(fx, fz) || 1; if (kind === 'lab' || kind === 'art') stool({ x: t[1], z: t[2], f: [1, 0], s: [0, 1] }, 0, 0, y, 0.65); else chairAt(t[1], t[2], y, Math.atan2(-fz / fl, fx / fl));
+            var fl = Math.hypot(fx, fz) || 1; if (kind === 'lab' || kind === 'art') { stool({ x: t[1], z: t[2], f: [1, 0], s: [0, 1] }, 0, 0, y, 0.65); (BC.CSEATS = BC.CSEATS || []).push([t[1], t[2], y + 0.2, Math.atan2(fx / fl, fz / fl), CURROOM, undefined, 'stool']); } else chairAt(t[1], t[2], y, Math.atan2(-fz / fl, fx / fl));
             if (k === 0 && (kind === 'office' || kind === 'reception')) { var dx0 = t[1] - o.x, dz0 = t[2] - o.z; seat(o, dx0 * f[0] + dz0 * f[1], dx0 * s[0] + dz0 * s[1], y, name, kind); }
           });
           RMlog.chairs = PCH.length;
@@ -645,12 +648,13 @@
         var nT = 0;
         for (var v4 = -Wd / 2 + 0.8; v4 < Wd / 2 - 0.6 && nT < 6; v4 += 1.1) {   // treadmills and bikes facing the front wall
           if (!fits(1.3, v4, 0.8, 1.9, 0.05)) continue; var t = at(o, 1.3, v4), cs = at(o, 0.55, v4); nT++;
-          if (nT % 3) { bx(t[0], t[1], y, y + 0.22, o.a, 0.8, 1.9, DARK, MT.paint); bx(t[0], t[1], y + 0.22, y + 0.24, o.a, 0.55, 1.6, hex('#1c1d1f'), MT.paint);
+          if (nT % 3) { (BC.GYM = BC.GYM || []).push({ k: 'tread', x: t[0], z: t[1], y: y + 0.24, a: Math.atan2(cs[0] - t[0], cs[1] - t[1]) }); bx(t[0], t[1], y, y + 0.22, o.a, 0.8, 1.9, DARK, MT.paint); bx(t[0], t[1], y + 0.22, y + 0.24, o.a, 0.55, 1.6, hex('#1c1d1f'), MT.paint);
             bx(cs[0], cs[1], y + 0.24, y + 1.35, o.a, 0.7, 0.08, LEG, MT.metal); bx(cs[0], cs[1], y + 1.2, y + 1.45, o.a, 0.6, 0.25, BLACK, MT.glass); cols.add(t[0], t[1], 0.35, 0.85, o.a, y, y + 1.4, 7); }
-          else { bx(t[0], t[1], y, y + 0.1, o.a, 0.5, 1.2, DARK, MT.paint); var sd = at(o, 1.6, v4); bx(sd[0], sd[1], y + 0.1, y + 0.75, o.a, 0.12, 0.12, LEG, MT.metal); bx(sd[0], sd[1], y + 0.75, y + 0.82, o.a, 0.3, 0.35, BLACK, MT.paint);
+          else { bx(t[0], t[1], y, y + 0.1, o.a, 0.5, 1.2, DARK, MT.paint); var sd = at(o, 1.6, v4); (BC.GYM = BC.GYM || []).push({ k: 'bike', x: sd[0], z: sd[1], y: y + 0.4, a: Math.atan2(cs[0] - sd[0], cs[1] - sd[1]) }); bx(sd[0], sd[1], y + 0.1, y + 0.75, o.a, 0.12, 0.12, LEG, MT.metal); bx(sd[0], sd[1], y + 0.75, y + 0.82, o.a, 0.3, 0.35, BLACK, MT.paint);
             bx(cs[0], cs[1], y + 0.1, y + 1.1, o.a, 0.08, 0.08, LEG, MT.metal); bx(cs[0], cs[1], y + 1.05, y + 1.12, o.a, 0.55, 0.06, LEG, MT.metal); cols.add(t[0], t[1], 0.25, 0.6, o.a, y, y + 1.1, 7); }
         }
         rows(0.5, 1.4, 1.6, 2.6, 4.0, Lr - 1.2, function (u, v) { table(o, u, v, 0.5, 1.4, y, 0.45, BLACK, LEG);   // weight benches, a barbell rack over each
+          var bq = at(o, u + 0.25, v); (BC.GYM = BC.GYM || []).push({ k: 'bench', x: bq[0], z: bq[1], y: y, a: Math.atan2(-o.f[0], -o.f[1]) });
           [-0.75, 0.75].forEach(function (e) { var q = at(o, u - 0.55, v + e * 0.0 + e * 0.3); bx(q[0], q[1], y, y + 1.2, o.a, 0.05, 0.05, LEG, MT.metal); });
           var bb = at(o, u - 0.55, v); FB.add(P.cyl(8, 1, 1, false), M4.trs(bb[0], y + 1.15, bb[1], 0, 0.03, 0.03, 0.03), LEG, MT.metal); bx(bb[0], bb[1], y + 1.13, y + 1.17, o.a, 1.5, 0.03, STEEL, MT.metal);
           [-0.62, 0.62].forEach(function (e) { var pl = at(o, u - 0.55, v + e); bx(pl[0], pl[1], y + 0.95, y + 1.35, o.a, 0.06, 0.4, BLACK, MT.paint); }); });
@@ -706,7 +710,7 @@
     //  arm of an L-shaped room - the Staff Room's long counter, say): each put down where it is drawn, if that spot is a room's floor
     //  and clear of walls, panes and the furniture already there
     (function () { var LEFT = 0;
-      [['L00', 0], ['L01', 4.15]].forEach(function (LV) { var y = LV[1], L = BC.FURN_PLAN && BC.FURN_PLAN[LV[0]]; if (!L) return;
+      CURROOM = null; [['L00', 0], ['L01', 4.15]].forEach(function (LV) { var y = LV[1], L = BC.FURN_PLAN && BC.FURN_PLAN[LV[0]]; if (!L) return;
         var onFloor = function (x, z) { return cols.near(x, z).some(function (c) { if (c.kind !== 3 || Math.abs(c.y1 - y) > 0.08) return false; var l = cols.local(c, x, z); return Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd; }); };
         var inCirc = function (x, z) { return (S.rooms || []).some(function (r) { var b = r[4]; return b && Math.abs(r[2] - y) < 0.3 && x > b[0] && x < b[2] && z > b[1] && z < b[3] && /corridor|circulation|lobby|stair|street/i.test(r[3]); }); };
         // (tables and their chairs that no room's frame took - a study area tagged with no extent, the 6th Form Annex say: as drawn)

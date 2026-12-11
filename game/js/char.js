@@ -603,12 +603,15 @@
     // (a crowd - two rugby squads training, the Boat Club's crew - is drawn in full only for the nearest: the ten nearest robots get
     //  their detail and ink line, the four nearest their fine parts, the rest their plain shape. Two squads in view at once had cost
     //  over a thousand extra draws a frame by the pitches)
-    if (!shadowPass) { if (R.t !== CB.t) { var a0 = CB.cur.sort(function (p1, p2) { return p1 - p2; }); CB.thr = a0.length > 10 ? a0[9] + 0.01 : 1e9; CB.thrF = a0.length > 4 ? a0[3] + 0.01 : 1e9; CB.cur = []; CB.t = R.t; }
+    if (!shadowPass) { if (R.t !== CB.t) { var a0 = CB.cur.sort(function (p1, p2) { return p1 - p2; }); CB.thr = a0.length > 3 ? a0[2] + 0.01 : 1e9; CB.thrF = a0.length > 2 ? a0[1] + 0.01 : 1e9; CB.thrL = a0.length > 6 ? Math.max(5, a0[5] + 0.01) : 1e9; if (a0.length > 12) CB.thr = Math.min(CB.thr, 8); CB.cur = []; CB.t = R.t; }
       CB.cur.push(dist); if (dist > CB.thr) pose.detail = false; if (dist > CB.thrF) pose.fine = false; }
+    // (v240: and in a crowd - a class at its desks, the canteen at lunch - those past the eight nearest are drawn as their ten biggest parts)
+    var low = !shadowPass && dist > (CB.thrL || 1e9);
     var lean = Math.min(0.22, (pose.walk || 0) * 0.16) - (pose.air || 0) * 0.04 + Math.max(-0.12, Math.min(0.18, (pose.slope || 0) * 0.35 * Math.min(1, (pose.walk || 0) * 2)));   // lean into hills
     var W = M4.trs(x, y, z, ry, s, s, s, lean);
     pose.handM = null;
     var L = parts(look, pose);
+    if (low && L.length > 10) { L = L.map(function (q) { var m = q[1]; return [Math.hypot(m[0], m[1], m[2]) * Math.hypot(m[4], m[5], m[6]) * Math.hypot(m[8], m[9], m[10]), q]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 10).map(function (e) { return e[1]; }); pose.detail = false; }
     if (pose.handM) { var hm = M4.mul(W, pose.handM); pose.handW = [hm[12], hm[13], hm[14]]; pose.handMW = hm; } else { pose.handW = null; pose.handMW = null; }
     for (var i = 0; i < L.length; i++) {
       var p = L[i], mesh = R.meshCache[p[0]];

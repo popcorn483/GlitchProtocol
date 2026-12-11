@@ -36,6 +36,9 @@
       LIFE.push({ x: st[0], y: st[2], z: st[1], ry: st[3], sit: true, look: lk, seed: rnd() * 20, walk: 0, talk: rnd() < 0.5 }); }
     for (var q = 0; q < 5; q++) { var lq = look(600 + q); if (!lq) continue; var qz = -91.2 + q * 0.85, qy = RP.floorUnder(-61.05, qz, 0.6, 0.15);
       LIFE.push({ x: -61.05, y: qy, z: qz, ry: 0, queue: q, qz: qz, look: lq, seed: rnd() * 20, walk: 0 }); }
+    // (v240) the fitness suite in use: pupils running on the treadmills, pedalling the bikes, lifting on the benches
+    (BC.GYM || []).forEach(function (g, i) { if (i % 4 === 3) return; var lg = look(700 + i); if (!lg) return;
+      LIFE.push({ x: g.x, y: g.y, z: g.z, ry: g.a, gym: g.k, sit: g.k !== 'tread', look: lg, seed: rnd() * 20, walk: g.k === 'tread' ? 1.35 : g.k === 'bike' ? 0.9 : 0 }); });
     // cars coming and going on the drive: up from Lough Shore Road to the front of Portora House, a pause, and back down again
     var COLS = ['#8b1a1a', '#e8e8e6', '#1f3b63', '#2b2d31', '#6d7a83'];
     for (var c = 0; c < 2; c++) { var B = new BC.Builder(); BC.addCar(B, M4, BC.P, BC.MAT, BC.hex, 0, 0, 0, 0, BC.hex(COLS[(c * 2 + 1) % COLS.length]), c ? 'saloon' : 'hatch');
@@ -50,13 +53,28 @@
   function routeInit() { RL = [0]; for (var i = 1; i < ROUTE.length; i++) RL.push(RL[i - 1] + Math.hypot(ROUTE[i][0] - ROUTE[i - 1][0], ROUTE[i][1] - ROUTE[i - 1][1])); RLEN = RL[RL.length - 1]; }
   function pt(s) { s = Math.max(0, Math.min(RLEN - 0.01, s)); var i = 1; while (i < RL.length - 1 && RL[i] < s) i++; var f = (s - RL[i - 1]) / (RL[i] - RL[i - 1]), a = ROUTE[i - 1], b = ROUTE[i];
     return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, Math.atan2(b[0] - a[0], b[1] - a[1])]; }
+  // (v240) lessons: each teacher's room has a class in it - pupils at the desks facing the front (some with a hand up now and then);
+  //  seats by a door are left free (a chair may have been cleared from a doorway). Done once the story has put the teachers in place
+  var lessonsDone = false;
+  function lessons() {
+    if (lessonsDone || !BC.game || !BC.game.npcs) return; var staff = BC.game.npcs.filter(function (n) { return n.kind === 'staff' && n.room; }); if (!staff.length) return; lessonsDone = true;
+    var CS = BC.CSEATS || [], DL = (W.doors && W.doors.list) || [], used = {};
+    CS.forEach(function (s) { if (s[5] === undefined) s[5] = BC.roomAt ? BC.roomAt(s[0], s[2] + 0.1, s[1]) || '' : ''; });
+    staff.forEach(function (n, si) { var rn = BC.roomAt ? BC.roomAt(n.x, n.y + 0.1, n.z) || n.room : n.room;
+      var seats = CS.filter(function (s, k) { return !used[k] && (s[5] ? s[5] === rn : s[4] === n.room) && Math.abs(s[2] - n.y) < 0.6 && Math.hypot(s[0] - n.x, s[1] - n.z) < 13 && Math.hypot(s[0] - n.x, s[1] - n.z) > 1.6 &&
+        !DL.some(function (d) { return Math.abs(d.y - s[2]) < 1 && Math.hypot(d.x - s[0], d.z - s[1]) < 1.6; }); });
+      var take = Math.min(7, Math.round(seats.length * 0.5));
+      for (var k = 0; k < seats.length && take > 0; k++) { if ((k * 7 + si) % 5 === 4) continue; var s = seats[k], lk = look(900 + si * 23 + k); if (!lk) continue; used[CS.indexOf(s)] = 1; take--;
+        LIFE.push({ x: s[0], y: s[2], z: s[1], ry: s[3], sit: true, look: lk, seed: rnd() * 20, walk: 0, lesson: n.id, hand: rnd() < 0.25 }); } });
+    BC.LESSON_SEATS_USED = used; }
   function playing() { return !!(BC.gameOn && me && !me.fly && !(BC.cine && BC.cine.on)); }
   function update(m, dt, t) {
     T = t; if (!RP && BC.replica && BC.replica.W) { RP = BC.replica; W = RP.W; R = RP.R; me = RP.me; }
-    if (!RP || !BC.Char) return; if (!built && BC.gameOn) build(); if (!playing()) return; dt = Math.min(dt, 0.1);
+    if (!RP || !BC.Char) return; if (!built && BC.gameOn) build(); if (built && !lessonsDone) lessons(); if (!playing()) return; dt = Math.min(dt, 0.1);
     var rush = BC.lifeRush > t ? 2.3 : 1;   // (v234: the school bell - everyone hurries)
     LIFE.forEach(function (p) {
       if (p.chat > t && !p.sit) { var ty0 = Math.atan2(me.x - p.x, me.z - p.z); p.ry += (((ty0 - p.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 6); p.walk = Math.max(0, p.walk - dt * 4); return; }   // (chatting to you: they stop and face you)
+      if (p.gym) { if (p.gym === 'tread') p.walk = Math.min(1.35, (p.walk || 0) + dt * 3); return; }   // (back to their run)
       if (p.sit) return;
       if (p.queue !== undefined) { var k = Math.sin(t * 0.5 + p.queue * 0.7); p.z = p.qz + Math.max(0, k) * 0.25; p.walk = k > 0.6 ? 0.6 : 0; return; }   // (shuffling up the queue)
       if (Math.hypot(p.x - me.x, p.z - me.z) > 120) return;
@@ -78,8 +96,14 @@
   }
   function draw(R2, c, t, sh) {
     if (!built || !playing()) return; var e = R.camEye || [me.x, me.y, me.z];
-    LIFE.forEach(function (p) { var d = Math.hypot(p.x - e[0], p.z - e[2]); if (d > (sh ? 25 : 45 * (BC.farMul || 1)) || Math.abs(p.y - e[1]) > 6 || !R.inView(p.x, p.y + 1, p.z, 1.5) || (BC.seeChar && !BC.seeChar(p, e))) return;   // (v237: not through walls)
-      BC.Char.draw(R, p.look, { t: T + p.seed, walk: p.walk || 0, seed: p.seed, sit: !!p.sit, talk: p.chat > T || (!!p.talk && Math.sin(T * 0.7 + p.seed) > 0.3) }, p.x, p.y - (p.sit ? 0.2 : 0), p.z, p.ry); });
+    // (v240: the nearest few only - a class in every room seen down a glazed corridor cost thousands of draws a frame; the pupils in a
+    //  lesson only from close by, and at most 18 people about the school at once, 8 in the shadows)
+    var cand = [], small = Math.min(innerWidth, innerHeight) < 540, MAXN = sh ? 8 : Math.round((small ? 11 : 18) * Math.min(1, BC.farMul || 1));
+    for (var i = 0; i < LIFE.length; i++) { var q = LIFE[i], dq = Math.hypot(q.x - e[0], q.z - e[2]); if (dq > (sh ? 25 : 45 * (BC.farMul || 1)) || (q.lesson && (dq > 11 || sh)) || (sh && (q.gym || (W.inFoot && W.inFoot(q.x, q.z)))) || Math.abs(q.y - e[1]) > 6 || !R.inView(q.x, q.y + 1, q.z, 1.5)) continue; cand.push([dq, q]); }
+    cand.sort(function (a, b) { return a[0] - b[0]; }); var shown = 0;
+    cand.forEach(function (cq) { var p = cq[1]; if (shown >= MAXN || (BC.seeChar && !BC.seeChar(p, e))) return; shown++;   // (v237: not through walls)
+      var wv = (p.hand && Math.sin(T * 0.23 + p.seed) > 0.8) || (p.gym === 'bench' && Math.sin(T * 1.6 + p.seed) > 0) ? 1 : 0;
+      BC.Char.draw(R, p.look, { t: T + p.seed, walk: p.chat > T && p.gym ? 0 : (p.walk || 0), seed: p.seed, sit: !!p.sit, wave: wv, talk: p.chat > T || (!!p.talk && Math.sin(T * 0.7 + p.seed) > 0.3) }, p.x, p.y - (p.sit ? 0.2 : 0), p.z, p.ry); });
     CARS.forEach(function (cr) { var q = pt(cr.s); if (Math.hypot(q[0] - e[0], q[1] - e[2]) > 220) return; var hd = cr.dir > 0 ? q[2] : q[2] + Math.PI, gy = W.groundAt(q[0], q[1]);
       if (!R.inView(q[0], gy + 1, q[1], 4)) return; R.draw(cr.mesh, M4.trs(q[0], gy + 0.02, q[1], hd, 1, 1, 1), [1, 1, 1, 1], 0); });
   }

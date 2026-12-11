@@ -331,6 +331,14 @@
     if (BC.HOOP) { var H = BC.HOOP, cp = [H.ring[0] + H.dir[0] * 4.2, H.ring[2] + H.dir[1] * 4.2]; add({ id: 'hoop', x: cp[0], z: cp[1], y: H.y, r: 3.4, label: function () { return HG ? '🏀 Shoot!' : '🏀 Shoot a hoop'; }, act: hoopAct }); }
     var occ = (BC.life && BC.life.list ? BC.life.list() : []).filter(function (p) { return p.sit; });
     (BC.SEATS || []).forEach(function (s, i) { if (occ.some(function (p) { return Math.hypot(p.x - s[0], p.z - s[1]) < 0.3; })) return; add({ id: 'seat' + i, x: s[0], z: s[1], y: s[2], r: 0.75, sx: s[0], sz: s[1], a: s[3] + Math.PI, drop: 0.5, label: '🪑 Sit down', act: sitAct, cond: function () { return !SIT; } }); });
+    // (v240) the classroom chairs: sit down - and where a teacher is taking a class, sit in on the lesson (js/play.js lesson)
+    function teacherFor(cs) { var N = BC.game && BC.game.npcs ? BC.game.npcs : []; if (cs[5] === undefined) cs[5] = BC.roomAt ? BC.roomAt(cs[0], cs[2] + 0.1, cs[1]) || '' : '';
+      for (var i = 0; i < N.length; i++) { var n = N[i]; if (n.kind !== 'staff' || Math.abs(n.y - cs[2]) > 0.6 || Math.hypot(n.x - cs[0], n.z - cs[1]) > 13) continue; if (n._rm === undefined) n._rm = BC.roomAt ? BC.roomAt(n.x, n.y + 0.1, n.z) || '' : '';
+        if (cs[5] ? cs[5] === n._rm : n.room === cs[4]) return n; } return null; }
+    function lessonSit(o) { sitAct(o); var t = teacherFor(o.cs); if (t && BC.game && BC.game.lesson) setTimeout(function () { if (SIT) BC.game.lesson(t.id); }, 700); }
+    (BC.CSEATS || []).forEach(function (s, i) { add({ id: 'cseat' + i, x: s[0], z: s[1], y: s[2], r: 0.7, sx: s[0], sz: s[1], a: s[3] + Math.PI, drop: 0.5, cs: s,
+      label: function (o) { var t = teacherFor(o.cs); return t ? '🧑‍🏫 Sit in on ' + t.name + '’s lesson' : '🪑 Sit down'; }, act: lessonSit,
+      cond: function () { return !SIT && !(BC.LESSON_SEATS_USED || {})[i]; } }); });
     if (window.console) console.log('things to use', ITEMS.length);
   }
   BC.IX = {

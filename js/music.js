@@ -69,6 +69,22 @@
     drone: function (T, t, notes, dur, v) { notes.forEach(function (n) { var g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 480; osc('sawtooth', midi(n), t, t + dur + 3, -4).connect(lp); osc('sawtooth', midi(n), t, t + dur + 3, 4).connect(lp);
         lp.connect(g); env(g, t, 2.0, v / notes.length, Math.max(0, dur - 2), 2.5); out(g, T, 0.6); }); }
   };
+  // (v240) the canteen's sound: talk - filtered noise through two moving vowel formants, pulsed at a speaking rate, a few voices at once
+  //  from different places in the room - cutlery on plates and the odd laugh
+  I.murmur = function (T, t, dur, v) { var b = ctx.createBufferSource(); b.buffer = NOISE; b.loop = true; b.loopStart = Math.random() * 0.5; b.loopEnd = b.loopStart + 0.45;
+    var f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), g = ctx.createGain(), am = ctx.createGain(), pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    f1.type = f2.type = 'bandpass'; f1.Q.value = 7; f2.Q.value = 9; var base1 = 420 + Math.random() * 350, base2 = 1300 + Math.random() * 900;
+    f1.frequency.setValueAtTime(base1, t); f2.frequency.setValueAtTime(base2, t);
+    for (var u = 0.15; u < dur; u += 0.13 + Math.random() * 0.12) { f1.frequency.linearRampToValueAtTime(base1 * (0.75 + Math.random() * 0.6), t + u); f2.frequency.linearRampToValueAtTime(base2 * (0.75 + Math.random() * 0.5), t + u); }
+    var lfo = osc('sine', 4.2 + Math.random() * 2.5, t, t + dur + 0.5), lg = ctx.createGain(); lg.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain); am.gain.value = 0.5;
+    b.connect(f1); b.connect(f2); f1.connect(am); f2.connect(am); am.connect(g); if (pan) { pan.pan.value = Math.random() * 1.6 - 0.8; g.connect(pan); }
+    b.start(t); b.stop(t + dur + 0.6);
+    v *= 3.2; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.4); g.gain.setValueAtTime(v, t + Math.max(0.4, dur - 0.5)); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.4); out(pan || g, T, 0.45); };
+  I.clink = function (T, t, v) { var g = ctx.createGain(), f = 2400 + Math.random() * 2600; osc('sine', f, t, t + 0.35).connect(g); var g2 = ctx.createGain(); g2.gain.value = 0.4; osc('sine', f * 2.76, t, t + 0.15).connect(g2); g2.connect(g);
+    env(g, t, 0.001, v, 0, 0.22); out(g, T, 0.5); };
+  I.laugh = function (T, t, v) { var n = 3 + Math.floor(Math.random() * 3), f0 = 700 + Math.random() * 500;
+    for (var i = 0; i < n; i++) { var b = ctx.createBufferSource(); b.buffer = NOISE; var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f0 * (1 - i * 0.05); bp.Q.value = 5; var g = ctx.createGain();
+      b.connect(bp); bp.connect(g); var ti = t + i * 0.17; b.start(ti); b.stop(ti + 0.2); env(g, ti, 0.01, v * (1 - i * 0.12), 0.03, 0.1); out(g, T, 0.5); } };
   // ---------------- the pieces: a tempo, a length in bars, and what plays on each sixteenth ----------------
   var D = 50, E = 52, C = 48, A = 45;   // (MIDI roots)
   var P = {
@@ -111,6 +127,25 @@
         if (s === 0 && bar % 2 === 1) I.pad(T, t, [62, 65, 69].map(function (n) { return n + (bar % 4 === 3 ? -2 : 0); }), bt * 8, 0.08, 900);
         if (s === 8 && bar % 2 === 0) I.piano(T, t, this.notes[bar % 8], 0.09);
         if (s === 14 && bar % 4 === 3) I.piano(T, t, this.notes[(bar + 3) % 8] + 12, 0.05); } },
+    // (v240) the fitness suite's playlist (and the sports hall's): a workout track at 126 - four on the floor, offbeat open hats, a clap,
+    //  a pumping octave bass, synth stabs and a riff over Am-F-C-G
+    gym: { bpm: 126, bars: 8, vol: 0.95, chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]],
+      riff: [[0, 76], [3, 74], [6, 72], [8, 74], [10, 76], [14, 79]],
+      step: function (T, t, bar, s, bt) { var ch = this.chords[bar % 4], r = ch[0] - 24;
+        if (s % 4 === 0) I.kick(T, t, 0.36); if (s % 4 === 2) I.hat(T, t, 0.06, true); else if (s % 2 === 1) I.hat(T, t, 0.025);
+        if (s === 4 || s === 12) I.snare(T, t, 0.16);
+        if (s % 2 === 1) I.bass(T, t, s % 4 === 3 ? r + 12 : r, bt * 0.4, 0.15, 900);
+        if (s === 2 || s === 7 || s === 10) I.stab(T, t, [ch[0] + 12, ch[1] + 12, ch[2] + 12], 0.1);
+        if (bar >= 4) { var rf = this.riff; for (var i = 0; i < rf.length; i++) if (rf[i][0] === s) I.pluck(T, t, rf[i][1] + (bar % 4 === 2 ? -4 : 0), 0.06, 0.3); }
+        if (s === 0 && bar % 4 === 0) I.pad(T, t, [ch[0] + 12, ch[2] + 12], bt * 16 * 0.95, 0.05, 2200); } },
+    // (v240) the dining hall at lunch: talk all round, cutlery, a laugh now and then - and the indoor tune quietly under it
+    canteen: { bpm: 100, bars: 4, vol: 0.9, chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]],
+      step: function (T, t, bar, s, bt) { var ch = this.chords[bar % 4];
+        if (s === 0) { for (var i = 0; i < 4; i++) I.murmur(T, t + Math.random() * bt, bt * 4 * 1.25, 0.22 + Math.random() * 0.14); }
+        if (Math.random() < 0.22) I.clink(T, t + Math.random() * bt * 0.25, 0.025 + Math.random() * 0.03);
+        if (s === 8 && Math.random() < 0.3) I.laugh(T, t, 0.12);
+        if (s === 0) I.pad(T, t, ch, bt * 4 * 0.98, 0.035, 1200);
+        if (s % 4 === 0 && Math.random() < 0.6) I.marimba(T, t, ch[(s / 4) % 3] + 12, 0.035); } },
     victory: { bpm: 120, bars: 2, vol: 1.0, once: true,
       step: function (T, t, bar, s, bt) { if (bar > 0) { if (s === 0) I.pad(T, t, [60, 64, 67, 72], bt * 6, 0.18, 2400); return; }
         if (s % 2 === 0 && s < 8) I.stab(T, t, [[60, 64, 67], [64, 67, 72], [67, 72, 76], [72, 76, 79]][s / 2], 0.2);
@@ -160,9 +195,14 @@
       for (var i = 0; i < E2.length; i++) { var e = E2[i]; if (e.alive && (e.state === 'chase' || e.state === 'attack') && Math.abs(e.x - me.x) < 26 && Math.abs(e.z - me.z) < 26) { hunt = true; break; } } } catch (e) {}
     if (hunt) combatHold = 7; else combatHold = Math.max(0, combatHold - step);
     if (combatHold > 0) { play('combat', 1.2); return; }
-    var inside = false; try { var z = BC.game && BC.game.zone && BC.game.zone(); inside = !!(z && z.inside); } catch (e) {}
+    var inside = false, room = ''; try { var z = BC.game && BC.game.zone && BC.game.zone(); inside = !!(z && z.inside); room = z && z.dept ? z.dept.id : ''; if (inside && BC.roomHere) room = BC.roomHere(me) || room; } catch (e) {}
+    // (v240: the fitness suite and the sports hall have their own playlist; the dining hall its chatter)
+    if (inside && (room === 'fitness' || room === 'sports')) { play('gym', 2); return; }
+    if (inside && room === 'dining') { play('canteen', 2.5); return; }
     play(inside ? 'indoor' : 'explore', 3);
   }
+  // (which room you're in, for the playlist: the fitness suite, the sports hall or gym, the dining hall)
+  BC.roomHere = function (me) { if (!BC.roomAt) return ''; var n = BC.roomAt(me.x, me.y, me.z) || ''; return /fitness/i.test(n) ? 'fitness' : /sports hall|gymnas/i.test(n) ? 'sports' : /dining/i.test(n) ? 'dining' : ''; };
   BC.hooks = BC.hooks || []; BC.hooks.push({ update: function (me, dt) { director(me, dt); } });
   // (a piece recorded offline, for a preview: an AudioBuffer of secs seconds)
   function record(name, secs) { var p = P[name]; if (!p) return Promise.reject('no piece');
