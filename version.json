@@ -1,7 +1,8 @@
 {
- "version": "glitch-v253",
+ "version": "glitch-v254",
  "date": "2026-12-11",
  "notes": [
+  "🚪 Computer Graphics (the IT room on Level 01 by the Sixth Form Annex) can be entered again. Its door, in the south wall off the lobby, is on the plan but was never built: the wall ran solid across it, and the drawn door leaf had become thin strips of wall. A wall-gap fill in v237 had closed the only other way in. The door is now where the plan draws it.",
   "🔭 Dynamic draw distance for details. Furniture, fittings, signs, fine detail, grass, the shrubs' and trees' finer versions and how many people are drawn now all follow the frame rate every frame. When frames run slow they draw in quickly; when there's time to spare they ease back out slowly, after a few seconds of calm so the view doesn't see-saw. Previously the game made one permanent drop to Near.",
   "🫧 Details dissolve at the edge of their draw distance instead of popping in and out a whole block at a time.",
   "🔍 Zoomed in, details reach further. Moving fast (driving or flying low), the finest ones come in a little.",
