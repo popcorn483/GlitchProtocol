@@ -71,11 +71,18 @@
 
   // Build a list of parts: [mesh, localMatrix, colour, glow, material]
   function parts(look, pose) {
-    var L = [], t = pose.t || 0, walk = pose.walk || 0, air = pose.air || 0, wave = pose.wave || 0, detail = pose.detail !== false;
+    var L = [], t = pose.t || 0, walk = pose.sit ? 0 : pose.walk || 0, air = pose.air || 0, wave = pose.wave || 0, detail = pose.detail !== false;
+    // (v249) a robot's limbs set by the caller - pose.legs [[thigh, knee] left, right], pose.arms [[swing, out, elbow] left, right] - for
+    //  sitting, pedalling, rowing, lifting; seated with no legs given, the thighs go forward and the shins hang down off the seat
+    var LEGS = pose.legs || (pose.sit ? [[-1.45, 1.42], [-1.45, 1.42]] : null), ARMS = pose.arms || null; pose.hands = null;
+    // (seated, a hand not waving or talking rests forward - on the desk, the table, the lap - rather than hanging down past the seat)
+    if (!ARMS && pose.sit) ARMS = [!pose.talk ? [-0.78, 0.1, -0.75] : null, !(pose.talk || wave) ? [-0.78, 0.1, -0.75] : null];
     var c1 = hex(look.c1), c2 = hex(look.c2), c3 = hex(look.c3), iris = hex(look.iris || '#2e86de');
     // (v199) the ERGS uniform on any robot: a navy blazer over its body and arms, a white shirt front, grey trousers (or a navy skirt and
     //  dark tights), black shoes - the head keeps the robot's own colours
-    var UNI = (look.pattern === 'uniform'), BZ = UNI ? hex(look.blazer || '#1b2142') : c1, SHT = UNI ? hex('#eeeeea') : c2, TRS = UNI ? hex(look.skirt ? '#1c1f30' : (look.trousers || '#55595f')) : null, SHO = UNI ? hex('#16171a') : c3;
+    // (v249) PE kit: a short-sleeved games shirt, navy shorts, white socks and trainers
+    var PE = (look.pattern === 'pe'), PEN = hex('#1b2142');
+    var UNI = (look.pattern === 'uniform'), BZ = UNI ? hex(look.blazer || '#1b2142') : PE ? hex(look.shirt || '#c8202f') : c1, SHT = UNI ? hex('#eeeeea') : c2, TRS = UNI ? hex(look.skirt ? '#1c1f30' : (look.trousers || '#55595f')) : null, SHO = UNI ? hex('#16171a') : PE ? hex('#eceef0') : c3;
     var step = t * 10.5, sw = Math.sin(step) * walk, bob = Math.abs(Math.cos(step)) * 0.07 * walk + Math.sin(t * 2.1) * 0.018 * (1 - walk);
     var squash = pose.squash || 0, sy = 1 + squash, sxz = 1 - squash * 0.5;
     var breathe = 1 + Math.sin(t * 2.1) * 0.012 * (1 - walk);
@@ -166,9 +173,9 @@
     // arms: a ball shoulder under a rounded pauldron; a slim chrome upper arm in a shell; a ringed elbow; a broad forearm gauntlet
     function armsBot(shX, shY, upper, lower, claw) {
       [-1, 1].forEach(function (s) {
-        var waving = wave && s > 0, hold = pose.hold && s > 0;
-        var rx = hold ? pose.hold[0] + 0.3 : waving ? -2.6 : (s < 0 ? -sw : sw) * 0.9 - air * 0.6, rz = hold ? pose.hold[1] : waving ? -(0.35 + Math.sin(t * 9) * 0.35) * s : (0.16 + air * 0.9) * -s;
-        if (!hold && !waving) {   // (v202: gestures)
+        var AR = ARMS ? ARMS[s < 0 ? 0 : 1] : null, waving = wave && s > 0 && !AR, hold = pose.hold && s > 0 && !AR;
+        var rx = AR ? AR[0] : hold ? pose.hold[0] + 0.3 : waving ? -2.6 : (s < 0 ? -sw : sw) * 0.9 - air * 0.6, rz = AR ? AR[1] * s : hold ? pose.hold[1] : waving ? -(0.35 + Math.sin(t * 9) * 0.35) * s : (0.16 + air * 0.9) * -s;
+        if (!hold && !waving && !AR) {   // (v202: gestures)
           rx += idl * Math.sin(t * 0.9 + s * 1.3) * 0.05;
           if (pose.talk) { rx += (s > 0 ? -0.75 - 0.35 * Math.sin(t * 3.1) : -0.25 - 0.15 * Math.sin(t * 2.3 + 1)); rz += -s * 0.1 * Math.sin(t * 2.7); }
           else if (gk === 1 && s > 0) { rx -= gest * 1.9; rz += gest * 0.55; }   // (a hand to the chin, thinking)
@@ -181,7 +188,9 @@
         if (UNI) add(capName((upper + 0.12) / 0.2), mul(piv, T(0, -upper / 2 + 0.02, 0, 0.2, upper + 0.12, 0.2)), BZ, 0, 0);   // (v199: a sleeve, fitted)
         else add('cyl', mul(piv, T(0, -upper / 2, 0, 0.11, upper, 0.11)), METAL, 0, 9);
         if (detail && !UNI) add(capName(upper * 0.7 / 0.17), mul(piv, T(s * 0.02, -upper * 0.48, 0, 0.17, upper * 0.7, 0.17)), c2, 0, 0);
-        var elbow = mul(piv, M4.trs(0, -upper, 0, 0, 1, 1, 1, -0.35 - walk * 0.2, 0));
+        if (PE) add(capName(upper * 0.62 / 0.23), mul(piv, T(0, -upper * 0.22, 0, 0.23, upper * 0.62, 0.23)), BZ, 0, 0);   // (v249: the games shirt's short sleeve)
+        var elbow = mul(piv, M4.trs(0, -upper, 0, 0, 1, 1, 1, AR ? AR[2] : -0.35 - walk * 0.2, 0));
+        if (AR) (pose.hands = pose.hands || [])[s < 0 ? 0 : 1] = mul(elbow, M4.trs(0, -lower - 0.07, 0));   // (where each hand is: for a bar, a handle, a tray)
         add('sph', mul(elbow, T(0, 0, 0, UNI ? 0.21 : 0.16, UNI ? 0.21 : 0.16, UNI ? 0.21 : 0.16)), UNI ? BZ : JOINT, 0, UNI ? 0 : 9);
         if (detail && !UNI) add('torus', mul(elbow, T(0, 0, 0, 0.2, 0.2, 0.2, 0, 0, Math.PI / 2)), DARK, 0, 9);
         add('tcyl', mul(elbow, T(0, -lower / 2, 0, 0.22, lower, 0.22)), BZ, 0, 0);   // (the gauntlet, broadest at the wrist)
@@ -196,19 +205,21 @@
     // legs: a ball hip; a chrome thigh in a rounded shell; a knee cap; a shin guard broadening to the ankle; a rounded boot with a sole
     function legsBot(hx, hy, upper, lower, foot) {
       [-1, 1].forEach(function (s) {
-        var swing = (s < 0 ? sw : -sw) * 0.7 + air * 0.5;
+        var LG = LEGS ? LEGS[s < 0 ? 0 : 1] : null, swing = LG ? LG[0] : (s < 0 ? sw : -sw) * 0.7 + air * 0.5;
         var piv = M4.trs(s * hx, hy, 0, 0, 1, 1, 1, swing, 0);
         add('sph', mul(piv, T(0, 0, 0, 0.22, 0.22, 0.22)), TRS || JOINT, 0, TRS ? 0 : 9);
         if (TRS) add(capName((upper + 0.1) / 0.235), mul(piv, T(0, -upper / 2, 0, 0.235, upper + 0.1, 0.235)), TRS, 0, 0);   // (v199: a trouser leg, fitted)
         else add('cyl', mul(piv, T(0, -upper / 2, 0, 0.13, upper, 0.13)), METAL, 0, 9);
         if (detail && !TRS) add(capName(upper * 0.78 / 0.2), mul(piv, T(0, -upper * 0.46, 0.01, 0.2, upper * 0.78, 0.2)), c2, 0, 0);
-        var knee = mul(piv, M4.trs(0, -upper, 0, 0, 1, 1, 1, Math.max(0, -swing) * 0.6 + air * 0.4, 0));
+        if (PE) add(capName((upper * 0.62 + 0.1) / 0.27), mul(piv, T(0, -upper * 0.22, 0, 0.27, upper * 0.62 + 0.1, 0.27)), PEN, 0, 0);   // (v249: the shorts)
+        var knee = mul(piv, M4.trs(0, -upper, 0, 0, 1, 1, 1, LG ? LG[1] : Math.max(0, -swing) * 0.6 + air * 0.4, 0));
         add('sph', mul(knee, T(0, 0, 0, TRS ? 0.225 : 0.18, TRS ? 0.225 : 0.18, TRS ? 0.225 : 0.18)), TRS || JOINT, 0, TRS ? 0 : 9);
         if (detail) add('sph', mul(knee, T(0, 0.01, 0.08, 0.17, 0.15, 0.09)), TRS || c1, 0, 0);   // (kneecap)
         add('tcyl', mul(knee, T(0, -lower / 2, 0, TRS ? 0.23 : 0.21, lower, TRS ? 0.23 : 0.21)), TRS || c1, 0, 0);
         if (detail && !TRS) led(mul(knee, T(s * 0.0, -lower * 0.5, 0.103, 0.04, lower * 0.45, 0.012)));
         if (fine && !TRS) add('cyl', mul(knee, T(0, -lower * 0.5, -0.095, 0.04, lower * 0.75, 0.04)), BOLT, 0, 9);
         if (detail) add('cyl', mul(knee, T(0, -lower + 0.01, 0, 0.14, 0.05, 0.14)), JOINT, 0, 9);   // (ankle)
+        if (PE) add('cyl', mul(knee, T(0, -lower * 0.78, 0, 0.235, lower * 0.32, 0.235)), hex('#f2f2ee'), 0, 0);   // (v249: white games socks)
         add('rboxP', mul(knee, T(0, -lower - 0.04, 0.07, foot[0], foot[1], foot[2])), SHO, 0, 0);
         if (detail) { add('rboxP', mul(knee, T(0, -lower - 0.04 - foot[1] / 2, 0.07, foot[0] + 0.01, 0.045, foot[2] + 0.01)), RUBBER, 0, 0);
           add('sph', mul(knee, T(0, -lower - 0.02, 0.07 + foot[2] * 0.34, foot[0] * 0.92, foot[1] * 0.9, foot[2] * 0.36)), DK, 0, 0); }   // (toe cap)
@@ -311,14 +322,15 @@
       // a rounded egg of a body with a white chest plate and a core light; a ringed rubber waist over a hip block; a round helmet with
       //  a wrap-round visor, ear pods and an aerial
       legsBot(0.21, 0.68 + y0, 0.29, 0.29, [0.28, 0.13, 0.42]);
-      add('rboxP', T(0, 0.7 + y0, 0, 0.52, 0.2, 0.38), JOINT, 0, 9);
-      if (detail && !UNI) { add('rboxP', T(0, 0.76 + y0, 0.01, 0.6, 0.1, 0.42), c2, 0, 0); [0.84, 0.9].forEach(function (yy) { add('torus', T(0, yy + y0, 0, 0.5, 0.5, 0.4), RUBBER, 0, 0); }); }
+      add('rboxP', T(0, 0.7 + y0, 0, 0.52, 0.2, 0.38), PE ? PEN : JOINT, 0, PE ? 0 : 9);
+      if (detail && !UNI && !PE) { add('rboxP', T(0, 0.76 + y0, 0.01, 0.6, 0.1, 0.42), c2, 0, 0); [0.84, 0.9].forEach(function (yy) { add('torus', T(0, yy + y0, 0, 0.5, 0.5, 0.4), RUBBER, 0, 0); }); }
       var SL = look.slim ? 0.66 : 1;   // (v231: a slim build - Mr Butler: a narrow chest, the arms in closer)
       add('sph', T(0, 1.1 + y0, -0.01, 0.92 * breathe * SL, 0.68 * sy, 0.64 * breathe * (look.slim ? 0.88 : 1)), BZ, 0, 0);
-      if (!UNI) add('sph', T(0, 1.14 + y0, 0.12, 0.7 * SL, 0.46, 0.4), c2, 0, 0);
-      if (detail) { if ((look.pattern || 'belly') !== 'belly' && !UNI) { add('torus', T(0, 1.16 + y0, 0.315, 0.2, 0.2, 0.2, 0, Math.PI / 2), DK, 0, 9); add('sph', T(0, 1.16 + y0, 0.31, 0.13, 0.13, 0.05), LED, 1);   // (the core light)
+      if (!UNI && !PE) add('sph', T(0, 1.14 + y0, 0.12, 0.7 * SL, 0.46, 0.4), c2, 0, 0);
+      if (PE) { add('torus', T(0, 1.4 + y0, 0.0, 0.46, 0.3, 0.4), PEN, 0, 0); if (detail) { add('rbox', T(0.2, 1.2 + y0, 0.29, 0.1, 0.12, 0.02, 0.5), hex('#1b2142'), 0, 0); add('box', T(0.2, 1.21 + y0, 0.3, 0.05, 0.05, 0.01, 0.5), hex('#e2b13c'), 0.2); } }   // (v249: the shirt's navy collar, the crest)
+      if (detail) { if ((look.pattern || 'belly') !== 'belly' && !UNI && !PE) { add('torus', T(0, 1.16 + y0, 0.315, 0.2, 0.2, 0.2, 0, Math.PI / 2), DK, 0, 9); add('sph', T(0, 1.16 + y0, 0.31, 0.13, 0.13, 0.05), LED, 1);   // (the core light)
           led(T(-0.24 * SL, 1.0 + y0, 0.27 * (look.slim ? 0.9 : 1), 0.14 * SL, 0.014, 0.012, 0.5)); led(T(0.24 * SL, 1.0 + y0, 0.27 * (look.slim ? 0.9 : 1), 0.14 * SL, 0.014, 0.012, -0.5)); }
-        add('torus', T(0, 1.42 + y0, 0, 0.44, 0.44, 0.44), JOINT, 0, 9); if (!UNI) seams(0, 1.1 + y0, 0, 0.9, 0.6, 0.62, false);
+        add('torus', T(0, 1.42 + y0, 0, 0.44, 0.44, 0.44), JOINT, 0, 9); if (!UNI && !PE) seams(0, 1.1 + y0, 0, 0.9, 0.6, 0.62, false);
         if (look.back === 'none' || !look.back) { add('rboxP', T(0, 1.08 + y0, -0.34, 0.46, 0.46, 0.16), DARK, 0, 9); add('box', T(0, 1.22 + y0, -0.42, 0.26, 0.022, 0.01), LED, 1); } }
       add('cyl', T(0, 1.48 + y0, 0, 0.2, 0.16, 0.2), METAL, 0, 9);
       if (fine) [-1, 1].forEach(function (k) { add('cyl', T(k * 0.07, 1.48 + y0, -0.06, 0.035, 0.2, 0.035, 0, 0, k * 0.15), DARK, 0, 9); });   // (cables up the neck)
@@ -608,9 +620,14 @@
     // (v240: and in a crowd - a class at its desks, the canteen at lunch - those past the eight nearest are drawn as their ten biggest parts)
     var low = !shadowPass && dist > (CB.thrL || 1e9);
     var lean = Math.min(0.22, (pose.walk || 0) * 0.16) - (pose.air || 0) * 0.04 + Math.max(-0.12, Math.min(0.18, (pose.slope || 0) * 0.35 * Math.min(1, (pose.walk || 0) * 2)));   // lean into hills
-    var W = M4.trs(x, y, z, ry, s, s, s, lean);
     pose.handM = null;
     var L = parts(look, pose);
+    // (v249) a seated robot: y is the floor, pose.seat the seat's height above it - the hips set down on the seat, the thighs on it;
+    //  lying on a bench (pose.lie, the bench top's height): on its back, the head away from the way it faces; pose.drop lowers it (a squat)
+    var bt = { bean: 'bot', pill: 'mech', blob: 'drone' }[look.body] || look.body, yo = -(pose.drop || 0);
+    if (pose.sit && pose.seat != null) { yo += pose.seat - ({ bot: 0.58, mech: 0.88, cube: 0.4 }[bt] || 0.3) * s; lean = 0; }
+    var W = pose.lie != null ? M4.mul(M4.trs(x, y + pose.lie + 0.36 * s, z, ry, s, s, s), M4.trs(0, 0, 0, 0, 1, 1, 1, -Math.PI / 2, 0)) : M4.trs(x, y + yo, z, ry, s, s, s, lean);
+    if (pose.hands) pose.handsW = pose.hands.map(function (m) { var w = M4.mul(W, m); return [w[12], w[13], w[14]]; }); else pose.handsW = null;
     if (low && L.length > 10) { L = L.map(function (q) { var m = q[1]; return [Math.hypot(m[0], m[1], m[2]) * Math.hypot(m[4], m[5], m[6]) * Math.hypot(m[8], m[9], m[10]), q]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 10).map(function (e) { return e[1]; }); pose.detail = false; }
     if (pose.handM) { var hm = M4.mul(W, pose.handM); pose.handW = [hm[12], hm[13], hm[14]]; pose.handMW = hm; } else { pose.handW = null; pose.handMW = null; }
     for (var i = 0; i < L.length; i++) {
@@ -668,5 +685,23 @@
     }
     return L;
   }
-  BC.Char = { OPTIONS: OPTIONS, defaultLook: defaultLook, draw: draw, init: init, parts: parts, person: person, humanParts: humanParts };
+  // (v249) a robot at a machine in the fitness suite: the pose for each, moving with time t - the caller adds where and which way
+  //  tread: running on the belt; cross: the cross-trainer's pedals and handles; bike: pedalling, hands on the bars; bench: on its
+  //  back pressing the bar (feet up on the bench's end); curl: seated dumbbell curls; press: the multi-gym's chest press; pull: the
+  //  lat pulldown; row: the rowing stroke. 'p' is how far through the lift (0 - 1), for the caller's bar or handles
+  function exercise(kind, t, pin) {
+    var ph, p, q;
+    switch (kind) {
+      case 'tread': return { walk: 1.35 };
+      case 'cross': ph = t * 5.2; return { walk: 0.55, arms: [[-0.95 + 0.38 * Math.sin(ph), 0.12, -0.9], [-0.95 - 0.38 * Math.sin(ph), 0.12, -0.9]] };
+      case 'bike': ph = t * 6.5; return { sit: true, legs: [[-1.2 + 0.32 * Math.sin(ph), 1.05 + 0.5 * Math.cos(ph)], [-1.2 - 0.32 * Math.sin(ph), 1.05 - 0.5 * Math.cos(ph)]], arms: [[-1.15, 0.12, -0.35], [-1.15, 0.12, -0.35]] };
+      case 'bench': p = 0.5 + 0.5 * Math.sin(t * 1.9); return { p: p, legs: [[-0.3, 1.87], [-0.3, 1.87]], arms: [[-1.57 + (1 - p) * 0.45, 0.08 + (1 - p) * 0.95, -(1 - p) * 1.45], [-1.57 + (1 - p) * 0.45, 0.08 + (1 - p) * 0.95, -(1 - p) * 1.45]] };
+      case 'curl': ph = t * 2.4; q = [0.5 + 0.5 * Math.sin(ph), 0.5 - 0.5 * Math.sin(ph)]; return { sit: true, p: q[0], arms: [[-0.05 - 0.25 * q[0], 0.12, -0.25 - 2.0 * q[0]], [-0.05 - 0.25 * q[1], 0.12, -0.25 - 2.0 * q[1]]] };
+      case 'press': p = 0.5 + 0.5 * Math.sin(t * 1.8); return { sit: true, p: p, arms: [[-1.45 + (1 - p) * 0.35, 0.15 + (1 - p) * 0.55, -(1 - p) * 1.4], [-1.45 + (1 - p) * 0.35, 0.15 + (1 - p) * 0.55, -(1 - p) * 1.4]] };
+      case 'pull': p = 0.5 + 0.5 * Math.sin(t * 1.7); return { sit: true, p: p, arms: [[-2.95 + p * 1.6, 0.25 + p * 0.35, -0.15 - p * 1.6], [-2.95 + p * 1.6, 0.25 + p * 0.35, -0.15 - p * 1.6]] };
+      case 'row': ph = t * 2.6; p = pin != null ? pin : 0.5 + 0.5 * Math.sin(ph); return { sit: true, p: p, legs: [[-1.75 + p * 0.3, 2.1 - p * 2.0], [-1.75 + p * 0.3, 2.1 - p * 2.0]], arms: [[-1.45 + p * 0.95, 0.1, -p * 1.5], [-1.45 + p * 0.95, 0.1, -p * 1.5]] };
+    }
+    return {};
+  }
+  BC.Char = { OPTIONS: OPTIONS, defaultLook: defaultLook, draw: draw, init: init, parts: parts, person: person, humanParts: humanParts, exercise: exercise };
 })();

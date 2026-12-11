@@ -12,6 +12,9 @@
     return { body: ['bot', 'bot', 'mech'][Math.floor(r() * 3)], eyes: O.eyes[Math.floor(r() * O.eyes.length)].id, hat: ['none', 'none', 'none', 'quiff', 'bun', 'spikes', 'headphones'][Math.floor(r() * 7)],
       back: r() < 0.6 ? 'pack' : 'none', pattern: 'uniform', skirt: fem, iris: O.irises[Math.floor(r() * O.irises.length)],
       c1: ['#9aa6b2', '#dfe6e9', '#54a0ff', '#1dd1a1', '#ff9f43', '#c8a2ff', '#ee5253', '#feca57'][Math.floor(r() * 8)], c2: '#ffffff', c3: '#2d3436', scale: (0.82 + r() * 0.12) * 0.69 }; }
+  function gymLook(i) {   // (v249) a pupil in PE kit: the classic humanoid bot, games shirt and shorts, white socks and trainers
+    var b = look(700 + i * 7); if (!b) return null; b.body = 'bot'; b.pattern = 'pe'; b.back = 'none'; b.skirt = false; b.hat = ['none', 'none', 'headphones', 'none', 'bun'][i % 5];
+    b.shirt = ['#c8202f', '#f2f2ee', '#c8202f', '#2f6fb3'][i % 4]; return b; }
   // where a pupil can stand: a floor at this level, nothing solid from the knees to the head, not in the water
   function solid(x, z, y0, y1, pad) { var L = RP.nearAll(x, z, pad + 0.05);
     for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.kind === 3 || c.kind === 4 || c.kind === 5 || c.kind === 6 || c.off) continue; if (c.y1 <= y0 || c.y0 >= y1) continue;
@@ -33,12 +36,17 @@
     // lunch: pupils at the canteen's tables, and a queue at the servery
     var seats = (BC.SEATS || []).filter(function (s) { return s[0] > -63 && s[0] < -43 && s[1] > -93 && s[1] < -76; }), used = {};
     for (var k2 = 0; k2 < 14 && seats.length; k2++) { var si = Math.floor(rnd() * seats.length); if (used[si]) continue; used[si] = 1; var st = seats[si], lk = look(500 + k2); if (!lk) continue;
-      LIFE.push({ x: st[0], y: st[2], z: st[1], ry: st[3], sit: true, look: lk, seed: rnd() * 20, walk: 0, talk: rnd() < 0.5 }); }
+      LIFE.push({ x: st[0], y: st[2], z: st[1], ry: st[3], sit: true, look: lk, seed: rnd() * 20, walk: 0, talk: rnd() < 0.5, dine: 20 + k2 }); }
     for (var q = 0; q < 5; q++) { var lq = look(600 + q); if (!lq) continue; var qz = -91.2 + q * 0.85, qy = RP.floorUnder(-61.05, qz, 0.6, 0.15);
-      LIFE.push({ x: -61.05, y: qy, z: qz, ry: 0, queue: q, qz: qz, look: lq, seed: rnd() * 20, walk: 0 }); }
-    // (v240) the fitness suite in use: pupils running on the treadmills, pedalling the bikes, lifting on the benches
-    (BC.GYM || []).forEach(function (g, i) { if (i % 4 === 3) return; var lg = look(700 + i); if (!lg) return;
-      LIFE.push({ x: g.x, y: g.y, z: g.z, ry: g.a, gym: g.k, sit: g.k !== 'tread', look: lg, seed: rnd() * 20, walk: g.k === 'tread' ? 1.35 : g.k === 'bike' ? 0.9 : 0 }); });
+      LIFE.push({ x: -61.05, y: qy, z: qz, ry: 0, queue: q, qz: qz, look: lq, seed: rnd() * 20, walk: 0, tray: q < 3 ? 10 + q : 0 }); }
+    // (v249) the fitness suite in use - by pupils in PE kit, each on a machine and working it: running on the treadmills, on the
+    //  cross-trainer, pedalling the bike, pressing the bar on a bench, curling dumbbells, the multi-gym's chest press, the pulldown
+    (BC.GYM || []).forEach(function (g, i) { if (!g.use || g.bot) return; var lg = gymLook(i); if (!lg) return; var sc = lg.scale, P0 = { gym: g.k, g: g, look: lg, seed: rnd() * 20, walk: 0, ry: g.a };
+      if (g.k === 'bench') { P0.x = g.hx + Math.sin(g.a) * 1.8 * sc; P0.z = g.hz + Math.cos(g.a) * 1.8 * sc; P0.y = g.y; }   // (on its back, the eyes under the bar)
+      else { P0.x = g.x; P0.z = g.z; P0.y = g.y + (g.foot || 0); }
+      P0.sit = g.k !== 'tread' && g.k !== 'cross'; LIFE.push(P0); });
+    // (v249) lunch: some carrying their trays across the dining hall to a table
+    [[-55, -86.5], [-50, -83], [-57, -82.5], [-47.5, -81]].forEach(function (o, j) { var p = spot(o[0], o[1], 0, 1.2); if (!p) return; var n0 = LIFE.length; walker(p, 4.5, 700 + j); if (LIFE[n0]) { LIFE[n0].tray = 1 + j; LIFE[n0].sp = 0.75; } });
     // cars coming and going on the drive: up from Lough Shore Road to the front of Portora House, a pause, and back down again
     var COLS = ['#8b1a1a', '#e8e8e6', '#1f3b63', '#2b2d31', '#6d7a83'];
     for (var c = 0; c < 2; c++) { var B = new BC.Builder(); BC.addCar(B, M4, BC.P, BC.MAT, BC.hex, 0, 0, 0, 0, BC.hex(COLS[(c * 2 + 1) % COLS.length]), c ? 'saloon' : 'hatch');
@@ -94,6 +102,36 @@
       if (!blocked) c.s += c.dir * c.sp * dt;
       if (c.s >= RLEN - 0.5) { c.s = RLEN - 0.5; c.wait = 7; } else if (c.s <= 0) { c.s = 0; c.wait = 9; } });
   }
+  // (v249) what a pupil holds or has in front of them: a tray of lunch, a barbell, dumbbells, the pulldown's bar on its cable
+  var FOODS = [['#e8c45a', '#8a4a2a', '#5a9a3a'], ['#f3e7c4', '#c0612b', '#4f8a32'], ['#d9a441', '#9c3d22', '#e9e2cf'], ['#c8452c', '#f0d48a', '#3f7d2e']], TRAYC = ['#8c5a3c', '#2f6fb3', '#3c8a5a'];
+  function dr(mesh, x, y, z, ry, sx, sy, sz, col, mat, rx, rz) { var m = R.meshCache[mesh]; if (!m) return; R.draw(m, M4.trs(x, y, z, ry, sx, sy, sz, rx || 0, rz || 0), col, 0, mat === undefined ? 0 : mat); }
+  function hexc(h) { return [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255, 1]; }
+  function tray(x, y, z, ry, k) {   // a canteen tray: a plate of hot food (a main, a side, the veg), a carton of juice, a pudding, a fork
+    var ca = Math.cos(ry), sa = Math.sin(ry), F = FOODS[k % 4]; function q(lx, lz) { return [x + lx * ca + lz * sa, z - lx * sa + lz * ca]; }
+    dr('rbox', x, y + 0.01, z, ry, 0.4, 0.02, 0.3, hexc(TRAYC[k % 3]), 0);
+    var pl = q(-0.05, 0.02); dr('disc', pl[0], y + 0.026, pl[1], 0, 0.24, 0.012, 0.24, [0.96, 0.96, 0.94, 1], 0);
+    var a1 = q(-0.1, 0.05), a2 = q(0.0, 0.06), a3 = q(-0.05, -0.04);
+    dr('sph', a1[0], y + 0.045, a1[1], ry, 0.1, 0.035, 0.07, hexc(F[0]), 0); dr('rbox', a2[0], y + 0.045, a2[1], ry + 0.3, 0.09, 0.03, 0.05, hexc(F[1]), 0); dr('sph', a3[0], y + 0.04, a3[1], ry, 0.09, 0.025, 0.06, hexc(F[2]), 0);
+    var c1 = q(0.14, 0.08); dr('rbox', c1[0], y + 0.07, c1[1], ry, 0.06, 0.1, 0.04, hexc(['#f39c12', '#3498db', '#e74c3c'][k % 3]), 0);
+    var c2 = q(0.13, -0.07); dr('disc', c2[0], y + 0.04, c2[1], 0, 0.09, 0.05, 0.09, [0.95, 0.93, 0.88, 1], 0); dr('disc', c2[0], y + 0.067, c2[1], 0, 0.075, 0.006, 0.075, hexc(['#e8d27a', '#c46b8a', '#7a4b2a'][k % 3]), 0);
+    var c3 = q(0.07, 0.0); dr('rbox', c3[0], y + 0.024, c3[1], ry, 0.012, 0.006, 0.17, [0.75, 0.77, 0.8, 1], 25); }
+  function held(p, pose) {
+    var H = pose.handsW, ry = p.ry;
+    if (p.tray && H) { var mx = (H[0][0] + H[1][0]) / 2, my = Math.max(H[0][1], H[1][1]), mz = (H[0][2] + H[1][2]) / 2; tray(mx + Math.sin(ry) * 0.06, my + 0.02, mz + Math.cos(ry) * 0.06, ry, p.tray); }
+    if (p.dine) { var fx = p.x + Math.sin(ry) * 0.45, fz = p.z + Math.cos(ry) * 0.45; tray(fx, p.y + 0.74, fz, ry, p.dine); }
+    if (!H || !p.gym) return;
+    var CH = [0.8, 0.82, 0.85, 1], PL = [0.1, 0.1, 0.11, 1];
+    if (p.gym === 'bench' || p.gym === 'pull' || p.gym === 'press') {   // a bar between the hands, across the body
+      var bx = (H[0][0] + H[1][0]) / 2, by = (H[0][1] + H[1][1]) / 2, bz = (H[0][2] + H[1][2]) / 2, ax = Math.cos(ry), az = -Math.sin(ry);
+      var len = p.gym === 'bench' ? 1.8 : p.gym === 'pull' ? 1.1 : 0.0;
+      if (len) { dr('cyl', bx, by, bz, ry, 0.03, len, 0.03, CH, 25, 0, Math.PI / 2);
+        if (p.gym === 'bench') [-1, 1].forEach(function (e) { [[0.6, 0.45, 0.05], [0.66, 0.34, 0.04]].forEach(function (w) { dr('disc', bx + ax * e * w[0], by, bz + az * e * w[0], ry, w[1], w[2], w[1], PL, 0, 0, Math.PI / 2); }); });
+        if (p.gym === 'pull' && p.g.cable) { var cx = p.g.cable[0], cz = p.g.cable[1], top = p.g.y + 2.1, mid = (by + top) / 2; dr('cyl', (bx + cx) / 2, mid, (bz + cz) / 2, 0, 0.012, top - by, 0.012, [0.12, 0.12, 0.13, 1], 0); } }
+      else H.forEach(function (h) { dr('cyl', h[0], h[1], h[2], ry, 0.035, 0.14, 0.035, [0.12, 0.12, 0.13, 1], 0, 0, Math.PI / 2); });   // (the press's grips)
+    } else if (p.gym === 'curl') H.forEach(function (h) { var ax2 = Math.cos(ry), az2 = -Math.sin(ry);   // a dumbbell in each hand
+      dr('cyl', h[0], h[1], h[2], ry, 0.025, 0.16, 0.025, CH, 25, 0, Math.PI / 2); [-1, 1].forEach(function (e) { dr('cyl', h[0] + ax2 * e * 0.1, h[1], h[2] + az2 * e * 0.1, ry, 0.1, 0.05, 0.1, PL, 0, 0, Math.PI / 2); }); });
+  }
+  BC.gymHeld = function (p, pose) { if (!R && BC.replica) R = BC.replica.R; held(p, pose); };   // (the gym's robots - js/play.js - hold their bars too)
   function draw(R2, c, t, sh) {
     if (!built || !playing()) return; var e = R.camEye || [me.x, me.y, me.z];
     // (v240: the nearest few only - a class in every room seen down a glazed corridor cost thousands of draws a frame; the pupils in a
@@ -102,8 +140,15 @@
     for (var i = 0; i < LIFE.length; i++) { var q = LIFE[i], dq = Math.hypot(q.x - e[0], q.z - e[2]); if (dq > (sh ? 25 : 45 * (BC.farMul || 1)) || (q.lesson && (dq > 11 || sh)) || (sh && (q.gym || (W.inFoot && W.inFoot(q.x, q.z)))) || Math.abs(q.y - e[1]) > 6 || !R.inView(q.x, q.y + 1, q.z, 1.5)) continue; cand.push([dq, q]); }
     cand.sort(function (a, b) { return a[0] - b[0]; }); var shown = 0;
     cand.forEach(function (cq) { var p = cq[1]; if (shown >= MAXN || (BC.seeChar && !BC.seeChar(p, e))) return; shown++;   // (v237: not through walls)
-      var wv = (p.hand && Math.sin(T * 0.23 + p.seed) > 0.8) || (p.gym === 'bench' && Math.sin(T * 1.6 + p.seed) > 0) ? 1 : 0;
-      BC.Char.draw(R, p.look, { t: T + p.seed, walk: p.chat > T && p.gym ? 0 : (p.walk || 0), seed: p.seed, sit: !!p.sit, wave: wv, talk: p.chat > T || (!!p.talk && Math.sin(T * 0.7 + p.seed) > 0.3) }, p.x, p.y - (p.sit ? 0.2 : 0), p.z, p.ry); });
+      var wv = p.hand && Math.sin(T * 0.23 + p.seed) > 0.8 ? 1 : 0, talk = p.chat > T || (!!p.talk && Math.sin(T * 0.7 + p.seed) > 0.3);
+      var pose = { t: T + p.seed, walk: p.walk || 0, seed: p.seed, sit: !!p.sit, seat: p.sit ? 0.47 : undefined, wave: wv, talk: talk };
+      if (p.gym) { var ex = BC.Char.exercise(p.gym, p.chat > T ? 0 : T + p.seed); pose = Object.assign({ t: T + p.seed, seed: p.seed, talk: p.chat > T }, ex);
+        if (p.chat > T && p.gym === 'tread') pose.walk = 0;
+        if (p.g.seat) pose.seat = p.g.seat; if (p.gym === 'bench') pose.lie = p.g.lie; }
+      else if (p.tray) pose.arms = [[-0.72, 0.06, -0.95], [-0.72, 0.06, -0.95]];   // (carrying a tray in both hands)
+      else if (p.dine && !talk) { var ec = (T * 0.31 + p.seed) % 4; pose.arms = [[-0.78, 0.1, -0.75], ec < 0.9 ? [-0.95 - Math.sin(ec / 0.9 * Math.PI) * 0.35, 0.18, -0.75 - Math.sin(ec / 0.9 * Math.PI) * 1.45] : [-0.78, 0.1, -0.75]]; }   // (a forkful now and then)
+      BC.Char.draw(R, p.look, pose, p.x, p.y, p.z, p.ry);
+      if (!sh) held(p, pose); });
     CARS.forEach(function (cr) { var q = pt(cr.s); if (Math.hypot(q[0] - e[0], q[1] - e[2]) > 220) return; var hd = cr.dir > 0 ? q[2] : q[2] + Math.PI, gy = W.groundAt(q[0], q[1]);
       if (!R.inView(q[0], gy + 1, q[1], 4)) return; R.draw(cr.mesh, M4.trs(q[0], gy + 0.02, q[1], hd, 1, 1, 1), [1, 1, 1, 1], 0); });
   }

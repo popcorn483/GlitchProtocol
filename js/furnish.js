@@ -479,7 +479,30 @@
         // the kitchen's serving counter along the west wall (the counter itself: world.js, from the drawings) - heated wells, a gantry
         //  with lights and a shelf over it, trays at its north end, menu boards on the wall above the shutter
         var ST = hex('#b7bcc1'), DK = hex('#2a2d31'), FOOD = ['#d9a441', '#9c3d22', '#e8d8a0', '#5a8f3a', '#c0612b', '#f0e6c8'].map(hex);
-        for (var wz = -91.0, wi = 0; wz < -85.4; wz += 0.66, wi++) { FB.add(PRIMS.topSides, M4.trs(-62.0, y + 0.925, wz, 0, 0.42, 0.012, 0.56), DK, MT.metal); FB.add(PRIMS.topSides, M4.trs(-62.0, y + 0.935, wz, 0, 0.36, 0.012, 0.5), FOOD[wi % 6], MT.paint); }
+        // (v249) the hot food in its wells, each a dish you can tell from across the hall: chips, sausages, beans, peas, mash, pasta bake,
+        //  pizza slices, curry and rice - a serving spoon in each
+        var SPH = P.sphere(8), rng2 = (function (sd) { return function () { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }; })(97);
+        function well(cx, cz, kind2) { var yb = y + 0.935;
+          FB.add(PRIMS.topSides, M4.trs(cx, y + 0.925, cz, 0, 0.42, 0.012, 0.56), DK, MT.metal); FB.add(PRIMS.topSides, M4.trs(cx, y + 0.9, cz, 0, 0.38, 0.05, 0.52), ST, MT.metal);
+          function lump(dx, dz, sx, sy, sz, col, rot) { FB.add(SPH, M4.trs(cx + dx, yb + sy * 0.3, cz + dz, rot || 0, sx, sy, sz), hex(col), MT.paint); }
+          function bit(dx, dz, sx, sy, sz, col, rot) { FB.add(PRIMS.topSides, M4.trs(cx + dx, yb + sy / 2, cz + dz, rot || 0, sx, sy, sz), hex(col), MT.paint); }
+          var k, r1 = function (m) { return (rng2() - 0.5) * m; };
+          if (kind2 === 'chips') { bit(0, 0, 0.34, 0.02, 0.48, '#d9a441'); for (k = 0; k < 26; k++) bit(r1(0.3), r1(0.44), 0.018, 0.018, 0.09, ['#e8c45a', '#d9a441', '#f0d27a'][k % 3], rng2() * 3); }
+          else if (kind2 === 'sausage') { bit(0, 0, 0.34, 0.012, 0.48, '#7a3d1e'); for (k = 0; k < 6; k++) FB.add(P.cyl(8, 1, 1, true), M4.trs(cx - 0.12 + (k % 3) * 0.12, yb + 0.03, cz - 0.12 + Math.floor(k / 3) * 0.22, r1(0.3), 0.045, 0.16, 0.045, Math.PI / 2, 0), hex('#8a4a2a'), MT.paint); }
+          else if (kind2 === 'beans') { bit(0, 0, 0.34, 0.03, 0.48, '#c0452a'); for (k = 0; k < 16; k++) lump(r1(0.28), r1(0.42), 0.04, 0.025, 0.03, '#d4562f'); }
+          else if (kind2 === 'peas') { bit(0, 0, 0.34, 0.025, 0.48, '#4f8a32'); for (k = 0; k < 22; k++) lump(r1(0.3), r1(0.44), 0.03, 0.03, 0.03, '#5a9a3a'); }
+          else if (kind2 === 'mash') { bit(0, 0, 0.34, 0.025, 0.48, '#efe2b8'); for (k = 0; k < 5; k++) lump(r1(0.18), r1(0.32), 0.14, 0.07, 0.12, '#f3e7c4'); }
+          else if (kind2 === 'pasta') { bit(0, 0, 0.34, 0.045, 0.48, '#d98a3a'); for (k = 0; k < 14; k++) lump(r1(0.28), r1(0.42), 0.05, 0.02, 0.04, ['#e9b54a', '#a8452a'][k % 2]); }
+          else if (kind2 === 'pizza') { for (k = 0; k < 6; k++) { var px = cx - 0.09 + (k % 2) * 0.18, pz = cz - 0.17 + Math.floor(k / 2) * 0.17; FB.add(PRIMS.topSides, M4.trs(px, yb + 0.01, pz, 0.1 * (k - 2), 0.16, 0.02, 0.15), hex('#e0b25a'), MT.paint); FB.add(PRIMS.topSides, M4.trs(px, yb + 0.022, pz, 0.1 * (k - 2), 0.13, 0.008, 0.12), hex('#c8452c'), MT.paint); FB.add(PRIMS.topSides, M4.trs(px, yb + 0.028, pz, 0.1 * (k - 2), 0.11, 0.006, 0.1), hex('#f0d48a'), MT.paint);
+              for (var pp = 0; pp < 3; pp++) FB.add(P.cyl(8, 1, 1, true), M4.trs(px + r1(0.08), yb + 0.034, pz + r1(0.07), 0, 0.03, 0.006, 0.03), hex('#9c2f22'), MT.paint); } }
+          else if (kind2 === 'curry') { bit(0, -0.12, 0.34, 0.03, 0.22, '#9c5a22'); for (k = 0; k < 8; k++) lump(r1(0.26), -0.12 + r1(0.18), 0.05, 0.03, 0.04, ['#c0612b', '#e8d27a'][k % 2]); bit(0, 0.13, 0.34, 0.05, 0.22, '#f3eee0'); for (k = 0; k < 6; k++) lump(r1(0.26), 0.13 + r1(0.16), 0.07, 0.04, 0.06, '#f6f2e6'); }
+          FB.add(P.cyl(8, 1, 1, true), M4.trs(cx + 0.12, yb + 0.12, cz + 0.2, 0, 0.012, 0.28, 0.012, 0.9, 0), ST, MT.chrome); FB.add(SPH, M4.trs(cx + 0.06, yb + 0.03, cz + 0.13, 0, 0.07, 0.025, 0.08), ST, MT.chrome);   // (a serving spoon)
+          stats.items++; }
+        ['chips', 'sausage', 'beans', 'peas', 'mash', 'pasta', 'pizza', 'curry', 'chips'].forEach(function (k3, wi) { var wz = -91.0 + wi * 0.66; if (wz < -85.4) well(-62.0, wz, k3); });
+        // (plated puddings and fruit at the counter's end: bowls of fruit, cups of yoghurt, slices of cake on plates)
+        [[-61.9, -91.95, 'fruit'], [-61.9, -85.75, 'cake']].forEach(function (q2) { var cxp = q2[0], czp = q2[1];
+          if (q2[2] === 'fruit') { FB.add(P.cyl(14, 1.0, 0.6, true), M4.trs(cxp, y + 0.97, czp, 0, 0.3, 0.08, 0.3), hex('#e9e6df'), MT.paint); ['#e74c3c', '#f1c40f', '#27ae60', '#f39c12', '#e74c3c', '#27ae60'].forEach(function (fc, fi) { var fa = fi * 1.05; FB.add(SPH, M4.trs(cxp + Math.sin(fa) * 0.07, y + 1.03 + (fi % 2) * 0.02, czp + Math.cos(fa) * 0.07, 0, fc === '#f1c40f' ? 0.16 : 0.07, 0.06, fc === '#f1c40f' ? 0.05 : 0.07, 0, 0), hex(fc), MT.paint); }); }
+          else for (var ck = 0; ck < 3; ck++) { FB.add(P.cyl(14, 1, 1, true), M4.trs(cxp, y + 0.94, czp - 0.12 + ck * 0.12, 0, 0.12, 0.01, 0.12), hex('#f4f4f2'), MT.paint); FB.add(PRIMS.topSides, M4.trs(cxp, y + 0.965, czp - 0.12 + ck * 0.12, ck, 0.07, 0.04, 0.05), hex(['#7a4b2a', '#f0d48a', '#c46b8a'][ck]), MT.paint); } });
         [-91.4, -88.3, -85.2].forEach(function (pz) { FB.add(PRIMS.topSides, M4.trs(-61.82, y + 1.2, pz, 0, 0.05, 0.6, 0.05), ST, MT.metal); });
         FB.add(PRIMS.topSides, M4.trs(-61.95, y + 1.5, -88.3, 0, 0.5, 0.04, 6.3), ST, MT.metal); FB.add(PRIMS.topSides, M4.trs(-61.95, y + 1.47, -88.3, 0, 0.2, 0.02, 6.1), hex('#fff3c4', 0.9), MT.paint);
         FB.add(PRIMS.topSides, M4.trs(-61.75, y + 1.18, -88.3, 0, 0.02, 0.36, 6.3), hex('#d8e8ee'), MT.metal);   // (the sneeze screen)
@@ -645,21 +668,110 @@
           FB.add(P.cyl(10, 1, 1, false), M4.trs(bq[0], y + 3.0, bq[1], 0, 0.25, 2.2, 0.25), FL, MT.metal); stats.items++; }
         var hp = at(o, Lr / 2, -Wd / 2 + 2.0); bx(hp[0], hp[1], y + 2.3, y + 2.42, o.a, 0.12, Lr - 1.6, hex('#b3261e'), MT.metal); bx(hp[0], hp[1], y + 2.55, y + 2.67, o.a, 0.12, Lr - 1.6, hex('#2f5d8a'), MT.metal);
       } else if (kind === 'fitness') {
-        var nT = 0;
-        for (var v4 = -Wd / 2 + 0.8; v4 < Wd / 2 - 0.6 && nT < 6; v4 += 1.1) {   // treadmills and bikes facing the front wall
-          if (!fits(1.3, v4, 0.8, 1.9, 0.05)) continue; var t = at(o, 1.3, v4), cs = at(o, 0.55, v4); nT++;
-          if (nT % 3) { (BC.GYM = BC.GYM || []).push({ k: 'tread', x: t[0], z: t[1], y: y + 0.24, a: Math.atan2(cs[0] - t[0], cs[1] - t[1]) }); bx(t[0], t[1], y, y + 0.22, o.a, 0.8, 1.9, DARK, MT.paint); bx(t[0], t[1], y + 0.22, y + 0.24, o.a, 0.55, 1.6, hex('#1c1d1f'), MT.paint);
-            bx(cs[0], cs[1], y + 0.24, y + 1.35, o.a, 0.7, 0.08, LEG, MT.metal); bx(cs[0], cs[1], y + 1.2, y + 1.45, o.a, 0.6, 0.25, BLACK, MT.glass); cols.add(t[0], t[1], 0.35, 0.85, o.a, y, y + 1.4, 7); }
-          else { bx(t[0], t[1], y, y + 0.1, o.a, 0.5, 1.2, DARK, MT.paint); var sd = at(o, 1.6, v4); (BC.GYM = BC.GYM || []).push({ k: 'bike', x: sd[0], z: sd[1], y: y + 0.4, a: Math.atan2(cs[0] - sd[0], cs[1] - sd[1]) }); bx(sd[0], sd[1], y + 0.1, y + 0.75, o.a, 0.12, 0.12, LEG, MT.metal); bx(sd[0], sd[1], y + 0.75, y + 0.82, o.a, 0.3, 0.35, BLACK, MT.paint);
-            bx(cs[0], cs[1], y + 0.1, y + 1.1, o.a, 0.08, 0.08, LEG, MT.metal); bx(cs[0], cs[1], y + 1.05, y + 1.12, o.a, 0.55, 0.06, LEG, MT.metal); cols.add(t[0], t[1], 0.25, 0.6, o.a, y, y + 1.1, 7); }
+        // (v249) the Fitness Suite as the Level 00 sheet draws it: four treadmills in a row along the glazed west wall, a cross-trainer
+        //  after them, the four-station multi-gym in the north-west corner; two barbell benches in the middle, their racks at the far
+        //  ends; an upright bike, three adjustable benches with dumbbells and a lat pulldown towards the east wall - each machine built
+        //  to look like the real thing, on a rubber floor. Where the drawing is not this room (any other fitness room), a few pieces
+        //  round its walls instead of rows of racks
+        var GK = { frame: hex('#24272b'), chrome: hex('#c8cdd2'), pad: hex('#161719'), red: hex('#b3202b'), plate: hex('#1b1c1e'), belt: hex('#141516'), hood: hex('#33373c'), rail: hex('#8d939a'), scr: hex('#0f2236') };
+        function mach(cx, cz, a2) { var ca = Math.cos(a2), sa = Math.sin(a2), g = {};
+          g.p = function (lx, lz) { return [cx + lx * ca + lz * sa, cz - lx * sa + lz * ca]; };
+          g.box = function (lx, lz, y0, y1, w, d, col, mat) { var q = g.p(lx, lz); bx(q[0], q[1], y + y0, y + y1, a2, w, d, col, mat === undefined ? MT.metal : mat); };
+          g.cyl = function (lx, ly, lz, sx, sy, sz, rx, rz, col, mat, n) { var q = g.p(lx, lz); FB.add(P.cyl(n || 14, 1, 1, true), M4.trs(q[0], y + ly, q[1], a2, sx, sy, sz, rx || 0, rz || 0), col, mat === undefined ? MT.metal : mat); stats.items++; };
+          g.post = function (lx, lz, y0, y1, t, col) { g.box(lx, lz, y0, y1, t || 0.06, t || 0.06, col || GK.frame); };
+          g.col = function (lx, lz, hw, hd, y1) { var q = g.p(lx, lz); cols.add(q[0], q[1], hw, hd, a2, y, y + y1, 7); };
+          g.use = function (o2) { (BC.GYM = BC.GYM || []).push(Object.assign({ y: y, a: a2 }, o2)); };
+          return g; }
+        function plate(g, lx, ly, lz, dia, th) { g.cyl(lx, ly, lz, dia, th, dia, 0, Math.PI / 2, GK.plate, MT.paint, 18); g.cyl(lx, ly, lz, dia * 0.28, th + 0.006, dia * 0.28, 0, Math.PI / 2, GK.chrome, MT.chrome, 10); }
+        function barbell(g, ly, lz, len) { g.cyl(0, ly, lz, 0.028, len, 0.028, 0, Math.PI / 2, GK.chrome, MT.chrome, 8);   // (the bar along local x, two plates and a collar a side)
+          [-1, 1].forEach(function (e) { plate(g, e * (len / 2 - 0.3), ly, lz, 0.45, 0.05); plate(g, e * (len / 2 - 0.24), ly, lz, 0.34, 0.04); g.cyl(e * (len / 2 - 0.19), ly, lz, 0.06, 0.04, 0.06, 0, Math.PI / 2, GK.chrome, MT.chrome, 8); }); }
+        function dumbbell(x, z, yy, ang, k) { var q = mach(x, z, ang); q.cyl(0, yy, 0, 0.03, 0.2, 0.03, 0, Math.PI / 2, GK.chrome, MT.chrome, 8); [-1, 1].forEach(function (e) { q.cyl(e * 0.12, yy, 0, 0.11 + k * 0.02, 0.06, 0.11 + k * 0.02, 0, Math.PI / 2, GK.plate, MT.paint, 10); }); }
+        function treadmill(cx, cz, a2, use, bot) { var g = mach(cx, cz, a2);   // (local +z: the way the runner faces, the console at that end)
+          g.box(0, -0.12, 0.05, 0.19, 0.78, 1.66, GK.hood); g.box(0, -0.14, 0.19, 0.205, 0.5, 1.6, GK.belt, MT.paint);
+          [-1, 1].forEach(function (e) { g.box(e * 0.33, -0.14, 0.19, 0.215, 0.12, 1.62, GK.rail, MT.paint);
+            g.post(e * 0.36, 0.86, 0.3, 1.2, 0.07, GK.hood); g.box(e * 0.37, 0.62, 1.0, 1.04, 0.04, 0.5, GK.chrome, MT.chrome); g.post(e * 0.37, 0.4, 0.96, 1.04, 0.035, GK.chrome); });
+          g.cyl(0, 0.12, -0.97, 0.1, 0.78, 0.1, 0, Math.PI / 2, GK.hood);
+          g.box(0, 0.83, 0.05, 0.34, 0.82, 0.32, GK.hood, MT.paint); g.box(0, 0.68, 0.3, 0.34, 0.82, 0.02, GK.red, MT.paint);
+          g.box(0, 0.86, 1.16, 1.3, 0.8, 0.26, GK.hood, MT.paint); g.box(0, 0.75, 1.2, 1.38, 0.46, 0.03, GK.scr, MT.glass); g.box(0.3, 0.74, 1.2, 1.24, 0.04, 0.02, GK.red, MT.paint);
+          g.col(0, 0, 0.4, 1.0, 1.35); g.use({ k: 'tread', x: g.p(0, -0.2)[0], z: g.p(0, -0.2)[1], foot: 0.215, use: use, bot: bot }); }
+        function crossTrainer(cx, cz, a2, use) { var g = mach(cx, cz, a2);
+          [-1, 1].forEach(function (e) { g.box(e * 0.15, -0.1, 0, 0.07, 0.07, 1.7, GK.frame); g.box(e * 0.14, e * 0.2 - 0.05, 0.26, 0.3, 0.15, 0.4, GK.pad, MT.paint);   // (rails; the pedals, one forward one back)
+            g.box(e * 0.14, e * 0.2 + 0.18, 0.12, 0.28, 0.04, 0.5, GK.rail); g.post(e * 0.3, 0.5, 0.3, 1.55, 0.045, GK.chrome); });
+          g.box(0, 0.7, 0, 0.62, 0.3, 0.42, GK.hood, MT.paint); g.cyl(0, 0.38, 0.72, 0.5, 0.32, 0.5, 0, Math.PI / 2, GK.hood); g.box(0, 0.7, 0.62, 1.2, 0.1, 0.1, GK.frame);
+          g.box(0, 0.68, 1.18, 1.32, 0.34, 0.16, GK.hood, MT.paint); g.box(0, 0.6, 1.22, 1.32, 0.24, 0.02, GK.scr, MT.glass);
+          g.col(0, 0.1, 0.36, 0.95, 1.4); g.use({ k: 'cross', x: g.p(0, -0.1)[0], z: g.p(0, -0.1)[1], foot: 0.29, use: use }); }
+        function bike(cx, cz, a2, use) { var g = mach(cx, cz, a2);   // (an upright bike: the rider on the saddle at local -z, the bars at +z)
+          g.box(0, 0, 0, 0.05, 0.5, 1.0, GK.frame); g.box(0, 0.3, 0.05, 0.62, 0.24, 0.42, GK.hood, MT.paint); g.cyl(0, 0.33, 0.25, 0.44, 0.22, 0.44, 0, Math.PI / 2, GK.hood);
+          g.post(0, -0.22, 0.05, 0.6, 0.06, GK.frame); g.box(0, -0.22, 0.6, 0.66, 0.2, 0.28, GK.pad, MT.paint);
+          g.post(0, 0.36, 0.6, 1.05, 0.06, GK.frame); g.box(0, 0.4, 1.0, 1.04, 0.46, 0.04, GK.chrome, MT.chrome); g.box(0, 0.45, 1.06, 1.18, 0.26, 0.12, GK.hood, MT.paint); g.box(0, 0.39, 1.09, 1.17, 0.18, 0.02, GK.scr, MT.glass);
+          [-1, 1].forEach(function (e) { g.box(e * 0.15, 0.12, 0.22, 0.26, 0.1, 0.06, GK.pad, MT.paint); });
+          g.col(0, 0.05, 0.26, 0.52, 1.1); g.use({ k: 'bike', x: g.p(0, -0.24)[0], z: g.p(0, -0.24)[1], seat: 0.66, use: use }); }
+        function pressBench(cx, cz, a2, use, bot) {   // (a flat bench, the rack's uprights at local -z: the head end; the lifter's feet towards +z)
+          var g = mach(cx, cz, a2); g.box(0, 0.05, 0.34, 0.45, 0.3, 1.2, GK.pad, MT.paint); g.box(0, 0.05, 0.2, 0.34, 0.08, 1.0, GK.frame);
+          [-0.45, 0.55].forEach(function (lz) { g.box(0, lz, 0, 0.05, 0.5, 0.08, GK.frame); g.post(0, lz, 0.05, 0.34, 0.07, GK.frame); });
+          g.box(0, 0.72, 0, 0.12, 0.3, 0.18, GK.pad, MT.paint);   // (the foot step at the end)
+          [-1, 1].forEach(function (e) { g.box(e * 0.55, -0.62, 0, 0.05, 0.08, 0.6, GK.frame); g.post(e * 0.55, -0.62, 0.05, 1.3, 0.07, GK.frame); g.box(e * 0.55, -0.56, 1.0, 1.04, 0.07, 0.1, GK.red, MT.paint);
+            g.box(e * 0.55, -0.62, 0.8, 0.83, 0.07, 0.5, GK.frame); });   // (the uprights, their J-hooks, safety arms)
+          g.box(0, -0.62, 1.28, 1.32, 1.17, 0.07, GK.frame);
+          if (!use) barbell(g, 1.06, -0.56, 1.8);
+          // (a plate tree beside the rack: a post on a cross foot, the spare plates hung on its pegs)
+          var pt = g.p(0.98, -0.25); bx(pt[0], pt[1], y, y + 0.04, a2, 0.5, 0.5, GK.frame, MT.metal); bx(pt[0], pt[1], y + 0.04, y + 1.15, a2, 0.07, 0.07, GK.frame, MT.metal); cols.add(pt[0], pt[1], 0.25, 0.25, a2, y, y + 1.15, 7);
+          [[0.35, 0.45, -1], [0.62, 0.34, 1], [0.86, 0.26, -1]].forEach(function (pg) { var w = g.p(0.98 + pg[2] * 0.08, -0.25); g.cyl(0.98 + pg[2] * 0.07, pg[0], -0.25, 0.04, 0.14, 0.04, 0, Math.PI / 2, GK.chrome, MT.chrome, 8);
+            FB.add(P.cyl(18, 1, 1, true), M4.trs(w[0], y + pg[0], w[1], a2, pg[1], 0.05, pg[1], 0, Math.PI / 2), GK.plate, MT.paint); });
+          g.col(0, 0.05, 0.18, 0.62, 0.45); [-1, 1].forEach(function (e) { g.col(e * 0.55, -0.62, 0.06, 0.3, 1.3); });
+          var head = g.p(0, -0.56); g.use({ k: 'bench', hx: head[0], hz: head[1], lie: 0.45, barY: 1.06, use: use, bot: bot }); }
+        function adjBench(cx, cz, a2, use) {   // (an adjustable bench: seat at local +z, the back pad behind it; a pair of dumbbells beside)
+          var g = mach(cx, cz, a2); g.box(0, 0.3, 0.36, 0.45, 0.28, 0.36, GK.pad, MT.paint); g.box(0, -0.22, 0.36, 0.45, 0.28, 0.66, GK.pad, MT.paint);
+          g.box(0, 0.0, 0.08, 0.36, 0.07, 1.0, GK.frame); [-0.45, 0.42].forEach(function (lz) { g.box(0, lz, 0, 0.06, 0.48, 0.08, GK.frame); }); g.cyl(0, 0.07, -0.5, 0.08, 0.06, 0.08, 0, Math.PI / 2, GK.pad, MT.paint, 8);
+          g.col(0, 0, 0.16, 0.5, 0.45); [-1, 1].forEach(function (e) { var w = g.p(e * 0.38, 0.32 + e * 0.04); dumbbell(w[0], w[1], 0.11, a2 + Math.PI / 2, use ? 1 : 0); });
+          var st = g.p(0, 0.34); g.use({ k: 'curl', x: st[0], z: st[1], seat: 0.45, use: use }); }
+        function pulldown(cx, cz, a2, use, bot) {   // (a lat pulldown: the stack and the tall frame at local -z, the seat and knee pads, the bar overhead)
+          var g = mach(cx, cz, a2); g.box(0, -0.45, 0, 0.05, 0.9, 0.5, GK.frame);
+          [-1, 1].forEach(function (e) { g.post(e * 0.32, -0.5, 0.05, 2.15, 0.08, GK.frame); }); g.box(0, -0.5, 2.1, 2.2, 0.72, 0.1, GK.frame); g.box(0, -0.15, 2.1, 2.18, 0.1, 0.78, GK.frame);
+          for (var k = 0; k < 10; k++) g.box(0, -0.5, 0.08 + k * 0.05, 0.12 + k * 0.05, 0.34, 0.16, k % 2 ? GK.plate : hex('#2f3237'), MT.paint);   // (the weight stack)
+          g.post(0, -0.5, 0.6, 2.1, 0.025, GK.chrome); g.box(0, -0.5, 1.3, 2.1, 0.6, 0.02, hex('#7d848c'), MT.metal);   // (the guide rods behind a guard)
+          g.box(0, 0.25, 0.4, 0.5, 0.38, 0.38, GK.pad, MT.paint); g.post(0, 0.25, 0.05, 0.4, 0.07, GK.frame); g.box(0, 0.25, 0, 0.05, 0.5, 0.5, GK.frame);
+          [-1, 1].forEach(function (e) { g.cyl(e * 0.12, 0.72, 0.1, 0.12, 0.22, 0.12, 0, Math.PI / 2, GK.pad, MT.paint, 10); }); g.post(0, 0.1, 0.4, 0.72, 0.05, GK.frame);
+          g.col(0, -0.45, 0.45, 0.25, 2.2); g.col(0, 0.25, 0.25, 0.25, 0.5);
+          if (!use) { g.cyl(0, 1.6, 0.12, 0.03, 1.1, 0.03, 0, Math.PI / 2, GK.chrome, MT.chrome, 8); g.post(0, 0.12, 1.6, 2.1, 0.012, GK.frame); }
+          var st = g.p(0, 0.25); g.use({ k: 'pull', x: st[0], z: st[1], seat: 0.5, use: use, cable: g.p(0, 0.12), bot: bot }); }
+        function multiGym(cx, cz, use) {   // (the four-station multi-gym: the stack tower in the middle, a chest press seat to the west, a leg
+          //  extension bench to the east, a high pulley to the north, a low pulley to the south)
+          var g = mach(cx, cz, 0); g.box(0, 0, 0, 0.06, 1.1, 0.6, GK.frame);
+          [-1, 1].forEach(function (e) { g.post(e * 0.48, 0, 0.06, 2.2, 0.09, GK.frame); }); g.box(0, 0, 2.14, 2.24, 1.2, 0.12, GK.frame); g.box(0, 0.55, 2.14, 2.22, 0.1, 1.2, GK.frame);
+          for (var k = 0; k < 14; k++) g.box(0, 0, 0.1 + k * 0.05, 0.14 + k * 0.05, 0.4, 0.2, k % 2 ? GK.plate : hex('#2f3237'), MT.paint);
+          g.box(0, 0, 0.9, 2.05, 0.82, 0.02, hex('#7d848c'), MT.metal); g.box(0, 0.33, 1.6, 1.9, 0.6, 0.02, GK.red, MT.paint);
+          // west: the chest press - a seat and back pad facing west, the press arms either side reaching forward to the handles
+          g.box(-1.4, 0, 0, 0.05, 0.6, 0.5, GK.frame); g.post(-1.4, 0, 0.05, 0.42, 0.07); g.box(-1.4, 0, 0.42, 0.5, 0.4, 0.4, GK.pad, MT.paint); g.box(-1.12, 0, 0.5, 1.1, 0.1, 0.42, GK.pad, MT.paint);
+          g.box(-0.85, 0, 0.05, 0.12, 0.6, 0.12, GK.frame); g.post(-1.04, 0, 0.12, 1.12, 0.07);
+          [-1, 1].forEach(function (e) { g.box(-1.0, e * 0.3, 0.6, 1.25, 0.05, 0.05, GK.frame); if (!use) g.box(-1.32, e * 0.3, 0.86, 0.9, 0.56, 0.04, GK.frame); });
+          // east: a leg extension bench with its roller pads by the tower
+          g.box(1.78, 0, 0.34, 0.45, 1.15, 0.3, GK.pad, MT.paint); g.box(1.78, 0, 0, 0.34, 1.0, 0.07, GK.frame); g.cyl(1.05, 0.28, 0, 0.12, 0.4, 0.12, 0, Math.PI / 2, GK.pad, MT.paint, 10); g.box(0.85, 0, 0.1, 0.3, 0.3, 0.06, GK.frame);
+          // north: the high pulley's bar; south: the low pulley's handle
+          g.post(0, 1.15, 1.35, 2.2, 0.012, GK.frame); g.cyl(0, 1.35, 1.15, 0.03, 0.6, 0.03, 0, Math.PI / 2, GK.chrome, MT.chrome, 8); g.box(0, 1.25, 0, 0.05, 0.5, 0.08, GK.frame);
+          g.box(0, -1.05, 0, 0.12, 0.3, 0.3, GK.frame); g.cyl(0, 0.2, -1.15, 0.03, 0.45, 0.03, 0, Math.PI / 2, GK.chrome, MT.chrome, 8); g.box(0, -0.65, 0, 0.05, 0.08, 0.8, GK.frame);
+          g.col(0, 0, 0.6, 0.35, 2.24); g.col(-1.2, 0, 0.3, 0.3, 1.2); g.col(1.6, 0, 0.75, 0.18, 0.46);
+          var st = g.p(-1.4, 0); g.use({ k: 'press', x: st[0], z: st[1], seat: 0.5, a: -Math.PI / 2, use: use }); }
+        function rubberFloor(poly, inset) {   // a black rubber floor, in strips clipped to the room's outline
+          var zs = poly.map(function (q) { return q[1]; }), z0 = Math.min.apply(null, zs), z1 = Math.max.apply(null, zs);
+          for (var zz = z0 + inset; zz < z1 - inset; zz += 0.25) { var zm = Math.min(zz + 0.25, z1 - inset), zc = (zz + zm) / 2, xs = [];
+            for (var i = 0; i < poly.length; i++) { var A = poly[i], B = poly[(i + 1) % poly.length]; if ((A[1] <= zc) !== (B[1] <= zc)) xs.push(A[0] + (zc - A[1]) / (B[1] - A[1]) * (B[0] - A[0])); }
+            xs.sort(function (p1, p2) { return p1 - p2; });
+            for (var j = 0; j + 1 < xs.length; j += 2) { var xa = xs[j] + inset, xb = xs[j + 1] - inset; if (xb - xa > 0.1) FB.add(PRIMS.top, M4.trs((xa + xb) / 2, y + 0.006, zc, 0, xb - xa, 0.01, zm - zz), hex('#3d4044'), MT.carpet); } } }
+        if (Math.abs(x + 37.7) < 2.5 && Math.abs(z + 107) < 2.5 && Math.abs(y) < 0.5) {
+          rubberFloor([[-42.23, -113.47], [-39.35, -113.47], [-31.64, -110.85], [-35.03, -100.25], [-42.06, -102.46]], 0.18);
+          [-111.97, -110.44, -108.92, -107.25].forEach(function (zt, i) { treadmill(-40.42, zt, Math.PI / 2, i !== 2, i === 1 ? 'Cardio-Bot' : null); });   // (the gym's robots - js/play.js - on three of the machines)
+          crossTrainer(-40.37, -105.8, Math.PI / 2, true);
+          multiGym(-39.96, -103.54, true);
+          pressBench(-37.5, -110.85, 0, true, 'Flex-Bot'); pressBench(-37.5, -107.85, Math.PI, false);
+          bike(-35.47, -110.3, -Math.PI / 2, true);
+          adjBench(-35.39, -108.92, Math.PI / 2, true); adjBench(-33.53, -108.92, Math.PI / 2, false); adjBench(-35.39, -107.46, Math.PI / 2, false);
+          pulldown(-35.8, -105.7, Math.PI, true, 'Rep-Bot');
+        } else {
+          var gg = [];   // (another fitness room: two treadmills on the front wall, a bike, one bench with its rack at each side wall)
+          for (var v4 = -Wd / 2 + 0.8, nT = 0; v4 < Wd / 2 - 0.6 && nT < 3; v4 += 1.1) { if (!fits(1.3, v4, 0.8, 2.1, 0.05)) continue; var t = at(o, 1.3, v4); nT++; if (nT < 3) treadmill(t[0], t[1], Math.atan2(-o.f[0], -o.f[1]), nT === 1); else bike(t[0], t[1], Math.atan2(-o.f[0], -o.f[1]), false); }
+          [-1, 1].forEach(function (e) { var u5 = Lr * (e < 0 ? 0.45 : 0.65), v5 = e * (Wd / 2 - 1.1); if (!fits(u5, v5, 2.4, 1.6, 0.05)) return; var c5 = at(o, u5, v5); pressBench(c5[0], c5[1], Math.atan2(o.s[0] * e, o.s[1] * e) + Math.PI, false); });
         }
-        rows(0.5, 1.4, 1.6, 2.6, 4.0, Lr - 1.2, function (u, v) { table(o, u, v, 0.5, 1.4, y, 0.45, BLACK, LEG);   // weight benches, a barbell rack over each
-          var bq = at(o, u + 0.25, v); (BC.GYM = BC.GYM || []).push({ k: 'bench', x: bq[0], z: bq[1], y: y, a: Math.atan2(-o.f[0], -o.f[1]) });
-          [-0.75, 0.75].forEach(function (e) { var q = at(o, u - 0.55, v + e * 0.0 + e * 0.3); bx(q[0], q[1], y, y + 1.2, o.a, 0.05, 0.05, LEG, MT.metal); });
-          var bb = at(o, u - 0.55, v); FB.add(P.cyl(8, 1, 1, false), M4.trs(bb[0], y + 1.15, bb[1], 0, 0.03, 0.03, 0.03), LEG, MT.metal); bx(bb[0], bb[1], y + 1.13, y + 1.17, o.a, 1.5, 0.03, STEEL, MT.metal);
-          [-0.62, 0.62].forEach(function (e) { var pl = at(o, u - 0.55, v + e); bx(pl[0], pl[1], y + 0.95, y + 1.35, o.a, 0.06, 0.4, BLACK, MT.paint); }); });
-        if (fits(Lr - 0.4, 0, Math.min(Wd - 1.2, 2.4), 0.5, 0.0)) { var dr = at(o, Lr - 0.4, 0), dw2 = Math.min(Wd - 1.2, 2.4); bx(dr[0], dr[1], y, y + 0.8, o.a, dw2, 0.5, DARK, MT.metal);   // a dumbbell rack
-          for (var di = 0; di < 8; di++) { var dq = at(o, Lr - 0.4, -dw2 / 2 + 0.15 + di * (dw2 - 0.3) / 7); bx(dq[0], dq[1], y + 0.8, y + 0.92, o.a, 0.1, 0.32, BLACK, MT.paint); } cols.add(dr[0], dr[1], dw2 / 2, 0.25, o.a, y, y + 0.9, 7); }
       } else if (kind === 'cloaks' || kind === 'changing') {
         [-1, 1].forEach(function (e) { var vv = e * (Wd / 2 - 0.4), len = Math.min(Lr - 1.2, 6);
           if (fits(Lr / 2, vv, 0.4, len, 0.02)) { bench(o, Lr / 2, vv, 0.4, len, y); var r = at(o, Lr / 2, e * (Wd / 2 - 0.12)); bx(r[0], r[1], y + 1.55, y + 1.6, o.a, 0.08, len, STEEL, MT.metal); } });

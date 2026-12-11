@@ -326,7 +326,12 @@
       var r = (SR || []).filter(function (q) { return q[3] === roomName && Math.abs(q[2]) < 0.5; }); if (!r.length) return;
       var lab = (W.labels || []).filter(function (l) { return labelRe.test(l[4] || '') && Math.abs(l[2]) < 0.5; })[0], c = lab ? [lab[0], lab[1]] : [r[0][0], r[0][1]];
       var room = BC.roomAt ? BC.roomAt(c[0], 0, c[1]) : null;
-      members.forEach(function (m, i) { var p = spotNear(c[0] + m[0], c[1] + m[1], 0, c[0], c[1], room, 2.5, 0.3); if (!p) return; take(p);
+      members.forEach(function (m, i) {
+        // (v249: a robot with a machine of its own in the fitness suite - js/furnish.js - is on it, working out, not standing about)
+        var gm = (BC.GYM || []).filter(function (g) { return g.bot === m[2]; })[0];
+        if (gm) { var lk = look(i + id0.length, m[4], m[5], m[6]), sc = lk.scale, gx = gm.k === 'bench' ? gm.hx + Math.sin(gm.a) * 1.8 * sc : gm.x, gz = gm.k === 'bench' ? gm.hz + Math.cos(gm.a) * 1.8 * sc : gm.z;
+          NPCS.push({ id: id0 + i, kind: 'robot', name: m[2], role: m[3], look: lk, x: gx, y: gm.y + (gm.foot || 0), z: gz, ry: gm.a, ry0: gm.a, seed: 90 + i * 2.3, room: roomName, inside: true, lines: lines, gym: gm.k, g: gm }); return; }
+        var p = spotNear(c[0] + m[0], c[1] + m[1], 0, c[0], c[1], room, 2.5, 0.3); if (!p) return; take(p);
         var ry = Math.atan2(c[0] - p[0], c[1] - p[2]);
         NPCS.push({ id: id0 + i, kind: 'robot', name: m[2], role: m[3], look: look(i + id0.length, m[4], m[5], m[6]), x: p[0], y: p[1], z: p[2], ry: ry, ry0: ry, seed: 90 + i * 2.3, room: roomName, inside: true, lines: lines }); });
     }
@@ -2038,7 +2043,8 @@
           R.draw(R.meshCache.rbox, M4.trs(c[0], y0 + 0.2, c[1], hd + Math.PI / 2, 17.5, 0.05, 0.58), [0.78, 0.12, 0.18], 0); }
         for (var k = 0; k < 9; k++) { var cox = k === 8, a = cox ? -7.4 : 5.6 - k * 1.45, sl = cox ? 0 : -0.22 * sw, x = c[0] + dx * (a + sl), z = c[1] + dz * (a + sl), yy = y0 + 0.08;
           if (!vis(x, yy, z)) continue;
-          BC.Char.draw(R, CREW2[k], { t: T + k * 0.2, walk: 0, seed: 70 + k, sit: true, talk: cox && Math.sin(T * 1.3) > 0 }, x, yy - 0.42, z, cox ? hd : hd + Math.PI);
+          // (v249: each rower on the sliding seat working the stroke - legs, back and arms - in time with the oars; the cox sat in the stern)
+          BC.Char.draw(R, CREW2[k], cox ? { t: T + k * 0.2, seed: 70 + k, sit: true, seat: 0.2, talk: Math.sin(T * 1.3) > 0 } : Object.assign({ t: T + k * 0.2, seed: 70 + k, seat: 0.16 }, BC.Char.exercise('row', 0, 0.5 + 0.5 * sw)), x, yy - 0.08, z, cox ? hd : hd + Math.PI);
           if (!shadow) { scn(x, yy, z, cox ? nameOf(8, 'Cox') : nameOf(k, ['Bow', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Stroke'][k]), cox ? 'Boat Club · cox' : 'Boat Club eight · ' + ['bow', '2', '3', '4', '5', '6', '7', 'stroke'][k] + ' seat');
             if (!cox) { var sd = k % 2 ? 1 : -1, px = x + lx * sd * 0.82, pz = z + lz * sd * 0.82, ang = 0.62 * sw, ox = lx * sd * Math.cos(ang) + dx * Math.sin(ang), oz = lz * sd * Math.cos(ang) + dz * Math.sin(ang), oy = inW ? -0.05 : 0.22;
               var ex = px + ox * 3.0, ez = pz + oz * 3.0, mx = (px + ex) / 2, mz = (pz + ez) / 2, ry = Math.atan2(-(ez - pz), ex - px), pitch = Math.atan2(y0 + 0.55 - (y0 + oy), 3.0);
@@ -2060,9 +2066,13 @@
       if (n.object) { objectModel(R, n); return; }
       if (n.duck) return;   // (v231: Captain Quack - drawn as a duck, sagaDraw)
       if (n.id === 'mrb' && ((n.warpOut && T - n.warpOut > 0.2) || (n.warpT && T - n.warpT < 0.15))) return;   // (mid-teleport)
+      if (n.gym) {   // (v249: on a machine - working it; a pause to talk; the bar or handles drawn in its hands)
+        var gp = Object.assign({ t: T + n.seed, seed: n.seed, talk: !!n.talking }, BC.Char.exercise(n.gym, n.talking ? 0 : T + n.seed)); if (n.talking && n.gym === 'tread') gp.walk = 0;
+        if (n.g.seat) gp.seat = n.g.seat; if (n.gym === 'bench') gp.lie = n.g.lie;
+        BC.Char.draw(R, n.look, gp, n.x, n.y, n.z, n.ry0); if (!shadow && BC.gymHeld) BC.gymHeld({ gym: n.gym, g: n.g, ry: n.ry0, x: n.x, y: n.y, z: n.z }, gp); return; }
       var face = !n.sit && (n.talking || Math.hypot(n.x - me.x, n.z - me.z) < 3.5); var ry = face ? Math.atan2(me.x - n.x, me.z - n.z) : n.ry0;   // (seated at a desk: stays facing it)
       n.ry += (((ry - n.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * 0.15;
-      BC.Char.draw(R, n.look, { t: T + n.seed, walk: n.walk || 0, seed: n.seed, sit: !!n.sit, talk: !!n.talking, wave: !n.talking && d < 5 && G && pendingFor(n.id) ? 1 : 0, lookX: 0 }, n.x, n.y - (n.sit && !(n.look && n.look.human) ? 0.2 : 0) + (n.id === 'glitch' ? 0.3 * Math.sin(T * 1.7) : 0), n.z, n.ry); });   // (seated: down on the chair)
+      BC.Char.draw(R, n.look, { t: T + n.seed, walk: n.walk || 0, seed: n.seed, sit: !!n.sit, seat: n.sit && !(n.look && n.look.human) ? 0.47 : undefined, talk: !!n.talking, wave: !n.talking && d < 5 && G && pendingFor(n.id) ? 1 : 0, lookX: 0 }, n.x, n.y + (n.id === 'glitch' ? 0.3 * Math.sin(T * 1.7) : 0), n.z, n.ry); });   // (seated: down on the chair)
     BOTS.forEach(function (b) { if (b.dead || onRoad(b)) return; var d = Math.hypot(b.x - e[0], b.z - e[2]); if (d > (shadow ? 30 : 70) || !R.inView(b.x, b.y + 1, b.z, 1.5) || (BC.seeChar && !BC.seeChar(b, e))) return;
       BC.Char.draw(R, b.look, { t: T + b.seed, walk: b.walk || 0, seed: b.seed, talk: !!b.fight }, b.x, b.y + 0.05 * Math.sin(T * 3 + b.seed), b.z, b.ry); });
     if (G.flags && G.flags.pixel && !shadow && R.meshCache.rbox) {   // PIXEL, your drone companion, at your shoulder

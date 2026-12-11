@@ -358,6 +358,7 @@
     AV.scale = 0.69; me.handW = null; me.handMW = null; me.ry = avRy;
     if (third && BC.Char && R.meshCache.sph) { var avP = { t: T, walk: Math.min(1.3, (me.speed || 0) / 2.6), seed: 1, air: me.onGround ? 0 : 1 };
       if (BC.gameOn && !me.fly && BC.Combat && BC.Combat.holdPose && BC.Combat.showing && BC.Combat.showing()) avP.hold = BC.Combat.holdPose();
+      if (BC.sitLock) { avP.sit = true; avP.seat = 0.46; avP.walk = 0; avP.air = 0; }   // (v249: sat down - on the chair, not sunk into it)
       BC.Char.draw(R, AV, avP, vw[0], vw[1], vw[2], avRy); if (avP.hold) { me.handW = avP.handW; me.handMW = avP.handMW; } }
     hook('draw', R, cam, T);
     R.alpha(true); R.draw(W.glass, IDM, [1, 1, 1, 0.32]); hook('alpha', R, cam, T);
