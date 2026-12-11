@@ -282,6 +282,10 @@
           if (list.some(function (q) { return Math.abs(q.y - f.y) < 0.5 && Math.hypot(q.x - p[0], q.z - p[1]) < spacing; })) continue;
           if (test && !test(f, p, t)) continue; if (depth(f, t) < minD || !clear(p, f.n, f.y, W / 2, 0.35) || !front(p, f.n, f.y, W / 2)) continue;
           if (solidAt(p[0] + f.n[0] * 0.3, p[1] + f.n[1] * 0.3, f.y + 0.1, f.y + 1.9, 0.05, [5, 7, 8])) continue;
+          // (v250: the whole length of the piece in front of the wall, a hand's breadth out, clear of any wall across it - a run of wall
+          //  face can carry on past a corner into the next room - and of every doorway: a locker bank went through a WC's door and wall)
+          var thru = false; for (var su = -W / 2; su <= W / 2 + 0.001 && !thru; su += 0.05) { var sx = p[0] + f.n[0] * 0.25 + f.n[1] * su, sz = p[1] + f.n[1] * 0.25 - f.n[0] * su; if (solidAt(sx, sz, f.y + 0.5, f.y + 1.5, 0, [1, 2])) thru = true; }
+          if (thru || DOORS.some(function (d) { return Math.abs(d.y - f.y) < 0.5 && Math.hypot(d.x - p[0], d.z - p[1]) < d.len / 2 + W / 2 + 0.3; })) continue;
           list.push({ x: p[0], z: p[1], y: f.y, n: f.n, u: f.u, f: f, t: t }); TAKEN.push({ x: p[0], z: p[1], y: f.y, n: f.n, half: W / 2 + 0.2 }); got++; t += spacing; } }); }); }
     function zoneAtP(f, p) { var c = cellOf(p[0] + f.n[0] * 0.6, p[1] + f.n[1] * 0.6); return c >= 0 ? f.L.zone[c] : 0; }
     // lockers: banks of twelve, two tiers of six, in the colour of the department whose corridor they stand in

@@ -17,6 +17,9 @@
         if (c.y0 > y + 0.6 || c.y1 < y + 0.4) continue; var l = cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd) return true; }
       return false;
     }
+    function across(x0, z0, x1, z1, y) {   // (v250) a wall or pane anywhere on the line between two points (a thin wall falls between spot checks)
+      var n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.05));
+      for (var i = 0; i <= n; i++) if (solid(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, y, false)) return true; return false; }
     function ray(x, z, y, dx, dz) { for (var t = 0.1; t < 30; t += 0.08) if (solid(x + dx * t, z + dz * t, y, false)) return t; return 30; }
     function clean(n) { return (n || '').toLowerCase().replace(/[^a-z]/g, ''); }
     function kindOf(name) {
@@ -228,7 +231,9 @@
         function clearAt(px, pz) { return !solid(px, pz, y, true) && !doorZone(px, pz, y) && !(info.inGP && info.inGP(px, pz, y)); }
         var placed = [];
         TF.forEach(function (q) {   // (each table: only where its whole footprint is clear of walls, doorways and what is already there)
-          for (var i = 0; i <= 2; i++) for (var j = 0; j <= 2; j++) { var px = q.x + q.s[0] * (i - 1) * (q.L / 2 - 0.08) + q.f[0] * (j - 1) * (q.S / 2 - 0.08), pz = q.z + q.s[1] * (i - 1) * (q.L / 2 - 0.08) + q.f[1] * (j - 1) * (q.S / 2 - 0.08); if (!clearAt(px, pz)) return; }   // (just inside its edges: a bank's tables touch)
+          for (var i = 0; i <= 2; i++) for (var j = 0; j <= 2; j++) { var px = q.x + q.s[0] * (i - 1) * (q.L / 2 - 0.08) + q.f[0] * (j - 1) * (q.S / 2 - 0.08), pz = q.z + q.s[1] * (i - 1) * (q.L / 2 - 0.08) + q.f[1] * (j - 1) * (q.S / 2 - 0.08); if (!clearAt(px, pz)) return; }
+          var cn = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (e) { return [q.x + q.s[0] * e[0] * (q.L / 2 - 0.03) + q.f[0] * e[1] * (q.S / 2 - 0.03), q.z + q.s[1] * e[0] * (q.L / 2 - 0.03) + q.f[1] * e[1] * (q.S / 2 - 0.03)]; });
+          for (var ce = 0; ce < 4; ce++) if (across(cn[ce][0], cn[ce][1], cn[(ce + 1) % 4][0], cn[(ce + 1) % 4][1], y) || across(q.x, q.z, cn[ce][0], cn[ce][1], y)) return;   // (v250: no table through a thin wall)   // (just inside its edges: a bank's tables touch)
           var oq = { x: q.x, z: q.z, f: q.f, s: q.s, a: q.a };
           table(oq, 0, 0, q.L, q.S, y, q.t[0] === 'b' ? 0.76 : 0.72, kind === 'art' || kind === 'lab' || kind === 'food' ? hex('#e6e1d6') : null); placed.push(q); });
         var dotF = function (q) { return q.f[0] * f[0] + q.f[1] * f[1]; };
@@ -243,6 +248,7 @@
               var ca1 = Math.max(-q.L / 2, Math.min(q.L / 2, a1)), cb1 = Math.max(-q.S / 2, Math.min(q.S / 2, b1)), dd = Math.hypot(a1 - ca1, b1 - cb1);
               if (dd < bd) { bd = dd; best = [q.x + q.s[0] * ca1 + q.f[0] * cb1, q.z + q.s[1] * ca1 + q.f[1] * cb1]; } });
             var fx, fz;
+            if (best && across(best[0], best[1], t[1], t[2], y)) return;   // (v250: a chair drawn through a wall from its table - into the corridor - is left out)
             if (best) { fx = best[0] - t[1]; fz = best[1] - t[2]; }
             else { fx = o.x + o.f[0] * Lr / 2 - t[1]; fz = o.z + o.f[1] * Lr / 2 - t[2]; }   // (no table by it: facing the room)
             var fl = Math.hypot(fx, fz) || 1; if (kind === 'lab' || kind === 'art') { stool({ x: t[1], z: t[2], f: [1, 0], s: [0, 1] }, 0, 0, y, 0.65); (BC.CSEATS = BC.CSEATS || []).push([t[1], t[2], y + 0.2, Math.atan2(fx / fl, fz / fl), CURROOM, undefined, 'stool']); } else chairAt(t[1], t[2], y, Math.atan2(-fz / fl, fx / fl));
@@ -253,7 +259,8 @@
         var drawnNear = function (px, pz) { return PCH.some(function (t) { return Math.hypot(t[1] - px, t[2] - pz) < 0.55; }); };
         placed.forEach(function (q) {   // chairs on each long side no other table closes, facing it (a lone table: from behind, facing the front)
           var sides = [1, -1].filter(function (e) { var px = q.x + q.f[0] * e * (q.S / 2 + 0.42), pz = q.z + q.f[1] * e * (q.S / 2 + 0.42);
-            return !placed.some(function (q2) { return q2 !== q && inTab(px, pz, q2, 0.12); }) && clearAt(px, pz); });
+            var ok2 = [-0.45, 0, 0.45].every(function (ss) { var sl = ss * q.L, ex = q.x + q.f[0] * e * (q.S / 2) + q.s[0] * sl, ez = q.z + q.f[1] * e * (q.S / 2) + q.s[1] * sl; return !across(ex, ez, ex + q.f[0] * e * 0.62, ez + q.f[1] * e * 0.62, y); });   // (v250: not through a wall)
+            return ok2 && !placed.some(function (q2) { return q2 !== q && inTab(px, pz, q2, 0.12); }) && clearAt(px, pz); });
           if (sides.length === 2 && Math.abs(dotF(q)) > 0.5) sides = [dotF(q) > 0 ? 1 : -1];
           var nC = q.L >= 1.05 ? 2 : 1, oq = { x: q.x, z: q.z, f: q.f, s: q.s, a: q.a };
           if (kind === 'lab' || kind === 'art') { nC = Math.max(1, Math.round(q.L / 0.8)); }
@@ -757,7 +764,7 @@
           for (var zz = z0 + inset; zz < z1 - inset; zz += 0.25) { var zm = Math.min(zz + 0.25, z1 - inset), zc = (zz + zm) / 2, xs = [];
             for (var i = 0; i < poly.length; i++) { var A = poly[i], B = poly[(i + 1) % poly.length]; if ((A[1] <= zc) !== (B[1] <= zc)) xs.push(A[0] + (zc - A[1]) / (B[1] - A[1]) * (B[0] - A[0])); }
             xs.sort(function (p1, p2) { return p1 - p2; });
-            for (var j = 0; j + 1 < xs.length; j += 2) { var xa = xs[j] + inset, xb = xs[j + 1] - inset; if (xb - xa > 0.1) FB.add(PRIMS.top, M4.trs((xa + xb) / 2, y + 0.006, zc, 0, xb - xa, 0.01, zm - zz), hex('#3d4044'), MT.carpet); } } }
+            for (var j = 0; j + 1 < xs.length; j += 2) { var xa = xs[j] + inset, xb = xs[j + 1] - inset; if (xb - xa > 0.1) FB.add(PRIMS.top, M4.trs((xa + xb) / 2, y + 0.006, zc, 0, xb - xa, 0.01, zm - zz), hex('#5b5f64'), MT.carpet); } } }
         if (Math.abs(x + 37.7) < 2.5 && Math.abs(z + 107) < 2.5 && Math.abs(y) < 0.5) {
           rubberFloor([[-42.23, -113.47], [-39.35, -113.47], [-31.64, -110.85], [-35.03, -100.25], [-42.06, -102.46]], 0.18);
           [-111.97, -110.44, -108.92, -107.25].forEach(function (zt, i) { treadmill(-40.42, zt, Math.PI / 2, i !== 2, i === 1 ? 'Cardio-Bot' : null); });   // (the gym's robots - js/play.js - on three of the machines)

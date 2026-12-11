@@ -342,10 +342,17 @@
       ['Rep 47... rep 48... my servos are burning!', 'Leg day. I don’t have legs. I’m doing it anyway.', 'Cardio keeps my fans spinning. Want to spot me?', 'Hydrate! (I use coolant.)'], 'gym');
   }
   function placePupils() {
-    var rooms = (W.rooms || []).filter(function (r) { return r.front && /class|ict|art/.test(r.cls) && r.y < 6; }), n = 0, MAX = 48;
+    // (v250) the named pupils spread over the whole school - one in each classroom, taken in turn from every part of the building
+    //  rather than room by room down the list (which filled one end first), then the rest in the library, the dining hall, the
+    //  foyer and concourse, the sixth form centre, the common spaces, and outside on the lawns and in the courtyard
+    var rooms0 = (W.rooms || []).filter(function (r) { return r.front && /class|ict|art/.test(r.cls) && r.y < 6; }), n = 0, MAX = 64;
+    var rooms = [], left = rooms0.slice();
+    while (left.length) { var far = 0, fd = -1;
+      left.forEach(function (r, i) { var d = rooms.length ? Math.min.apply(null, rooms.map(function (q) { return Math.hypot(q.x - r.x, q.z - r.z) + Math.abs(q.y - r.y) * 8; })) : -r.z; if (d > fd) { fd = d; far = i; } });
+      rooms.push(left.splice(far, 1)[0]); }
     rooms.forEach(function (r, ri) {
       var lab = labelFor(r.name, r.x, r.z, r.y), ax = lab ? lab[0] : r.x, az = lab ? lab[1] : r.z, y = lab ? lab[2] : r.y, room = BC.roomAt ? BC.roomAt(ax, y, az) : null;
-      for (var k = 0; k < (ri % 3 === 0 ? 2 : 1) && n < MAX; k++) {
+      for (var k = 0; k < 1 && n < 40; k++) {
         // among the desks, towards the back half of the room, facing the front
         var bx = r.x - r.inn[0] * 0.0 + r.inn[0] * (1.0 + k * 1.3) + r.side[0] * (k ? -1.6 : 1.2), bz = r.z + r.inn[1] * (1.0 + k * 1.3) + r.side[1] * (k ? -1.6 : 1.2);
         var p = spotNear(bx, bz, y, ax, az, room, 3.5, 0.32); if (!p) continue; take(p);
@@ -354,6 +361,16 @@
         n++;
       }
     });
+    // (the common spaces and outside: a pupil or two at each, standing about)
+    var COMMON = /^(Library|Learning Resource|Dining|Foyer|Concourse|Street|Atrium|Sixth|Common|Social|Chill|Main Hall|Multi-Purpose)/i;
+    (W.labels || []).filter(function (l) { return COMMON.test(l[4] || '') && l[2] < 6; }).forEach(function (l, li) {
+      if (PUPILS.some(function (q) { return Math.abs(q.y - l[2]) < 1 && Math.hypot(q.x - l[0], q.z - l[1]) < 6; })) return;
+      for (var k = 0; k < 2 && n < MAX; k++) { var room = BC.roomAt ? BC.roomAt(l[0], l[2], l[1]) : null, p = spotNear(l[0] + (k ? 1.6 : -1.2), l[1] + (k ? -0.8 : 1.0), l[2], l[0], l[1], room, 3.5, 0.32); if (!p) continue; take(p);
+        var ry = (li * 2.3 + k * 2.1) % 6.283, look = pupilLook(n); if (!look) return;
+        PUPILS.push({ id: 'pup' + n, qi: n * 7, kind: 'pupil', name: 'Pupil', named: false, role: 'Pupil', look: look, x: p[0], y: p[1], z: p[2], ry: ry, ry0: ry, seed: 40 + n * 1.3, room: room || l[4], lines: [PUPIL_LINES[n % PUPIL_LINES.length]] }); n++; } });
+    [[-11, -44], [-34, 4], [-12, 22], [52, -40], [-20, 35], [8, -20]].forEach(function (o, oi) { if (n >= MAX) return; var gy = W.groundAt(o[0], o[1]), p = spotNear(o[0], o[1], gy, o[0], o[1], null, 4, 0.32); if (!p) return; take(p);
+      var ry = oi * 1.7, look = pupilLook(n); if (!look) return;
+      PUPILS.push({ id: 'pup' + n, qi: n * 7, kind: 'pupil', name: 'Pupil', named: false, role: 'Pupil', look: look, x: p[0], y: p[1], z: p[2], ry: ry, ry0: ry, seed: 40 + n * 1.3, room: null, lines: [PUPIL_LINES[n % PUPIL_LINES.length]] }); n++; });
     PUPILS.forEach(function (p) { NPCS.push(p); });
     loadPupilNames(); loadSquads();
   }

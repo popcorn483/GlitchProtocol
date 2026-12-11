@@ -963,6 +963,24 @@
       var A = side(1), Bk = side(-1); if (!((A >= 2 && Bk === 0) || (Bk >= 2 && A === 0))) return;
       d.store = { name: 'Cupboard', side: A >= 2 ? 1 : -1, late: true }; d.glass = false; d.t = 0; W.cols.add(d.x, d.z, d.len / 2, 0.05, d.a, d.y, d.y + 2.1, 1); nc++; });
     if (window.console) console.log('fit-out: cupboards', nc);
+    // (v250) a door into a very small room - a cupboard, a cleaner's store, a single WC, a riser - is kept shut: the room behind it is
+    //  measured (a quick fill to the walls with every other door shut) and anything under 5.5 m2 is a cupboard
+    var ND = DL;
+    function shut(x, z, y) { if (solidAt(x, z, y)) return true;
+      for (var i = 0; i < ND.length; i++) { var o = ND[i]; if (Math.abs(o.y - y) > 0.5) continue; var dx = x - o.x, dz = z - o.z, ua = Math.cos(o.a), ub = -Math.sin(o.a);
+        if (Math.abs(dx * ua + dz * ub) < o.len / 2 + 0.05 && Math.abs(-dx * ub + dz * ua) < 0.12) return true; } return false; }
+    function roomArea(x0, z0, y, cap) { var G = 0.2, seen = {}, q = [[0, 0]], n = 0; seen['0,0'] = 1;
+      while (q.length) { var c = q.pop(); n++; if (n * G * G > cap) return 1e9;
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (e) { var i = c[0] + e[0], j = c[1] + e[1], k = i + ',' + j; if (seen[k]) return; seen[k] = 1; if (shut(x0 + i * G, z0 + j * G, y)) return; q.push([i, j]); }); }
+      return n * G * G; }
+    var ns = 0;
+    DL.forEach(function (d) { if (d.store || d.slide || d.len > 1.45 || (BC.neverStore && BC.neverStore(d.x, d.z, d.y))) return; var nx = Math.sin(d.a), nz = Math.cos(d.a);
+      ND = DL.filter(function (o) { return Math.abs(o.y - d.y) < 0.5 && Math.hypot(o.x - d.x, o.z - d.z) < 7; });
+      var aA = roomArea(d.x + nx * 0.35, d.z + nz * 0.35, d.y, 8), aB = roomArea(d.x - nx * 0.35, d.z - nz * 0.35, d.y, 8), small = Math.min(aA, aB);
+      if (small > 5.5 || Math.max(aA, aB) < 8) return;   // (both sides small: a lobby between two doors - leave it)
+      var sd = aA <= aB ? 1 : -1, nm = BC.roomAt(d.x + nx * sd * 0.9, d.y + 0.3, d.z + nz * sd * 0.9) || 'Cupboard';
+      d.store = { name: nm, side: sd, late: true }; d.glass = false; d.t = 0; W.cols.add(d.x, d.z, d.len / 2, 0.05, d.a, d.y, d.y + 2.1, 1); ns++; });
+    if (window.console) console.log('fit-out: small rooms shut', ns);
 
   } });
 })(window.BC = window.BC || {});

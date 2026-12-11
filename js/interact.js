@@ -293,9 +293,30 @@
     outside: ['Bet I could beat you to the boathouse.', 'They say the old Portora library had a book that belonged to Oscar Wilde.', 'The crew are out on the Erne again. Up at six every morning. Madness.', 'The view of the lough from the top of the hill is unreal.', 'Did you see the rugby? The Medallions are flying this year.'] };
   function placeOf(p) { var z = BC.zoneAt ? BC.zoneAt(p.x, p.y, p.z) : null; if (z && z.dept) return z.dept.id; if (W && W.inFoot && !W.inFoot(p.x, p.z)) return 'outside'; return ''; }
   // (the pupils about the school are named from the same list as the story's pupils - the CTF's citizens; until it has loaded, a stand-in)
-  BC.lifeName = function (p, k) { if (p.nm && p.nmReal) return p.nm; var L = BC.PUPIL_NAMES || [], base = BC.PUPIL_NAMED || 0;
-    if (L.length) { p.nm = L.length > base ? L[base + k % (L.length - base)] : L[k % L.length]; p.nmReal = true; return p.nm; }
-    return p.nm || (p.nm = pick(NAMES, p.seed * 31)); };
+  // (v250) the pupils about the school who are not the CTF's own are named for famous people of the subject whose rooms they are in -
+  //  the scientists in the science wing, the writers by the English rooms, the athletes in PE - first name and initial, as every
+  //  pupil is; somewhere with no subject (the dining hall, the corridors between, outside), the school's own famous: Portora's old
+  //  boys and the North's best known
+  var FAMOUS = {
+    maths: ['Isaac N.', 'Emmy N.', 'Leonhard E.', 'Carl G.', 'Srinivasa R.', 'Maryam M.', 'Hypatia A.', 'William H.', 'George B.', 'Sophie G.', 'John N.', 'Andrew W.', 'Katherine J.', 'Blaise P.'],
+    english: ['William S.', 'Jane A.', 'Charles D.', 'Emily B.', 'Mary S.', 'Seamus H.', 'George O.', 'Virginia W.', 'Maya A.', 'Agatha C.', 'Robert B.', 'Charlotte B.', 'John K.', 'Harper L.'],
+    science: ['Albert E.', 'Marie C.', 'Rosalind F.', 'Jocelyn B.', 'Robert B.', 'Ernest R.', 'Dorothy H.', 'Louis P.', 'Michael F.', 'Stephen H.', 'Nikola T.', 'Lise M.', 'Gregor M.', 'Ernest W.'],
+    lang: ['Victor H.', 'Johann G.', 'Miguel C.', 'Simone B.', 'Federico G.', 'Albert C.', 'Isabel A.', 'Antoine S.', 'Dante A.', 'Pablo N.', 'Gustave F.', 'Gabriel G.', 'Hans A.', 'Leo T.'],
+    hum: ['Winston C.', 'Nelson M.', 'Rosa P.', 'Ernest S.', 'Amelia E.', 'Florence N.', 'Marco P.', 'Ibn B.', 'Edmund H.', 'Roald A.', 'Brian B.', 'Mary S.', 'Christopher C.', 'Harriet T.'],
+    bus: ['Henry F.', 'Coco C.', 'Steve J.', 'Walt D.', 'Estée L.', 'Anita R.', 'Arthur G.', 'Andrew C.', 'Adam S.', 'Madam C.', 'Henry H.', 'Ray K.', 'Ruth H.', 'John D.'],
+    dt: ['Ada L.', 'Grace H.', 'Tim B.', 'Margaret H.', 'Dennis R.', 'Linus T.', 'Charles B.', 'John V.', 'Hedy L.', 'Steve W.', 'Radia P.', 'Annie E.', 'Guido R.', 'Alan T.'],
+    td: ['Isambard B.', 'James D.', 'Leonardo V.', 'Thomas E.', 'Alexander G.', 'Harry F.', 'Zaha H.', 'Frank L.', 'Charles R.', 'Mary A.', 'Orville W.', 'Henry B.', 'James W.', 'Eileen G.'],
+    art: ['Frida K.', 'Vincent G.', 'Pablo P.', 'Claude M.', 'Michelangelo B.', 'Georgia O.', 'Andy W.', 'Rembrandt R.', 'Yayoi K.', 'Henri M.', 'Paul H.', 'Jack Y.', 'Louis L.', 'Salvador D.'],
+    music: ['Wolfgang M.', 'Ludwig B.', 'Johann B.', 'Clara S.', 'Frédéric C.', 'Ella F.', 'Freddie M.', 'Van M.', 'Hildegard B.', 'Antonín D.', 'Pyotr T.', 'Nina S.', 'Scott J.', 'Duke E.'],
+    he: ['Delia S.', 'Mary B.', 'Julia C.', 'Jamie O.', 'Nigella L.', 'Marguerite P.', 'Fanny C.', 'Isabella B.', 'Gordon R.', 'Darina A.', 'Auguste E.', 'Madhur J.', 'Ken H.', 'Prue L.'],
+    pe: ['Mary P.', 'George B.', 'Jessica E.', 'Rory M.', 'Usain B.', 'Serena W.', 'Brian O.', 'Katie T.', 'Barry M.', 'Jesse O.', 'Mo F.', 'Joey D.', 'Kelly H.', 'Steve R.'],
+    library: ['Oscar W.', 'Samuel B.', 'Clive L.', 'Bram S.', 'Jonathan S.', 'William Y.', 'James J.', 'Joanne R.', 'Roald D.', 'Philip P.', 'Terry P.', 'Enid B.', 'Lewis C.', 'Beatrix P.'],
+    general: ['Oscar W.', 'Samuel B.', 'Henry L.', 'Neil H.', 'Clive L.', 'Seamus H.', 'Mary P.', 'George B.', 'Van M.', 'Jocelyn B.', 'Ernest S.', 'Harry F.', 'John B.', 'Rory M.', 'Bram S.', 'Ernest W.', 'William H.', 'Katie T.', 'Brian O.', 'Joey D.'] };
+  FAMOUS.dining = FAMOUS.hall = FAMOUS.admin = FAMOUS.sixth = FAMOUS.ls = FAMOUS.outside = FAMOUS.general;
+  var FAMUSED = {};
+  BC.lifeName = function (p, k) { if (p.nm && p.nmReal) return p.nm;
+    var d = placeOf(p), L = FAMOUS[d] || FAMOUS.general, c = FAMUSED[d] = (FAMUSED[d] || 0) + 1;
+    p.nm = L[(c - 1 + (d.length * 5)) % L.length]; p.nmReal = true; return p.nm; };
   function pupilAct(o) { var p = o.p; p.chat = T + 8; var LF = BC.life && BC.life.list ? BC.life.list() : [], nm = BC.lifeName(p, LF.indexOf(p)), pl = placeOf(p), sj = SUBJ[pl];
     var line = sj && (Math.floor(T / 7 + p.seed) % 3 !== 0) ? pick(sj, p.seed * 13 + Math.floor(T / 15)) : pick(CHAT, p.seed * 17 + Math.floor(T / 20));
     modal('<h3><span class="big">🙂</span>' + esc(nm) + '</h3><p>“' + esc(line) + '”</p><div class="row"><button class="go" data-w>🧭 Ask the way</button><button class="x" data-x>👋 See you</button></div>',

@@ -12,9 +12,16 @@
     return { body: ['bot', 'bot', 'mech'][Math.floor(r() * 3)], eyes: O.eyes[Math.floor(r() * O.eyes.length)].id, hat: ['none', 'none', 'none', 'quiff', 'bun', 'spikes', 'headphones'][Math.floor(r() * 7)],
       back: r() < 0.6 ? 'pack' : 'none', pattern: 'uniform', skirt: fem, iris: O.irises[Math.floor(r() * O.irises.length)],
       c1: ['#9aa6b2', '#dfe6e9', '#54a0ff', '#1dd1a1', '#ff9f43', '#c8a2ff', '#ee5253', '#feca57'][Math.floor(r() * 8)], c2: '#ffffff', c3: '#2d3436', scale: (0.82 + r() * 0.12) * 0.69 }; }
-  function gymLook(i) {   // (v249) a pupil in PE kit: the classic humanoid bot, games shirt and shorts, white socks and trainers
-    var b = look(700 + i * 7); if (!b) return null; b.body = 'bot'; b.pattern = 'pe'; b.back = 'none'; b.skirt = false; b.hat = ['none', 'none', 'headphones', 'none', 'bun'][i % 5];
-    b.shirt = ['#c8202f', '#f2f2ee', '#c8202f', '#2f6fb3'][i % 4]; return b; }
+  function gymLook(i) {   // (v249) a pupil in PE kit: the classic humanoid bot, games shirt and shorts, socks and trainers
+    // (v250: all sorts - the school's red, white and navy games kit and their own gym gear in other colours, shorts or leggings,
+    //  caps, headphones, buns; tall and short, broad and slim)
+    var r = rng(1 + ((i + 3) * 2654435761) % 2147483646), b = look(700 + i * 7); r(); r(); r(); if (!b) return null; b.body = 'bot'; b.pattern = 'pe'; b.back = 'none'; b.skirt = false;
+    function pk(a) { return a[Math.floor(r() * a.length)]; }
+    b.shirt = pk(['#c8202f', '#f2f2ee', '#1b2142', '#c8202f', '#2f6fb3', '#2e9e5b', '#f2b830', '#2b2d31', '#8e5aa8', '#e67e22']);
+    b.shortsCol = pk(['#1b2142', '#1b2142', '#16171a', '#2b2d31', '#c8202f', '#3a3f46']); b.long = r() < 0.3; b.sockCol = pk(['#f2f2ee', '#f2f2ee', '#1b2142', '#16171a']);
+    b.hat = pk(['none', 'none', 'none', 'headphones', 'bun', 'cap', 'spikes', 'quiff']); b.slim = r() < 0.3;
+    b.c1 = pk(['#9aa6b2', '#dfe6e9', '#54a0ff', '#1dd1a1', '#ff9f43', '#c8a2ff', '#ee5253', '#feca57', '#2d3436', '#ff6b81']);
+    b.scale = (0.78 + r() * 0.2) * 0.69; return b; }
   // where a pupil can stand: a floor at this level, nothing solid from the knees to the head, not in the water
   function solid(x, z, y0, y1, pad) { var L = RP.nearAll(x, z, pad + 0.05);
     for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.kind === 3 || c.kind === 4 || c.kind === 5 || c.kind === 6 || c.off) continue; if (c.y1 <= y0 || c.y0 >= y1) continue;

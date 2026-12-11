@@ -81,7 +81,7 @@
     // (v199) the ERGS uniform on any robot: a navy blazer over its body and arms, a white shirt front, grey trousers (or a navy skirt and
     //  dark tights), black shoes - the head keeps the robot's own colours
     // (v249) PE kit: a short-sleeved games shirt, navy shorts, white socks and trainers
-    var PE = (look.pattern === 'pe'), PEN = hex('#1b2142');
+    var PE = (look.pattern === 'pe'), PEN = hex(look.shortsCol || '#1b2142'), SOCK = hex(look.sockCol || '#f2f2ee');
     var UNI = (look.pattern === 'uniform'), BZ = UNI ? hex(look.blazer || '#1b2142') : PE ? hex(look.shirt || '#c8202f') : c1, SHT = UNI ? hex('#eeeeea') : c2, TRS = UNI ? hex(look.skirt ? '#1c1f30' : (look.trousers || '#55595f')) : null, SHO = UNI ? hex('#16171a') : PE ? hex('#eceef0') : c3;
     var step = t * 10.5, sw = Math.sin(step) * walk, bob = Math.abs(Math.cos(step)) * 0.07 * walk + Math.sin(t * 2.1) * 0.018 * (1 - walk);
     var squash = pose.squash || 0, sy = 1 + squash, sxz = 1 - squash * 0.5;
@@ -219,7 +219,8 @@
         if (detail && !TRS) led(mul(knee, T(s * 0.0, -lower * 0.5, 0.103, 0.04, lower * 0.45, 0.012)));
         if (fine && !TRS) add('cyl', mul(knee, T(0, -lower * 0.5, -0.095, 0.04, lower * 0.75, 0.04)), BOLT, 0, 9);
         if (detail) add('cyl', mul(knee, T(0, -lower + 0.01, 0, 0.14, 0.05, 0.14)), JOINT, 0, 9);   // (ankle)
-        if (PE) add('cyl', mul(knee, T(0, -lower * 0.78, 0, 0.235, lower * 0.32, 0.235)), hex('#f2f2ee'), 0, 0);   // (v249: white games socks)
+        if (PE && look.long) add('tcyl', mul(knee, T(0, -lower * 0.45, 0, 0.235, lower * 0.8, 0.235)), PEN, 0, 0);   // (v250: leggings / track bottoms)
+        else if (PE) add('cyl', mul(knee, T(0, -lower * 0.78, 0, 0.235, lower * 0.32, 0.235)), SOCK, 0, 0);   // (v249: games socks)
         add('rboxP', mul(knee, T(0, -lower - 0.04, 0.07, foot[0], foot[1], foot[2])), SHO, 0, 0);
         if (detail) { add('rboxP', mul(knee, T(0, -lower - 0.04 - foot[1] / 2, 0.07, foot[0] + 0.01, 0.045, foot[2] + 0.01)), RUBBER, 0, 0);
           add('sph', mul(knee, T(0, -lower - 0.02, 0.07 + foot[2] * 0.34, foot[0] * 0.92, foot[1] * 0.9, foot[2] * 0.36)), DK, 0, 0); }   // (toe cap)
