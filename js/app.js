@@ -284,6 +284,9 @@
         if (wetStep(ox, oz)) { var tx = me.x, tz = me.z; me.x = ox + (tx - ox); me.z = oz; if (wetStep(ox, oz)) { me.x = ox; me.z = oz + (tz - oz); if (wetStep(ox, oz)) { me.x = ox; me.z = oz; } } }
         var g = floorUnder(me.x, me.z, me.y, RAD); if (g > me.y && g <= me.y + STEP2) me.y = g; }
       var gnd = floorUnder(me.x, me.z, me.y, RAD);
+      // (v260) walking down off a seam or along a ramp, the feet keep to the floor: a drop of up to 8 cm while standing is taken at once,
+      //  not fallen from a standstill - each little fall had jolted the view as you walked down a slope (the view still eases it)
+      if (me.onGround && me.vy <= 0 && me.y > gnd && me.y - gnd <= 0.08) me.y = gnd;
       if ((keys.Space || BC.jumpReq) && me.onGround) { me.vy = BC.jumpV || 4.2; me.onGround = false; } BC.jumpReq = false;
       me.vy -= 9.8 * dt; me.y += me.vy * dt;
       if (me.y <= gnd) { me.y = gnd; me.vy = 0; me.onGround = true; } else me.onGround = me.y - gnd < 0.05;

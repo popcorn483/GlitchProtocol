@@ -123,7 +123,8 @@
               [(function () { var P = []; for (var i = 0; i < 32; i++) { var t = i / 32 * Math.PI * 2; P.push([-54.61 + 24 * Math.cos(t), -156.84 + 24 * Math.sin(t)]); } return P; })(), -4.2, 14],
               [[[-70, -172], [-38, -172], [-38, -138], [-70, -138]], -4.2, 14],
               // the ground along the sports block's west and north sides at Level B1 (+68.00): its lower storey opens onto it (B1 sheet)
-              [[[-98, -45.6], [-77.5, -45.6], [-77.5, -113.5], [-84.2, -113.5], [-84.2, -128.5], [-76.3, -128.5], [-76.3, -125.5], [-73.3, -125.5], [-73.3, -128.5], [-59.8, -128.5], [-59.8, -125.5], [-56.8, -125.5], [-56.8, -128.5], [-40, -128.5], [-40, -142], [-98, -142]], -4.2, 8]   // (right up to the sports hall's west wall - its doors and the bin store open onto it - the changing rooms' north wall, and into the two open entrance recesses in it)   // the street in front of the entrance pavilion (+74.15)
+              //  (v260: level with that storey's floor - 5 cm below it, every apron and doorway onto it had a lip)
+              [[[-98, -45.6], [-77.5, -45.6], [-77.5, -113.5], [-84.2, -113.5], [-84.2, -128.5], [-76.3, -128.5], [-76.3, -125.5], [-73.3, -125.5], [-73.3, -128.5], [-59.8, -128.5], [-59.8, -125.5], [-56.8, -125.5], [-56.8, -128.5], [-40, -128.5], [-40, -142], [-98, -142]], -4.15, 8]   // (right up to the sports hall's west wall - its doors and the bin store open onto it - the changing rooms' north wall, and into the two open entrance recesses in it)   // the street in front of the entrance pavilion (+74.15)
               ,
               // the Main Car Park east of Portora House, dead level (its own outline off the landscape drawing, at the ground's middle
               //  height across it - it had followed the hillside's 4 m cross-fall, and the parked cars rocked into the tarmac), the ground
@@ -354,7 +355,7 @@
   function footCode(x, z) { if (!FPM) return 0; var i = Math.floor((x - FPM.x0) * 4), j = Math.floor((z - FPM.z0) * 4);
     return i >= 0 && j >= 0 && i < FPM.w && j < FPM.h ? FPM.a[j * FPM.w + i] : 0; }
   function inFoot(x, z) { return footCode(x, z) > 0; }
-  function footY(x, z) { var c = footCode(x, z); return c === 2 ? -4.2 : -0.05; }   // (the ground under Level B1 rooms is below their floor)
+  function footY(x, z) { var c = footCode(x, z); return c === 2 ? -4.16 : -0.01; }   // (the ground under the rooms is below their floor - by 1 cm since v260: at 5 cm, wherever a floor's pieces left a gap you dropped into a little pit and climbed out of it)
   function groundRaw(x, z) {
     if (x > -61 && x < 16.5 && z > -161 && z < -84) { var dq = polyDist(x, z, CY_LOW); if (dq <= 0.36) return CY_LO; if (dq < 1.5) return terrain(x, z); }   // (the lower courtyard exactly level to its edges, and a clean step at them: no slope from the 1 m grid)
     if (HG) { var fx = x - HG.x0, fz = z - HG.z0, i = Math.floor(fx), j = Math.floor(fz);
@@ -1429,7 +1430,7 @@
           [[a, [a[0], yB, a[2]], [b[0], yB, b[2]]], [a, [b[0], yB, b[2]], b]].forEach(function (tr) { tr.forEach(function (v) { ps.p.push(v); ps.n.push(n); }); }); });
         B.add(pr, M4.ident(), col, mat);
         if (mat === MT.grass) B.add(ps, M4.ident(), hex('#b9b5ac'), MT.concrete); else B.add(ps, M4.ident(), col, mat);   // (a lawn's edge: a kerb)
-        var L2 = ax === 'x' ? x1 - x0 : z1 - z0, n2 = Math.max(2, Math.ceil(L2 / 0.25)), st = L2 / n2;
+        var L2 = ax === 'x' ? x1 - x0 : z1 - z0, n2 = Math.max(2, Math.ceil(L2 / 0.25), Math.ceil(Math.abs(yb - ya) / 0.008)), st = L2 / n2;   // (v260: strips no more than 8 mm a rise - at 25 cm each, the main ramp's were 2.2 cm, and walking it went up a flight of tiny steps)
         for (var i = 0; i < n2; i++) {
           var a0 = (ax === 'x' ? x0 : z0) + i * st, cx = ax === 'x' ? a0 + st / 2 : (x0 + x1) / 2, cz = ax === 'x' ? (z0 + z1) / 2 : a0 + st / 2;
           cols.add(cx, cz, ax === 'x' ? st / 2 : (x1 - x0) / 2, ax === 'x' ? (z1 - z0) / 2 : st / 2, 0, yB, hy(cx, cz) + 0.01, 3);
