@@ -325,6 +325,7 @@
     if (BC.replica) BC.replica.cam = cam;
     coordsTick(T);
     hook('update', me, dt, T);
+    farTick(dt);
     // the shadow map is redrawn only when you have moved a few metres from where it was last drawn, or four times a second (for
     // anything moving about): the sun stands still, so the rest of the time last frame's map is as good
     // (now drawn every frame: it costs little since only what lies inside the light's box is drawn, and every frame costing the same
@@ -367,13 +368,13 @@
     R.finish();
     // keep it smooth: when frames run slow for a second the picture drops to fewer pixels (and smaller shadows), and comes back
     // up when there is time to spare. (dt is capped at 50 ms, so the raw clock is used here)
-    var raw = (now - pnow) / 1000; pnow = now; if (raw > 0 && raw < 0.5) { ftA += (raw - ftA) * 0.05; }
+    var raw = (now - pnow) / 1000; pnow = now; if (raw > 0 && raw < 1.5) { ftA += (raw - ftA) * 0.05; }   // (v253: up to 1.5 s - a machine managing two frames a second is slow, not paused; a hidden tab pauses for longer)
     perfT += dt;
     // (it settles: it steps down after two slow checks running, and back up only after five quick ones - and after stepping down
     // twice it stays put - so the picture does not keep changing sharpness, which reads as a judder)
     if (perfT > 1.2 && !BC.stepMode) { perfT = 0;
       if (ftA > 1 / 40) { slowN++; fastN = 0; } else if (ftA < 1 / 57) { fastN++; slowN = 0; } else { slowN = fastN = 0; }
-      if (slowN >= 2 && !farChosen() && farKey() !== 'near') { slowN = 0; AUTOFAR = 'near'; applyFar(); }   // (v237: first the draw distance comes in)
+      if (slowN >= 2 && DK > 0.52) { slowN = 0; }   // (v253: first the draw distance comes in - farTick, frame by frame - and only once it is all the way in does the picture give)
       else if (slowN >= 2 && R.pcf !== 0) { slowN = 0; R.pcf = 0; }   // (then the shadows' softening drops to four taps - unseen at a glance)
       else if (slowN >= 2 && R.maxPix > 0.32e6) { slowN = 0; downs++; R.maxPix = Math.max(0.32e6, R.maxPix * 0.75); if (R.maxPix < 0.9e6 && R.shadowSize > 1024) R.setShadowSize(1024); }
       else if (fastN >= 5 && downs < 2 && R.maxPix < PIX0) { fastN = 0; R.maxPix = Math.min(PIX0, R.maxPix * 1.15); } }
@@ -397,11 +398,36 @@
   var FARD = { near: { ff: 28, f: 55, mf: 90, pf: 70, p: 200, g: 16 }, standard: { ff: 35, f: 75, mf: 120, pf: 90, p: 260, g: 24 },
     far: { ff: 45, f: 100, mf: 160, pf: 120, p: 340, g: 34 }, max: { ff: 60, f: 130, mf: 200, pf: 150, p: 440, g: 46 } };
   function farChosen() { try { var k = localStorage.getItem('bc.far'); return FARS[k] ? k : null; } catch (e) { return null; } }
+  // (v253) and dynamic: the details' distances (furniture, fittings, signs, the fine detail, the grass, the shrubs' and trees'
+  //  finer versions, how far people are drawn) breathe with the frame rate, every frame, instead of one step down to Near for good.
+  //  Frames running slow (over 1/44 s, smoothed) draw them in quickly, 40% a second; time to spare (under 1/56 s) lets them back
+  //  out gently, 6% a second, after 4 s of calm - so a busy view does not see-saw. On Auto they range from half of Standard up
+  //  to 1.3 times it (between Far and Max) on a machine with time to spare; a chosen setting is their ceiling, and the floor is
+  //  half of it. Only once they are all the way in does the picture lose shadow softness, then sharpness. Zoomed in (a narrower
+  //  view) they reach further, since what is far looks bigger; moving fast (driving, flying low) the finest of them come in a
+  //  little. And they dissolve over their last stretch (js/engine.js), so the moving edge is never seen to pop
+  var DK = 1, DKH = 0, KSP = 1, DKT = 0;
+  function farTick(dt) {
+    var D = BC.farD; if (!W || !D) return;
+    var film = BC.stepMode || BC.cineQ, kMax = farChosen() ? 1 : 1.3, kMin = 0.5;
+    if (film) DK = 1;
+    else if (ftA > 1 / 44) { DK = Math.max(kMin, DK * (1 - 0.4 * dt)); DKH = 4; }
+    else if (ftA < 1 / 56) { if (DKH > 0) DKH -= dt; else DK = Math.min(kMax, DK * (1 + 0.06 * dt)); }
+    if (DK > kMax) DK = kMax;
+    var sp = me.speed || 0, ks = film || sp < 5 ? 1 : Math.max(0.7, 1 - (sp - 5) * 0.025); KSP += (ks - KSP) * Math.min(1, dt * 1.5);
+    var kz = Math.max(0.8, Math.min(2.5, 1.15 / (window.__fov || 1.15))), K = DK * kz, KF = K * KSP;
+    if (W.furnFine) W.furnFine.maxD = D.ff * KF; if (W.furn) W.furn.maxD = D.f * K; if (W.propsFine) W.propsFine.maxD = D.pf * KF;
+    if (W.meshFine) W.meshFine.maxD = D.mf * KF; if (W.props) W.props.maxD = D.p * K;
+    BC.farDyn = DK; BC.farK = K;
+    var tm = (BC.farMul || 1) * K; if (W.forest && W.forest.setFar && Math.abs(tm - DKT) > 0.04 * DKT) { DKT = tm; W.forest.setFar(tm); } }
   function farKey() { return farChosen() || AUTOFAR || 'standard'; }
   function applyFar() { var k = farKey(), m = FARS[k], D = FARD[k]; BC.farMul = m; BC.farD = D; if (!W) return;
     if (W.furnFine) W.furnFine.maxD = D.ff; if (W.furn) W.furn.maxD = D.f; if (W.propsFine) W.propsFine.maxD = D.pf; if (W.meshFine) W.meshFine.maxD = D.mf; if (W.props) W.props.maxD = D.p;
     if (W.forest && W.forest.setFar) W.forest.setFar(m); }
-  BC.farKey = farKey; BC.setFar = function (k) { if (!FARS[k]) return; try { localStorage.setItem('bc.far', k); } catch (e) { } AUTOFAR = null; applyFar(); };
+  BC.farKey = function () { return farChosen() || 'auto'; };   // (the menu's choice: Auto unless one is set)
+  BC.setFar = function (k) { if (k === 'auto') { try { localStorage.removeItem('bc.far'); } catch (e) { } }
+    else { if (!FARS[k]) return; try { localStorage.setItem('bc.far', k); } catch (e) { } }
+    AUTOFAR = null; applyFar(); DK = Math.min(DK, farChosen() ? 1 : 1.3); DKT = 0; };
   // (v237) can the camera see this person? The people - pupils, staff, bots - were most of a frame's draws: every one within 60 m
   //  drawn, behind however many walls, each in thirty pieces. Now a line from the eye to their chest is checked against the walls
   //  (and the floors between storeys), a few people a frame, the answer kept for a third of a second: people out of sight are
@@ -420,7 +446,7 @@
         else continue;
         var lx = (x - c.cx) * c.ca - (z - c.cz) * c.sa, lz = (x - c.cx) * c.sa + (z - c.cz) * c.ca; if (Math.abs(lx) <= c.hw && Math.abs(lz) <= c.hd) { see = false; break; } } }
     o.__see = see; return see; };
-  function grassR() { var D = BC.farD || FARD.standard; return BC.cineQ ? 30 : (R.maxPix < 0.6e6 ? Math.min(D.g, 18) : D.g); }
+  function grassR() { var D = BC.farD || FARD.standard, g = D.g * Math.max(0.6, Math.min(1.15, DK)); return BC.cineQ ? 30 : (R.maxPix < 0.6e6 ? Math.min(g, 18) : g); }   // (v253: the grass's reach breathes with the rest)
   var GC = 0.6;   // (v234: the heights under the blades every 0.6 m - a field 154 m across, so the grass can reach 50 m and more)
   function grassLay(x, z) { var N = 256, cell = GC, x0 = Math.round((x - N * cell / 2) / 3) * 3, z0 = Math.round((z - N * cell / 2) / 3) * 3, d = new Uint8Array(N * N * 4);
     for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) { var h = W.groundAt(x0 + i * cell, z0 + j * cell), v = Math.max(0, Math.min(65535, Math.round((h + 64) / 128 * 65535))), k = (j * N + i) * 4; d[k] = v >> 8; d[k + 1] = v & 255; d[k + 3] = 255; }

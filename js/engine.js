@@ -240,7 +240,7 @@
   var FSMAIN = [
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
     'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith;',
-    'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip;',
+    'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip; uniform vec2 uFade;',
     'uniform sampler2D uShadow; uniform sampler2D uLand; uniform vec4 uLandR; uniform float uLandOn; uniform float uShadowOn; uniform float uPCF; uniform float uShadowTexel; uniform float uNight; uniform float uSK; uniform float uToon; uniform float uFlat; uniform float uRim; uniform float uWall; uniform float uCool; uniform float uPaint;',
     NOISE, LEAFFN,
     'float hgt(float m, vec2 u){',
@@ -274,7 +274,7 @@
     '  return mix(1.0, s, e.x * e.y);',
     '}',
     'vec3 skyCol(vec3 d){ float t = clamp(d.y, 0.0, 1.0); return mix(uFog, uZenith, pow(t, 0.55)); }',
-    'void main(){ if (vW.y > uClip) discard; if (uClip < 1e4 && !gl_FrontFacing) { gl_FragColor = vec4(0.09, 0.09, 0.11, 1.0); return; }',
+    'void main(){ if (vW.y > uClip) discard; if (uFade.y > 0.0) { float fq = (length(vW - uCam) - uFade.x) / (uFade.y - uFade.x); if (fq > 0.0 && fq > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard; } if (uClip < 1e4 && !gl_FrontFacing) { gl_FragColor = vec4(0.09, 0.09, 0.11, 1.0); return; }',
     '  vec3 n = normalize(vN);',
     '  vec3 base = toLin(vC.rgb * uTint.rgb);',
     '  float m = floor(vM + 0.5);',
@@ -696,7 +696,7 @@
     var ca = gl.getContextAttributes ? gl.getContextAttributes() : null; this.msaa = !!(ca && ca.antialias && gl.getParameter(gl.SAMPLES) > 1) && !/[?&]msaa=0/.test(location.search);
     var dd = gl.getExtension('OES_standard_derivatives'), FS = (dd ? DD_ON : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN;
     var MAINU = ['uPCF', 'uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
-    MAINU.push('uInst'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
+    MAINU.push('uInst', 'uFade'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
     try { this.main = compile(gl, VS, FS, MA, MAINU); } catch (e) { FS = HP + FWU_NO + FSMAIN; this.main = null; }
     if (!this.main) this.main = compile(gl, VS, FS, MA, MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC', 'aI', 'aJ'], ['uLPV', 'uM', 'uTime', 'uMatO', 'uInst']);
@@ -807,7 +807,7 @@
     for (var i = 0; i < tpl.bufs.length; i++) { var b = tpl.bufs[i], loc = P.a[b[2]]; if (loc === undefined || loc < 0) continue;
       gl.bindBuffer(gl.ARRAY_BUFFER, b[0]); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, b[1], gl.FLOAT, false, 0, 0); }
     this.lastMesh = null;
-    gl.uniform1f(P.u.uInst, 1); gl.uniform1f(P.u.uMatO, -1); if (!shadow) { gl.uniform4f(P.u.uTint, 1, 1, 1, 1); gl.uniform1f(P.u.uGlow, 0); }
+    gl.uniform1f(P.u.uInst, 1); gl.uniform1f(P.u.uMatO, -1); if (!shadow) { gl.uniform4f(P.u.uTint, 1, 1, 1, 1); gl.uniform1f(P.u.uGlow, 0); if (P._fd && P.u.uFade) { P._fd = 0; gl.uniform2f(P.u.uFade, 0, 0); } }
     var li = P.a.aI, lj = P.a.aJ; gl.bindBuffer(gl.ARRAY_BUFFER, I.buf); gl.enableVertexAttribArray(li); gl.enableVertexAttribArray(lj); X.vertexAttribDivisorANGLE(li, 1); X.vertexAttribDivisorANGLE(lj, 1);
     var T = I.tiles, pl = shadow ? this.lPlanes : this.vPlanes, e = this.camEye || [0, 0, 0], md = shadow || !I.maxD || window.__allD ? 0 : I.maxD;
     for (var k = 0; k < T.length; k++) { var t = T[k], vis = true;
@@ -953,6 +953,10 @@
       var t = tint || [1, 1, 1, 1];
       gl.uniform4f(P.u.uTint, t[0], t[1], t[2], t[3] === undefined ? 1 : t[3]);
       gl.uniform1f(P.u.uGlow, glow || 0);
+      // (v253: a mesh of details with a draw distance dissolves over its last stretch - js/app.js keeps maxD moving with the frame
+      //  rate - instead of whole tiles of chairs and signs blinking in and out at the edge)
+      var fd = mesh.maxD && !window.__allD ? mesh.maxD : 0;
+      if (P._fd !== fd && P.u.uFade) { P._fd = fd; if (fd) gl.uniform2f(P.u.uFade, fd - Math.max(3, fd * 0.16), fd); else gl.uniform2f(P.u.uFade, 0, 0); }
     }
     if (mesh.tiles) this.drawTiles(mesh); else gl.drawArrays(gl.TRIANGLES, 0, mesh.n);
   };

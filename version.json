@@ -1,9 +1,11 @@
 {
- "version": "glitch-v252",
+ "version": "glitch-v253",
  "date": "2026-12-11",
  "notes": [
-  "🪟 The classroom wing's walls rebuilt window by window from the Level 00 / 01 drawings. The old trace had read the outside walls' long drawn lines as glass, so whole classroom fronts stood as one band of glass 9-17 m long; the drawings (and the architects' elevations) have a separate window about 2.3-3.4 m wide in each bay with brick between. 19 wall lines on the north, courtyard and end walls are now laid exactly as drawn - brick where the sheet hatches brick, a window where it draws one - with the cavity walls their drawn 0.4 m thick.",
-  "🧹 Cleared with it: slivers of glass traced from the window reveals and the downpipe recesses, standing out from the walls, and scraps of floor traced outside them.",
-  "🚪 The north-east escape stair no longer has a door into Level 01 - the drawing has solid brick beside its top landing (the v251 door was a guess). It climbs from the Level 00 podium to a guarded landing at Level 01 height, as drawn."
+  "🔭 Dynamic draw distance for details. Furniture, fittings, signs, fine detail, grass, the shrubs' and trees' finer versions and how many people are drawn now all follow the frame rate every frame. When frames run slow they draw in quickly; when there's time to spare they ease back out slowly, after a few seconds of calm so the view doesn't see-saw. Previously the game made one permanent drop to Near.",
+  "🫧 Details dissolve at the edge of their draw distance instead of popping in and out a whole block at a time.",
+  "🔍 Zoomed in, details reach further. Moving fast (driving or flying low), the finest ones come in a little.",
+  "⚙️ New 'Auto' draw distance (the default): ranges from half of Standard up to between Far and Max depending on how much time the machine has to spare. Choosing Near, Standard, Far or Max makes that the ceiling, and the game only reduces below it when frames run slow. Shadow softness and picture sharpness are only reduced once the draw distance is all the way in.",
+  "⏱️ The frame-rate check now counts frames up to 1.5 s long, so a very slow machine is recognised as slow rather than ignored."
  ]
 }
