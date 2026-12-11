@@ -387,6 +387,7 @@
     if (!S.doorsDropped) { [['nb0', -4.15, 19.18, -109.35]].forEach(function (q) { S.parts.forEach(function (p) { if (p.id !== q[0]) return;
       p.levels.forEach(function (Lv) { if (Math.abs(Lv.y - q[1]) > 0.05 || !Lv.doors) return; Lv.doors = Lv.doors.filter(function (d) { return Math.hypot((d[0] + d[2]) / 2 - q[2], (d[1] + d[3]) / 2 - q[3]) > 0.3; }); }); }); }); S.doorsDropped = true; }
     var RG_SHRUBS = [];   // (the rock garden's shrubs, planted with the beds')
+    var WPANEL = hex('#3c4148'), WLOUV = hex('#2a2e34'), WSLAT = hex('#59606a');
     var PAR = [], B = new BC.Builder().splitDetail(), G = new BC.Builder(), FB = new BC.Builder().splitDetail(0.1), cols = new Cols(), info = { parts: {}, labels: S.labels };
     // (the building's boxes remember their geometry until the collider that goes with them is made: a sliver found at the end - a
     //  scrap of wall or glass left standing on its own - can then be taken out whole, mesh and collider)
@@ -680,6 +681,25 @@
         function zoneY(x, z) { for (var q = 0; q < ZN.length; q++) { var t = ZN[q]; if (x > t[0] && x < t[2] && z > t[1] && z < t[3]) return t[4]; } return y; }
         // walls: full storey height; the outside face in the building's facing material, the inside plastered
         var EM = ext[0], EC = (part.kind === 'nb' && upper) ? ext[3] : ext[1];
+        // the new build's windows, as on the architects' elevations (Isherwood & Ellis, non-material change sheets): punched windows,
+        // not floor to ceiling - a metal cill 0.45 m up, a dark solid panel to 1.1 m, the glass (an opening light beside a fixed one)
+        // to 3.1 m, a louvred vent over it up to the head at 3.75 m. r: the opening through the wall's thickness; ax: it runs along x
+        function nbWin(r, ax, y0, head) {
+          var c = ax ? (r[1] + r[3]) / 2 : (r[0] + r[2]) / 2, s = y0 + 0.45, p = y0 + 1.1, gt = Math.min(y0 + 3.1, head - 0.3);
+          function pl(a, b, col, mat, th, gl) { if (b - a < 0.005) return; var q = ax ? [r[0], c - th, r[2], c + th] : [c - th, r[1], c + th, r[3]];
+            if (gl) box(G, q[0], q[1], q[2], q[3], a, b, col, mat, false); else box(B, q[0], q[1], q[2], q[3], a, b, col, mat, false, 0, PRIMS.topSides); }
+          box(B, r[0], r[1], r[2], r[3], s - 0.05, s, COL.frame, MT.metal, false, 0, PRIMS.topSides);   // the cill
+          pl(s, p - 0.03, WPANEL, MT.metal, 0.03);
+          pl(p - 0.03, p + 0.03, COL.frame, MT.metal, 0.04);
+          pl(p + 0.03, gt - 0.03, COL.glass, MT.glass, 0.03, true);
+          pl(gt - 0.03, gt + 0.03, COL.frame, MT.metal, 0.04);
+          pl(gt + 0.03, head - 0.06, WLOUV, MT.metal, 0.03);
+          for (var ly = gt + 0.12; ly < head - 0.12; ly += 0.12) pl(ly, ly + 0.025, WSLAT, MT.metal, 0.045);   // (the louvre's blades)
+          box(B, r[0], r[1], r[2], r[3], head - 0.06, head, COL.frame, MT.metal, false, 0, PRIMS.sides);   // the head
+          var wl = ax ? r[2] - r[0] : r[3] - r[1];
+          if (wl > 1.2) { var m = (ax ? r[0] : r[1]) + wl * 0.5;   // (the mullion between the opening light and the fixed one)
+            if (ax) box(B, m - 0.03, c - 0.04, m + 0.03, c + 0.04, p + 0.03, gt - 0.03, COL.frame, MT.metal, false, 0, PRIMS.sides);
+            else box(B, c - 0.04, m - 0.03, c + 0.04, m + 0.03, p + 0.03, gt - 0.03, COL.frame, MT.metal, false, 0, PRIMS.sides); } }
         // (an upper storey's outside walls with no storey built under them stand on the ground, as Portora House's west wing does)
         // (any wing's lower storeys: the wings overlap where they meet)
         var LOW = []; S.parts.forEach(function (q) { var a = q.ang || 0; q.levels.forEach(function (M) { if (M.y < y - 0.1) LOW.push([M, Math.cos(a), Math.sin(a)]); }); });
@@ -897,16 +917,14 @@
           if (!f && (w[5] === 'gapfill' || w[5] === 'seal')) {   // (an outer-wall opening closed - here or by the seal pass: the outside finish, not white plaster)
             var wl = Math.max(w[2] - w[0], w[3] - w[1]), wax = (w[2] - w[0]) >= (w[3] - w[1]), th = Math.min(w[2] - w[0], w[3] - w[1]);
             cols.add.apply(cols, (function () { var c = W((w[0] + w[2]) / 2, (w[1] + w[3]) / 2); return [c[0], c[1], (w[2] - w[0]) / 2, (w[3] - w[1]) / 2, ang, yb, top, 1]; })());
-            // a long run of the new build's wall gets windows like its others: 1.8 m wide, on a 0.9 m sill, up to 2.75 m, 3 m apart
-            var nwin = part.kind === 'nb' && th >= 0.04 && wl >= 2.6 && top - y > 3.2 ? Math.floor((wl - 0.8) / 3.0) + 1 : 0, wsp = nwin ? (wl - 0.8) / nwin : 0;
+            // a long run of the new build's wall gets windows like its others (nbWin): 1.8 m wide, 3 m apart
+            var nwin = part.kind === 'nb' && th >= 0.04 && wl >= 2.6 && top - y > 3.4 ? Math.floor((wl - 0.8) / 3.0) + 1 : 0, wsp = nwin ? (wl - 0.8) / nwin : 0, wHd = Math.min(y + 3.75, top - 0.12);
             function seg(a0, a1, y0, y1, col, mat) { if (a1 - a0 < 0.01 || y1 - y0 < 0.01) return; if (wax) box(B, w[0] + a0, w[1], w[0] + a1, w[3], y0, y1, col, mat, false, 0, PRIMS.topSides); else box(B, w[0], w[1] + a0, w[2], w[1] + a1, y0, y1, col, mat, false, 0, PRIMS.topSides); }
             if (!nwin) { seg(0, wl, yb, top, EC, EM); return; }
             var pos = 0;
             for (var wi = 0; wi < nwin; wi++) { var c0 = 0.4 + wsp * (wi + 0.5), a0 = c0 - Math.min(0.9, wsp / 2 - 0.3), a1 = c0 + Math.min(0.9, wsp / 2 - 0.3);
-              seg(pos, a0, yb, top, EC, EM); seg(a0, a1, yb, y + 0.82, EC, EM); seg(a0, a1, y + 2.75, top, EC, EM);   // (the brick up to the cill's foot)
-              var gq = wax ? [w[0] + a0, (w[1] + w[3]) / 2 - 0.03, w[0] + a1, (w[1] + w[3]) / 2 + 0.03] : [(w[0] + w[2]) / 2 - 0.03, w[1] + a0, (w[0] + w[2]) / 2 + 0.03, w[1] + a1];
-              box(G, gq[0], gq[1], gq[2], gq[3], y + 0.9, y + 2.67, COL.glass, MT.glass, false);
-              seg(a0, a1, y + 0.82, y + 0.9, COL.frame, MT.metal); seg(a0, a1, y + 2.67, y + 2.75, COL.frame, MT.metal);
+              seg(pos, a0, yb, top, EC, EM); seg(a0, a1, yb, y + 0.4, EC, EM); seg(a0, a1, wHd, top, EC, EM);   // (the brick up to the cill's foot)
+              nbWin(wax ? [w[0] + a0, w[1], w[0] + a1, w[3]] : [w[0], w[1] + a0, w[2], w[1] + a1], wax, y, wHd);
               pos = a1; }
             seg(pos, wl, yb, top, EC, EM); return; }
           if (!f) {   // (a wall the drawings mark as inside but with no floor on one side of it is in the outside wall: its finish is the outside's)
@@ -989,18 +1007,19 @@
           var hall = !!pc[2], entr = !hall && y < 0.5 && (L.doors || []).some(function (d) {   // (a door in the same outside wall, beside it)
             var dl = gAlongX ? (d[1] + d[3]) / 2 : (d[0] + d[2]) / 2; if (Math.abs(dl - gLine) > 0.5) return false;
             return gAlongX ? (d[0] < g[2] + 1.5 && d[2] > g[0] - 1.5) : (d[1] < g[3] + 1.5 && d[3] > g[1] - 1.5); });
-          var head = part.kind === 'nb' ? (hall ? top - 0.4 : entr ? Math.min(top, y + 3.0) : Math.min(top, y + 2.75)) : Math.max(y + 2.4, top - 0.75), vert = (g[3] - g[1]) > (g[2] - g[0]);   // tall sash windows in the old houses
+          var nbw = part.kind === 'nb' && !hall && !entr && top - y > 2.6;   // (a classroom window, nbWin)
+          var head = part.kind === 'nb' ? (hall ? top - 0.4 : entr ? Math.min(top, y + 3.0) : nbw ? Math.min(top - 0.12, y + 3.75) : Math.min(top, y + 2.75)) : Math.max(y + 2.4, top - 0.75), vert = (g[3] - g[1]) > (g[2] - g[0]);   // tall sash windows in the old houses
           var cx0 = vert ? (g[0] + g[2]) / 2 - 0.03 : g[0], cx1 = vert ? (g[0] + g[2]) / 2 + 0.03 : g[2];
           var cz0 = vert ? g[1] : (g[1] + g[3]) / 2 - 0.03, cz1 = vert ? g[3] : (g[1] + g[3]) / 2 + 0.03;
           var big = Math.max(g[2] - g[0], g[3] - g[1]) > 0.25;
           var outside = g[4] === 1, PC = outside ? EC : COL.plaster, PM = outside ? EM : MT.plaster;
           if (top - head > 0.05) box(B, g[0], g[1], g[2], g[3], head, top, PC, PM, false, 0, PRIMS.topSides);
-          var sill = part.kind === 'nb' ? (hall ? Math.max(0.9, head - 2.0 - y) : entr ? 0.08 : 0.9) : 0.85;   // the old houses' sash windows sit on a sill
-          if (big) { box(B, g[0], g[1], g[2], g[3], y + sill - 0.08, y + sill, COL.frame, MT.metal, false, 0, PRIMS.topSides); box(B, g[0], g[1], g[2], g[3], head - 0.08, head, COL.frame, MT.metal, false, 0, PRIMS.sides); }
+          var sill = part.kind === 'nb' ? (hall ? Math.max(0.9, head - 2.0 - y) : entr ? 0.08 : nbw ? 0.45 : 0.9) : 0.85;   // the old houses' sash windows sit on a sill
+          if (big && !nbw) { box(B, g[0], g[1], g[2], g[3], y + sill - 0.08, y + sill, COL.frame, MT.metal, false, 0, PRIMS.topSides); box(B, g[0], g[1], g[2], g[3], head - 0.08, head, COL.frame, MT.metal, false, 0, PRIMS.sides); }
           var sb = ZN.length && nearZone(g, 0.6) ? ylow : y;
           if (outside && (li === 0 || !builtBelow(g))) sb = Math.min(sb, tmin(g) - 0.15);   // (down to the ground: no gap under a window)
-          if (sill > 0.1) box(B, g[0], g[1], g[2], g[3], sb, y + sill - (big ? 0.08 : 0), PC, PM, false, 0, PRIMS.topSides);   // (v235: up to the metal cill, not through it - their tops and faces coincided and flickered)
-          box(G, cx0, cz0, cx1, cz1, y + sill, head - 0.08, COL.glass, MT.glass, false);
+          if (sill > 0.1) box(B, g[0], g[1], g[2], g[3], sb, y + sill - (nbw ? 0.05 : big ? 0.08 : 0), PC, PM, false, 0, PRIMS.topSides);   // (v235: up to the metal cill, not through it - their tops and faces coincided and flickered)
+          if (nbw) nbWin(g, !vert, y, head); else box(G, cx0, cz0, cx1, cz1, y + sill, head - 0.08, COL.glass, MT.glass, false);
           cols.add.apply(cols, (function () { var c = W((g[0] + g[2]) / 2, (g[1] + g[3]) / 2); return [c[0], c[1], (g[2] - g[0]) / 2, (g[3] - g[1]) / 2, ang, y, top, 2]; })());
           });
         });
