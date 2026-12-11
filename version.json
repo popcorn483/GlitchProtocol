@@ -1,9 +1,12 @@
 {
- "version": "glitch-v242",
+ "version": "glitch-v243",
  "date": "2026-12-11",
  "notes": [
-  "🖥️ Every interactive board plays its own subject: a 45-second quick-fire round - 📐 Maths Quick-fire (mental maths), 📚 Word Sprint (spelling and homophones), 🧪 Element Rush (symbols and planets), 🗣️ Word Swap (French, Spanish, German, Irish), 🌍 Time & Place (dates, capitals, local geography), 📈 Bottom Line (profit and business terms), ⚙️ Workshop Wise (materials and tools), 🎨 Colour Lab, 🎵 Ear & Score (note values, instrument families and a listening round), 🍳 Kitchen Smart, 🏅 Sports Brain",
-  "🔥 Streaks of three score double; a wrong answer costs a second; five or more earns the board (+25 XP); your best on each board is kept",
-  "💻 The Digital Technology boards keep the course quiz for your level"
+  "⚡ Random events: every few minutes of play something happens near you, marked by a column of light and a card at the top of the screen (time left, distance, which way)",
+  "🦠 Malware outbreak in the grounds - a pack breaks out of a hacked smart sprinkler: clear it (+40 XP +25 bits)",
+  "📦 Data drop - a packet falls from the sky with malware guarding it: get there first (+40 bits)",
+  "🏉 Ball over the hedge - find the Medallions' ball in the long grass by the pitches",
+  "🔔 Fire drill - the alarm goes, everyone hurries: get out to the assembly point on the front lawn in time",
+  "🎧 Lost property - a pupil has lost their AirPods (or calculator, lunch card, PE bag…) somewhere in a department: find it for them"
  ]
 }
