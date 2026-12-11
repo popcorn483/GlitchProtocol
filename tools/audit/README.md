@@ -9,3 +9,10 @@
    - **D** a door with no walkable surface at its storey on one side (a door onto raised ground, a drop or nothing)
 3. Review tiles: `python3 audit_tiles.py` → `/tmp/audit/revNN.jpg` (plan sheet, model walkable cells green, walls blue, flag red).
    Every A and D flag is checked against the sheets before publishing.
+
+## Walls against the plans (v258)
+- `wallplan2.py`: every wall / glass rect of nb0 / nb1 (B1 from the Stage 4 vector render /home/claude/vecr/b1v300.png, Level 00 / 01
+  from the Stage 3 sheets) read against its sheet every 0.1 m: on a room's flat colour, on a drawn wall, or on blank paper. Writes
+  /tmp/wallplan2.json. `wallplan_ph.py` does Portora House (walls drawn grey, rooms white). Flagged pieces are reviewed by eye.
+- `merge.py L00|L01|B1|P1|P2 model.json tag`: with every door shut, which plan rooms share one open space - run before and after a
+  removal; a new pair means a piece taken out was closing a room off (and leak2.py: a room open to the outside).

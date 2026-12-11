@@ -243,7 +243,7 @@
       var test = function (L) { if (!L) return; for (var j = 0; j < L.length; j++) { var gi = L[j], g = gi * 16; if (seen[gi] === stamp) continue; seen[gi] = stamp;
           if (Math.abs(A[gi] - cur) >= CT || D[f] * D[g] + D[f + 1] * D[g + 1] + D[f + 2] * D[g + 2] < 0.9995) continue;
           if (FK[gi] === FK[fi]) { if (DEDUP && !dup && Math.abs(A[gi] - cur) < 0.002 && over(f, g) >= 0.9 * D[f + 14]) dup = true; continue; }
-          if (A[gi] > hit && over(f, g) > 0.0025) { hit = A[gi]; if (EX && EX.length < 400) EX.push([D[f + 3], D[f + 4], D[f + 5], D[f], D[f + 1], D[f + 2], FK[fi], FK[gi], Math.sqrt(D[f + 14]), A[gi] - cur]); } } };
+          if (A[gi] > hit && over(f, g) > 0.0025) { hit = A[gi]; if (EX && EX.length < (opt.max || 400)) EX.push([D[f + 3], D[f + 4], D[f + 5], D[f], D[f + 1], D[f + 2], FK[fi], FK[gi], Math.sqrt(D[f + 14]), A[gi] - cur]); } } };
       for (var it = 0; it < 10; it++) { hit = -1e9; stamp++; var qb = Math.round(cur / 0.005);
         for (var oq = qb - 1; oq <= qb + 1; oq++) { var HP = H.get(hk(f, oq)); if (!HP) continue;
           test(HP.get(-1));
@@ -325,8 +325,10 @@
     '  if (m == 4.0) { vec2 b = u / vec2(0.225, 0.075); b.x += 0.5*mod(floor(b.y),2.0); vec2 f = fract(b); return smoothstep(0.0,0.08,f.x)*smoothstep(1.0,0.92,f.x)*smoothstep(0.0,0.16,f.y)*smoothstep(1.0,0.84,f.y)*0.85 + 0.15*n2(u*11.0); }',
     '  if (m == 18.0) { vec2 b = u / vec2(1.15, 0.46); b.x += 0.37*mod(floor(b.y),3.0); vec2 f = fract(b); return smoothstep(0.0,0.03,f.x)*smoothstep(1.0,0.97,f.x)*smoothstep(0.0,0.07,f.y)*smoothstep(1.0,0.93,f.y)*0.8 + 0.2*n2(u*6.0+n2(u*2.0)); }',
     '  if (m == 3.0 || m == 15.0) { float ts = m == 3.0 ? 1.1 : 1.6; vec2 b = u/ts; if (m == 3.0) b.x += 0.5*mod(floor(b.y),2.0); vec2 f = fract(b); return smoothstep(0.0,0.04,f.x)*smoothstep(1.0,0.96,f.x)*smoothstep(0.0,0.04,f.y)*smoothstep(1.0,0.96,f.y)*0.9 + 0.1*n2(u*8.0); }',
-    '  if (m == 20.0) { vec2 r = u / vec2(0.32, 0.24); r.x += 0.5*mod(floor(r.y),2.0); vec2 f = fract(r); return f.y*0.7 + 0.3*smoothstep(0.0,0.06,f.x)*smoothstep(1.0,0.94,f.x); }',
-    '  if (m == 11.0) { vec2 r = u / vec2(0.45, 0.35); r.x += 0.5*mod(floor(r.y),2.0); return fract(r.y)*0.8 + 0.2*smoothstep(0.0,0.08,fract(r.x)); }',
+    // (v258: each course's step down rounded over its last tenth - a hard step bent the light right round in one pixel's width, and
+    //  a roof seen across the playground glittered with a white dot at every tile, flickering as you moved)
+    '  if (m == 20.0) { vec2 r = u / vec2(0.32, 0.24); r.x += 0.5*mod(floor(r.y),2.0); vec2 f = fract(r); return f.y*0.7*smoothstep(1.0,0.9,f.y) + 0.3*smoothstep(0.0,0.06,f.x)*smoothstep(1.0,0.94,f.x); }',
+    '  if (m == 11.0) { vec2 r = u / vec2(0.45, 0.35); r.x += 0.5*mod(floor(r.y),2.0); vec2 f = fract(r); return f.y*0.8*smoothstep(1.0,0.9,f.y) + 0.2*smoothstep(0.0,0.08,f.x)*smoothstep(1.0,0.95,f.x); }',
     '  if (m == 6.0) { float pl = fract(u.y*3.0); return smoothstep(0.0,0.08,pl)*smoothstep(1.0,0.92,pl)*0.8 + 0.2*n2(vec2(u.x*0.8, u.y*60.0)); }',
     '  if (m == 2.0) return n2(u*22.0)*0.6 + n2(u*60.0)*0.4;',
     '  if (m == 5.0 || m == 16.0 || m == 19.0) return n2(u*13.0)*0.6 + n2(u*41.0)*0.4;',
@@ -449,6 +451,10 @@
     '    base = vec3(0.025, 0.035, 0.045); spec = 1.4; shin = 120.0; refl = 0.85 * (1.0 - uNight*0.7); wrap = 0.0;',
     '    float lit = step(0.45, h21(vec2(floor(p.y/5.4), floor((p.x + p.z)/3.3))));',   // one value per window, so panes never flicker
     '    emis += uNight * lit * vec3(1.0, 0.82, 0.55) * 0.9;',
+    '  } else if (m == 11.0 && n.y > 0.985) {', // (v258) a flat roof: a grey single-ply membrane, its laps every 1.5 m, faint weathering - not tiles
+    '    float lw = smoothstep(0.012, 0.035, fwv), lp = fract(p.x / 1.5);',
+    '    base *= (0.93 + 0.07*mix(n2(uv*0.6), 0.5, lw)) * (1.0 - 0.07*smoothstep(0.6, 0.85, fbm(uv*0.12))) * mix(mix(0.9, 1.0, smoothstep(0.0, 0.015, lp)*smoothstep(1.0, 0.985, lp)), 0.98, lw);',
+    '    spec = 0.2; shin = 20.0;',
     '  } else if (m == 11.0) {', // roof tiles
     '    vec2 r = uv / vec2(0.45, 0.35); float row = floor(r.y); r.x += 0.5*mod(row,2.0);',
     '    vec2 f = fract(r); base *= mix((0.8 + 0.25*h21(floor(r))) * mix(0.6, 1.0, smoothstep(0.0,0.15,f.y)) * mix(0.75,1.0,smoothstep(0.0,0.06,f.x)), 0.85, lodF);',
@@ -522,7 +528,7 @@
     // contact darkening near the ground on vertical walls
     // HD relief: mortar joints, stone courses, slate edges, paving and tarmac grain catch the light (fades out before it can shimmer)
     '  float bk = (m == 4.0 || m == 18.0) ? 0.035 : (m == 3.0 || m == 15.0) ? 0.03 : (m == 20.0 || m == 11.0) ? 0.05 : m == 6.0 ? 0.02 : m == 2.0 ? 0.004 : (m == 5.0 || m == 16.0 || m == 19.0) ? 0.003 : 0.0;',
-    '  bk *= (1.0 - lodM) * (1.0 - 0.65*uFlat) * (m == 4.0 ? 1.0 - smoothstep(0.006, 0.02, fwv) : 1.0);',
+    '  bk *= (1.0 - lodM) * (1.0 - 0.65*uFlat) * (m == 4.0 ? 1.0 - smoothstep(0.006, 0.02, fwv) : m == 11.0 ? (n.y > 0.985 ? 0.0 : 1.0 - smoothstep(0.012, 0.035, fwv)) : m == 20.0 ? 1.0 - smoothstep(0.009, 0.025, fwv) : m == 18.0 ? 1.0 - smoothstep(0.01, 0.03, fwv) : (m == 3.0 || m == 15.0) ? 1.0 - smoothstep(0.015, 0.045, fwv) : m == 6.0 ? 1.0 - smoothstep(0.008, 0.025, fwv) : 1.0);',   // (v258: tile, slate, stone, paving and board relief gone before its joints are a few pixels apart - thin joints bent the light into glittering dots that flickered as you moved; none on a membrane)
     '  if (bk > 0.0) {',
     '    bool vert = abs(n.y) <= 0.6; vec2 ub = vert ? uvW : uvH; float ee = 0.015;',
     '    float h0 = hgt(m, ub), hu = hgt(m, ub + vec2(ee, 0.0)), hv = hgt(m, ub + vec2(0.0, ee));',

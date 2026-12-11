@@ -1,11 +1,10 @@
 {
- "version": "glitch-v257",
+ "version": "glitch-v258",
  "date": "2026-12-11",
  "notes": [
-  "✨ No more flickering surfaces. Where two things had been built in exactly the same place - a poster on a classroom wall, a warning sign on a panel, a strip of trim on a skirting, one wall piece over another - the screen kept switching between them as you moved, so walls and signs shimmered. Every overlapping face across the school (over 12,000 of them) is now set a few millimetres in front of the surface it sits on, so the right one always shows. Posters and signs that had been half hidden now show properly.",
-  "🪟 Glass around the stairs no longer shimmers. Glass panels that met a wall, a brick pier or a screen now sit cleanly in front of it.",
-  "🪜 On the dog-leg stairs, the two flights' glass balustrades shared the line down the middle of the stairwell and crossed each other. Each flight now has its own balustrade on its own side of that line.",
-  "🌀 On the curved stair in the Technology wing, the glass panels round the turn now meet edge to edge instead of overlapping at every joint.",
-  "🔁 A few places had two panes of glass in exactly the same spot, which made the glass look twice as dark. The extra panes are gone."
+  "🏠 Roofs no longer shimmer. The tiled and slate roofs sparkled with white dots that flickered as you moved: each row of tiles had a hard edge that caught the light in a single pixel. The edges are now rounded off, and the tile detail fades out smoothly with distance. Up close the tiles look the same.",
+  "🟫 The flat roofs are now a plain grey roofing membrane with faint seams instead of roof tiles, so they don't flicker either. Stone, slate, paving and timber boards fade their fine detail with distance in the same way.",
+  "📐 Every wall and window in the new building and Portora House was checked against the architects' plans. 226 leftover pieces that aren't on any plan have been removed: thin strips stuck to the faces of walls, bits inside lift shafts and stairwells, a row of glass slivers left inside the north wall, glass boxes outside doors, and stray walls outside the building.",
+  "🚪 After the clean-up every room is still closed off exactly as before, with no new gaps to the outside, and every stair still climbs to the floor above."
  ]
 }
