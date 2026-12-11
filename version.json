@@ -1,11 +1,9 @@
 {
- "version": "glitch-v241",
+ "version": "glitch-v242",
  "date": "2026-12-11",
  "notes": [
-  "🧑‍🏫 Lessons going on: every teacher's room has a class in it - pupils at the desks facing the front, hands going up now and then",
-  "🪑 Sit in on a lesson: take a free seat in a class (the prompt says whose lesson it is) and the teacher takes you through a couple of points of their subject, then asks you a question - get it right for XP",
-  "🏋️ The fitness suite in use: pupils running on the treadmills, on the bikes and lifting on the benches - with its own workout playlist (the sports hall too)",
-  "🍽️ The dining hall sounds like lunch: chatter all round, cutlery on plates, the odd laugh",
-  "⚡ Crowds drawn cheaply: the nearest few people in full detail, the rest of a crowd as a simpler shape; nobody indoors drawn into the sun's shadows - the canteen is now half the drawing work it was"
+  "🖥️ Every interactive board plays its own subject: a 45-second quick-fire round - 📐 Maths Quick-fire (mental maths), 📚 Word Sprint (spelling and homophones), 🧪 Element Rush (symbols and planets), 🗣️ Word Swap (French, Spanish, German, Irish), 🌍 Time & Place (dates, capitals, local geography), 📈 Bottom Line (profit and business terms), ⚙️ Workshop Wise (materials and tools), 🎨 Colour Lab, 🎵 Ear & Score (note values, instrument families and a listening round), 🍳 Kitchen Smart, 🏅 Sports Brain",
+  "🔥 Streaks of three score double; a wrong answer costs a second; five or more earns the board (+25 XP); your best on each board is kept",
+  "💻 The Digital Technology boards keep the course quiz for your level"
  ]
 }

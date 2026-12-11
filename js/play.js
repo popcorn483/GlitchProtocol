@@ -1363,7 +1363,16 @@
   // ---- the classrooms' interactive boards: a three-question lesson at your own level (its topic chosen by the room), +XP the first
   //      time each board is passed ----
   function boardKey(o) { return Math.round(o.fx * 10) + ',' + Math.round(o.fz * 10) + ',' + Math.round(o.y); }
+  // (v242) a department's board runs its own subject's quick-fire round (js/boardgames.js); the Digital Technology boards, the course quiz
+  function boardSubject(o) { var z = BC.zoneAt ? BC.zoneAt(o.fx, o.y + 0.1, o.fz) || BC.zoneAt(o.x, o.y + 0.1, o.z) : null, id = z && z.dept ? z.dept.id : '';
+    return /^(maths|english|science|lang|hum|bus|td|art|music|he|pe)$/.test(id) ? id : id === 'dt' ? 'dt' : 'general'; }
   async function useBoard(o) {
+    var subj = boardSubject(o);
+    if (subj !== 'dt' && BC.BoardGames) { var k0 = boardKey(o), room = srName(o.x, o.y, o.z) || 'Classroom', sc = 0; G.boards = G.boards || {};
+      busy++; try { sc = await BC.BoardGames.play(subj, room); } finally { busy--; }
+      if (sc >= 5 && !G.boards[k0]) { G.boards[k0] = 1; reward(25, 10); toast('🖥️ Board complete: <b>' + esc(BC.BoardGames.title(subj)) + '</b> · ' + sc + ' · +25 XP +10 bits · ' + Object.keys(G.boards).length + ' boards used'); }
+      else if (sc > 0) toast('🖥️ ' + esc(BC.BoardGames.title(subj)) + ' · ' + sc + (sc >= 5 ? ' - nice!' : ' - five or more earns the board'));
+      checkPassive(); save(); return; }
     var B = bank(), k = boardKey(o), topic = Math.abs(Math.round(o.fx * 3 + o.fz * 7)) % B.topics.length; G.boards = G.boards || {};
     var r = await quiz('🖥️ ' + (srName(o.x, o.y, o.z) || 'Classroom') + ' · ' + B.topics[topic], 3, topic, 2);
     if (r.pass && !G.boards[k]) { G.boards[k] = 1; reward(25, 10); toast('🖥️ Lesson passed: <b>' + esc(B.topics[topic]) + '</b> · ' + r.right + '/3 · +25 XP +10 bits · ' + Object.keys(G.boards).length + ' boards used'); }
@@ -1479,7 +1488,7 @@
       best = { k: 'npc', o: n, label: (n.object ? 'Use the ' : 'Talk to ') + n.name + (q ? ' · ' + (stepOf(q).kind === 'game' ? '🎮 ' : '💬 ') + q.title : n.kind === 'pupil' && !G.citizens[n.id] ? ' · ❓ a question' : '') }; } });
     SCAFS.forEach(function (q) { if (G.flags['scaf_' + q.id]) return; var d = Math.hypot(q.x - me.x, q.z - me.z); if (d < 2.2 && Math.abs(q.y - me.y) < 1.4 && d < bd) { bd = d; best = { k: 'cache', o: q, label: '📦 Open the data cache · ' + q.name + ' scaffold climb' }; } });
     (BC.BOARDS || []).forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z); if (d < 2.3 && Math.abs(o.y - me.y) < 1.5 + HY && d < bd) { bd = d; var k = boardKey(o);
-      best = { k: 'board', o: o, label: '🖥️ Use the interactive board' + (G.boards && G.boards[k] ? ' ✅' : ' · a ' + bank().name + ' lesson') }; } });
+      var sj = o._sj || (o._sj = boardSubject(o)); best = { k: 'board', o: o, label: '🖥️ Use the interactive board · ' + (sj === 'dt' || !BC.BoardGames ? 'a ' + bank().name + ' lesson' : BC.BoardGames.title(sj)) + (G.boards && G.boards[k] ? ' ✅' : '') }; } });
     openStations().forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z); if (d < 2.6 && Math.abs(o.y - me.y) < 1.5 + HY && d < bd) { bd = d; best = { k: 'station', o: o, label: (o.corrupt && !o.corrupt.dead ? '🛑 ' + o.name + ' - corrupted by ' + o.corrupt.name : 'Play the ICT station: ' + o.name + ' · ' + o.topic + (G.arcade[o.id] && G.arcade[o.id].done ? ' ✅' : '')) }; } });
     EGGS.forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z); if (d < 2.6 && Math.abs(o.y - me.y) < 1.5 + HY && d < bd) { bd = d; best = { k: 'egg', o: o, label: 'Look at the ' + o.name.replace(/^\S+\s/, '') }; } });
     BOTS.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - me.x, b.z - me.z); if (d < 3.6 && Math.abs(b.y - me.y) < 1.8 + HY && d < bd) { bd = d; best = { k: 'bot', o: b, label: 'Debug ' + b.name + ' (glitch bot)' }; } });
