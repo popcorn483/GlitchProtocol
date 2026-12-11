@@ -947,9 +947,29 @@
   BC.hooks = BC.hooks || [];
   BC.hooks.push({ ready: function (rp) {
     var W = rp.W, DL = (W.doors && W.doors.list) || [], n = 0; if (!BC.roomAt) return;
+    // (v254) the space on one side of a door, filled out to its walls and the other doors near it (0.25 m cells, up to cap m2):
+    //  its area, whether it takes in a point (a room's label), and whether another door opens off it (a lobby, not a cupboard)
+    var C0 = W.cols;
+    function wallAt(x, z, y) { var L = rp.nearAll(x, z, 0.05), yh = y + 1.0; for (var i = 0; i < L.length; i++) { var c = L[i]; if ((c.kind !== 1 && c.kind !== 2) || c.y0 > yh || c.y1 < yh) continue;
+      var l = C0.local(c, x, z); if (Math.abs(l[0]) <= c.hw + 0.02 && Math.abs(l[1]) <= c.hd + 0.02) return true; } return false; }
+    function side(d, sg, cap, tx, tz) { var ND = DL.filter(function (o) { return Math.abs(o.y - d.y) < 0.5 && Math.hypot(o.x - d.x, o.z - d.z) < 12; }), G = 0.25;
+      var nx = Math.sin(d.a), nz = Math.cos(d.a), x0 = d.x + nx * sg * 0.35, z0 = d.z + nz * sg * 0.35, seen = { '0,0': 1 }, q = [[0, 0]], n = 0, other = false, has = false;
+      function shut(x, z) { if (wallAt(x, z, d.y)) return true;
+        for (var i = 0; i < ND.length; i++) { var o = ND[i], dx = x - o.x, dz = z - o.z, ua = Math.cos(o.a), ub = -Math.sin(o.a);
+          if (Math.abs(dx * ua + dz * ub) < o.len / 2 + 0.05 && Math.abs(-dx * ub + dz * ua) < 0.14) { if (o !== d && Math.hypot(o.x - d.x, o.z - d.z) > 0.8) other = true; return true; } } return false; }   // (a door overlapping this one - the plans' pair drawn twice - is not another way out)
+      while (q.length) { var c = q.pop(); n++; if (n * G * G > cap) return { area: 1e9, other: other, has: has };
+        var cx = x0 + c[0] * G, cz = z0 + c[1] * G; if (tx !== undefined && Math.abs(cx - tx) < 0.3 && Math.abs(cz - tz) < 0.3) has = true;
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (e) { var i = c[0] + e[0], j = c[1] + e[1], k = i + ',' + j; if (seen[k]) return; seen[k] = 1; if (shut(x0 + i * G, z0 + j * G)) return; q.push([i, j]); }); }
+      return { area: n * G * G, other: other, has: has }; }
+    var RMS = (BC.SCHOOL && BC.SCHOOL.rooms) || [];
+    function labelOf(nm, d) { var b = null, bd = 1e9; RMS.forEach(function (r) { if (r[3] !== nm || Math.abs(r[2] - d.y) > 1.3) return; var dd = Math.hypot(r[0] - d.x, r[1] - d.z); if (dd < bd) { bd = dd; b = r; } }); return b; }
+    BC.__doorSide = side;
     DL.forEach(function (d) { if (d.store || d.slide || (BC.neverStore && BC.neverStore(d.x, d.z, d.y))) return; var nx = Math.sin(d.a), nz = Math.cos(d.a);
       var A = BC.roomAt(d.x + nx * 0.9, d.y + 0.3, d.z + nz * 0.9) || '', Bn = BC.roomAt(d.x - nx * 0.9, d.y + 0.3, d.z - nz * 0.9) || '', sa = STOREISH.test(A), sb = STOREISH.test(Bn);
       if (!sa && !sb) return;
+      // (v254: only if the store is really on that side - its label within the space the door opens into. A door off a foyer had been
+      //  taken for an instrument store's, the store's label being in sight of the doorway past the jamb)
+      var lab = labelOf(sa ? A : Bn, d); if (lab && !side(d, sa ? 1 : -1, 60, lab[0], lab[1]).has) return;
       d.store = { name: sa ? A : Bn, side: sa ? 1 : -1, late: true }; d.glass = false; d.t = 0;
       W.cols.add(d.x, d.z, d.len / 2, 0.05, d.a, d.y, d.y + 2.1, 1); n++; });
     if (window.console) console.log('fit-out: store doors locked late', n);
@@ -979,6 +999,9 @@
       var aA = roomArea(d.x + nx * 0.35, d.z + nz * 0.35, d.y, 8), aB = roomArea(d.x - nx * 0.35, d.z - nz * 0.35, d.y, 8), small = Math.min(aA, aB);
       if (small > 5.5 || Math.max(aA, aB) < 8) return;   // (both sides small: a lobby between two doors - leave it)
       var sd = aA <= aB ? 1 : -1, nm = BC.roomAt(d.x + nx * sd * 0.9, d.y + 0.3, d.z + nz * sd * 0.9) || 'Cupboard';
+      // (v254: a small space with another door off it is a lobby - the changing rooms' entrance lobbies had both their doors shut, and
+      //  the changing rooms with them - and a stair's or a lift's space is never a cupboard, however little floor its flights leave)
+      if (/stair|lift|circ|corridor|lobby|chang/i.test(nm) || side(d, sd, 8).other) return;
       d.store = { name: nm, side: sd, late: true }; d.glass = false; d.t = 0; W.cols.add(d.x, d.z, d.len / 2, 0.05, d.a, d.y, d.y + 2.1, 1); ns++; });
     if (window.console) console.log('fit-out: small rooms shut', ns);
 
