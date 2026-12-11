@@ -270,7 +270,34 @@
     'The dining hall does curry on Thursdays. Best day of the week.', 'I got lost on my first day. The signs help - look for the colours on the walls.', 'Did you hear the bell? Was that the bell? Was it?',
     'If you’re looking for Science, follow the green.', 'They say the old Portora library has a book by Oscar Wilde in it. A real one.', 'I bet I could beat you to the boathouse.',
     'Try the flame tests in the labs - lithium goes bright red. Ace.', 'Somebody played Ode to Joy on the music room piano for an hour yesterday.', 'Lockers are for books. Mine is for snacks.'];
-  function pupilAct(o) { var p = o.p; p.chat = T + 8; var nm = p.nm || (p.nm = pick(NAMES, p.seed * 31)), line = pick(CHAT, p.seed * 17 + Math.floor(T / 20));
+  // (v240) the department's own in-jokes, by where the pupil is standing; out in the grounds, the grounds'
+  var SUBJ = {
+    maths: ['Parallel lines have so much in common. Shame they’ll never meet.', 'Why was six afraid of seven? Because seven ate nine. Mrs Downey groaned so loud the class next door heard.', 'I worked out the chance of a surprise test today. It came out as 1.', 'My calculator says 0.1 + 0.2 = 0.30000000000000004. Mr Butler says that’s a computer thing, not a maths thing.', 'I don’t trust stairs. They’re always up to something. (It’s a maths corridor - everything’s about angles.)'],
+    english: ['I’m reading a book about anti-gravity. I can’t put it down.', 'We’re doing Macbeth. Someone sneezed during “double, double, toil and trouble” and the whole room jumped.', 'I asked if “irregardless” is a word. Apparently it isn’t, irregardless.', 'Our creative writing task: a story in six words. Mine: “Homework eaten. Dog unrepentant. Detention pending.”'],
+    science: ['Never trust an atom. They make up everything.', 'I told a chemistry joke. There was no reaction.', 'If you’re not part of the solution, you’re part of the precipitate.', 'Flame tests today: lithium’s red, copper’s green. Best lesson of the year.', 'The fume cupboard is NOT for keeping your lunch warm. Ask me how I know.'],
+    lang: ['Je ne sais pas. My answer to everything in French.', '“An bhfuil cead agam dul go dtí an leithreas?” Most useful sentence I know.', 'Spanish oral next week. I can order churros. That’s it. That’s the whole oral.', 'Learning German: every word is three other words wearing a trench coat.'],
+    hum: ['History repeats itself. That’s why there are resits.', 'Geography fieldwork: two hours in the rain measuring a river. The river won.', 'What did the Romans ever do for us? A 40-mark essay, apparently.', 'Enniskillen’s been an island town for a thousand years. The canteen queue makes it feel longer.'],
+    bus: ['I run a tuck shop out of my locker. Overheads: one padlock.', 'Supply and demand: the canteen ran out of pizza, so my pizza went up in value.', 'Every good business needs a USP. Mine is crisps.'],
+    dt: ['There are 10 kinds of people: those who understand binary and those who don’t.', 'To understand recursion, you must first understand recursion.', 'My password is “incorrect” - when I forget it, the computer tells me.', 'A SQL query walks into a bar, goes up to two tables and asks: “Can I join you?”', '“Have you tried turning it off and on again?” Mr Butler’s answer. It works every time.', 'Never click a link from “the principal” with a .ru address. Learned that in Year 9.'],
+    td: ['The laser cutter smells of toast. Burnt toast. That’s normal, apparently.', 'Measure twice, cut once. I measured once and cut twice.', 'My clock project is right twice a day. It’s a start.'],
+    art: ['There’s no such thing as a mistake in art. I made two anyway.', 'I painted a self-portrait. Everyone thinks it’s a potato.', 'The kiln is like an oven for pots. Do NOT put your sandwich in.'],
+    music: ['Somebody played Ode to Joy on the music room piano for an hour yesterday.', 'I’m in the orchestra. Triangle. It’s a very ding-portant job.', 'Mrs Bloomfield can hear a wrong note from the other end of the corridor.'],
+    he: ['We made scones. Mine would make a good doorstop.', 'Rule one: wash your hands. Rule two: don’t lick the spoon. I failed rule two.'],
+    pe: ['Bleep test on Monday. I got to level 6 and lay down on the floor.', 'Rugby trials next week. I’m going for winger - mostly running away.', 'The fitness suite playlist has been the same three songs since September.', '“Pain is just weakness leaving the body.” My legs disagree.'],
+    library: ['Shh. (That’s the whole conversation. It’s the library.)', 'I’m reading a book on the history of glue. Can’t put it down.', 'The librarian can hear a crisp packet open from fifty metres.'],
+    dining: ['Curry on Thursdays. Best day of the week.', 'The chip queue goes round the hall. Worth it.', 'I’ve been saving this seat since period 3.', 'Don’t take the last cookie. Everyone will know.'],
+    hall: ['Assembly ran over again. I aged a year.', 'The stage lights are so bright you can’t see the audience. That’s the point, says Drama Club.'],
+    admin: ['Late slip from the General Office. Third this week.', 'The Reprographics printer has a sticky note that says PC LOAD LETTER. Nobody knows what it means.'],
+    sixth: ['Sixth formers get the good common room. And the good toaster.', 'UCAS. Four letters. Endless stress.'],
+    ls: ['The chill-out room is the calmest place in school. Bring a book.'],
+    outside: ['Bet I could beat you to the boathouse.', 'They say the old Portora library had a book that belonged to Oscar Wilde.', 'The crew are out on the Erne again. Up at six every morning. Madness.', 'The view of the lough from the top of the hill is unreal.', 'Did you see the rugby? The Medallions are flying this year.'] };
+  function placeOf(p) { var z = BC.zoneAt ? BC.zoneAt(p.x, p.y, p.z) : null; if (z && z.dept) return z.dept.id; if (W && W.inFoot && !W.inFoot(p.x, p.z)) return 'outside'; return ''; }
+  // (the pupils about the school are named from the same list as the story's pupils - the CTF's citizens; until it has loaded, a stand-in)
+  BC.lifeName = function (p, k) { if (p.nm && p.nmReal) return p.nm; var L = BC.PUPIL_NAMES || [], base = BC.PUPIL_NAMED || 0;
+    if (L.length) { p.nm = L.length > base ? L[base + k % (L.length - base)] : L[k % L.length]; p.nmReal = true; return p.nm; }
+    return p.nm || (p.nm = pick(NAMES, p.seed * 31)); };
+  function pupilAct(o) { var p = o.p; p.chat = T + 8; var LF = BC.life && BC.life.list ? BC.life.list() : [], nm = BC.lifeName(p, LF.indexOf(p)), pl = placeOf(p), sj = SUBJ[pl];
+    var line = sj && (Math.floor(T / 7 + p.seed) % 3 !== 0) ? pick(sj, p.seed * 13 + Math.floor(T / 15)) : pick(CHAT, p.seed * 17 + Math.floor(T / 20));
     modal('<h3><span class="big">🙂</span>' + esc(nm) + '</h3><p>“' + esc(line) + '”</p><div class="row"><button class="go" data-w>🧭 Ask the way</button><button class="x" data-x>👋 See you</button></div>',
       function (b) { b.querySelector('[data-w]').onclick = function () { close(); setTimeout(function () { where(null, nm); }, 30); }; });
     onClose = function () { p.chat = T + 1; }; }
@@ -313,7 +340,7 @@
         for (var i = 0; i < L.length; i++) { var o = L[i], d = Math.hypot(o.x - m.x, o.z - m.z); if (d > o.r || d >= bdist || Math.abs(o.y - m.y) > 1.4 + HY) continue;
           if (o.n && (m.x - o.x) * o.n[0] + (m.z - o.z) * o.n[1] < -0.35) continue; if (o.cond && !o.cond()) continue; best = o; bdist = d; } }
       var LF = BC.life && BC.life.list ? BC.life.list() : [];
-      for (var k = 0; k < LF.length; k++) { var p = LF[k], dp = Math.hypot(p.x - m.x, p.z - m.z); if (dp < 1.6 && dp < bdist && Math.abs(p.y - m.y) < 1.2) { best = p._ix || (p._ix = { id: 'pupil' + k, p: p, label: '💬 Chat to a pupil', act: pupilAct }); bdist = dp; } }
+      for (var k = 0; k < LF.length; k++) { var p = LF[k], dp = Math.hypot(p.x - m.x, p.z - m.z); if (dp < 2.4 && dp < bdist && Math.abs(p.y - m.y) < 1.2) { best = p._ix || (p._ix = { id: 'pupil' + k, p: p, label: function (o2) { return '💬 Chat to ' + BC.lifeName(o2.p, LF.indexOf(o2.p)); }, act: pupilAct }); bdist = dp; } }
       return best ? { o: best, d: bdist, label: typeof best.label === 'function' ? best.label(best) : best.label } : null; },
     use: function (o) { var F = flags(); F.ixu = F.ixu || {}; var k = String(o.id).replace(/\d+$/, '') + ':' + o.id; if (!F.ixu[k]) { F.ixu[k] = 1; if (Object.keys(F.ixu).length >= 25 && BC.game && BC.game.achieve) BC.game.achieve('regular'); }
       o.act(o); },

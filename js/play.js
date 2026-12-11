@@ -61,7 +61,7 @@
     '.jn ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}.jn li{background:#16213a;border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.4}.jn li.done{opacity:.6}.jn li small{color:#9fb3c8;display:block}' +
     '.jn .sp{display:grid;grid-template-columns:1fr 120px 52px;gap:8px;align-items:center;font-size:14px;margin:5px 0}.jn .sp .gh-bar{margin:0}' +
     '#gLabels{position:fixed;inset:0;pointer-events:none;z-index:4}#gLabels div{position:absolute;transform:translate(-50%,-100%);background:rgba(14,20,30,.72);color:#fff;font:600 12px system-ui;padding:3px 8px;border-radius:8px;white-space:nowrap}' +
-    '#gLabels div small{color:#9fb3c8;font-weight:500;margin-left:5px}#gLabels div.bad{background:rgba(80,10,25,.8)}' +
+    '#gLabels div small{color:#9fb3c8;font-weight:500;margin-left:5px}#gLabels div.bad{background:rgba(80,10,25,.8)}#gLabels div.kit{background:rgba(19,41,75,.88);border-bottom:2px solid #c8202f;font-size:13px}#gLabels div.kit small{color:#ffd9dc}#gLabels div.pup{background:rgba(14,20,30,.6);font-size:11px}' +
     '#gTouch{position:fixed;right:16px;bottom:40px;z-index:5;display:none;flex-direction:column;gap:10px}#gTouch button{width:62px;height:62px;font-size:20px;border-radius:50%}' +
     '@media (hover:none){body.game:not(.fly) #gTouch{display:flex}}#gCrash{position:fixed;inset:0;z-index:26;display:grid;place-items:center;background:rgba(60,0,15,.55);color:#fff;font:700 26px system-ui;text-align:center}#gCrash[hidden]{display:none}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -348,6 +348,7 @@
   function applyNames(list) {
     var names = shuffle((list || []).map(function (x) { return properName(String(x).replace(/[<>&"]/g, '').trim().slice(0, 24)); }).filter(Boolean));
     PUPILS.forEach(function (p, i) { if (names[i]) { p.name = names[i]; p.named = true; } });
+    BC.PUPIL_NAMES = names; BC.PUPIL_NAMED = PUPILS.length;   // (v240: the rest name the pupils about the school - js/interact.js)
   }
   // ---- the 1st XV and the Medallions, named from ERGS Live: the public scoreboard (live/state) keeps each match's team sheet; the
   //      latest sheet with a full side for each squad gives the names, first name and initial. Kept on the computer, refreshed every 6 h ----
@@ -1883,7 +1884,12 @@
       var d = labelPool[shown] || (labelPool[shown] = el('div', null, '', UI.labels)); d.style.display = ''; d.className = c[5] || ''; if (d._h !== c[4]) { d.innerHTML = c[4]; d._h = c[4]; } d.style.left = p[0] + 'px'; d.style.top = p[1] + 'px'; shown++; }
     NPCS.forEach(function (n) { if (!npcVisible(n)) return; var d = Math.hypot(n.x - me.x, n.z - me.z); if (d < 11 && Math.abs(n.y - me.y) < 2.5 && seen(n.x, n.y + 1, n.z)) put(n.x, n.y + 2.05, n.z, esc(n.name) + '<small>' + (offersFor(n.id).length ? '❗ Has a job for you' : esc(n.role.split(' · ')[0])) + '</small>', '', d, Math.max(n.name.length, small ? 0 : n.role.split(' · ')[0].length)); });
     BOTS.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - me.x, b.z - me.z); if (d < 9 && Math.abs(b.y - me.y) < 2.5 && seen(b.x, b.y + 1, b.z)) put(b.x, b.y + 1.7, b.z, esc(b.name) + '<small>Glitch bot · ' + esc(jobOf(b)) + '</small>', 'bad', d, Math.max(10, jobOf(b).length * 0.75)); });
-    SCN.forEach(function (q) { var d = Math.hypot(q[0] - me.x, q[2] - me.z); if (d < 11 && Math.abs(q[1] - me.y) < 2.5) put(q[0], q[1] + 2.0, q[2], esc(q[3]) + '<small>' + esc(q[4]) + '</small>', '', d, Math.max(q[3].length, q[4].length * 0.8)); });
+    // (v240: the squads' and the crew's names are clear from the touchline - out to 38 m, with room of their own on screen)
+    var nScn = 0; SCN.forEach(function (q) { var d = Math.hypot(q[0] - me.x, q[2] - me.z); if (d < 38 && Math.abs(q[1] - me.y) < 6) { nScn++; put(q[0], q[1] + 2.0, q[2], esc(q[3]) + '<small>' + esc(q[4]) + '</small>', 'kit', d + 0.01, Math.max(q[3].length, q[4].length * 0.8)); } });
+    maxN += Math.min(nScn, small ? 4 : 12);
+    // (and the pupils about the school: their names, close to)
+    var LF = BC.life && BC.life.list ? BC.life.list() : [];
+    LF.forEach(function (p, k) { var d = Math.hypot(p.x - me.x, p.z - me.z); if (d < 6.5 && Math.abs(p.y - me.y) < 2 && BC.lifeName && seen(p.x, p.y + 1, p.z)) { var nm = BC.lifeName(p, k); if (nm) put(p.x, p.y + (p.sit ? 1.25 : 1.55), p.z, esc(nm) + '<small>' + (p.chat > T ? '💬' : 'Pupil') + '</small>', 'pup', d, nm.length + 4); } });
     cand.sort(function (a, b) { return a[0] - b[0]; }); cand.forEach(place);
     for (var i = shown; i < labelPool.length; i++) labelPool[i].style.display = 'none';
   }
@@ -1907,7 +1913,7 @@
   //  named for their jobs - Bow-Bot to Stroke-Bot, and Cox-Bot; these are the stand-ins while the team sheets load)
   var KIT_NAMES = ['Prop-Bot', 'Hooker-Bot', 'Lock-Bot', 'Flanker-Bot', 'Scrum-Bot', 'Fly-Bot', 'Centre-Bot', 'Wing-Bot', 'Full-Bot', 'Tackle-Bot', 'Ruck-Bot', 'Kick-Bot', 'Coach-Bot'];
   var CREW_NAMES = ['Bow-Bot', 'Oar-Bot', 'Blade-Bot', 'Catch-Bot', 'Drive-Bot', 'Feather-Bot', 'Rigger-Bot', 'Stroke-Bot', 'Cox-Bot'];
-  function scn(x, y, z, name, role) { if (SCN.length < 40) SCN.push([x, y, z, name, role]); }
+  function scn(x, y, z, name, role) { if (SCN.length < 64) SCN.push([x, y, z, name, role]); }
   function sceneLooks() {
     if (KIT || !BC.Char || !BC.Char.OPTIONS) return; KIT = []; CREW = [];
     // (v197: people in kit - the squads in navy jerseys hooped in red, navy shorts and socks; the crew in navy rowing suits with a red side
@@ -1940,6 +1946,7 @@
     var PIT = (BC.ESTATE_SITES || {}).pitches || [];
     drill(PIT[2], KIT, SQUADS.meds, 'Medallion XV', 0, 11);
     drill(PIT[1], KIT1, SQUADS.xv1, '1st XV', 0.37, 61);
+    riverLife(R, shadow, e, vis);
     // the crew: out of the boat shed, down the hard standing and the gangway to the pontoon with the boat on their shoulders, the boat
     //  lowered to the water and lifted again, and back up to the shed (a 90 s round)
     if (SP.yf && Math.hypot(144 - e[0], 55 - e[2]) < 110) {
@@ -1962,6 +1969,59 @@
         if (Math.hypot(wx - e[0], wz - e[2]) < 90) { R.draw(R.meshCache.rbox, M4.trs(wx, by2, wz, heading + Math.PI / 2, 12.4, 0.3, 0.46), [0.95, 0.95, 0.92], 0);
           R.draw(R.meshCache.rbox, M4.trs(wx, by2 + 0.16, wz, heading + Math.PI / 2, 12.2, 0.04, 0.12), [0.82, 0.12, 0.16], 0); } }
     }
+  }
+  // ---- (v240) the river: an eight out on the Erne below the school, rowing up and down between the boathouse and the castle - eight
+  //      rowers and a cox, the oars together at 26 strokes a minute - and the cross-country club running the towpath. The eight's line
+  //      is the towpath's, moved out into the river (where the water starts along each stretch, plus half the way across to at most 16 m)
+  var RIV = null, CREW2 = null, RUNK = null, RIVPOS = null, RUNPOS = null;
+  function riverLine() {
+    if (RIV !== null) return RIV; RIV = false; var TP = BC.GROUNDS2 && BC.GROUNDS2.towpath; if (!TP || !W.waterDist) return RIV;
+    var pts = [];
+    for (var i = 2; i < TP.length - 2; i += 3) { var a = TP[i - 2], b = TP[i + 2], tx = b[0] - a[0], tz = b[1] - a[1], L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L; var nx = tz, nz = -tx, p = TP[i], best = null;
+      [1, -1].forEach(function (sg) { var d0 = -1; for (var d = 2; d < 90; d += 1) { var w = W.waterDist(p[0] + nx * sg * d, p[1] + nz * sg * d);
+        if (d0 < 0 && w < -1.5) d0 = d; else if (d0 >= 0 && (w > -1.5 || d - d0 > 32)) { var dd = d0 + Math.min(16, Math.max(5, (d - d0) / 2)); if (!best || d0 < best[0]) best = [d0, sg, dd]; return; } }
+        if (d0 >= 0 && (!best || d0 < best[0])) best = [d0, sg, d0 + 16]; });
+      if (best && best[0] < 45) pts.push([p[0] + nx * best[1] * best[2], p[1] + nz * best[1] * best[2]]); }
+    for (var it = 0; it < 3; it++) pts = pts.map(function (q, k) { if (!k || k === pts.length - 1) return q; var a2 = pts[k - 1], b2 = pts[k + 1]; return [(a2[0] + 2 * q[0] + b2[0]) / 4, (a2[1] + 2 * q[1] + b2[1]) / 4]; });
+    pts = pts.filter(function (q) { return W.waterDist(q[0], q[1]) < -2; });
+    if (pts.length < 8) return RIV;
+    var Ls = [0]; for (var k2 = 1; k2 < pts.length; k2++) Ls.push(Ls[k2 - 1] + Math.hypot(pts[k2][0] - pts[k2 - 1][0], pts[k2][1] - pts[k2 - 1][1]));
+    RIV = { P: pts, L: Ls, tot: Ls[Ls.length - 1] }; return RIV; }
+  function along(PL, sd) { var P = PL.P, L = PL.L; sd = Math.max(0, Math.min(PL.tot - 0.01, sd)); var i = 1; while (i < L.length - 1 && L[i] < sd) i++;
+    var f = (sd - L[i - 1]) / ((L[i] - L[i - 1]) || 1), a = P[i - 1], b = P[i]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, Math.atan2(b[0] - a[0], b[1] - a[1])]; }
+  var TPL = null;
+  function towLine() { if (TPL !== null) return TPL; TPL = false; var TP = BC.GROUNDS2 && BC.GROUNDS2.towpath; if (!TP || TP.length < 4) return TPL;
+    var Ls = [0]; for (var k = 1; k < TP.length; k++) Ls.push(Ls[k - 1] + Math.hypot(TP[k][0] - TP[k - 1][0], TP[k][1] - TP[k - 1][1])); TPL = { P: TP, L: Ls, tot: Ls[Ls.length - 1] }; return TPL; }
+  function pingpong(t, speed, tot, rest) { var leg = tot / speed + rest, u = t % (2 * leg), back = u >= leg, v = back ? u - leg : u; return { s: back ? tot - Math.min(tot, v * speed) : Math.min(tot, v * speed), back: back, resting: v * speed > tot }; }
+  function riverLife(R, shadow, e, vis) {
+    if (!CREW2) { CREW2 = []; for (var i = 0; i < 9; i++) { var r = pupilLook(330 + i); if (!r) { CREW2 = null; return; } r.c1 = '#13294b'; r.c2 = '#c8202f'; r.c3 = '#13294b'; r.pattern = 'none'; r.skirt = false; r.back = 'none'; r.hat = i === 8 ? 'cap' : 'none'; r.scale = i === 8 ? 0.78 : 0.88; CREW2.push(r); }
+      RUNK = []; for (var j = 0; j < 6; j++) { var q = pupilLook(420 + j); q.c1 = '#c8202f'; q.c2 = '#ffffff'; q.c3 = '#13294b'; q.pattern = 'none'; q.skirt = false; q.back = 'none'; q.hat = j % 3 === 1 ? 'headphones' : 'none'; RUNK.push(q); } }
+    var NM = BC.PUPIL_NAMES || [], nb = (BC.PUPIL_NAMED || 0) + 64;
+    function nameOf(k, alt) { return NM.length ? NM[(nb + k) % NM.length] : alt; }
+    var RL = riverLine(), y0 = (W.lough !== undefined ? W.lough : -26.65);
+    if (RL && R.meshCache.rbox) {
+      var pp = pingpong(T + 40, 3.4, RL.tot, 14), c = along(RL, pp.s), hd = c[2] + (pp.back ? Math.PI : 0), dx = Math.sin(hd), dz = Math.cos(hd), lx = Math.cos(hd), lz = -Math.sin(hd);
+      RIVPOS = [c[0], c[1], hd];
+      if (Math.hypot(c[0] - e[0], c[1] - e[2]) < 150) {
+        var ph = pp.resting ? 0 : T * 26 / 60 * Math.PI * 2, sw = pp.resting ? 0 : Math.sin(ph), inW = Math.cos(ph) > 0;
+        if (!shadow) { R.draw(R.meshCache.rbox, M4.trs(c[0], y0 + 0.1, c[1], hd + Math.PI / 2, 17.4, 0.32, 0.56), [0.96, 0.96, 0.93], 0);
+          R.draw(R.meshCache.rbox, M4.trs(c[0], y0 + 0.27, c[1], hd + Math.PI / 2, 17.0, 0.03, 0.5), [0.13, 0.16, 0.29], 0);
+          R.draw(R.meshCache.rbox, M4.trs(c[0], y0 + 0.2, c[1], hd + Math.PI / 2, 17.5, 0.05, 0.58), [0.78, 0.12, 0.18], 0); }
+        for (var k = 0; k < 9; k++) { var cox = k === 8, a = cox ? -7.4 : 5.6 - k * 1.45, sl = cox ? 0 : -0.22 * sw, x = c[0] + dx * (a + sl), z = c[1] + dz * (a + sl), yy = y0 + 0.08;
+          if (!vis(x, yy, z)) continue;
+          BC.Char.draw(R, CREW2[k], { t: T + k * 0.2, walk: 0, seed: 70 + k, sit: true, talk: cox && Math.sin(T * 1.3) > 0 }, x, yy - 0.42, z, cox ? hd : hd + Math.PI);
+          if (!shadow) { scn(x, yy, z, cox ? nameOf(8, 'Cox') : nameOf(k, ['Bow', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Stroke'][k]), cox ? 'Boat Club · cox' : 'Boat Club eight · ' + ['bow', '2', '3', '4', '5', '6', '7', 'stroke'][k] + ' seat');
+            if (!cox) { var sd = k % 2 ? 1 : -1, px = x + lx * sd * 0.82, pz = z + lz * sd * 0.82, ang = 0.62 * sw, ox = lx * sd * Math.cos(ang) + dx * Math.sin(ang), oz = lz * sd * Math.cos(ang) + dz * Math.sin(ang), oy = inW ? -0.05 : 0.22;
+              var ex = px + ox * 3.0, ez = pz + oz * 3.0, mx = (px + ex) / 2, mz = (pz + ez) / 2, ry = Math.atan2(-(ez - pz), ex - px), pitch = Math.atan2(y0 + 0.55 - (y0 + oy), 3.0);
+              R.draw(R.meshCache.rbox, M4.trs(mx, (y0 + 0.55 + y0 + oy) / 2, mz, ry, 3.1, 0.035, 0.035, 0, -pitch), [0.92, 0.92, 0.9], 0);
+              R.draw(R.meshCache.rbox, M4.trs(ex, y0 + oy, ez, ry, 0.5, 0.18, 0.02), [0.13, 0.16, 0.29], 0); } } }
+      } }
+    var TL = towLine();
+    if (TL && Math.hypot(TL.P[0][0] - e[0], TL.P[0][1] - e[2]) < 900) for (var r2 = 0; r2 < RUNK.length; r2++) {
+      var grp = r2 < 4 ? 0 : 1, rp = pingpong(T + (grp ? 210 : 0) + (r2 % 4) * 1.6, grp ? 2.7 : 3.1, TL.tot, 20), q2 = along(TL, rp.s), rh = q2[2] + (rp.back ? Math.PI : 0), side = ((r2 % 2) ? 0.45 : -0.45);
+      var rx = q2[0] + Math.cos(rh) * side, rz = q2[1] - Math.sin(rh) * side, ry2 = W.groundAt(rx, rz); if (!r2) RUNPOS = [rx, rz, rh, ry2]; if (!vis(rx, ry2, rz)) continue;
+      BC.Char.draw(R, RUNK[r2], { t: T * 1.9 + r2, walk: rp.resting ? 0 : 1.4, seed: 90 + r2, talk: rp.resting }, rx, ry2, rz, rh);
+      if (!shadow) scn(rx, ry2, rz, nameOf(20 + r2, 'Runner'), 'Cross-country club · towpath run'); }
   }
   function chars(R, shadow) {
     if (!BC.Char) return; var e = R.camEye || [me.x, me.y, me.z];
@@ -2239,7 +2299,7 @@
       R.draw(p.sh === 'sph' ? sp : bx, M4.trs(p.x, p.y, p.z, r, sz, sz * (p.sy || 1), sz, r * 0.7), p.col || [1, 1, 1], p.glow === undefined ? 1 : p.glow); }); }
   function combatAlpha() { if (!cbtOn || !G || !started || !gameOn || me.fly) return; if (BC.Combat.drawAlpha) BC.Combat.drawAlpha(); }
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: function (m, dt, t) { moversUpdate(m, dt, t); update(m, dt, t); combatUpdate(dt); }, draw: function (R2, c, t) { draw(R2, c, t); combatDraw(R2); }, alpha: combatAlpha, shadow: shadow, fly: fly, key: key });
-  BC.game = { npcList: function () { return NPCS; }, glitch: function () { return BOSS ? { x: BOSS.x, y: BOSS.y, z: BOSS.z, hp: BOSS.hp, max: BOSS.max, gone: !!(G && done('f_boss')) } : null; }, pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, saga: { visit: function (v) { queueVisit(v); }, offers: function (id) { return offersFor(id).map(function (q) { return q.id; }); }, col: function () { return COL; }, spots: function () { return SPOT; }, courses: function () { return COURSES; }, race: function () { return RACE; }, start: function () { startNewQuests(); }, offer: offerJob }, trackZone: trackZone, trackedZone: function () { return trackedZone(); }, zonesLeft: zonesLeft, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS,
+  BC.game = { npcList: function () { return NPCS; }, riverPos: function () { return RIVPOS; }, runPos: function () { return RUNPOS; }, riverLine: function () { return riverLine(); }, glitch: function () { return BOSS ? { x: BOSS.x, y: BOSS.y, z: BOSS.z, hp: BOSS.hp, max: BOSS.max, gone: !!(G && done('f_boss')) } : null; }, pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, saga: { visit: function (v) { queueVisit(v); }, offers: function (id) { return offersFor(id).map(function (q) { return q.id; }); }, col: function () { return COL; }, spots: function () { return SPOT; }, courses: function () { return COURSES; }, race: function () { return RACE; }, start: function () { startNewQuests(); }, offer: offerJob }, trackZone: trackZone, trackedZone: function () { return trackedZone(); }, zonesLeft: zonesLeft, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS,
     reward: function (xp, bits, ach) { if (!G) return; reward(xp || 0, bits || 0); if (ach) achieve(ach); save(); hudT = 0; }, achieve: function (id) { achieve(id); }, sfx: function (k) { sfx(k); },
     guide: function (id) { setGuide(id); }, guiding: function () { return G && G.guide; }, flags: function () { return G ? (G.flags = G.flags || {}) : null }, save: function () { save(); }, busy: function (d) { busy += d; } };
 })(window.BC = window.BC || {});
