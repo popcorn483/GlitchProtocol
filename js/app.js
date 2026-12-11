@@ -362,7 +362,8 @@
       if (BC.sitLock) { avP.sit = true; avP.seat = 0.46; avP.walk = 0; avP.air = 0; }   // (v249: sat down - on the chair, not sunk into it)
       BC.Char.draw(R, AV, avP, vw[0], vw[1], vw[2], avRy); if (avP.hold) { me.handW = avP.handW; me.handMW = avP.handMW; } }
     hook('draw', R, cam, T);
-    R.alpha(true); R.draw(W.glass, IDM, [1, 1, 1, 0.32]); hook('alpha', R, cam, T);
+    // (v257: the glass a hair nearer than it is - glass laid flush on a wall's face, or in a stairwell's screen on a wall, had flickered with it)
+    R.alpha(true); gl0.enable(gl0.POLYGON_OFFSET_FILL); gl0.polygonOffset(-0.5, -1); R.draw(W.glass, IDM, [1, 1, 1, 0.32]); gl0.polygonOffset(0, 0); gl0.disable(gl0.POLYGON_OFFSET_FILL); hook('alpha', R, cam, T);
     if (third && R.meshCache.disc) R.draw(R.meshCache.disc, BC.M4.trs(vw[0], floorUnder(vw[0], vw[2], me.y + 0.1, 0.1) + 0.03, vw[2], 0, 0.75, 0.01, 0.75), [0, 0, 0, 0.3]);   // (a soft shadow under you)
     R.alpha(false);
     R.finish();

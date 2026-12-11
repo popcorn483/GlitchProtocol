@@ -1,11 +1,11 @@
 {
- "version": "glitch-v256",
+ "version": "glitch-v257",
  "date": "2026-12-11",
  "notes": [
-  "🎸 The Bit Shifters now play. In the Ensemble Practice Room the school band rehearses an original rock number (E minor, 120 bpm - their drummer's tempo, exactly): palm-muted verse riffs under a sung line, then a big chorus with ringing chords, a lead guitar melody, a crash and a drum fill.",
-  "🥁 They play their instruments in time with the music. Riff-Bot strums a white guitar and moves along the neck with the chord changes, Bass-Bot picks a wooden bass, Kick-Bot sits behind the kit (now facing the front) keeping time on the drums, cymbals and kick pedal, and Echo-Bot sings at the mic and punches the air in the chorus. They all nod along.",
-  "🔊 The music is loud in their room, muffled through the walls, fades with distance and stops beyond about 34 m. In their room the background music steps aside.",
-  "🚪 24 doors that had been wrongly locked as cupboards or stores now open: all eight changing-room doors (each changing room has a small entrance lobby, which had been taken for a cupboard, so the changing rooms couldn't be entered), the basement stair core, the Music Classroom's door into the Foyer and Display, the stage and foyer lobbies, a walk-through cloakroom and several small lobbies in Portora House.",
-  "🔒 The rules behind it: a small space with another door off it is a lobby, not a cupboard; a stair's, lift's, corridor's or changing room's space is never locked; and a door is only a store's door if the store's own label lies in the space it opens into. Real stores, cupboards and single WCs stay locked."
+  "✨ No more flickering surfaces. Where two things had been built in exactly the same place - a poster on a classroom wall, a warning sign on a panel, a strip of trim on a skirting, one wall piece over another - the screen kept switching between them as you moved, so walls and signs shimmered. Every overlapping face across the school (over 12,000 of them) is now set a few millimetres in front of the surface it sits on, so the right one always shows. Posters and signs that had been half hidden now show properly.",
+  "🪟 Glass around the stairs no longer shimmers. Glass panels that met a wall, a brick pier or a screen now sit cleanly in front of it.",
+  "🪜 On the dog-leg stairs, the two flights' glass balustrades shared the line down the middle of the stairwell and crossed each other. Each flight now has its own balustrade on its own side of that line.",
+  "🌀 On the curved stair in the Technology wing, the glass panels round the turn now meet edge to edge instead of overlapping at every joint.",
+  "🔁 A few places had two panes of glass in exactly the same spot, which made the glass look twice as dark. The extra panes are gone."
  ]
 }

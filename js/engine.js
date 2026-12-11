@@ -154,7 +154,7 @@
   // (a builder can set its fine detail aside - anything no thicker than 12 cm across its second-largest side and under 3 m long:
   //  glazing bars, rails, pipes, trims, handles - into a second builder, drawn only near by: from further off it is under a pixel)
   BC.GA = GA;
-  Builder.prototype.splitDetail = function (thick) { this.fine = new Builder(); this.fineT = thick || 0.12; return this; };
+  Builder.prototype.splitDetail = function (thick) { this.fine = new Builder(); this.fine._parent = this; this.fineT = thick || 0.12; return this; };
   function primExt(prim) { if (prim._ext) return prim._ext; var p = prim.p, a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
     for (var i = 0; i < p.length; i++) for (var k = 0; k < 3; k++) { if (p[i][k] < a[k]) a[k] = p[i][k]; if (p[i][k] > b[k]) b[k] = p[i][k]; }
     var e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; try { prim._ext = e; } catch (er) { } return e; }
@@ -184,9 +184,87 @@
       this.rec.push({ b: this, s: this.count, k: K, bb: [x0, y0, z0, x1, y1, z1], yaw: idm ? 0 : Math.atan2(-m2, m0), id: idm,
         hx: idm ? (x1 - x0) / 2 : pe[0] * Math.sqrt(m0 * m0 + m2 * m2) / 2, hz: idm ? (z1 - z0) / 2 : pe[2] * Math.sqrt(m8 * m8 + m10 * m10) / 2 }); }
     this.p.n = ip; this.n.n = iq; this.c.n = ic; this.m.n = im;
+    if (K >= 6 && K <= 36) (this.trk || (this.trk = [])).push(this.count, K);   // (v257: a box-like piece, for unfight below)
     this.count += K;
     return this;
   };
+  // (v257) coplanar faces: pieces built face to face in one plane - a sign on a panel, one wall piece over another, a strip of trim
+  //  on a skirting - sit at exactly the same depth, and the screen shows now one, now the other, shimmering as the view moves
+  //  (z-fighting). Before a builder goes to the graphics card its noted pieces' faces are read back from their corners; where two
+  //  faces of different colour or material lie within 4 mm, facing the same way and overlapping, the smaller - the thing laid on the
+  //  other - is lifted to stand 4.5 mm in front of it (stacked overlays a step each). A builder's fine detail is taken with it
+  Builder.prototype.unfight = function () { return unfightAll([this]); };
+  BC.unfightAll = function (list, opt) { return unfightAll(list, opt); };   // (several builders drawn together - the walls, the props, the furniture - taken as one)
+  function unfightAll(list, opt) {   // (opt.dry: nothing moved - a count of the faces that still meet, within opt.tol, and where, for testing)
+    opt = opt || {}; var dry = !!opt.dry, TOL = opt.tol || 0.0035, EX = dry ? [] : null, DEDUP = !!opt.dedupe;   // (opt.dedupe: a face lying wholly on one just like it is a double - taken out: two panes of glass in one place showed twice as dark)
+    var t0 = (window.performance || Date).now(), BL = []; list.forEach(function (b) { if (!b) return; [b, b.fine].forEach(function (q) { if (q && (dry || !q._unf) && BL.indexOf(q) < 0) { if (!dry) q._unf = true; BL.push(q); } }); });
+    // (each face of a box is six corners in a row - two triangles a b c, a c d - all with one normal: read straight from the arrays)
+    var cap = 0; BL.forEach(function (b) { var T = b.trk; if (T) for (var t = 1; t < T.length; t += 2) cap += (T[t] / 6) | 0; });
+    if (cap < 2) return 0;
+    var D = new Float32Array(cap * 16), FB = new Int8Array(cap), FV = new Int32Array(cap), FK = new Float64Array(cap), LV = new Int8Array(cap), nF = 0;
+    BL.forEach(function (b, bi) { var T = b.trk; if (!T) return; var P = b.p.a, N = b.n.a, C = b.c.a, M = b.m.a;
+      for (var t = 0; t < T.length; t += 2) { var s0 = T[t], K = T[t + 1]; if (K % 6) continue;
+        for (var v = s0; v < s0 + K; v += 6) { var i3 = v * 3, nx = N[i3], ny = N[i3 + 1], nz = N[i3 + 2], ok = true;
+          for (var q = 3; q < 18; q += 3) if (Math.abs(N[i3 + q] - nx) + Math.abs(N[i3 + q + 1] - ny) + Math.abs(N[i3 + q + 2] - nz) > 1e-4) { ok = false; break; }
+          if (!ok) continue;
+          var ax = P[i3], ay = P[i3 + 1], az = P[i3 + 2], cx = P[i3 + 6], cy = P[i3 + 7], cz = P[i3 + 8];
+          if (Math.abs(P[i3 + 9] - ax) + Math.abs(P[i3 + 10] - ay) + Math.abs(P[i3 + 11] - az) > 1e-5 || Math.abs(P[i3 + 12] - cx) + Math.abs(P[i3 + 13] - cy) + Math.abs(P[i3 + 14] - cz) > 1e-5) continue;
+          var ux = P[i3 + 3] - ax, uy = P[i3 + 4] - ay, uz = P[i3 + 5] - az, wx = P[i3 + 15] - ax, wy = P[i3 + 16] - ay, wz = P[i3 + 17] - az;
+          var l1 = Math.sqrt(ux * ux + uy * uy + uz * uz), l2 = Math.sqrt(wx * wx + wy * wy + wz * wz);
+          if (l1 < 0.06 || l2 < 0.06 || l1 * l2 < 0.012) continue;   // (a face under 11 cm square: its shimmer is a pixel or two)
+          ux /= l1; uy /= l1; uz /= l1; wx /= l2; wy /= l2; wz /= l2; if (Math.abs(ux * wx + uy * wy + uz * wz) > 0.02) continue;   // (rectangles only)
+          var o = nF * 16, mx = (ax + cx) / 2, my = (ay + cy) / 2, mz = (az + cz) / 2;
+          D[o] = nx; D[o + 1] = ny; D[o + 2] = nz; D[o + 3] = mx; D[o + 4] = my; D[o + 5] = mz; D[o + 6] = ux; D[o + 7] = uy; D[o + 8] = uz; D[o + 9] = l1 / 2;
+          D[o + 10] = wx; D[o + 11] = wy; D[o + 12] = wz; D[o + 13] = l2 / 2; D[o + 14] = l1 * l2; D[o + 15] = nx * mx + ny * my + nz * mz;
+          var c4 = v * 4; FK[nF] = ((((M[v] * 512 + Math.round(C[c4 + 3] * 100)) * 256 + Math.round(C[c4 + 2] * 255)) * 256 + Math.round(C[c4 + 1] * 255)) * 256 + Math.round(C[c4] * 255));
+          FB[nF] = bi; FV[nF] = v; nF++; } } });
+    if (nF < 2) return 0;
+    function hk(o, q) { return ((Math.round(D[o] * 50) + 50) * 10201 + (Math.round(D[o + 1] * 50) + 50) * 101 + (Math.round(D[o + 2] * 50) + 50)) * 1e6 + q + 500000; }
+    function over(f, g) {   // (the area two faces in one plane share: exactly when their sides run the same ways, else by sampling)
+      var dx = D[g + 3] - D[f + 3], dy = D[g + 4] - D[f + 4], dz = D[g + 5] - D[f + 5], gu = Math.abs(D[g + 6] * D[f + 6] + D[g + 7] * D[f + 7] + D[g + 8] * D[f + 8]), gv = Math.abs(D[g + 6] * D[f + 10] + D[g + 7] * D[f + 11] + D[g + 8] * D[f + 12]);
+      if (gu > 0.999 || gv > 0.999) { var a = dx * D[f + 6] + dy * D[f + 7] + dz * D[f + 8], b2 = dx * D[f + 10] + dy * D[f + 11] + dz * D[f + 12], hu = gu > 0.999 ? D[g + 9] : D[g + 13], hv = gu > 0.999 ? D[g + 13] : D[g + 9];
+        return Math.max(0, Math.min(D[f + 9], a + hu) - Math.max(-D[f + 9], a - hu)) * Math.max(0, Math.min(D[f + 13], b2 + hv) - Math.max(-D[f + 13], b2 - hv)); }
+      var hit = 0; for (var p = 0; p < 6; p++) for (var q = 0; q < 6; q++) { var su = ((p + 0.5) / 3 - 1) * D[f + 9], sv = ((q + 0.5) / 3 - 1) * D[f + 13];
+        var x = D[f + 3] + D[f + 6] * su + D[f + 10] * sv - D[g + 3], y = D[f + 4] + D[f + 7] * su + D[f + 11] * sv - D[g + 4], z = D[f + 5] + D[f + 8] * su + D[f + 12] * sv - D[g + 5];
+        if (Math.abs(x * D[g + 6] + y * D[g + 7] + z * D[g + 8]) < D[g + 9] && Math.abs(x * D[g + 10] + y * D[g + 11] + z * D[g + 12]) < D[g + 13]) hit++; }
+      return hit / 36 * D[f + 14]; }
+    // (largest first: a face that lies within 4 mm of one already placed - and overlaps it - is lifted to stand 4.5 mm in front of it,
+    //  and again if that brings it onto another: the overlay in front of what it is laid on. A face is filed by the plane it ends in.
+    //  Within a plane, faces are filed by 4 m squares of ground: a whole storey's floor is one plane, and its thousands of pieces need
+    //  not all meet; a face over 48 squares - a whole floor, a field, a long strip - goes on its plane's list of large ones instead,
+    //  which every face looks through, and itself looks through the whole plane)
+    var order = new Array(nF); for (var i = 0; i < nF; i++) order[i] = i; order.sort(function (a, b) { return D[b * 16 + 14] - D[a * 16 + 14] || a - b; });
+    var n = 0, A = new Float64Array(nF), seen = new Int32Array(nF).fill(-1), GS = 4, H = new Map(), CT = dry ? TOL : 0.004, STEP = 0.0045, stamp = 0;
+    function range(f) { var ex = Math.abs(D[f + 6]) * D[f + 9] + Math.abs(D[f + 10]) * D[f + 13], ez = Math.abs(D[f + 8]) * D[f + 9] + Math.abs(D[f + 12]) * D[f + 13];
+      var r = [Math.floor((D[f + 3] - ex) / GS), Math.floor((D[f + 3] + ex) / GS), Math.floor((D[f + 5] - ez) / GS), Math.floor((D[f + 5] + ez) / GS)];
+      return (r[1] - r[0] + 1) * (r[3] - r[2] + 1) > 48 ? null : r; }
+    var dups = 0;
+    for (var oi = 0; oi < nF; oi++) { var fi = order[oi], f = fi * 16, rg = range(f), cur = D[f + 15], hit, dup = false;
+      var test = function (L) { if (!L) return; for (var j = 0; j < L.length; j++) { var gi = L[j], g = gi * 16; if (seen[gi] === stamp) continue; seen[gi] = stamp;
+          if (Math.abs(A[gi] - cur) >= CT || D[f] * D[g] + D[f + 1] * D[g + 1] + D[f + 2] * D[g + 2] < 0.9995) continue;
+          if (FK[gi] === FK[fi]) { if (DEDUP && !dup && Math.abs(A[gi] - cur) < 0.002 && over(f, g) >= 0.9 * D[f + 14]) dup = true; continue; }
+          if (A[gi] > hit && over(f, g) > 0.0025) { hit = A[gi]; if (EX && EX.length < 400) EX.push([D[f + 3], D[f + 4], D[f + 5], D[f], D[f + 1], D[f + 2], FK[fi], FK[gi], Math.sqrt(D[f + 14]), A[gi] - cur]); } } };
+      for (var it = 0; it < 10; it++) { hit = -1e9; stamp++; var qb = Math.round(cur / 0.005);
+        for (var oq = qb - 1; oq <= qb + 1; oq++) { var HP = H.get(hk(f, oq)); if (!HP) continue;
+          test(HP.get(-1));
+          if (!rg) HP.forEach(function (L, ck) { if (ck !== -1) test(L); });
+          else for (var cx = rg[0]; cx <= rg[1]; cx++) for (var cz = rg[2]; cz <= rg[3]; cz++) test(HP.get((cx + 2048) * 4096 + cz + 2048)); }
+        if (dup && !dry) break;
+        if (hit < -1e8) break;
+        if (dry) { n++; break; }
+        cur = hit + STEP; }
+      if (dup && !dry) { var Pd = BL[FB[fi]].p.a, vd = FV[fi] * 3; for (var kd = 3; kd < 18; kd += 3) { Pd[vd + kd] = Pd[vd]; Pd[vd + kd + 1] = Pd[vd + 1]; Pd[vd + kd + 2] = Pd[vd + 2]; } dups++; continue; }
+      A[fi] = cur; var lift = cur - D[f + 15];
+      if (!dry && lift > 1e-6) { var P = BL[FB[fi]].p.a, v0 = FV[fi] * 3;
+        for (var k = 0; k < 18; k += 3) { P[v0 + k] += D[f] * lift; P[v0 + k + 1] += D[f + 1] * lift; P[v0 + k + 2] += D[f + 2] * lift; }
+        n++; }
+      var hkey = hk(f, Math.round(cur / 0.005)), HP2 = H.get(hkey); if (!HP2) H.set(hkey, HP2 = new Map());
+      var put = function (ck) { var L2 = HP2.get(ck); if (!L2) HP2.set(ck, L2 = []); L2.push(fi); };
+      if (!rg) put(-1); else for (var cx2 = rg[0]; cx2 <= rg[1]; cx2++) for (var cz2 = rg[2]; cz2 <= rg[3]; cz2++) put((cx2 + 2048) * 4096 + cz2 + 2048); }
+    if (dry) return { n: n, faces: nF, ex: EX };
+    (BC.__unfight || (BC.__unfight = [])).push([n, nF, Math.round((window.performance || Date).now() - t0), dups]);
+    if (window.__ufc) window.__ufc(BL);   // (a test's hook: tools look at what is left)
+    return n; }
   // (v237) a recorded piece taken out again: its corners all moved onto its first, so its triangles have no area and draw nothing
   Builder.prototype.collapse = function (r) { var a = this.p.a, i0 = r.s * 3, i1 = (r.s + r.k) * 3, x = a[i0], y = a[i0 + 1], z = a[i0 + 2];
     for (var i = i0; i < i1; i += 3) { a[i] = x; a[i + 1] = y; a[i + 2] = z; } r.gone = true; };
@@ -748,6 +826,7 @@
     try { localStorage.setItem('mbctf-style', String(st.id)); } catch (er) { } return st; };
   Renderer.prototype.use = function (P) { if (this.cur !== P) { var gl = this.gl; for (var i = 0; i < 6; i++) gl.disableVertexAttribArray(i); gl.useProgram(P.pr); this.cur = P; this.lastMesh = null; } };
   Renderer.prototype.upload = function (b) {
+    if (b && b.unfight && !b._unf) b.unfight();
     var gl = this.gl, m = { n: b.count, bufs: [] };
     [[b.p, 3, 'aP'], [b.n, 3, 'aN'], [b.c, 4, 'aC'], [b.m, 1, 'aM']].forEach(function (x) {
       var d = gaData(x[0]), buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, d instanceof Float32Array ? d : new Float32Array(d), gl.STATIC_DRAW);
@@ -759,6 +838,7 @@
   //  set of buffers, each tile with a bounding sphere, so a frame draws only the tiles in view (and, for things too small to see from
   //  afar, within maxD metres), and neighbouring visible tiles in a single call
   Renderer.prototype.uploadTiles = function (b, cell, maxD) {
+    if (b && b._parent && !b._parent._unf) b._parent.unfight(); if (b && b.unfight && !b._unf) b.unfight();   // (v257: z-fighting faces parted first)
     // (v181: a counting sort into typed arrays - the object of string keys and an array per tile took a couple of seconds at load)
     var gl = this.gl, n = b.count, nt = (n / 3) | 0, P = gaData(b.p), BN = gaData(b.n), BCc = gaData(b.c), BM = gaData(b.m), tb = new Int32Array(nt), idx = new Map(), keys = [], cnt = [];
     for (var t = 0; t < nt; t++) { var o = t * 9, cx = (P[o] + P[o + 3] + P[o + 6]) / 3, cz = (P[o + 2] + P[o + 5] + P[o + 8]) / 3;

@@ -1247,7 +1247,8 @@
           slope(B, n * run, y0 + rise / 2 - 0.01, 0, y1 - 0.01, fb[0] + 0.01, fb[1] - 0.01, 0.17, SOFF, MT.ceilPlain);
           var g0 = Math.min(fa[1], fb[1]), g1 = Math.max(fa[0], fb[0]);   // the well between the flights (none: one balustrade between them)
           var ea = fa[1] <= fb[0] ? fa[1] - 0.04 : fa[0] + 0.04, eb = fa[1] <= fb[0] ? fb[0] + 0.04 : fb[1] - 0.04;
-          if (g1 - g0 < 0.1) { balus(0, y0, n * run, y0 + rise / 2, (g0 + g1) / 2, n); balus(n * run, y0 + rise / 2, 0, y1, (g0 + g1) / 2, n); }
+          if (g1 - g0 < 0.1) { var gs = fa[0] < fb[0] ? -1 : 1;   // (v257: one line between the flights - each flight's glass on its own side of it, not both in one plane overlapping)
+            balus(0, y0, n * run, y0 + rise / 2, (g0 + g1) / 2 + gs * 0.03, n); balus(n * run, y0 + rise / 2, 0, y1, (g0 + g1) / 2 - gs * 0.03, n); }
           else { balus(0, y0, n * run, y0 + rise / 2, ea, n); balus(n * run, y0 + rise / 2, 0, y1, eb, n); }   // (a balustrade along each flight's well side, rising with its treads)
           // the stairwell walled in: on each floor it serves, its far end and both long sides are closed from floor to ceiling
           // wherever the drawings' walls did not come through (some cores stood open to the outside), leaving any doorway open;
@@ -1343,7 +1344,7 @@
             var qm = [(qa[0] + qb[0]) / 2, (qa[1] + qb[1]) / 2];   // (no piece of the enclosure across a doorway the sheet draws into the stairwell)
             if (part.levels.some(function (Lv) { return Lv.y >= ya - 0.3 && Lv.y <= yb - 1.5 && (Lv.doors || []).some(function (d) { return qm[0] > d[0] - 0.12 && qm[0] < d[2] + 0.12 && qm[1] > d[1] - 0.12 && qm[1] < d[3] + 0.12; }); })) return;
             var a2 = Math.atan2(pb[0] - pa[0], pb[1] - pa[1]) + Math.PI / 2, mx = (pa[0] + pb[0]) / 2, mz = (pa[1] + pb[1]) / 2;
-            B.add(P.box(), M4.trs(mx, (ya + yb) / 2, mz, a2, L + 0.02, yb - ya, th), col, mat); cols.add(mx, mz, L / 2 + 0.01, th / 2, a2, ya, yb, kind); }
+            B.add(P.box(), M4.trs(mx, (ya + yb) / 2, mz, a2, L + (mat === MT.glass ? 0 : 0.02), yb - ya, th), col, mat); cols.add(mx, mz, L / 2 + 0.01, th / 2, a2, ya, yb, kind); }   // (v257: glass panels butt exactly - each stepping up from the last, overlapped by 2 cm they had shimmered at every joint)
           var nW = 24;
           for (var k2 = 0; k2 < nW; k2++) { var ta = Math.PI / 2 - k2 * Math.PI / nW, tb = Math.PI / 2 - (k2 + 1) * Math.PI / nW;
             seg(c[0] + Math.cos(ta) * (ro + 0.08), c[1] + Math.sin(ta) * (ro + 0.08), c[0] + Math.cos(tb) * (ro + 0.08), c[1] + Math.sin(tb) * (ro + 0.08), y0, wTop, 0.16, WC, MT.plaster, 1);
@@ -2039,6 +2040,7 @@
     if (BC.dressing) BC.dressing({ FOREST: FOREST, S: S, info: info, B: DB, G: G, cols: cols, P: P, M4: M4, MT: MT, hex: hex, groundAt: groundAt, clsAt: clsAt, inFoot: inFoot, PRIMS: PRIMS, meshH: function (x, z) { return meshH(x, z); } });   // (meshH: the drawn ground, so paint lies flush on the tarmac laid over it)   // (js/dressing.js: the renders' cars, letters, benches, rooflights)
     info.lifts = LIFTS;
     if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, G: G, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
+    BC.unfightAll([B, DB, FB]); BC.unfightAll([G], { dedupe: true });   // (v257: faces laid flush on one another - a sign on a wall, a panel on a pier - parted, across all three)
     info.mesh = R.uploadTiles(B, 32); info.props = R.uploadTiles(DB, 32, 220); info.glass = R.uploadTiles(G, 32); info.furn = R.uploadTiles(FB, 24, 75);   // (drawn tile by tile: what is in view; the fittings only within 75 m)
     info.meshFine = R.uploadTiles(B.fine, 24, 110); info.propsFine = R.uploadTiles(DB.fine, 24, 80); info.furnFine = R.uploadTiles(FB.fine, 16, 35);   // (fine detail only near by)
     // ---------- the grounds ----------
