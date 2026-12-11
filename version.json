@@ -1,9 +1,9 @@
 {
- "version": "glitch-v251",
+ "version": "glitch-v252",
  "date": "2026-12-11",
  "notes": [
-  "🪜 North-west stair (classroom wing, basement to Level 01) re-laid to the drawings: 24 even risers of 173 mm per storey in three flights round a half landing and a quarter landing, as drawn, instead of the old shorter, steeper flights.",
-  "🚪 The external escape stair at the north-east end of the classroom wing is now built: a walled cage on the Level 00 podium with a louvred screen and its way in, three flights round two landings up to a top landing at Level 01, a door from there into the building, balustrades and a canopy roof. The bits of wall, glass and floor the old trace had left floating where its flights should be are gone.",
-  "🪟 Windows in the new build now match the architects' elevations: standard punched windows, not floor-to-ceiling glass - a metal cill 0.45 m up, a dark solid panel to 1.1 m, glass to 3.1 m with a mullion between the opening and fixed lights, and a louvred vent panel up to 3.75 m. Full-height glazing stays only where the drawings have it (entrance screens, the dining room's screen, the escape stair's screens)."
+  "🪟 The classroom wing's walls rebuilt window by window from the Level 00 / 01 drawings. The old trace had read the outside walls' long drawn lines as glass, so whole classroom fronts stood as one band of glass 9-17 m long; the drawings (and the architects' elevations) have a separate window about 2.3-3.4 m wide in each bay with brick between. 19 wall lines on the north, courtyard and end walls are now laid exactly as drawn - brick where the sheet hatches brick, a window where it draws one - with the cavity walls their drawn 0.4 m thick.",
+  "🧹 Cleared with it: slivers of glass traced from the window reveals and the downpipe recesses, standing out from the walls, and scraps of floor traced outside them.",
+  "🚪 The north-east escape stair no longer has a door into Level 01 - the drawing has solid brick beside its top landing (the v251 door was a guess). It climbs from the Level 00 podium to a guarded landing at Level 01 height, as drawn."
  ]
 }
