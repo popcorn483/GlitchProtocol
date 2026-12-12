@@ -510,7 +510,7 @@
     '    base *= mix(vec3(0.9, 0.88, 0.82)*(0.85 + 0.3*n2(p.xy*19.0 + p.zy*17.0)), stone, abs(n.y) > 0.6 ? 1.0 : mort) * (0.9 + 0.18*fbm(p.xz*0.35 + p.y*0.2)); ao *= abs(n.y) > 0.6 ? 1.0 : 0.8 + 0.2*mort;',
     '    base = mix(base, base*vec3(0.72, 0.82, 0.66), smoothstep(0.58, 0.9, fbm(mix(wB, wA, wxz)*0.5))*0.45); spec = 0.06;',   // (green and dark weathering in streaks)
     '  } else if (m == 13.0) {', // foliage: each leaf's colour carries the crown's light and shade; a fine speckle; the sun shines through
-    '    float l = n2(p.xz*9.0 + p.y*7.0); base *= 0.96 + 0.08*l; spec = 0.12; shin = 18.0; wrap = 0.45; tl = 1.0;',
+    '    float l = n2(p.xz*9.0 + p.y*7.0); base *= 0.96 + 0.08*l; spec = 0.12; shin = 18.0; wrap = 0.45 - 0.2*uReal; tl = 1.0;',
     '    base = mix(base, mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.72) * vec3(0.78, 0.84, 0.66) * (0.84 + 0.3*n2(p.xz*0.13 + p.y*0.2)), uReal);',
     '    flat0 = mix(flat0, mix(vec3(dot(flat0, vec3(0.3, 0.59, 0.11))), flat0, 0.72) * vec3(0.78, 0.84, 0.66), uReal);',   // (and far off, where the trees are drawn in their plain colour)   // (v263 photo-real: deeper, less candy-bright leaves, tree to tree a little different)
     '    float lf = vM - 13.0;',
@@ -590,7 +590,7 @@
     '  vec3 hv = normalize(uSun + v);',
     '  float sp = pow(max(dot(n,hv),0.0), shin) * spec * sh;',
     '  float fres = pow(1.0 - max(dot(n,v),0.0), 5.0);',
-    '  float ct = (m == 28.0 || m == 29.0) ? 1.0 : 0.0;',   // (v181: the characters and the malware - toy figures, cartoon-lit in any style)
+    '  float ct = (m == 28.0 || m == 29.0) ? 1.0 - 0.85*uReal : 0.0;',   // (v263: in the photo-real look the robots are lit like everything else - painted metal and plastic, not cartoons)   // (v181: the characters and the malware - toy figures, cartoon-lit in any style)
     '  float lit = d*sh; float tb = (smoothstep(0.03, 0.26, d)*0.7 + smoothstep(0.45, 0.72, d)*0.3) * sh; lit = mix(lit, tb, max(uToon, 0.6*ct));',
     '  amb *= 1.0 + 0.35*ct;',   // (cartoon: soft-edged light and shade bands)
     '  vec3 col = base*(amb*(1.0 + 0.55*uToon) + uSunCol*lit) + uSunCol*sp*(1.0 - 0.45*uToon);',
@@ -725,7 +725,7 @@
     ' c += (texture2D(uT, vU + uDir*1.384).rgb + texture2D(uT, vU - uDir*1.384).rgb)*0.316;',
     ' c += (texture2D(uT, vU + uDir*3.230).rgb + texture2D(uT, vU - uDir*3.230).rgb)*0.070;',
     ' gl_FragColor = vec4(c, 1.0); }'].join('\n');
-  var FSC = HP + ['varying vec2 vU; uniform sampler2D uT; uniform sampler2D uB; uniform vec2 uPx; uniform float uBloom; uniform float uVig; uniform float uSat; uniform float uTime; uniform float uInk; uniform float uCine;',
+  var FSC = HP + ['varying vec2 vU; uniform sampler2D uT; uniform sampler2D uB; uniform vec2 uPx; uniform float uBloom; uniform float uVig; uniform float uSat; uniform float uTime; uniform float uInk; uniform float uCine; uniform float uReal;',
     'const vec3 LU = vec3(0.299, 0.587, 0.114);',
     'vec3 fxaa(vec2 uv){',
     '  vec3 nw = texture2D(uT, uv + vec2(-1.0,-1.0)*uPx).rgb, ne = texture2D(uT, uv + vec2(1.0,-1.0)*uPx).rgb;',
@@ -743,7 +743,7 @@
     'void main(){',
     '  vec3 c = fxaa(vU);',
     '  vec3 b4 = 0.25*(texture2D(uT, vU + vec2(uPx.x, 0.0)).rgb + texture2D(uT, vU - vec2(uPx.x, 0.0)).rgb + texture2D(uT, vU + vec2(0.0, uPx.y)).rgb + texture2D(uT, vU - vec2(0.0, uPx.y)).rgb);',
-    '  c = max(c + (c - b4) * 0.3, 0.0);',   // (v192) a light sharpen: the picture is drawn below screen size on most machines and was soft
+    '  c = max(c + (c - b4) * (0.3 - 0.16*uReal), 0.0);',   // (v192) a light sharpen: the picture is drawn below screen size on most machines and was soft
     '  if (uInk > 0.0) {',   // cartoon ink: a soft dark line where the picture changes sharply (object edges, not texture)
     '    float a0 = dot(texture2D(uT, vU + vec2(-1.0,-1.0)*uPx).rgb, LU), a1 = dot(texture2D(uT, vU + vec2(0.0,-1.0)*uPx).rgb, LU), a2 = dot(texture2D(uT, vU + vec2(1.0,-1.0)*uPx).rgb, LU);',
     '    float b0 = dot(texture2D(uT, vU + vec2(-1.0,0.0)*uPx).rgb, LU), b2 = dot(texture2D(uT, vU + vec2(1.0,0.0)*uPx).rgb, LU);',
@@ -752,9 +752,9 @@
     '    c *= 1.0 - uInk * smoothstep(0.3, 0.65, sqrt(gx*gx + gy*gy)); }',
     '  vec3 bl = texture2D(uB, vU).rgb;',
     '  c += bl * uBloom;',
-    '  vec3 tm = (c*(2.51*c + 0.03))/(c*(2.43*c + 0.59) + 0.14); c = mix(c, tm, 0.28);',   // (v192) a filmic shoulder: bright walls and sky roll off instead of clipping flat
+    '  vec3 tm = (c*(2.51*c + 0.03))/(c*(2.43*c + 0.59) + 0.14); c = mix(c, tm, 0.28 + 0.12*uReal);',   // (v192) a filmic shoulder: bright walls and sky roll off instead of clipping flat
     '  float l = dot(c, LU); c = mix(vec3(l), c, uSat);',   // saturation
-    '  c = c*c*(3.0-2.0*c)*0.35 + c*0.65;',                  // gentle S-curve contrast
+    '  c = c*c*(3.0-2.0*c)*(0.35 - 0.12*uReal) + c*(0.65 + 0.12*uReal);',                  // gentle S-curve contrast
     '  vec2 q = vU - 0.5; c *= 1.0 - dot(q, q) * uVig;',      // vignette
     '  if (uCine > 0.0) {',   // the films: a filmic shoulder on the highlights, a touch less saturation, warmer, fine moving grain, a deeper vignette
     '    vec3 fc = (c*(2.51*c + 0.03))/(c*(2.43*c + 0.59) + 0.14); c = mix(c, fc, 0.45*uCine);',
@@ -818,7 +818,7 @@
     try {
       this.pBright = compile(gl, VSQ, FSB, ['aQ'], ['uT', 'uPx', 'uTh']);
       this.pBlur = compile(gl, VSQ, FSBL, ['aQ'], ['uT', 'uDir']);
-      this.pComp = compile(gl, VSQ, FSC, ['aQ'], ['uT', 'uB', 'uPx', 'uBloom', 'uVig', 'uSat', 'uTime', 'uInk', 'uCine']);
+      this.pComp = compile(gl, VSQ, FSC, ['aQ'], ['uT', 'uB', 'uPx', 'uBloom', 'uVig', 'uSat', 'uTime', 'uInk', 'uCine', 'uReal']);
       this.postOn = true;
     } catch (e) { this.postOn = false; }
     try {   // grass blades need texture reads in the vertex shader (almost every device has them)
@@ -831,7 +831,7 @@
     this.scale = 1; this.shadowSize = 2048; this.shadowsOn = true; this.pass = 'main'; this.LPV = M4.ident();
     this.env = { sun: norm([0.45, 0.62, 0.36]), sunCol: [1.55, 1.48, 1.32], sky: [0.44, 0.58, 0.82], ground: [0.29, 0.31, 0.22], fog: [0.8, 0.88, 0.98], zenith: [0.2, 0.5, 0.96], fogR: [90, 260], cloud: 0.5, night: 0, bloom: 0.4, sat: 1.2, vig: 0.4, toon: 1, ink: 0.4 };   // (the cartoon look: bright, clean, soft bands of light and shade, a soft ink line)
     this.cur = null;
-    var sn = 1; try { var q = /[?&]style=(\d)/.exec(location.search); sn = q ? +q[1] : BC.STYLE_DEFAULT; } catch (er) { }
+    var sn = 1; try { var q = /[?&]style=(\d)/.exec(location.search), lk = localStorage.getItem('mbctf-look'); sn = q ? +q[1] : lk ? +lk : BC.STYLE_DEFAULT; } catch (er) { sn = BC.STYLE_DEFAULT; }   // (v263: the look chosen in the menu - js/play.js)
     this.setStyle(sn);
   }
   // ---- the art styles: six looks from realistic to stylised (the lighting model is the same; these dials shape it) ----
@@ -1165,7 +1165,7 @@
     var C = this.pComp; this.use(C);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.tex); gl.uniform1i(C.u.uT, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, A.tex); gl.uniform1i(C.u.uB, 1);
-    gl.uniform2f(C.u.uPx, 1 / S.w, 1 / S.h); gl.uniform1f(C.u.uBloom, e.bloom + (e.night || 0) * 0.5); gl.uniform1f(C.u.uVig, e.vig); gl.uniform1f(C.u.uSat, e.sat); gl.uniform1f(C.u.uInk, e.ink || 0); gl.uniform1f(C.u.uCine, e.cine || 0); gl.uniform1f(C.u.uTime, (this.t || 0) % 10);
+    gl.uniform2f(C.u.uPx, 1 / S.w, 1 / S.h); gl.uniform1f(C.u.uBloom, e.bloom + (e.night || 0) * 0.5); gl.uniform1f(C.u.uVig, e.vig); gl.uniform1f(C.u.uSat, e.sat); gl.uniform1f(C.u.uInk, e.ink || 0); gl.uniform1f(C.u.uCine, e.cine || 0); gl.uniform1f(C.u.uReal, e.real || 0); gl.uniform1f(C.u.uTime, (this.t || 0) % 10);
     this.quad(C);
     gl.activeTexture(gl.TEXTURE0);
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
