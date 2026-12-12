@@ -258,6 +258,9 @@
     if (BC.stepMode && !BC.__stepping) return;   // (the film renderer steps the frames itself, one at a time: tools/film/render.py)
     SEE_T = 0;
     if (BC.__noRender) { requestAnimationFrame(frame); return; }   // (the checks switch the world's drawing off while they test the panels)
+    // (v266) the frame-rate limit chosen in Settings (js/settings.js): a frame is skipped until its time has come - a steadier picture, a
+    //  cooler laptop and a longer battery; none set, every frame the screen asks for is drawn
+    var cap = BC.perf.cap; if (cap && !BC.__stepping && !BC.stepMode) { if (now - capT < 1000 / cap - 2.5) { requestAnimationFrame(frame); return; } capT = now - Math.max(0, Math.min(1000 / cap, now - capT - 1000 / cap)); }
     var dt = BC.__stepping ? BC.fixedDt : Math.min(0.05, (now - last) / 1000); last = now; T += dt;
     var frozen = BC.uiBusy && BC.uiBusy(); if (frozen) { keys = {}; stick.x = stick.y = 0; }
     if (plOn() && (frozen || !BC.gameOn)) BC.freePointer();
@@ -377,7 +380,9 @@
     // (it settles: it steps down after two slow checks running, and back up only after five quick ones - and after stepping down
     // twice it stays put - so the picture does not keep changing sharpness, which reads as a judder)
     if (perfT > 1.2 && !BC.stepMode) { perfT = 0;
-      if (ftA > 1 / 40) { slowN++; fastN = 0; } else if (ftA < 1 / 57) { fastN++; slowN = 0; } else { slowN = fastN = 0; }
+      var tS = BC.perf.cap ? Math.max(1 / 40, 1.22 / BC.perf.cap) : 1 / 40, tF = BC.perf.cap ? Math.max(1 / 57, 1.08 / BC.perf.cap) : 1 / 57;   // (with a limit, slow is judged against the limit)
+      if (ftA > tS) { slowN++; fastN = 0; } else if (ftA < tF) { fastN++; slowN = 0; } else { slowN = fastN = 0; }
+      if (BC.perf.quality !== 'auto') slowN = fastN = 0;   // (a picture quality chosen in Settings stays as chosen)
       if (slowN >= 2 && DK > 0.52) { slowN = 0; }   // (v253: first the draw distance comes in - farTick, frame by frame - and only once it is all the way in does the picture give)
       else if (slowN >= 2 && R.pcf !== 0) { slowN = 0; R.pcf = 0; }   // (then the shadows' softening drops to four taps - unseen at a glance)
       else if (slowN >= 2 && R.maxPix > 0.32e6) { slowN = 0; downs++; R.maxPix = Math.max(0.32e6, R.maxPix * 0.75); if (R.maxPix < 0.9e6 && R.shadowSize > 1024) R.setShadowSize(1024); }
@@ -415,8 +420,8 @@
     var D = BC.farD; if (!W || !D) return;
     var film = BC.stepMode || BC.cineQ, kMax = farChosen() ? 1 : 1.3, kMin = 0.5;
     if (film) DK = 1;
-    else if (ftA > 1 / 44) { DK = Math.max(kMin, DK * (1 - 0.4 * dt)); DKH = 4; }
-    else if (ftA < 1 / 56) { if (DKH > 0) DKH -= dt; else DK = Math.min(kMax, DK * (1 + 0.06 * dt)); }
+    else if (ftA > (BC.perf.cap ? Math.max(1 / 44, 1.15 / BC.perf.cap) : 1 / 44)) { DK = Math.max(kMin, DK * (1 - 0.4 * dt)); DKH = 4; }
+    else if (ftA < (BC.perf.cap ? Math.max(1 / 56, 1.06 / BC.perf.cap) : 1 / 56)) { if (DKH > 0) DKH -= dt; else DK = Math.min(kMax, DK * (1 + 0.06 * dt)); }
     if (DK > kMax) DK = kMax;
     var sp = me.speed || 0, ks = film || sp < 5 ? 1 : Math.max(0.7, 1 - (sp - 5) * 0.025); KSP += (ks - KSP) * Math.min(1, dt * 1.5);
     var kz = Math.max(0.8, Math.min(2.5, 1.15 / (window.__fov || 1.15))), K = DK * kz, KF = K * KSP;
@@ -483,7 +488,17 @@
   // (a field made ready, a few rows a frame, for somewhere you are about to be - the film's next shot: js/cine.js)
   BC.grassAhead = function (x, z) { if (GF === false) return; if (GP && Math.hypot(GP.cx - x, GP.cz - z) < 6) return; if (GF && Math.hypot(GF.cx - x, GF.cz - z) < 10) { GP = null; return; } GP = gridJob(x, z); };
   var IDM = BC.M4.ident(); IDM._n3 = BC.M4.normal3(IDM);   // (one identity for every static mesh: no new matrices each frame)
-  var shAt = null, shAge = 0, pnow = performance.now(), ftA = 1 / 60, perfT = 0, PIX0 = 2100000, slowN = 0, fastN = 0, downs = 0;
+  var shAt = null, shAge = 0, pnow = performance.now(), ftA = 1 / 60, perfT = 0, PIX0 = 2100000, slowN = 0, fastN = 0, downs = 0, capT = 0;
+  // (v266) Settings (js/settings.js): a frame-rate limit (0: none) and a picture quality - Auto (the picture breathes with the frame
+  //  rate, as before) or a fixed Low / Medium / High / Ultra: pixels drawn, shadow map and shadow softness
+  BC.perf = { cap: 0, quality: 'auto', fps: function () { return 1 / Math.max(1e-3, ftA); }, px: function () { return R ? [R.canvas.width, R.canvas.height] : [0, 0]; } };
+  BC.setCap = function (n) { BC.perf.cap = n > 0 ? n : 0; capT = 0; };
+  BC.setQuality = function (q) { if (!R) { BC.perf.quality = q; return; }
+    var QP = { low: [0.55e6, 1024, 0], medium: [1.05e6, 2048, 1], high: [2.1e6, 2048, 1], ultra: [4.2e6, 4096, 1] }, mt = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048, scr = (screen.width || 1920) * (screen.height || 1080) * Math.min(4, Math.pow(devicePixelRatio || 1, 2));
+    if (!QP[q]) q = 'auto'; BC.perf.quality = q; slowN = fastN = 0; downs = 0;
+    if (q === 'auto') { PIX0 = Math.min(2100000, (screen.width || 1920) * (screen.height || 1080)); R.maxPix = PIX0; R.pcf = 1; R.setShadowSize(Math.min(2048, mt)); }
+    else { var P = QP[q]; PIX0 = Math.min(P[0], scr); R.maxPix = PIX0; R.pcf = P[2]; R.setShadowSize(Math.min(P[1], mt)); }
+    R._sz = null; };
   function start() {
     R.scale = Math.min(1, 2 / Math.min(devicePixelRatio || 1, 2)); R.setShadowSize(Math.min(2048, R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048));
     R.maxPix = PIX0 = Math.min(2100000, (screen.width || 1920) * (screen.height || 1080));

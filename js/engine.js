@@ -314,12 +314,13 @@
   ].join('\n');
   // per-pixel footprint for anti-aliased procedural detail (OES_standard_derivatives where available)
   var DD_ON = '#extension GL_OES_standard_derivatives : enable\n';
-  var FWU_DD = '#define FWU(u) length(fwidth(u))\n', FWU_NO = '#define FWU(u) (length(uCam - vW) * 0.0016)\n';
+  var FWU_DD = '#define FWU(u) length(fwidth(u))\n#define DDB 1\n', FWU_NO = '#define FWU(u) (length(uCam - vW) * 0.0016)\n';
   var FSMAIN = [
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
     'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith;',
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip; uniform vec2 uFade;',
-    'uniform float uReal; uniform sampler2D uMk; uniform sampler2D uMk2; uniform sampler2D uMk3; uniform vec4 uMkR; uniform vec4 uMkR3; uniform float uMkOn;',   // (v263: the photo-real look's maps - js/realism.js)
+    'uniform float uReal; uniform sampler2D uMk; uniform sampler2D uMk2; uniform sampler2D uMk3; uniform vec4 uMkR; uniform vec4 uMkR3; uniform float uMkOn;',
+    'uniform sampler2D uDet1; uniform sampler2D uDet2; uniform sampler2D uDet3; uniform float uDetN;',   // (v263: the photo-real look's maps - js/realism.js)
     'uniform sampler2D uShadow; uniform sampler2D uLand; uniform vec4 uLandR; uniform float uLandOn; uniform float uShadowOn; uniform float uPCF; uniform float uShadowTexel; uniform float uNight; uniform float uSK; uniform float uToon; uniform float uFlat; uniform float uRim; uniform float uWall; uniform float uCool; uniform float uPaint;',
     NOISE, LEAFFN,
     'float hgt(float m, vec2 u){',
@@ -363,6 +364,29 @@
     '    vec3 L = vec3(c.x - p.x, yc - p.y, c.y - p.z); float d2 = dot(L, L) + 0.0001; vec3 Ln = L * inversesqrt(d2);',
     '    s += max(dot(n, Ln), 0.0) * max(Ln.y, 0.0) / (d2 + 0.7); }',
     '  return s; }',
+    // (v266) the HD detail for a material: (value, how much it shades the colour, how much it bends the light), from the detail maps at
+    //  life size; mid grey changes nothing. Not on what moves (the robots) or what has its own fine pattern (leaves, bark, water, glass)
+    'vec3 detailAt(float m, vec2 uv, vec3 p, vec3 n){',
+    '  vec2 ue = abs(n.y) > 0.6 ? p.xz : uv;',
+    '  if (m == 5.0 || m == 19.0) return vec3(texture2D(uDet1, uv / 1.3).r, 0.42, 0.5);',
+    '  if (m == 16.0) return vec3(texture2D(uDet1, uv / 2.2).g, 0.6, 0.9);',
+    '  if (m == 6.0) return vec3(texture2D(uDet1, ue / vec2(1.1, 1.1)).b, 0.55, 0.45);',
+    '  if (m == 2.0) return vec3(texture2D(uDet1, uv / 1.7).a, 0.75, 1.4);',
+    '  if (uDetN < 1.5) return vec3(0.5, 0.0, 0.0);',
+    '  if (m == 3.0 || m == 18.0 || m == 27.0 || m == 12.0 || m == 7.0 || m == 20.0 || m == 11.0) return vec3(texture2D(uDet2, uv / (m == 20.0 || m == 11.0 ? 0.9 : 1.5)).r, 0.6, 1.0);',
+    '  if (m == 1.0) return vec3(texture2D(uDet2, uv / 1.1).g, 0.55, 0.7);',
+    '  if (m == 21.0) return vec3(texture2D(uDet2, uv / 0.8).b, 0.5, 0.8);',
+    '  if (m == 9.0) return vec3(texture2D(uDet2, uv / 0.7).a, 0.45, 0.5);',
+    '  if (uDetN < 2.5) return vec3(0.5, 0.0, 0.0);',
+    '  if (m == 4.0) return vec3(texture2D(uDet3, uv / 0.8).r, 0.55, 1.1);',
+    '  if (m == 15.0) return vec3(texture2D(uDet3, uv / 1.6).g, 0.5, 0.3);',
+    '  if (m == 22.0) return vec3(texture2D(uDet3, p.xz / 1.2).b, 0.7, 0.9);',
+    '  return vec3(0.5, 0.0, 0.0); }',
+    // (a surface-gradient bump: the detail's change across the pixel bends the normal - no extra lookups)
+    '#ifdef DDB',
+    'vec3 bumpN(vec3 n, float h, float k){ vec3 dpx = dFdx(vW), dpy = dFdy(vW); float dhx = dFdx(h), dhy = dFdy(h); vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1);',
+    '  if (abs(det) < 1e-9) return n; vec3 g = sign(det) * (dhx * r1 + dhy * r2); return normalize(abs(det) * n - k * g); }',
+    '#endif',
     'void main(){ if (vW.y > uClip) discard; if (uFade.y > 0.0) { float fq = (length(vW - uCam) - uFade.x) / (uFade.y - uFade.x); if (fq > 0.0 && fq > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard; } if (uClip < 1e4 && !gl_FrontFacing) { gl_FragColor = vec4(0.09, 0.09, 0.11, 1.0); return; }',
     '  vec3 n = normalize(vN);',
     '  vec3 base = toLin(vC.rgb * uTint.rgb);',
@@ -537,6 +561,20 @@
     '    base *= 0.45 + 0.75*fur; base = mix(base, base*vec3(0.75, 0.95, 0.6), smoothstep(0.2, -0.6, n.x*uSun.x + n.z*uSun.z)*0.45); flat0 = base; spec = 0.04;',
     '  } else {',
     '    spec = 0.55; shin = 48.0; wrap = 0.45;',  // glossy plastic: soft wrap lighting like a toy
+    '  }',
+    // (v266, realistic) the HD detail on the surface, fading with its mipmaps into the distance; a grime of big soft blotches on the walls
+    //  and paths outside; and the wet: on tarmac and paving outdoors, dark damp patches and puddles that mirror the sky
+    '  if (uReal > 0.0 && uDetN > 0.5) { vec3 dq = detailAt(m, uv, p, n);',
+    '    if (dq.y > 0.0) { float dv = dq.x - 0.5; base *= 1.0 + dv * dq.y * uReal * 1.6; flat0 *= 1.0 + dv * dq.y * uReal * 0.6;',
+    '#ifdef DDB',
+    '      n = bumpN(n, dq.x * 0.012 * dq.z * uReal, 1.0);',
+    '#endif',
+    '    }',
+    '    if (uDetN > 2.5 && (m == 4.0 || m == 18.0 || m == 19.0 || m == 16.0 || m == 2.0 || m == 3.0) && !(m == 3.0 && mod(p.y + 0.2, 4.15) < 1.2 && n.y > 0.9 && uMkOn > 0.5 && texture2D(uMk, (p.xz - uMkR.xy) * uMkR.zw).a > 0.5)) {',
+    '      float gr = texture2D(uDet3, (abs(n.y) > 0.6 ? p.xz : uv) / 9.0).a; base *= 1.0 - 0.22 * smoothstep(0.45, 0.85, gr) * uReal; }',
+    '    if ((m == 2.0 || m == 3.0) && n.y > 0.9) { float inD = uMkOn > 0.5 ? texture2D(uMk, (p.xz - uMkR.xy) * uMkR.zw).a : 0.0;',
+    '      if (inD < 0.5) { float wq = fbm(p.xz * 0.09 + vec2(3.7, 1.3)) + 0.18 * (n2(p.xz * 0.7) - 0.5), pd = smoothstep(0.64, 0.68, wq) * uReal, dmp = smoothstep(0.55, 0.64, wq) * uReal;',
+    '        base *= (1.0 - 0.3 * dmp) * (1.0 - 0.35 * pd); spec = mix(spec, 1.5, pd); shin = mix(shin, 320.0, pd); refl = max(refl, 0.72 * pd); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), pd)); } }',
     '  }',
     // contact darkening near the ground on vertical walls
     // HD relief: mortar joints, stone courses, slate edges, paving and tarmac grain catch the light (fades out before it can shimmer)
@@ -718,6 +756,43 @@
 
   // ---- post-processing ----
   var VSQ = 'attribute vec2 aQ; varying vec2 vU; void main(){ vU = aQ*0.5+0.5; gl_Position = vec4(aQ, 0.0, 1.0); }';
+  // (v266) HD surface detail: twelve tileable detail maps, drawn once on the graphics card into three 512 x 512 textures (four greyscale
+  //  maps in each, one per channel), repeating, mipmapped. Each is a surface's fine texture at life size - paint's orange peel, concrete's
+  //  pores, wood grain, tarmac's stones, paving and sandstone grain, soil and grass, carpet loops, brushed metal, a brick's sandy face,
+  //  vinyl flecks, a ceiling tile's fissures - and the last a large blotchy grime for weathering. Mid grey is "no change".
+  var FSDET = HP + ['varying vec2 vU; uniform float uWhich;',
+    'float hp(vec2 c, vec2 per){ c = mod(c, per); c = fract(c * vec2(0.1031, 0.1030)); c += dot(c, c.yx + 33.33); return fract((c.x + c.y) * c.x); }',
+    'float vn(vec2 u, vec2 per){ vec2 q = u * per, i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f);',
+    '  return mix(mix(hp(i, per), hp(i + vec2(1.0, 0.0), per), f.x), mix(hp(i + vec2(0.0, 1.0), per), hp(i + vec2(1.0, 1.0), per), f.x), f.y); }',
+    'float fb(vec2 u, float per){ float s = 0.0, a = 0.5; vec2 P = vec2(per); for (int i = 0; i < 5; i++) { s += a * vn(u + float(i) * 0.37, P); P *= 2.0; a *= 0.5; } return s / 0.96875; }',
+    'vec2 cell(vec2 u, float per){ vec2 q = u * per, i = floor(q), f = fract(q); float d = 9.0, id = 0.0;',
+    '  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), c = i + g; vec2 o = vec2(hp(c, vec2(per)), hp(c + 17.0, vec2(per)));',
+    '    float dd = length(g + o - f); if (dd < d) { d = dd; id = hp(c + 41.0, vec2(per)); } } return vec2(d, id); }',
+    'void main(){ vec2 u = vU; vec4 o;',
+    '  if (uWhich < 0.5) {',
+    '    o.r = 0.5 + 0.16 * (vn(u, vec2(150.0)) - 0.5) + 0.1 * (vn(u, vec2(40.0)) - 0.5) + 0.1 * (fb(u, 3.0) - 0.5);',   // painted plaster: orange peel and the faintest blotches
+    '    vec2 pc = cell(u, 70.0); float por = smoothstep(0.12, 0.02, pc.x) * step(0.55, pc.y);',
+    '    o.g = 0.5 + 0.24 * (fb(u, 5.0) - 0.5) + 0.1 * (vn(u, vec2(220.0)) - 0.5) - 0.32 * por;',   // concrete: mottled, pores
+    '    float rg = sin((u.y * 24.0 + 2.6 * vn(u, vec2(3.0, 6.0)) + 0.8 * vn(u, vec2(8.0, 40.0))) * 6.2832);',
+    '    o.b = 0.5 + 0.14 * rg + 0.16 * (vn(u, vec2(6.0, 220.0)) - 0.5) + 0.08 * (vn(u, vec2(30.0)) - 0.5);',   // wood: rings and fibre along the board
+    '    vec2 ac = cell(u, 110.0); float stone = smoothstep(0.42, 0.2, ac.x);',
+    '    o.a = 0.5 + stone * 0.34 * (ac.y - 0.45) - 0.16 * smoothstep(0.38, 0.6, ac.x) + 0.1 * (vn(u, vec2(260.0)) - 0.5) + 0.14 * (fb(u, 4.0) - 0.5); }',   // tarmac: stones in the binder
+    '  else if (uWhich < 1.5) {',
+    '    vec2 sc = cell(u, 90.0);',
+    '    o.r = 0.5 + 0.2 * (fb(u, 6.0) - 0.5) + 0.14 * (vn(u, vec2(170.0)) - 0.5) - 0.16 * smoothstep(0.1, 0.0, sc.x) * step(0.7, sc.y);',   // stone and paving: grain, mottle, pits
+    '    o.g = 0.5 + 0.2 * (vn(vec2(u.x + 0.08 * vn(u, vec2(12.0)), u.y), vec2(120.0, 30.0)) - 0.5) + 0.16 * (fb(u, 4.0) - 0.5) + 0.1 * (vn(u, vec2(240.0)) - 0.5);',   // turf: blades, clumps, soil
+    '    o.b = 0.5 + 0.22 * (vn(u, vec2(230.0)) - 0.5) + 0.12 * (vn(u, vec2(60.0, 240.0)) - 0.5) + 0.08 * (fb(u, 4.0) - 0.5);',   // carpet: loops of fibre
+    '    float scr = smoothstep(0.996, 1.0, vn(u, vec2(3.0, 90.0))) + smoothstep(0.994, 1.0, vn(u.yx, vec2(5.0, 70.0)));',
+    '    o.a = 0.5 + 0.18 * (vn(u, vec2(2.0, 300.0)) - 0.5) + 0.08 * (vn(u, vec2(20.0)) - 0.5) + 0.25 * scr; }',   // brushed metal: streaks and scratches
+    '  else {',
+    '    vec2 bc = cell(u, 140.0);',
+    '    o.r = 0.5 + 0.2 * (vn(u, vec2(190.0)) - 0.5) + 0.14 * (fb(u, 8.0) - 0.5) - 0.2 * smoothstep(0.12, 0.0, bc.x) * step(0.75, bc.y);',   // brick face: sand, pits
+    '    vec2 vc = cell(u, 130.0); float fl = smoothstep(0.24, 0.12, vc.x) * step(0.35, vc.y);',
+    '    o.g = 0.5 + fl * 0.34 * (fract(vc.y * 7.13) - 0.5) + 0.09 * (fb(u, 5.0) - 0.5) + 0.04 * (vn(u, vec2(240.0)) - 0.5);',   // vinyl: fine scattered flecks
+    '    float fs = abs(vn(u, vec2(22.0)) - 0.5) + abs(vn(u + 0.3, vec2(37.0)) - 0.5) * 0.7;',
+    '    o.b = 0.5 + 0.06 * (vn(u, vec2(200.0)) - 0.5) - 0.3 * smoothstep(0.035, 0.0, fs) - 0.18 * smoothstep(0.08, 0.0, cell(u, 120.0).x);',   // ceiling tile: fissures and pinholes
+    '    o.a = fb(u, 3.0); }',   // grime: big soft blotches
+    '  gl_FragColor = clamp(o, 0.0, 1.0); }'].join('\n');
   var FSB = HP + ['varying vec2 vU; uniform sampler2D uT; uniform vec2 uPx; uniform float uTh;',
     'vec3 s(vec2 o){ vec3 c = texture2D(uT, vU + o*uPx).rgb; float l = max(c.r, max(c.g, c.b)); return c * smoothstep(uTh, uTh + 0.25, l); }',
     'void main(){ vec3 c = s(vec2(-1.0,-1.0)) + s(vec2(1.0,-1.0)) + s(vec2(-1.0,1.0)) + s(vec2(1.0,1.0)); gl_FragColor = vec4(c*0.25, 1.0); }'].join('\n');
@@ -809,8 +884,8 @@
     var ca = gl.getContextAttributes ? gl.getContextAttributes() : null; this.msaa = !!(ca && ca.antialias && gl.getParameter(gl.SAMPLES) > 1) && !/[?&]msaa=0/.test(location.search);
     var dd = gl.getExtension('OES_standard_derivatives'), FS = (dd ? DD_ON : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN;
     var MAINU = ['uPCF', 'uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
-    MAINU.push('uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
-    try { this.main = compile(gl, VS, FS, MA, MAINU); } catch (e) { FS = HP + FWU_NO + FSMAIN; this.main = null; }
+    MAINU.push('uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
+    try { this.main = compile(gl, VS, FS, MA, MAINU); } catch (e) { this.mainFallback = String(e && e.message || e).slice(0, 400); if (window.console) console.warn('main shader: plain version', this.mainFallback); FS = HP + FWU_NO + FSMAIN; this.main = null; }
     if (!this.main) this.main = compile(gl, VS, FS, MA, MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC', 'aI', 'aJ'], ['uLPV', 'uM', 'uTime', 'uMatO', 'uInst']);
     // (one mesh drawn many times over - the hedgerows' and the woods' thousands of bushes: Renderer.drawInst)
@@ -819,6 +894,7 @@
     try {
       this.pBright = compile(gl, VSQ, FSB, ['aQ'], ['uT', 'uPx', 'uTh']);
       this.pBlur = compile(gl, VSQ, FSBL, ['aQ'], ['uT', 'uDir']);
+      try { this.pDet = compile(gl, VSQ, FSDET, ['aQ'], ['uWhich']); } catch (eD) { this.pDet = null; }   // (v266: the HD detail maps' painter)
       this.pComp = compile(gl, VSQ, FSC, ['aQ'], ['uT', 'uB', 'uPx', 'uBloom', 'uVig', 'uSat', 'uTime', 'uInk', 'uCine', 'uReal']);
       this.postOn = true;
     } catch (e) { this.postOn = false; }
@@ -1026,6 +1102,7 @@
     var nr = Math.max(0.15, Math.min(4, (cam.eye[1] - 1) * 0.035)); if (cam.eye[1] > 300) nr = cam.eye[1] * 0.6; this.P = M4.persp(cam.fov || 1.0, asp, nr, Math.max(2600, cam.eye[1] * 1.3)); this.V = M4.lookAt(cam.eye, cam.target, [0, 1, 0]);
     if (this.jitter) { this.P[8] += this.jitter[0]; this.P[9] += this.jitter[1]; }   // (a sub-pixel shift of the picture, for the film renderer's averaged frames: tools/film)
     this.PV = M4.mul(this.P, this.V); this.vPlanes = planes(this.PV); this.camEye = cam.eye; this.t = t || 0;
+    if (!this.detDone && this.env.real) this.makeDetail();   // (v266: the HD detail maps, the first frame they are wanted)
     // sky
     var S = this.skyP; this.use(S);
     gl.depthMask(false); gl.disable(gl.DEPTH_TEST);
@@ -1044,11 +1121,35 @@
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.landTex || null); gl.uniform1i(M.u.uLand, 3); gl.uniform1f(M.u.uLandOn, this.landTex ? 1 : 0);
     if (this.landR) gl.uniform4f(M.u.uLandR, this.landR.x0, this.landR.z0, 1 / this.landR.w, 1 / this.landR.h);
     gl.uniform1f(M.u.uReal, e.real || 0); gl.uniform1f(M.u.uMkOn, this.mkA && e.real ? 1 : 0);
+    var nd = this.det && e.real ? this.det.length : 0; gl.uniform1f(M.u.uDetN, nd);
+    for (var di = 0; di < 3; di++) { gl.activeTexture(gl.TEXTURE7 + di); if (di < nd) gl.bindTexture(gl.TEXTURE_2D, this.det[di]); }
+    if (nd) { gl.uniform1i(M.u.uDet1, 7); gl.uniform1i(M.u.uDet2, nd > 1 ? 8 : 7); gl.uniform1i(M.u.uDet3, nd > 2 ? 9 : 7); }
     if (this.mkA) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.mkA); gl.uniform1i(M.u.uMk, 4); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.mkB); gl.uniform1i(M.u.uMk2, 5);
       gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.mkC); gl.uniform1i(M.u.uMk3, 6);
       gl.uniform4f(M.u.uMkR, this.mkR.x0, this.mkR.z0, 1 / this.mkR.w, 1 / this.mkR.h); gl.uniform4f(M.u.uMkR3, this.mkR3.x0, this.mkR3.z0, 1 / this.mkR3.w, 1 / this.mkR3.h); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sTex || null); gl.uniform1i(M.u.uShadow, 0);
   };
+  // (v266) the HD detail maps: drawn once into three repeating, mipmapped textures (texture units 7, 8, 9 - or just the first, on a
+  //  graphics chip with fewer than ten units). Returns how many were made
+  Renderer.prototype.makeDetail = function () {
+    var gl = this.gl; this.detDone = true; if (!this.pDet) return 0;
+    var units = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) || 8, n = units >= 10 ? 3 : units >= 8 ? 1 : 0; if (!n) return 0;
+    var an = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic'), N = 512, out = [];
+    var fb = gl.createFramebuffer(), vp = gl.getParameter(gl.VIEWPORT), fb0 = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
+    for (var k = 0; k < n; k++) { var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE7 + k); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.deleteTexture(t); break; }
+      gl.viewport(0, 0, N, N); this.use(this.pDet); gl.uniform1f(this.pDet.u.uWhich, k); this.quad(this.pDet);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb0); gl.activeTexture(gl.TEXTURE7 + k); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      out.push(t); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb0); gl.deleteFramebuffer(fb); gl.viewport(vp[0], vp[1], vp[2], vp[3]); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.activeTexture(gl.TEXTURE0);
+    for (var i = 0; i < 4; i++) gl.disableVertexAttribArray(i); this.cur = null;
+    this.det = out; return out.length; };
   // (v263) the photo-real look's two maps over the buildings (js/realism.js): RGBA bytes, w x h, over the rectangle r (x0, z0, w, h metres)
   Renderer.prototype.setMasks = function (a, b, w, h, r, c, cw, chh, r3) {
     var gl = this.gl, self = this; function tx(d, u, w, h) { var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t);
