@@ -58,7 +58,7 @@
     if (edge) runs(function (rr, gg) { return rr > 110 && gg <= 110; }, opt.edgeCol, 0.008);   // (their rim: the stroke outside the fill)
   };
   BC.fitout = function (ctx) {
-    BC.BOARDS = []; BC.DRESS = [];
+    BC.BOARDS = []; BC.DRESS = []; BC.WBOARDS = [];
     var S = ctx.S, info = ctx.info, FB = ctx.FB, cols = ctx.cols, PRIMS = ctx.PRIMS, hex = ctx.hex, MT = ctx.MT, P = ctx.P, R = ctx.R;
     var REC = []; FB.rec = REC; if (FB.fine) FB.fine.rec = REC;   // (v237: every piece of the fit-out recorded, for the doorways' clearing at the end)
     var walls = function (x, z, y) { return cols.near(x, z).filter(function (c) { return (c.kind === 1 || c.kind === 2) && c.y0 <= y + 1.2 && c.y1 >= y + 1.2; }); };
@@ -201,7 +201,8 @@
         quad(FB, [fw[0] + inn[0] * 0.003, fw[1] + inn[1] * 0.003], sx, sz, 2.03, 1.2, y + 0.94, DARK, MT.paint, inn[0], inn[1]);
         }
         if (wid > 5.5 && !noBoard) [-1, 1].forEach(function (s) { var p = [fw[0] + sx * s * 1.75, fw[1] + sz * s * 1.75]; if (Math.abs(blat + s * 1.75) + 0.75 > wid / 2 || !spanOK(blat + s * 1.75, 1.4)) return;
-          quad(FB, p, sx, sz, 1.3, 1.15, y + 0.95, WHITE, MT.paint, inn[0], inn[1]); quad(FB, [p[0] - inn[0] * 0.004, p[1] - inn[1] * 0.004], sx, sz, 1.38, 1.23, y + 0.91, FRAME, MT.metal, inn[0], inn[1]); });
+          quad(FB, p, sx, sz, 1.3, 1.15, y + 0.95, WHITE, MT.paint, inn[0], inn[1]); quad(FB, [p[0] - inn[0] * 0.004, p[1] - inn[1] * 0.004], sx, sz, 1.38, 1.23, y + 0.91, FRAME, MT.metal, inn[0], inn[1]);
+          BC.WBOARDS.push({ x: p[0], z: p[1], y: y, n: [inn[0], inn[1]], u: [sx, sz], s: s, room: name }); });   // (v262: the side whiteboards, for the homework written on them - js/lore.js)
         // the teacher's desk at the front, to one side, its monitor and chair
         // (to one side of the front - whichever side, and how far over, keeps it and its chair out of every doorway's way)
         var dp = null, da = Math.atan2(sx, sz);

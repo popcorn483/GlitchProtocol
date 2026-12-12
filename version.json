@@ -1,8 +1,11 @@
 {
- "version": "glitch-v261",
- "date": "2026-12-11",
+ "version": "glitch-v262",
+ "date": "2026-12-12",
  "notes": [
-  "🚪 Stores and cupboards stay shut. Every door was checked against the plans' room names, including Portora House's own room list, and against the space behind it. 12 more doors no longer open when you walk up: the kitchen's cold store and a cupboard off the kitchen; an electrical cupboard in the Technology wing; Portora House's music store, two stores, two plant rooms and the switch room; a store/workroom upstairs; and an empty lift shaft in the basement. That makes 98 locked store and cupboard doors in all.",
-  "🟢 Store and cupboard doors are now painted deep green (they were blue-grey steel), so at a glance a green door is a store and won't open. Doors into rooms are still wooden."
+  "🙋 Every pupil has a name. All the pupils about the school - in the corridors, at lunch, in lessons, in the gym and out in the grounds - now wear a name tag with their year and form (\"Year 9 · 9C\", \"Lower Sixth · 13D\"), out to 13 m and up to 12 at once (4 on a phone), after the teachers' own tags. No two pupils share a name. Talk to one and they tell you their form, their home town (from Enniskillen and Lisnaskea to Belleek and Rosslea) and, now and then, their club.",
+  "💬 Overheard conversations, with subtitles. As you pass, pupils talk to each other: two at a dining table, friends in a corridor (one walks over to the other and they stop and face each other), the sixth form in their common room, pupils in the gym and out in the grounds. In lessons the teacher and the class talk - questions, answers and homework. Each line is shown at the bottom of the screen with the speaker's name and year, in their own voice, quieter the further away you are. Over a hundred conversations (88 between pupils, 28 in lessons): homework, tests, teachers, clubs, the bus in from home, lunch, the two old schools and the new building, and THE GLITCH as the story goes on.",
+  "📜 The school's history on its walls. Eight panels: \"From 1608 to today\" (a timeline in the visitor foyer), \"Two schools, one school\" and \"A new school on the hill\" beside it; the Old Portorans' honours board (Oscar Wilde, Samuel Beckett, Henry Francis Lyte) and Enniskillen Collegiate 1916-2016 by the Multi Purpose Hall; the Royal Schools of 1608 and Portora Castle by the History rooms on Level 01; and Rowing on the Erne by PE. Walk up to one to read its full story.",
+  "🏛️ New side quest from Dr McCallum (History): \"The School on the Hill\". THE GLITCH has scrambled the school archive - check four of the history panels to put it right.",
+  "📝 Homework on the whiteboards: each classroom's side boards have the subject's homework, today's date and the lesson's aim written on them in marker. The corridor notice boards now say what's on - coding club, rowing at 6am, drama auditions, the winter concert, the late bus and more."
  ]
 }

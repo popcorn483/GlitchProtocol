@@ -86,7 +86,7 @@
       open.forEach(place); }
     // lettering: left / centre / right of p (on the face, facing n), baseline yb, cap height cap; shrinks to maxW. Returns its width.
     function text(B, s, p, n, yb, cap, col, o) {
-      o = o || {}; var RES = o.res || 34, font = (o.wt || 'bold') + ' ' + RES + 'px ' + SANS; CX.font = font;
+      o = o || {}; var RES = o.res || 34, font = (o.wt || 'bold') + ' ' + RES + 'px ' + (o.fam || SANS); CX.font = font;
       var tw = Math.ceil(CX.measureText(s).width) + 4, m = cap / (RES * 0.72); if (o.maxW && tw * m > o.maxW) m = o.maxW / tw;
       if (o.measure) return tw * m;
       var desc = Math.ceil(RES * 0.3), th = RES + desc + 4, base = th - desc - 2; CV.width = tw; CV.height = th; CX.clearRect(0, 0, tw, th);
@@ -386,5 +386,8 @@
       for (var k = 0; k < 8; k++) { var a2 = k / 8 * 6.2832; FB.add(ctx.PRIMS.topSides, M4.trs(rc[0] + Math.cos(a2) * 0.19, y + 2.86, rc[1] + Math.sin(a2) * 0.19, -a2, 0.008, 0.36, 0.008), hex('#f3f3f3'), PM); }
       cols.add(x, z, 0.55, 0.45, ry, y, y + 3.2, 7);
       BC.HOOP = { x: x, z: z, y: y, ring: [rc[0], y + 3.05, rc[1]], dir: [dx, dz] }; stat.hoop = 1; });
+    // (v262) the school's history on its walls, and the homework on the classroom whiteboards - js/lore.js
+    if (BC.heritageSigns) try { BC.heritageSigns({ FB: FB, cols: cols, hex: hex, MT: MT, P: P, PRIMS: ctx.PRIMS, M4: M4, DEPTS: DEPTS, ZG: ZG, stat: stat, doors: DOORS, text: text, box: box, quad: quad, along: along, out: out, ryOf: ryOf,
+      wallSpots: wallSpots, zoneAtP: zoneAtP, solidAt: solidAt, faces: faces, TAKEN: TAKEN, H: H }); } catch (e) { if (window.console) console.error('heritage', e); }
   };
 })(window.BC);

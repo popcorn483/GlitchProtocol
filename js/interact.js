@@ -319,7 +319,9 @@
     p.nm = L[(c - 1 + (d.length * 5)) % L.length]; p.nmReal = true; return p.nm; };
   function pupilAct(o) { var p = o.p; p.chat = T + 8; var LF = BC.life && BC.life.list ? BC.life.list() : [], nm = BC.lifeName(p, LF.indexOf(p)), pl = placeOf(p), sj = SUBJ[pl];
     var line = sj && (Math.floor(T / 7 + p.seed) % 3 !== 0) ? pick(sj, p.seed * 13 + Math.floor(T / 15)) : pick(CHAT, p.seed * 17 + Math.floor(T / 20));
-    modal('<h3><span class="big">🙂</span>' + esc(nm) + '</h3><p>“' + esc(line) + '”</p><div class="row"><button class="go" data-w>🧭 Ask the way</button><button class="x" data-x>👋 See you</button></div>',
+    // (v262: who they are - year, form, home town - and, half the time, something of their own: their club, their homework, the school's history)
+    var inf = BC.lifeInfo ? BC.lifeInfo(p) : null; if (BC.Lore && BC.Lore.pupilLine && ((Math.floor(T / 5) + Math.floor(p.seed * 7)) % 2 === 0)) line = BC.Lore.pupilLine(p, pl) || line;
+    modal('<h3><span class="big">🙂</span>' + esc(nm) + (inf ? '<small style="display:block;font-size:12px;font-weight:500;color:#9fb3c8;margin-top:2px">' + esc(inf.long) + '</small>' : '') + '</h3><p>“' + esc(line) + '”</p><div class="row"><button class="go" data-w>🧭 Ask the way</button><button class="x" data-x>👋 See you</button></div>',
       function (b) { b.querySelector('[data-w]').onclick = function () { close(); setTimeout(function () { where(null, nm); }, 30); }; });
     onClose = function () { p.chat = T + 1; }; }
 
@@ -373,7 +375,8 @@
       return best ? { o: best, d: bdist, label: typeof best.label === 'function' ? best.label(best) : best.label } : null; },
     use: function (o) { var F = flags(); F.ixu = F.ixu || {}; var k = String(o.id).replace(/\d+$/, '') + ':' + o.id; if (!F.ixu[k]) { F.ixu[k] = 1; if (Object.keys(F.ixu).length >= 25 && BC.game && BC.game.achieve) BC.game.achieve('regular'); }
       o.act(o); },
-    list: function () { if (!built) build(); return ITEMS; }, where: function () { where(null); }, close: close
+    list: function () { if (!built) build(); return ITEMS; }, where: function () { where(null); }, close: close,
+    add: add, modal: function (html, bind) { if (!me && BC.replica) me = BC.replica.me; modal(html, bind); }, isOpen: function () { return !!OPEN; }   // (v262: js/lore.js's history panels)
   };
 
   // ---------- each frame ----------

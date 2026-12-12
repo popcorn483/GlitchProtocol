@@ -89,6 +89,8 @@
     var rush = BC.lifeRush > t ? 2.3 : 1;   // (v234: the school bell - everyone hurries)
     LIFE.forEach(function (p) {
       if (p.chat > t && !p.sit) { var ty0 = Math.atan2(me.x - p.x, me.z - p.z); p.ry += (((ty0 - p.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 6); p.walk = Math.max(0, p.walk - dt * 4); return; }   // (chatting to you: they stop and face you)
+      if (p.conv && !p.sit && !p.gym && p.queue === undefined) { var cv = p.conv, fo = cv.a === p ? cv.b : cv.a;   // (v262: talking to a friend - js/lore.js: they stop and face each other)
+        if (fo && cv.on) { var ty1 = Math.atan2(fo.x - p.x, fo.z - p.z); p.ry += (((ty1 - p.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 5); p.walk = Math.max(0, p.walk - dt * 4); p.tgt = null; return; } }
       if (p.gym) { if (p.gym === 'tread') p.walk = Math.min(1.35, (p.walk || 0) + dt * 3); return; }   // (back to their run)
       if (p.sit) return;
       if (p.queue !== undefined) { var k = Math.sin(t * 0.5 + p.queue * 0.7); p.z = p.qz + Math.max(0, k) * 0.25; p.walk = k > 0.6 ? 0.6 : 0; return; }   // (shuffling up the queue)
@@ -146,10 +148,10 @@
     var cand = [], small = Math.min(innerWidth, innerHeight) < 540, MAXN = sh ? 8 : Math.round((small ? 11 : 18) * Math.min(1, (BC.farMul || 1) * Math.min(1, BC.farDyn || 1)));   // (v253: fewer when the frame rate is pressed)
     for (var i = 0; i < LIFE.length; i++) { var q = LIFE[i], dq = Math.hypot(q.x - e[0], q.z - e[2]); if (dq > (sh ? 25 : 45 * (BC.farMul || 1) * Math.max(0.6, Math.min(1, BC.farDyn || 1))) || (q.lesson && (dq > 11 || sh)) || (sh && (q.gym || (W.inFoot && W.inFoot(q.x, q.z)))) || Math.abs(q.y - e[1]) > 6 || !R.inView(q.x, q.y + 1, q.z, 1.5)) continue; cand.push([dq, q]); }
     cand.sort(function (a, b) { return a[0] - b[0]; }); var shown = 0;
-    cand.forEach(function (cq) { var p = cq[1]; if (shown >= MAXN || (BC.seeChar && !BC.seeChar(p, e))) return; shown++;   // (v237: not through walls)
-      var wv = p.hand && Math.sin(T * 0.23 + p.seed) > 0.8 ? 1 : 0, talk = p.chat > T || (!!p.talk && Math.sin(T * 0.7 + p.seed) > 0.3);
+    cand.forEach(function (cq) { var p = cq[1]; if (shown >= MAXN || (BC.seeChar && !BC.seeChar(p, e))) return; shown++; if (!sh) p._drT = T;   // (v262: drawn just now - its name tag and its chatter go only with a pupil you can see)   // (v237: not through walls)
+      var wv = p.hand && Math.sin(T * 0.23 + p.seed) > 0.8 ? 1 : 0, talk = p.chat > T || p.say > T || (!!p.talk && !p.conv && Math.sin(T * 0.7 + p.seed) > 0.3);
       var pose = { t: T + p.seed, walk: p.walk || 0, seed: p.seed, sit: !!p.sit, seat: p.sit ? 0.47 : undefined, wave: wv, talk: talk };
-      if (p.gym) { var ex = BC.Char.exercise(p.gym, p.chat > T ? 0 : T + p.seed); pose = Object.assign({ t: T + p.seed, seed: p.seed, talk: p.chat > T }, ex);
+      if (p.gym) { var ex = BC.Char.exercise(p.gym, p.chat > T ? 0 : T + p.seed); pose = Object.assign({ t: T + p.seed, seed: p.seed, talk: p.chat > T || p.say > T }, ex);
         if (p.chat > T && p.gym === 'tread') pose.walk = 0;
         if (p.g.seat) pose.seat = p.g.seat; if (p.gym === 'bench') pose.lie = p.g.lie; }
       else if (p.tray) pose.arms = [[-0.72, 0.06, -0.95], [-0.72, 0.06, -0.95]];   // (carrying a tray in both hands)
@@ -160,5 +162,5 @@
       if (!R.inView(q[0], gy + 1, q[1], 4)) return; R.draw(cr.mesh, M4.trs(q[0], gy + 0.02, q[1], hd, 1, 1, 1), [1, 1, 1, 1], 0); });
   }
   BC.hooks = BC.hooks || []; BC.hooks.push({ update: update, draw: function (R2, c, t) { draw(R2, c, t, false); }, shadow: function (R2, c, t) { draw(R2, c, t, true); } });
-  BC.life = { list: function () { return LIFE; }, cars: function () { return CARS; } };
+  BC.life = { list: function () { return LIFE; }, cars: function () { return CARS; }, now: function () { return T; }, okLine: function (x0, z0, x1, z1, y) { return !!RP && lineOK(x0, z0, x1, z1, y); }, okAt: function (x, z, y) { return !!RP && okAt(x, z, y); } };
 })(window.BC = window.BC || {});

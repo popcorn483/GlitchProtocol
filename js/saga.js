@@ -148,6 +148,26 @@
       ['pix', 'Lesson logged: if someone online is very keen to make you feel special, check what they want from you.']] }],
     reward: { bits: 150, xp: 160 } });
 
+  // (v262) the school's own history, on the panels about the building (js/lore.js builds them and sets their spots)
+  q('x_archive', { title: 'The School on the Hill', ch: 1, giver: 'judge', spec: 'Side quest · the school’s history · data integrity', after: 'p_arrive',
+    offer: [['judge', 'Cadet - a moment. THE GLITCH has been at the school archive. Every date in it is scrambled: it has Oscar Wilde starting here in 2016.'],
+      ['judge', 'The history panels about the building are the backup copy. Go and read four of them, check the facts, and ADA can put the archive right.'],
+      ['judge', 'The timeline in the visitor foyer, the Old Portorans’ honours board, the panel about the two schools coming together - and the one about Portora Castle.']],
+    steps: [
+      { kind: 'puzzle', at: 'h_timeline', noTin: true, ok: 'Verified.', retry: 'That doesn’t match the panel. Read it again and come back.', hint: 'Find the timeline panel in the visitor foyer, by reception.', say: [['pix', 'The timeline: four hundred years, left to right. The archive’s copy has a date wrong. Check it.']],
+        q: ['When did King James I grant the charter that set up the Royal Schools - Portora among them?', ['1608', '1690', '1778', '1916'], 0, 'The 1608 charter. The school opened about ten years later near Lisnaskea, moved into Enniskillen in 1661 and up to Portora Hill in 1778.'] },
+      { kind: 'puzzle', at: 'h_portora', noTin: true, ok: 'Verified.', retry: 'That doesn’t match the board. Read it again and come back.', hint: 'Find the Old Portorans’ honours board.', say: [['pix', 'Gold letters on dark wood: Portora’s famous old boys. THE GLITCH has swapped two of the names round.']],
+        q: ['Which writer was a pupil at Portora from 1864 to 1871?', ['Oscar Wilde', 'Samuel Beckett', 'C. S. Lewis', 'Seamus Heaney'], 0, 'Oscar Wilde. Samuel Beckett came later - 1920 to 1923 - and played rugby and cricket for the school.'] },
+      { kind: 'puzzle', at: 'h_merge', noTin: true, ok: 'Verified.', retry: 'That doesn’t match the panel. Read it again and come back.', hint: 'Find the panel about the two schools becoming one.', say: [['pix', 'Two schools, one school. The archive says “one school, two schools”. Backwards.']],
+        q: ['Which two schools came together on 1 September 2016 to make Enniskillen Royal Grammar School?', ['Portora Royal School and Enniskillen Collegiate', 'Portora Royal School and the Royal School Armagh', 'Enniskillen Collegiate and the Royal School Dungannon', 'Two schools in Belfast'], 0, 'Portora Royal School, for boys, and Enniskillen Collegiate, for girls - on two sites at first, until the new building here on the Portora site.'] },
+      { kind: 'puzzle', at: 'h_castle', noTin: true, ok: 'Verified.', retry: 'That doesn’t match the panel. Read it again and come back.', hint: 'Find the panel about Portora Castle.', say: [['pix', 'Portora Castle - the ruin at the bottom of the hill, where the river runs into the lough. Last one.']],
+        q: ['Who had Portora Castle built, about 1613?', ['Sir William Cole', 'King James I', 'Oscar Wilde', 'Samuel Beckett'], 0, 'Sir William Cole, during the Plantation. It is a ruin partly because Portora boys, out of school when they shouldn’t have been, blew a piece of it up with home-made gunpowder in the 1800s. Please don’t.'] },
+      { kind: 'talk', npc: 'judge', hint: 'Go back to Dr McCallum in the History rooms (Level 01).', say: [
+        ['judge', 'All four checked? Then ADA can rebuild the archive from them. Thank you, Cadet.'],
+        ['judge', 'Four hundred years, two schools, one building. THE GLITCH can scramble a database - but not what everyone in this school already knows.'],
+        ['pix', 'Lesson logged: keep a backup, and check it against a source you trust.']] }],
+    reward: { bits: 120, xp: 140 } });
+
   // ---------------- the chapters' briefings: Mr Butler warps in as each one begins ----------------
   var BRIEF = {
     2: [['mrb', '*ZAP* Don’t mind me - just materialising. Teleporting is quicker than the stairs.'],

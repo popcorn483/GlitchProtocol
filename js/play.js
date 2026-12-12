@@ -1233,8 +1233,8 @@
     PUZ = s; try {
       if (s.say) await dialog(s.say);
       var a = await dialog([['pix', '<b>' + esc(s.q[0]) + '</b>']], s.q[1]);
-      if (a === s.q[2]) { sfx('good'); await dialog([['pix', 'Cracked it! ' + esc(s.q[3])]]); reward(30, 15); advanceQ(Q); }
-      else { sfx('bad'); await dialog([['pix', 'Hmm, not that one. Step away and come back to the tin to have another go.']]); PUZ = { wait: s }; return; }
+      if (a === s.q[2]) { sfx('good'); await dialog([[s.who || 'pix', (s.ok || 'Cracked it!') + ' ' + esc(s.q[3])]]); reward(30, 15); advanceQ(Q); }
+      else { sfx('bad'); await dialog([[s.who || 'pix', s.retry || 'Hmm, not that one. Step away and come back to the tin to have another go.']]); PUZ = { wait: s }; return; }
     } finally { if (PUZ === s) PUZ = null; } }
   function puzzleTick() { if (PUZ && PUZ.wait) { var s = PUZ.wait, p = SPOT[s.at]; if (!p || Math.hypot(me.x - p[0], me.z - p[2]) > 5) PUZ = null; } }
   // ---- the Pitch Sprint: the clock starts at the first hoop; all ten inside the limit ----
@@ -1290,6 +1290,7 @@
         else if (dk) duckModel(R, o.x, o.y, o.z, o.h, 0.4, false); }); });
     // the dead drops: a tin with a soft purple glow while the job is on
     activeQuests().forEach(function (Q) { var s = stepOf(Q); if (!s || s.kind !== 'puzzle') return; var p = SPOT[s.at]; if (!p || Math.hypot(p[0] - e[0], p[2] - e[2]) > 90) return;
+      if (s.noTin) { R.draw(bx, M4.trs(p[0], p[1] + 2.55 + 0.06 * Math.sin(T * 2.2), p[2], T * 1.3, 0.16, 0.16, 0.16, Math.PI / 4, Math.PI / 4), [1, 0.82, 0.3, 1], 0.9 + 0.3 * Math.sin(T * 4)); return; }   // (v262: a history panel to read - a gold marker over it, no tin)
       R.draw(mc.rbox || bx, M4.trs(p[0], p[1] + 0.12, p[2], 0.4, 0.34, 0.2, 0.24), [0.55, 0.58, 0.62, 1], 0); R.draw(bx, M4.trs(p[0], p[1] + 0.23, p[2], 0.4, 0.3, 0.02, 0.2), [0.75, 0.45, 1, 1], 0.6 + 0.4 * Math.sin(T * 4)); });
     // the sprint's hoops: gold the next, cyan the rest
     if (RACE) RACE.rings.forEach(function (rg, i) { if (i < RACE.i) return; var nx = i === RACE.i, s0 = nx ? 1.55 + 0.08 * Math.sin(T * 6) : 1.4;
@@ -1950,10 +1951,17 @@
     // (v240: the squads' and the crew's names are clear from the touchline - out to 38 m, with room of their own on screen)
     var nScn = 0; SCN.forEach(function (q) { var d = Math.hypot(q[0] - me.x, q[2] - me.z); if (d < 38 && Math.abs(q[1] - me.y) < 6) { nScn++; put(q[0], q[1] + 2.0, q[2], esc(q[3]) + '<small>' + esc(q[4]) + '</small>', 'kit', d + 0.01, Math.max(q[3].length, q[4].length * 0.8)); } });
     maxN += Math.min(nScn, small ? 4 : 12);
-    // (and the pupils about the school: their names, close to)
-    var LF = BC.life && BC.life.list ? BC.life.list() : [];
-    LF.forEach(function (p, k) { var d = Math.hypot(p.x - me.x, p.z - me.z); if (d < 6.5 && Math.abs(p.y - me.y) < 2 && BC.lifeName && seen(p.x, p.y + 1, p.z)) { var nm = BC.lifeName(p, k); if (nm) put(p.x, p.y + (p.sit ? 1.25 : 1.55), p.z, esc(nm) + '<small>' + (p.chat > T ? '💬' : 'Pupil') + '</small>', 'pup', d, nm.length + 4); } });
     cand.sort(function (a, b) { return a[0] - b[0]; }); cand.forEach(place);
+    // (and the pupils about the school - every one of them named, with their year, out to 13 m: v262. Only those drawn this moment, nearest
+    //  first, with a place of their own on screen after the teachers' and the cast's; a tag that would land on another is lifted clear of it)
+    var LF = BC.life && BC.life.list ? BC.life.list() : [], lt = BC.life && BC.life.now ? BC.life.now() : T, pc = [];
+    LF.forEach(function (p, k) { if (!(p._drT > lt - 0.35)) return; var d = Math.hypot(p.x - me.x, p.z - me.z); if (d < 13 && Math.abs(p.y - me.y) < 2) pc.push([d, p, k]); });
+    pc.sort(function (a, b) { return a[0] - b[0]; }); cand = []; maxN = shown + (small ? 4 : 12);
+    pc.slice(0, small ? 8 : 18).forEach(function (q) { var p = q[1]; if (!(p._svT > T - 0.25 && p._svT <= T)) { p._svT = T; p._sv = seen(p.x, p.y + 1, p.z); }   // (the line of sight re-checked four times a second)
+      if (!BC.lifeName || !p._sv) return; var nm = BC.lifeName(p, q[2]); if (!nm) return;
+      var inf = BC.lifeInfo ? BC.lifeInfo(p) : null, sub = p.chat > T || p.say > lt ? '💬' : inf ? inf.short : 'Pupil';
+      put(p.x, p.y + (p.sit ? 1.25 : 1.55), p.z, esc(nm) + '<small>' + esc(sub) + '</small>', 'pup', q[0], (nm.length + sub.length) * 0.82 + 2); });
+    cand.forEach(function (c) { var n0 = shown; place(c); if (shown === n0 && shown < maxN) { var c2 = c.slice(); c2[2] += small ? 0.32 : 0.36; place(c2); } });
     for (var i = shown; i < labelPool.length; i++) labelPool[i].style.display = 'none';
   }
   function seen(x, y, z) {   // a clear line from the eye (walls block labels)

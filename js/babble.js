@@ -45,7 +45,7 @@
   }
   function on() { try { return localStorage.getItem('mbctf-voices') !== '0'; } catch (e) { return true; } }
   function speak(text, who) {
-    stop(); if (!on()) return 0; var c = ac(); if (!c) return 0; var V = voice(who), S = syllables(text); if (!S.length) return 0;
+    stop(); if (!on()) return 0; var c = ac(); if (!c) return 0; var V = voice(who), S = syllables(text); if (!S.length) return 0; if (who && who.gain) V.vol *= who.gain;   // (v262: overheard chatter, quieter with distance)
     var t = c.currentTime + 0.05, dur = 1 / V.rate, n = S.length;
     S.forEach(function (sy, k) {
       var u = k / Math.max(1, n - 1), F = VOW[sy[0]] || VOW.a, len = dur * (0.62 + Math.random() * 0.3);
