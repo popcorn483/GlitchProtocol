@@ -1346,6 +1346,31 @@
               var oc = [(o0[0] + o1[0]) / 2 - cw[0], 0, (o0[2] + o1[2]) / 2 - cw[1]], ic = [-((i0[0] + i1[0]) / 2 - cw[0]), 0, -((i0[2] + i1[2]) / 2 - cw[1])];
               quad(o0, o1, O1, O0, oc); quad(i0, i1, I1, I0, ic); }   // (its edges: the outer string and the inner one against the core)
             B.add(pr, M4.trs(0, 0, 0, 0, 1, 1, 1), hex('#e4e0d8'), MT.ceilPlain); })();
+          // (v267) the floor round the head of the stairwell finished to the stair's true outline: the opening is cut in 0.2 m squares of the
+          //  part's frame (the stair stands at an odd angle to it), which left a saw-toothed dark edge all round - the floor is laid back over
+          //  the teeth, 3 mm proud, right up to the curve and the legs' edges, and over the core and the half-disc inside the turn
+          if (st.rot) (function () { var M = 0.5, yF = y1 + 0.003, pr = { p: [], n: [] }, xm = Math.min(st.x0, xb), NA = 32;
+            function P3(x, z) { var q = ucF(st, x, z); return [q[0], yF, q[1]]; }
+            function tri(A, B2, C) { var u1 = [B2[0] - A[0], 0, B2[2] - A[2]], u2 = [C[0] - A[0], 0, C[2] - A[2]], ny = u1[2] * u2[0] - u1[0] * u2[2]; if (Math.abs(ny) < 1e-9) return;
+              if (ny < 0) { var t = B2; B2 = C; C = t; } pr.p.push(A, B2, C); pr.n.push([0, 1, 0], [0, 1, 0], [0, 1, 0]); }
+            function rect(x0r, z0r, x1r, z1r) { var a = P3(x0r, z0r), b = P3(x1r, z0r), cc = P3(x1r, z1r), d = P3(x0r, z1r); tri(a, b, cc); tri(a, cc, d); }
+            for (var k = 0; k < NA; k++) { var t0 = Math.PI / 2 - k * Math.PI / NA, t1 = Math.PI / 2 - (k + 1) * Math.PI / NA;
+              var o0 = P3(c[0] + Math.cos(t0) * ro, c[1] + Math.sin(t0) * ro), o1 = P3(c[0] + Math.cos(t1) * ro, c[1] + Math.sin(t1) * ro);
+              var O0 = P3(c[0] + Math.cos(t0) * (ro + M), c[1] + Math.sin(t0) * (ro + M)), O1 = P3(c[0] + Math.cos(t1) * (ro + M), c[1] + Math.sin(t1) * (ro + M));
+              tri(o0, O0, O1); tri(o0, O1, o1);                                                                                  // (the ring outside the turn)
+              var i0 = P3(c[0] + Math.cos(t0) * ri, c[1] + Math.sin(t0) * ri), i1 = P3(c[0] + Math.cos(t1) * ri, c[1] + Math.sin(t1) * ri); tri(P3(c[0], c[1]), i0, i1); }   // (the half-disc inside it)
+            rect(xm - M, c[1] - ri, c[0], c[1] + ri);                 // (the core between the legs)
+            rect(xb - M, c[1] - ro - M, c[0], c[1] - ro);             // (along the outside of the second leg)
+            rect(xb - M, c[1] - ro, xb, c[1] - ri);                   // (beyond the second leg's end, where it comes out onto the floor)
+            rect(c[0] - M, c[1] + ri, c[0], c[1] + ro + M);           // (where the turn meets the first leg, left under the floor)
+            var FM = FLOORM[part.kind] || FLOORM.nb; B.add(pr, M4.trs(0, 0, 0, ang, 1, 1, 1), FM[1], FM[0]);
+            // (and it is floor to walk on: the ring, the core and the half-disc as solid pieces, matching what is drawn)
+            var aqR = ang - TH - (st.rot || 0), cR = function (x0r, z0r, x1r, z1r) { var q = ucF(st, (x0r + x1r) / 2, (z0r + z1r) / 2), w = W(q[0], q[1]); cols.add(w[0], w[1], (x1r - x0r) / 2, (z1r - z0r) / 2, aqR, y1 - 0.3, yF, 3); };
+            for (var k2 = 0; k2 < NA; k2++) { var ta = Math.PI / 2 - (k2 + 0.5) * Math.PI / NA, rm2 = ro + M / 2, mq = ucF(st, c[0] + Math.cos(ta) * rm2, c[1] + Math.sin(ta) * rm2), mw = W(mq[0], mq[1]);
+              cols.add(mw[0], mw[1], rm2 * Math.PI / NA / 2 + 0.02, M / 2, ang + (st.m ? -1 : 1) * (Math.PI / 2 - ta) - TH - (st.rot || 0), y1 - 0.3, yF, 3); }
+            cR(xm - M, c[1] - ri, c[0], c[1] + ri); cR(xb - M, c[1] - ro - M, c[0], c[1] - ro); cR(xb - M, c[1] - ro, xb, c[1] - ri); cR(c[0] - M, c[1] + ri, c[0], c[1] + ro + M);
+            for (var j2 = 0; j2 < 4; j2++) { var zh = Math.sqrt(Math.max(0, ri * ri - Math.pow((j2 + 1) * ri / 4, 2))); if (zh > 0.05) cR(c[0] + j2 * ri / 4, c[1] - zh, c[0] + (j2 + 1) * ri / 4, c[1] + zh); }
+          })();
           // its enclosure: the core it turns round (a wall at the inner edge of both legs and of the half turn) and the curved wall
           // round the outside of the turn, a storey high - carried up to a rail's height on the top floor, where no stair goes on up;
           // balustrades up the open outer edges of the legs, and round the head of the stairwell on the floor above
@@ -1358,7 +1383,15 @@
             var a2 = Math.atan2(pb[0] - pa[0], pb[1] - pa[1]) + Math.PI / 2, mx = (pa[0] + pb[0]) / 2, mz = (pa[1] + pb[1]) / 2;
             B.add(P.box(), M4.trs(mx, (ya + yb) / 2, mz, a2, L + (mat === MT.glass ? 0 : 0.02), yb - ya, th), col, mat); cols.add(mx, mz, L / 2 + 0.01, th / 2, a2, ya, yb, kind); }   // (v257: glass panels butt exactly - each stepping up from the last, overlapped by 2 cm they had shimmered at every joint)
           var nW = 24;
-          for (var k2 = 0; k2 < nW; k2++) { var ta = Math.PI / 2 - k2 * Math.PI / nW, tb = Math.PI / 2 - (k2 + 1) * Math.PI / nW;
+          if (st.open) {   // (v267: a stair standing open in a hall - the technology area's: no walls round its turn, glass balustrades rising with the
+            //  treads along both edges of the turn, and on the floor it climbs to a glass guard round the head of the stairwell, its foot set on
+            //  the rising balustrade's top so the two never overlap)
+            for (var kq = 0; kq < nArc; kq++) { var tq0 = Math.PI / 2 - kq * Math.PI / nArc, tq1 = Math.PI / 2 - (kq + 1) * Math.PI / nArc, ytq = y0 + (nA + kq + 1) * rh2;
+              [ro + 0.03, ri - 0.03].forEach(function (rr) { var xa = c[0] + Math.cos(tq0) * rr, za = c[1] + Math.sin(tq0) * rr, xb2 = c[0] + Math.cos(tq1) * rr, zb2 = c[1] + Math.sin(tq1) * rr;
+                seg(xa, za, xb2, zb2, y0, ytq + 0.02, 0.12, WC, MT.plaster, 1);   // (a plastered string from the floor up to the treads: the well under the turn closed off)
+                seg(xa, za, xb2, zb2, ytq + 0.02, ytq + 1.0, 0.03, COL.glass, MT.glass, 1); seg(xa, za, xb2, zb2, ytq + 0.96, ytq + 1.02, 0.05, COL.rail, MT.metal, 8);
+                if (topmost && ytq + 1.02 < y1 + 1.0) { seg(xa, za, xb2, zb2, Math.max(y1, ytq + 1.02), y1 + 1.0, 0.03, COL.glass, MT.glass, 1); seg(xa, za, xb2, zb2, y1 + 0.96, y1 + 1.02, 0.05, COL.rail, MT.metal, 8); } }); } }
+          for (var k2 = 0; k2 < nW && !st.open; k2++) { var ta = Math.PI / 2 - k2 * Math.PI / nW, tb = Math.PI / 2 - (k2 + 1) * Math.PI / nW;
             seg(c[0] + Math.cos(ta) * (ro + 0.08), c[1] + Math.sin(ta) * (ro + 0.08), c[0] + Math.cos(tb) * (ro + 0.08), c[1] + Math.sin(tb) * (ro + 0.08), y0, wTop, 0.16, WC, MT.plaster, 1);
             seg(c[0] + Math.cos(ta) * (ri - 0.08), c[1] + Math.sin(ta) * (ri - 0.08), c[0] + Math.cos(tb) * (ri - 0.08), c[1] + Math.sin(tb) * (ri - 0.08), y0, wTop, 0.16, WC, MT.plaster, 1); }
           [1, -1].forEach(function (sg) { seg((sg > 0 ? st.x0 : xb) + 0.02, c[1] + sg * (ri - 0.08), c[0] + 0.02, c[1] + sg * (ri - 0.08), y0, wTop, 0.16, WC, MT.plaster, 1); });
@@ -1371,6 +1404,7 @@
               if (g > 0) seg(xg0, c[1] + ro + 0.03, xg1, c[1] + ro + 0.03, ya1, ya1 + 1.0, 0.04, COL.glass, MT.glass, 1);
               seg(xg0, c[1] + ro + 0.03, xg1, c[1] + ro + 0.03, ya1 + 0.96, ya1 + 1.02, 0.06, COL.rail, MT.metal, 8); }
             var yq = yb1;   // (the -z leg: the quarter from xg0 to xg1 sits at the top of the stair, highest at x0)
+            if (st.open) seg(xg0, c[1] - ro - 0.03, xg1, c[1] - ro - 0.03, y0, yq - rh2 + 0.02, 0.12, WC, MT.plaster, 1);   // (v268: an open stair's string down to the floor under its second leg)
             seg(xg0, c[1] - ro - 0.03, xg1, c[1] - ro - 0.03, yq, yq + 1.0, 0.04, COL.glass, MT.glass, 1);
             seg(xg0, c[1] - ro - 0.03, xg1, c[1] - ro - 0.03, yq + 0.96, yq + 1.02, 0.06, COL.rail, MT.metal, 8);
           }
@@ -1613,7 +1647,7 @@
         cols.add((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, 0, top, 3); }
       // the deck: the stage between its walls, the alcove by the north steps, and the apron through the opening
       slab(-62.433, -60.909, -56.744, -51.566, SH); slab(-57.82, -61.874, -56.744, -60.909, SH); slab(-56.744, -59.25, -56.14, -52.95, SH);
-      B.add(P.box(), M4.trs(-56.165, SH + 0.002, -56.1, 0, 0.05, 0.004, 6.3), EDGE, MT.paint);   // (the apron's white edge)
+      [0, 1, 2, 3].forEach(function (i) { var xe = -56.165 + i * 0.3, ye = SH - i * 0.2; B.add(P.box(), M4.trs(xe, ye + 0.002, -56.1, 0, 0.05, 0.004, 6.3), EDGE, MT.paint); });   // (white nosings: the apron's edge and each step's)
       function flight(n, x0, z0, x1, z1, axis, upTo) {   // n treads rising towards (axis 'x-' / 'x+' / 'z-' / 'z+'), the top one at upTo - 0.2
         for (var i = 0; i < n; i++) { var t = upTo - 0.2 * (n - i), a, b;
           if (axis === 'x-') { b = x1 - i * (x1 - x0) / n; a = b - (x1 - x0) / n; slab(a, z0, b, z1, t); }
@@ -1621,11 +1655,11 @@
           else if (axis === 'z-') { b = z1 - i * (z1 - z0) / n; a = b - (z1 - z0) / n; slab(x0, a, x1, b, t); }
           else { a = z0 + i * (z1 - z0) / n; b = a + (z1 - z0) / n; slab(x0, a, x1, b, t); } } }
       // (treads listed from the bottom: each 0.2 m up, the last one level with the deck)
-      flight(3, -56.14, -59.25, -55.24, -57.85, 'x-', SH); flight(3, -56.14, -54.35, -55.24, -52.95, 'x-', SH);   // into the hall
+      flight(3, -56.14, -59.25, -55.24, -52.95, 'x-', SH);   // into the hall: the whole width of the opening (v268: no edge to fall off)
       flight(3, -58.52, -51.566, -56.744, -50.666, 'z-', SH);                                                   // down into the south wing
       flight(3, -58.826, -62.2, -57.92, -61.3, 'z+', SH); slab(-58.826, -61.3, -57.92, -60.909, SH);           // up from the lift lobby
       [[-61.75, -60.775, -59.15], [-57.3, -56.325, -54.7]].forEach(function (q) {                               // the side steps in the corridor
-        flight(3, -63.7, q[0], -62.738, q[1], 'z+', SH); slab(-63.7, q[1], -62.738, q[2], SH);
+        flight(3, -63.7, q[0], -62.738, q[1], 'z+', SH); slab(-63.7, q[1], -62.43, q[2], SH);   // (the landing runs on under the door to the deck)
         // (a steel balustrade along their open side and the landing's end)
         var y1 = SH + 1.0;
         B.add(P.box(), M4.trs(-63.67, y1, (q[0] + q[2]) / 2, 0, 0.05, 0.05, q[2] - q[0]), STEEL, MT.metal);
@@ -2120,6 +2154,40 @@
           c.dead = true; }); gone++; (BC.__slv2 = BC.__slv2 || []).push([+L0[ids[0]].cx.toFixed(2), +L0[ids[0]].cz.toFixed(2), +L0[ids[0]].y0.toFixed(2)]); });
       if (gone) { var keep = cols.list.filter(function (c) { return !c.dead; }); cols.list.length = 0; keep.forEach(function (c) { cols.list.push(c); }); if (cols.rebuild) cols.rebuild(); }
       info.slivers = gone;
+    })();
+    // ---- (v268) no sudden drops: wherever a floor, a landing or a step's open edge stands more than 0.55 m over what lies beside it
+    //      and nothing guards it - a wall, glazing, a rail, a door - a glass balustrade with a steel handrail goes along that edge, a
+    //      metre high, as building regulations would have it. (Not across a doorway, nor a lift's mouth; only round the school itself) ----
+    (function () { var t0 = (window.performance || Date).now(), nSeg = 0, GL = COL.glass, RL = COL.rail;
+      var DRS = []; S.parts.forEach(function (p) { var a = p.ang || 0, ca = Math.cos(a), sa = Math.sin(a);
+        p.levels.forEach(function (Lv) { (Lv.doors || []).forEach(function (d) { var cx = (d[0] + d[2]) / 2, cz = (d[1] + d[3]) / 2; DRS.push([cx * ca + cz * sa, -cx * sa + cz * ca, Lv.y + (typeof d[4] === 'number' ? d[4] : 0), Math.max(d[2] - d[0], d[3] - d[1])]); }); }); });
+      function inside(c, x, z, m) { var l = cols.local(c, x, z); return Math.abs(l[0]) <= c.hw + m && Math.abs(l[1]) <= c.hd + m; }
+      function support(x, z, h) { var L = cols.near(x, z), best = -1e9; for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.dead || (c.kind !== 3 && c.kind !== 5 && c.kind !== 4) || c.y1 > h + 0.42 || c.y1 <= best) continue; if (inside(c, x, z, 0)) best = c.y1; }
+        var g = groundAt(x, z); return g <= h + 0.42 && g > best ? g : best; }
+      function guarded(x0, z0, x1, z1, h) { for (var u = 0.1; u <= 1.001; u += 0.3) { var x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u, L = cols.near(x, z);
+          for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.dead || c.kind === 3 || c.kind === 4 || c.kind === 5) continue; if (c.y0 > h + 1.0 || c.y1 < h + 0.55) continue; if (inside(c, x, z, 0.02)) return true; } } return false; }
+      function exempt(x, z, h) { if (DRS.some(function (d) { return Math.abs(d[2] - h) < 1.3 && Math.hypot(d[0] - x, d[1] - z) < d[3] / 2 + 0.9; })) return true;
+        return LIFTS.some(function (l) { return x > l.x0 - 0.6 && x < l.x1 + 0.6 && z > l.z0 - 0.6 && z < l.z1 + 0.6; }); }
+      var LIST = cols.list.filter(function (c) { return !c.dead && !c.game && (c.kind === 3 || c.kind === 5) && c.cx > -100 && c.cx < 80 && c.cz > -170 && c.cz < 12 && c.hw > 0.04 && c.hd > 0.04; }), ADD = [];
+      LIST.forEach(function (c) { var h = c.y1;
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (sd) {   // (each side, in the piece's own frame: its outward normal sd, along it the other axis)
+          var along = sd[0] ? c.hd : c.hw, off = sd[0] ? c.hw : c.hd, n = Math.max(1, Math.round(along * 2 / 0.4)), flags = [];
+          for (var k = 0; k < n; k++) { var t = -along + (k + 0.5) * 2 * along / n, lx = sd[0] ? sd[0] * off : t, lz = sd[0] ? t : sd[1] * off;
+            var ex = c.cx + lx * c.ca + lz * c.sa, ez = c.cz - lx * c.sa + lz * c.ca, nx = sd[0] * c.ca + sd[1] * c.sa, nz = -sd[0] * c.sa + sd[1] * c.ca;
+            var ox = ex + nx * 0.3, oz = ez + nz * 0.3, sup = support(ox, oz, h);
+            flags.push(h - sup > 0.55 && !guarded(ex - nx * 0.05, ez - nz * 0.05, ox, oz, h) && !exempt(ex, ez, h) && support(ex - nx * 0.15, ez - nz * 0.15, h) > h - 0.05 ? [t, ex, ez, nx, nz] : null); }
+          for (var a = 0; a < n; a++) { if (!flags[a]) continue; var b = a; while (b + 1 < n && flags[b + 1]) b++;
+            var tA = Math.max(-along, flags[a][0] - along / n), tB = Math.min(along, flags[b][0] + along / n);
+            ADD.push([c, sd, off, tA, tB, h]); a = b; } }); });
+      ADD.forEach(function (q) { var c = q[0], sd = q[1], off = q[2] - 0.03, h = q[5];
+        function W2(t) { var lx = sd[0] ? sd[0] * off : t, lz = sd[0] ? t : sd[1] * off; return [c.cx + lx * c.ca + lz * c.sa, c.cz - lx * c.sa + lz * c.ca]; }
+        var A = W2(q[3]), Bq = W2(q[4]), L = Math.hypot(Bq[0] - A[0], Bq[1] - A[1]); if (L < 0.15) return;
+        var nx2 = sd[0] * c.ca + sd[1] * c.sa, nz2 = -sd[0] * c.sa + sd[1] * c.ca, mid = W2((q[3] + q[4]) / 2); if (guarded(mid[0] - nx2 * 0.05, mid[1] - nz2 * 0.05, mid[0] + nx2 * 0.3, mid[1] + nz2 * 0.3, h)) return;   // (one along it already)
+        var a2 = Math.atan2(-(Bq[1] - A[1]), Bq[0] - A[0]), mx = (A[0] + Bq[0]) / 2, mz = (A[1] + Bq[1]) / 2;
+        B.add(P.box(), M4.trs(mx, h + 0.5, mz, a2, L, 0.96, 0.02), GL, MT.glass); B.add(P.box(), M4.trs(mx, h + 0.99, mz, a2, L + 0.02, 0.05, 0.05), RL, MT.metal);
+        [A, Bq].forEach(function (e) { B.add(P.box(), M4.trs(e[0], h + 0.5, e[1], a2, 0.04, 1.0, 0.04), RL, MT.metal); });
+        cols.add(mx, mz, L / 2, 0.03, a2, h, h + 1.02, 2); nSeg++; (BC.__guards = BC.__guards || []).push([+mx.toFixed(2), +h.toFixed(2), +mz.toFixed(2), +L.toFixed(2)]); });
+      info.guards = nSeg; if (window.console) console.log('[guards] ' + nSeg + ' edges guarded in ' + Math.round((window.performance || Date).now() - t0) + ' ms');
     })();
     var DB = new BC.Builder().splitDetail();   // (the grounds' dressing - cars, buses, benches, bins, lamps, markings: a mesh of its own, drawn within 260 m)
     if (BC.dressing) BC.dressing({ FOREST: FOREST, S: S, info: info, B: DB, G: G, cols: cols, P: P, M4: M4, MT: MT, hex: hex, groundAt: groundAt, clsAt: clsAt, inFoot: inFoot, PRIMS: PRIMS, meshH: function (x, z) { return meshH(x, z); } });   // (meshH: the drawn ground, so paint lies flush on the tarmac laid over it)   // (js/dressing.js: the renders' cars, letters, benches, rooflights)

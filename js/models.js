@@ -111,6 +111,20 @@
     var y2 = 0.019; P.quad([-0.043, y2, -0.1], [-0.043, y2, 0.1], [-0.061, y2, 0.1], [-0.061, y2, -0.1], [0, 1, 0]);   // (the space bar)
     return (cache.keys = P); }
   function mouse() { if (cache.mouse) return cache.mouse; return (cache.mouse = rbox(0.11, 0.032, 0.062, 0.015, 1)); }
-  BC.MODELS = { Prim: Prim, tube: tube, rbox: rbox, cube: cube, chairShell: chairShell, chairFrame: chairFrame, stoolFrame: stoolFrame, deskFrame: deskFrame,
+  // ---- a task chair: padded seat and back on a gas lift, a five-star base on castors (faces +x) ----
+  function officeSeat() { if (cache.oseat) return cache.oseat; var P = new Prim();
+    function add(Q, dx, dy, dz) { Q.p.forEach(function (p, i) { P.p.push([p[0] + dx, p[1] + dy, p[2] + dz]); P.n.push(Q.n[i]); }); }
+    add(rbox(0.47, 0.075, 0.48, 0.03, 2), 0.01, 0.43, 0);       // the seat cushion
+    add(rbox(0.07, 0.5, 0.45, 0.03, 2), -0.25, 0.6, 0);         // the back
+    return (cache.oseat = P); }
+  function officeFrame() { if (cache.oframe) return cache.oframe; var P = new Prim();
+    tube(P, [0, 0.1, 0], [0, 0.43, 0], 0.026, 8, true);                                   // the gas lift
+    cube(P, -0.27, 0.45, -0.025, -0.21, 0.66, 0.025);                                     // the back's upright
+    for (var k = 0; k < 5; k++) { var a = k / 5 * Math.PI * 2 + 0.3, x = Math.cos(a) * 0.31, z = Math.sin(a) * 0.31;
+      tube(P, [0, 0.1, 0], [x, 0.065, z], 0.018, 6, false);                               // a spoke of the base
+      tube(P, [x, 0.03, z - 0.025], [x, 0.03, z + 0.025], 0.03, 8, true); }               // its castor
+    [-1, 1].forEach(function (e) { tube(P, [-0.05, 0.47, e * 0.25], [-0.05, 0.64, e * 0.25], 0.012, 6, false); cube(P, -0.17, 0.635, e * 0.25 - 0.03, 0.12, 0.66, e * 0.25 + 0.03); });   // the arms
+    return (cache.oframe = P); }
+  BC.MODELS = { Prim: Prim, tube: tube, rbox: rbox, cube: cube, officeSeat: officeSeat, officeFrame: officeFrame, chairShell: chairShell, chairFrame: chairFrame, stoolFrame: stoolFrame, deskFrame: deskFrame,
     monitorBody: monitorBody, monitorFace: monitorFace, keyboard: keyboard, keys: keys, mouse: mouse };
 })(window.BC = window.BC || {});

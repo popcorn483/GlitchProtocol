@@ -987,6 +987,18 @@
       p = spotNear(bx, bz, r[2], fr.desk[0] + ix * 0.6, fr.desk[1] + iz * 0.6, droom || room, 1.4, 0.25); ry = Math.atan2(ix, iz); }
     if (!p && fr && !off) { var fx0 = fr.front[0] + fr.inn[0] * 1.25 + fr.side[0] * 1.5, fz0 = fr.front[1] + fr.inn[1] * 1.25 + fr.side[1] * 1.5; p = spotNear(fx0, fz0, r[2], r[0], r[1], room, 4.5); ry = Math.atan2(fr.inn[0], fr.inn[1]); }
     if (!p) { var ox = off ? Math.sin(off) * 2.2 : 0, oz = off ? Math.cos(off) * 2.2 : 0; p = spotNear(r[0] + ox, r[1] + oz, r[2], r[0], r[1], room, 6); if (p) ry = Math.atan2(r[0] - p[0], r[1] - p[2]); }
+    // (v268: a teacher must end up in the room they teach in - the fitted room found for a label can be the one next door (Mr Sloane
+    //  had been put in the Fitness Room, Mr McDevitt in the corridor outside the Manufacture Room): where the room schedule names the
+    //  room the spot is in, it must be theirs; where it gives the room no extent, the spot must be in the same room as its label)
+    var BXS = SR.filter(function (q) { return (q[3] === r[3] || (alt && q[3] === alt)) && q[4] && Math.abs(q[2] - r[2]) < 0.5; }).map(function (q) { return q[4]; });
+    function rightRoom(q) { if (!q) return false; var nm = srName(q[0], q[1], q[2]), ok = nm === r[3] || (alt && nm === alt);
+      if (nm && !ok) return false; if (BXS.length && !BXS.some(function (b) { return q[0] > b[0] + 0.3 && q[0] < b[2] - 0.3 && q[2] > b[1] + 0.3 && q[2] < b[3] - 0.3; })) return false;   // (within the schedule's extent for a room of that name, where it gives one)
+      if (nm) return true; return !BC.roomAt || !room || BC.roomAt(q[0], q[1] + 0.1, q[2]) === room; }
+    if (BXS.length && !(r[0] > BXS[0][0] && r[0] < BXS[0][2] && r[1] > BXS[0][1] && r[1] < BXS[0][3])) {   // (a label standing outside its room's extent: look round the middle of the room instead)
+      var bm = BXS[0]; r = [(bm[0] + bm[2]) / 2, (bm[1] + bm[3]) / 2, r[2], r[3], r[4]]; room = BC.roomAt ? BC.roomAt(r[0], r[2], r[1]) : room; }
+    if (p && !rightRoom(p)) { var p2 = null;
+      for (var tries = 0; tries < 3 && !p2; tries++) { var cand = spotNear(r[0], r[1], r[2], r[0], r[1], room, 4 + tries * 2.5, 0.35); if (rightRoom(cand)) p2 = cand; }
+      if (p2) { p = p2; ry = Math.atan2(r[0] - p[0], r[1] - p[2]); if (fr && fr.inn) ry = Math.atan2(fr.inn[0], fr.inn[1]); } }
     if (!p) p = [r[0], floorAt(r[0], r[1], r[2] + 0.3), r[1]];
     return { p: take(p), ry: ry, room: name, inside: true };
   }

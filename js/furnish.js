@@ -119,9 +119,12 @@
           var dh = lp(-w / 2 + (k + 0.5) * dw, e * (d / 2 + 0.012)); FB.add(P.box(), M4.trs(dh[0], y + h - TT - 0.075, dh[1], A, 0.1, 0.012, 0.016), CHROME, MT.metal); } });
       stats.items += 3;
       cols.add(c[0], c[1], Math.max(0.12, w / 2 - 0.1), Math.max(0.12, d / 2 - 0.1), o.a, y, y + h, 7); }
-    function sofa(o, u, v, w, y, face, col) { var c = at(o, u, v), b = at(o, u + face * 0.32, v);
-      bx(c[0], c[1], y + 0.1, y + 0.45, o.a, w, 0.85, col, MT.paint); bx(b[0], b[1], y + 0.45, y + 0.85, o.a, w, 0.2, col, MT.paint);
-      [-1, 1].forEach(function (e) { var q = at(o, u, v + e * (w / 2 - 0.1)); bx(q[0], q[1], y + 0.45, y + 0.62, o.a, 0.2, 0.85, col, MT.paint); });
+    function sofa(o, u, v, w, y, face, col) { var c = at(o, u, v), b = at(o, u + face * 0.32, v);   // (v268: upholstered - soft rounded base, back and arms, seat cushions, little feet)
+      FB.add(MD.rbox(w, 0.3, 0.85, 0.06, 2), M4.trs(c[0], y + 0.1, c[1], o.a, 1, 1, 1), col, MT.paint); FB.add(MD.rbox(w - 0.1, 0.42, 0.22, 0.08, 2), M4.trs(b[0], y + 0.4, b[1], o.a, 1, 1, 1), col, MT.paint);
+      var nCu = Math.max(1, Math.round((w - 0.4) / 0.6)), cw2 = (w - 0.42) / nCu, cc = at(o, u - face * 0.06, v);
+      for (var cu = 0; cu < nCu; cu++) { var cq = at(o, u - face * 0.06, v - (w - 0.42) / 2 + (cu + 0.5) * cw2); FB.add(MD.rbox(cw2 - 0.02, 0.12, 0.62, 0.05, 2), M4.trs(cq[0], y + 0.38, cq[1], o.a, 1, 1, 1), col, MT.paint); }
+      [-1, 1].forEach(function (e) { var q = at(o, u, v + e * (w / 2 - 0.1)); FB.add(MD.rbox(0.2, 0.28, 0.85, 0.07, 2), M4.trs(q[0], y + 0.35, q[1], o.a, 1, 1, 1), col, MT.paint); });
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { var q = at(o, u + e[1] * 0.36, v + e[0] * (w / 2 - 0.08)); FB.add(P.cyl(8, 1, 1, true), M4.trs(q[0], y + 0.05, q[1], 0, 0.05, 0.1, 0.05), hex('#2a2018'), MT.wood); });
       cols.add(c[0], c[1], w / 2 - 0.1, 0.32, o.a, y, y + 0.6, 7); }
     function drums(x, z, a) {   // a drum kit: bass drum, snare, toms, floor tom, two cymbals on stands, a stool
       var y = arguments[3] != null ? arguments[3] : null; var Y = drums.y; var RED = hex('#b4232a'), CH = hex('#d0d3d6'), GOLD = hex('#d8b45a');
@@ -493,11 +496,11 @@
         var TT = hex('#d9c7a6'), CH = [hex('#2f6fb3'), hex('#e07b28'), hex('#3c9a4e'), hex('#c8323a')];
         function chairW(x, z, a, k) { var b = [x - Math.sin(a) * 0.2, z - Math.cos(a) * 0.2];   // (a: the way the chair faces)
           (BC.SEATS = BC.SEATS || []).push([x, z, y, a]);   // (v233: where a pupil can sit at lunch - js/life.js)
-          FB.add(PRIMS.topSides, M4.trs(x, y + 0.45, z, a, 0.42, 0.04, 0.4), CH[k % 4], MT.paint); FB.add(PRIMS.topSides, M4.trs(b[0], y + 0.66, b[1], a, 0.42, 0.38, 0.03), CH[k % 4], MT.paint);
-          FB.add(PRIMS.sides, M4.trs(x, y + 0.22, z, a, 0.36, 0.44, 0.34), LEG, MT.metal); stats.items++; }
-        function rectT(x, z, w, d, nPer) { FB.add(PRIMS.topSides, M4.trs(x, y + 0.72, z, 0, w, 0.04, d), TT, MT.wood); FB.add(PRIMS.sides, M4.trs(x, y + 0.35, z, 0, w - 0.2, 0.7, d - 0.2), LEG, MT.metal);
+          placeChair(x, z, y, a - Math.PI / 2, CH[k % 4]); }   // (v268: the moulded chair)
+        function rectT(x, z, w, d, nPer) { placeDesk(x, z, y, 0, w, d, 0.74, TT);
           cols.add(x, z, w / 2 - 0.05, d / 2 - 0.05, 0, y, y + 0.74, 7); stats.items++; }
-        function roundT(x, z, r, n) { FB.add(P.cyl(14, 1, 1, true), M4.trs(x, y + 0.72, z, 0, r * 2, 0.04, r * 2), TT, MT.wood); FB.add(P.cyl(6, 1, 1, false), M4.trs(x, y + 0.36, z, 0, 0.1, 0.7, 0.1), LEG, MT.metal);
+        function roundT(x, z, r, n) { FB.add(P.cyl(28, 1, 1, true), M4.trs(x, y + 0.72, z, 0, r * 2, 0.035, r * 2), TT, MT.wood); FB.add(P.cyl(28, 1, 1, false), M4.trs(x, y + 0.7, z, 0, r * 2 - 0.004, 0.01, r * 2 - 0.004), hex('#a89a80'), MT.paint);   // (v268: a round top with its edge band)
+          FB.add(P.cyl(10, 1, 1, false), M4.trs(x, y + 0.36, z, 0, 0.08, 0.7, 0.08), FRAMEC, MT.metal); FB.add(P.cyl(20, 0.85, 1, true), M4.trs(x, y + 0.015, z, 0, 0.56, 0.03, 0.56), FRAMEC, MT.metal);   // (its column and round foot)
           cols.add(x, z, r * 0.7, r * 0.7, 0, y, y + 0.74, 7); for (var k = 0; k < n; k++) { var aa = k * Math.PI * 2 / n; chairW(x + Math.sin(aa) * (r + 0.32), z + Math.cos(aa) * (r + 0.32), aa + Math.PI, k); } }
         [-58.375, -55.675, -52.925].forEach(function (x, i) { rectT(x, -91.8, 2.0, 0.65); for (var k = 0; k < 3; k++) { chairW(x - 0.6 + k * 0.6, -92.35, 0, i + k); chairW(x - 0.6 + k * 0.6, -91.25, Math.PI, i + k + 1); } });
         // (v233: thinned out so there's room to walk - the drawing's sixty-odd places were a wall of chairs: two round tables by the

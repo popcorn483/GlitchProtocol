@@ -1,15 +1,11 @@
 {
- "version": "glitch-v267",
+ "version": "glitch-v268",
  "date": "2026-12-12",
  "notes": [
-  "🌳 The courtyard's covered walkway now runs where the plans put it - straight across between the two sets of double doors (the west wing's and the east wing's porch), 4.8 m wide, with its columns on the drawn marks and the walkway down the east side meeting it. The lawns, hedges, seating areas and planter laid out as the landscape drawing shows them, picnic tables where it draws them.",
-  "🎭 A stage in the Multi-Purpose Hall: raised 0.8 m, black timber deck with a white edge, steps up from the hall at both ends, red house curtains under a pelmet, black drapes at the back, a lectern and a lighting bar. The proscenium opening is now full height; the big screen hangs above it. The side steps and doors onto the stage from the corridor and the wings work too.",
-  "🧱 The staircore at the end of the corridor past the Fitness Room: the two gaps in its Level B1 lobby walls (where you could see the stair from the grounds) are closed.",
-  "🪟 The glass wall standing on the reception block's roof - right in front of the Staff Room's windows - is gone (it was the roof's outline on the plan, read as glazing).",
-  "💻 ICT rooms: computers on desks all round the walls, each with its chair facing the wall - nothing in the middle of the room.",
-  "🪑 Furniture modelled properly: moulded school chairs (waterfall front, dished seat, curved back) on splayed tubular steel legs; lab and bar stools with foot rings; desks with softened laminate tops on square-tube frames; slim monitors on stands with keyboards and mice; fitted cupboards with plinths, door gaps and handles.",
-  "🎯 Easier to pick what you want: what you're looking at now wins over what's merely nearest, chairs and signs give way to people and quests, and people and things to use are placed further apart (1.7 m).",
-  "📐 Floors, ceilings, bricks and furniture square to the walls: in the wing that stands at an angle, the floor tiles, carpet, ceiling grid and light panels now run with its walls instead of across them, and furniture read off the plans is turned square to its room.",
-  "🔍 Sharper picture: the picture is drawn at the screen's real pixel density (phones were being drawn at a third of their pixels and stretched - the blocky look). Ultra now draws at full screen sharpness; Auto no longer drops below about three quarters sharpness, and eases the shadows first. Less sharpening in the Realistic look, so edges don't stair-step."
+  "🪜 The technology area's staircase redone: it now stands open in the Systems and Design hall as the plans draw it - glass balustrades rising with the treads round the turn, a plastered string closing off the well beneath, a glass guard round the stairwell upstairs - and the floor round it finished to the stair's true curve (the saw-toothed, flickering edge is gone, and it's solid to walk on).",
+  "🛡️ No sudden drops: every floor edge, landing and open side of a flight that stands more than about half a metre above what's beside it now has a glass balustrade with a handrail (558 edges round the school). The stages have steps right across their fronts instead of a drop, and the side steps onto the hall stage meet the door without a gap.",
+  "🧑‍🏫 Staff in their own rooms: every teacher is checked into a room of their own department - Mr Sloane is back in Physics (he'd been put in the Fitness Room) and Mr McDevitt in the Manufacture Room (he'd been in the corridor outside).",
+  "🎒 Fewer, better-spaced pupils: lessons have up to four pupils, sat a desk apart and clear of the teacher and the pupils you can talk to; fewer pupils in the corridors; walkers no longer pass through each other - they wait, or go round.",
+  "🪑 More real furniture: the teacher's desk now runs across the front of the room (it had been turned end-on) with a drawer pedestal, a slim monitor, keyboard and mouse and a task chair on castors; dining chairs and tables, round café tables, sofas with cushions, lockers with doors, vents and number plates, timber benches."
  ]
 }

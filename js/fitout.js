@@ -272,18 +272,21 @@
           FB.add(P.cyl(6, 1, 1, false), M4.trs(cp2[0], y + 0.24, cp2[1], 0, 0.06, 0.46, 0.06), DARK, MT.metal);
           ctx.cols.add(dp[0], dp[1], 0.86, 0.42, ryOf(S2), y, y + 0.76, 7); (BC.__geek = BC.__geek || []).push([nm, dp[0], dp[1], y, N2[0], N2[1]]);
         } else if (dp) {
-        FB.add(PRIMS.topSides, M4.trs(dp[0], y + 0.72, dp[1], da, 1.5, 0.04, 0.75), DESK, MT.wood);
-        FB.add(PRIMS.topSides, M4.trs(dp[0] + sx * 0.5, y + 0.36, dp[1] + sz * 0.5, da, 0.42, 0.68, 0.7), hex('#d9d6cf'), MT.paint);      // pedestal drawers
-        [-1, 1].forEach(function (s) { FB.add(PRIMS.sides, M4.trs(dp[0] - sx * 0.7 + inn[0] * s * 0.32, y + 0.35, dp[1] - sz * 0.7 + inn[1] * s * 0.32, da, 0.04, 0.7, 0.04), hex('#555a60'), MT.metal); });
-        var mp = [dp[0] - inn[0] * 0.15, dp[1] - inn[1] * 0.15];
-        FB.add(PRIMS.topSides, M4.trs(mp[0], y + 1.0, mp[1], da, 0.58, 0.36, 0.03), BLACK, MT.glass);                         // monitor
-        FB.add(PRIMS.topSides, M4.trs(mp[0], y + 0.8, mp[1], da, 0.05, 0.12, 0.05), DARK, MT.metal);
-        FB.add(PRIMS.topSides, M4.trs(dp[0] + inn[0] * 0.15, y + 0.745, dp[1] + inn[1] * 0.15, da, 0.45, 0.02, 0.15), DARK, MT.paint); // keyboard
+        // (v268: modelled - a softened laminate top on a steel frame, a drawer pedestal with its handles, a slim monitor facing the
+        //  teacher with keyboard and mouse in front of it, and a task chair on castors)
+        var MD = BC.MODELS, nI = Math.hypot(inn[0], inn[1]) || 1, ix = inn[0] / nI, iz = inn[1] / nI, toT = Math.atan2(iz, -ix), toD = Math.atan2(-iz, ix);
+        var dW = da + Math.PI / 2;   // (wide across the front of the room, the teacher behind it)
+        FB.add(MD.rbox(1.5, 0.035, 0.75, 0.008, 1), M4.trs(dp[0], y + 0.705, dp[1], dW, 1, 1, 1), DESK, MT.wood);
+        FB.add(MD.deskFrame(0.75, 1.5, 0.705), M4.trs(dp[0], y, dp[1], dW, 1, 1, 1), hex('#3b3f45'), MT.metal);
+        var pd = [dp[0] + sx * 0.5, dp[1] + sz * 0.5]; FB.add(MD.rbox(0.42, 0.66, 0.68, 0.006, 1), M4.trs(pd[0], y + 0.02, pd[1], dW, 1, 1, 1), hex('#d9d6cf'), MT.paint);      // pedestal drawers
+        [0.17, 0.38, 0.6].forEach(function (hy) { var hq = [pd[0] - ix * 0.352, pd[1] - iz * 0.352]; FB.add(P.box(), M4.trs(hq[0], y + hy, hq[1], toT, 0.012, 0.014, 0.12), hex('#8d939a'), MT.metal);
+          FB.add(P.box(), M4.trs(pd[0] - ix * 0.342, y + hy - 0.075, pd[1] - iz * 0.342, toT, 0.004, 0.004, 0.38), hex('#9a978f'), MT.paint); });
+        var mp = [dp[0] + ix * 0.2, dp[1] + iz * 0.2], kp = [dp[0] - ix * 0.12, dp[1] - iz * 0.12];
+        FB.add(MD.monitorBody(), M4.trs(mp[0], y + 0.74, mp[1], toT, 1, 1, 1), hex('#1b1d20'), MT.paint); FB.add(MD.monitorFace(), M4.trs(mp[0], y + 0.74, mp[1], toT, 1, 1, 1), hex('#0d141c'), MT.glass);
+        FB.add(MD.keyboard(), M4.trs(kp[0], y + 0.74, kp[1], toT, 1, 1, 1), hex('#24272b'), MT.paint); FB.add(MD.keys(), M4.trs(kp[0], y + 0.74, kp[1], toT, 1, 1, 1), hex('#4a4e54'), MT.paint);
         var chp = [dp[0] - inn[0] * 0.75, dp[1] - inn[1] * 0.75];
-        FB.add(PRIMS.topSides, M4.trs(chp[0], y + 0.48, chp[1], da, 0.5, 0.06, 0.5), hex('#2b3440'), MT.paint);
-        FB.add(PRIMS.topSides, M4.trs(chp[0] - inn[0] * 0.24, y + 0.8, chp[1] - inn[1] * 0.24, da, 0.48, 0.55, 0.05), hex('#2b3440'), MT.paint);
-        FB.add(P.cyl(6, 1, 1, false), M4.trs(chp[0], y + 0.24, chp[1], 0, 0.06, 0.46, 0.06), DARK, MT.metal);
-        ctx.cols.add(dp[0], dp[1], 0.6, 0.25, da, y, y + 0.76, 7);
+        FB.add(MD.officeSeat(), M4.trs(chp[0], y, chp[1], toD, 1, 1, 1), hex('#2b3440'), MT.paint); FB.add(MD.officeFrame(), M4.trs(chp[0], y, chp[1], toD, 1, 1, 1), hex('#1d1f22'), MT.metal);
+        ctx.cols.add(dp[0], dp[1], 0.7, 0.33, dW, y, y + 0.76, 7);
         }
       }
       if (isOffice || (isClass && !BC.wallDisplays)) {   // (the teaching rooms' own subject displays: js/displays.js)
@@ -708,12 +711,20 @@
                 FB.add(P.sphere(10), M4.trs(ix + b2[0], y + b2[1], iz + b2[2], 0, b2[3], b2[3] * 0.92, b2[3]), LEAFC[(i2 + n.plant) % 3], MT.leaf); });
               cols.add(ix, iz, 0.26, 0.26, 0, y, y + 1.3, 7); n.plant++;
             } else if (kind === 'lock') {   // a bank of lockers in a bright colour, two tiers
-              var lc = LOCK[n.lock % 5]; box(ix, iz, y, y + 1.8, ra, len, dep, lc, MT.metal);
+              // (v268: steel lockers as they are - a carcass with softened edges on a dark plinth, each door with its shadow gap, three
+              //  vent slits at its head, a number plate and its handle)
+              var lc = LOCK[n.lock % 5], GAPC = hex('#1e2124'), MDL = BC.MODELS; FB.add(MDL.rbox(len, 1.72, dep, 0.006, 1), M4.trs(ix, y + 0.08, iz, ra, 1, 1, 1), lc, MT.metal);
+              box(ix, iz, y, y + 0.08, ra, len - 0.04, dep - 0.06, hex('#2a2c30'), MT.paint);
+              var fo = dep / 2 + 0.002, fxc = ix - Bv[0] * side * fo, fzc = iz - Bv[1] * side * fo;
+              box(fxc, fzc, y + 0.93, y + 0.936, ra, len - 0.02, 0.006, GAPC, MT.paint);   // (between the two tiers)
               for (var q = 0; q < 6; q++) { var u = -len / 2 + (q + 0.5) * len / 6, fx = ix + A[0] * u - Bv[0] * side * (dep / 2 + 0.005), fz = iz + A[1] * u - Bv[1] * side * (dep / 2 + 0.005);
-                [0.45, 1.35].forEach(function (hy) { box(fx, fz, y + hy - 0.02, y + hy + 0.02, ra, 0.04, 0.012, hex('#e8eef3'), MT.metal); }); }
+                if (q > 0) { var us = -len / 2 + q * len / 6; box(ix + A[0] * us - Bv[0] * side * fo, iz + A[1] * us - Bv[1] * side * fo, y + 0.1, y + 1.78, ra, 0.006, 0.006, GAPC, MT.paint); }
+                [0.45, 1.35].forEach(function (hy) { box(fx, fz, y + hy - 0.02, y + hy + 0.02, ra, 0.04, 0.012, hex('#e8eef3'), MT.metal);
+                  [0, 1, 2].forEach(function (j) { box(fx, fz, y + hy + 0.3 + j * 0.03, y + hy + 0.308 + j * 0.03, ra, len / 6 * 0.5, 0.006, GAPC, MT.paint); });
+                  box(fx, fz, y + hy + 0.17, y + hy + 0.21, ra, 0.07, 0.008, hex('#d9dde0'), MT.metal); }); }
               cols.add(ix, iz, len / 2, dep / 2, ra, y, y + 1.8, 7); n.lock++;
             } else if (kind === 'bench') {   // a timber bench on steel legs
-              box(ix, iz, y + 0.42, y + 0.47, ra, len, 0.38, hex('#c99a5b'), MT.wood);
+              FB.add(BC.MODELS.rbox(len, 0.045, 0.38, 0.012, 1), M4.trs(ix, y + 0.425, iz, ra, 1, 1, 1), hex('#c99a5b'), MT.wood);   // (v268: a timber top with rounded edges)
               [-1, 1].forEach(function (e) { box(ix + A[0] * e * (len / 2 - 0.12), iz + A[1] * e * (len / 2 - 0.12), y, y + 0.42, ra, 0.05, 0.34, hex('#3a3d42'), MT.metal); });
               cols.add(ix, iz, len / 2, 0.2, ra, y, y + 0.47, 7); n.bench++;
             } else if (kind === 'sign') {   // a direction board: the floor's name, and each department - this way or that, or up / down the stairs

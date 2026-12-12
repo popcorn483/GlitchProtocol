@@ -50,8 +50,10 @@
     bx((SX0 + SX1) / 2, SH / 2, (SZ + Z1) / 2, SX1 - SX0, SH, Z1 - SZ, 0, hex('#5a3a22'), MT.wood);
     bx((SX0 + SX1) / 2, SH + 0.01, (SZ + Z1) / 2, SX1 - SX0, 0.02, Z1 - SZ, 0, hex('#2d2b2a'), MT.paint);
     cols.add((SX0 + SX1) / 2, (SZ + Z1) / 2, (SX1 - SX0) / 2, (Z1 - SZ) / 2, 0, 0, SH, 3);
-    [[1, 0.27], [2, 0.54]].forEach(function (st) { var zz = SZ - (3 - st[0]) * 0.3 - 0.15; bx(-55.4, st[1] / 2, zz, 1.6, st[1], 0.3 + (2 - st[0]) * 0.3, 0, hex('#5a3a22'), MT.wood);
-      cols.add(-55.4, zz, 0.8, 0.15 + (2 - st[0]) * 0.15, 0, 0, st[1], 4); });
+    // (v268: steps the whole width of the stage front - three risers of 0.2 m - so there is no edge to fall from)
+    [0.2, 0.4, 0.6].forEach(function (ty, i) { var zz = SZ - 0.9 + i * 0.3 + 0.15; bx((SX0 + SX1) / 2, ty / 2, zz, SX1 - SX0, ty, 0.3, 0, hex('#5a3a22'), MT.wood);
+      bx((SX0 + SX1) / 2, ty + 0.003, zz - 0.13, SX1 - SX0, 0.006, 0.04, 0, hex('#d9c9a0'), MT.paint);
+      cols.add((SX0 + SX1) / 2, zz, (SX1 - SX0) / 2, 0.15, 0, 0, ty, 3); });
     for (var c = 0; c < 18; c++) { var cxp = SX0 + 0.25 + c * (SX1 - SX0 - 0.5) / 17; bx(cxp, SH + 2.6, -9.5 + (c % 2) * 0.06, 0.5, 5.2, 0.12, 0, RED, MT.paint); }
     [SX0 + 0.6, SX1 - 0.6].forEach(function (x) { bx(x, SH + 2.6, SZ + 0.4, 1.0, 5.2, 0.2, 0, RED, MT.paint); });
     bx((SX0 + SX1) / 2, SH + 5.3, SZ + 0.3, SX1 - SX0, 0.6, 0.2, 0, RED, MT.paint);   // (the pelmet)

@@ -36,13 +36,13 @@
     if (built || !RP) return; built = true;
     // the corridors: a pupil or two by each of the plans' circulation labels, walking up and down
     var CL = (W.labels || []).filter(function (l) { return /^(Circulation|Corridor|Foyer|Concourse|Street|Atrium|Lobby)/i.test(l[4] || '') && l[2] > -5 && l[2] < 9; }), n = 0;
-    CL.forEach(function (l, i) { if (n >= 30) return; var p = spot(l[0], l[1], l[2], 3); if (!p) return; walker(p, 10, i); n++; if (i % 3 === 0 && n < 30) { var p2 = spot(l[0], l[1], l[2], 4); if (p2) { walker(p2, 10, i + 100); n++; } } });
+    CL.forEach(function (l, i) { if (n >= 18) return; var p = spot(l[0], l[1], l[2], 3); if (!p) return; if (LIFE.some(function (q) { return Math.abs(q.y - p[1]) < 1 && Math.hypot(q.x - p[0], q.z - p[2]) < 2.5; })) return; walker(p, 10, i); n++; if (i % 4 === 0 && n < 18) { var p2 = spot(l[0], l[1], l[2], 4); if (p2) { walker(p2, 10, i + 100); n++; } } });
     // outside: the upper courtyard, the front of the school by the visitor entrance, the path across the front lawn, the bus drop-off
     [[-11, -44, 0, 13, 6], [-34, 4, 0, 10, 3], [-12, 22, 0, 14, 3], [-45, -190, 0, 12, 3], [52, -40, 0, 14, 2]].forEach(function (o, j) {
       var gy = W.groundAt(o[0], o[1]); for (var k = 0; k < o[4]; k++) { var p = spot(o[0], o[1], RP.floorUnder(o[0], o[1], gy + 1.5, 0.2), o[3] * 0.6); if (p) walker(p, o[3], 300 + j * 10 + k); } });
     // lunch: pupils at the canteen's tables, and a queue at the servery
     var seats = (BC.SEATS || []).filter(function (s) { return s[0] > -63 && s[0] < -43 && s[1] > -93 && s[1] < -76; }), used = {};
-    for (var k2 = 0; k2 < 14 && seats.length; k2++) { var si = Math.floor(rnd() * seats.length); if (used[si]) continue; used[si] = 1; var st = seats[si], lk = look(500 + k2); if (!lk) continue;
+    for (var k2 = 0; k2 < 10 && seats.length; k2++) { var si = Math.floor(rnd() * seats.length); if (used[si]) continue; used[si] = 1; var st = seats[si], lk = look(500 + k2); if (!lk) continue;
       LIFE.push({ x: st[0], y: st[2], z: st[1], ry: st[3], sit: true, look: lk, seed: rnd() * 20, walk: 0, talk: rnd() < 0.5, dine: 20 + k2 }); }
     for (var q = 0; q < 5; q++) { var lq = look(600 + q); if (!lq) continue; var qz = -91.2 + q * 0.85, qy = RP.floorUnder(-61.05, qz, 0.6, 0.15);
       LIFE.push({ x: -61.05, y: qy, z: qz, ry: 0, queue: q, qz: qz, look: lq, seed: rnd() * 20, walk: 0, tray: q < 3 ? 10 + q : 0 }); }
@@ -78,8 +78,12 @@
     staff.forEach(function (n, si) { var rn = BC.roomAt ? BC.roomAt(n.x, n.y + 0.1, n.z) || n.room : n.room;
       var seats = CS.filter(function (s, k) { return !used[k] && (s[5] ? s[5] === rn : s[4] === n.room) && Math.abs(s[2] - n.y) < 0.6 && Math.hypot(s[0] - n.x, s[1] - n.z) < 13 && Math.hypot(s[0] - n.x, s[1] - n.z) > 1.6 &&
         !DL.some(function (d) { return Math.abs(d.y - s[2]) < 1 && Math.hypot(d.x - s[0], d.z - s[1]) < 1.6; }); });
-      var take = Math.min(7, Math.round(seats.length * 0.5));
-      for (var k = 0; k < seats.length && take > 0; k++) { if ((k * 7 + si) % 5 === 4) continue; var s = seats[k], lk = look(900 + si * 23 + k); if (!lk) continue; used[CS.indexOf(s)] = 1; take--;
+      // (v268: a smaller class, sat apart - at least a desk between each, and clear of the teacher and of the pupils you can talk to -
+      //  so each one can be picked out and a room never feels packed)
+      var take = Math.min(4, Math.round(seats.length * 0.3)), mine = [], NP = (BC.game.npcs || []).filter(function (q) { return Math.abs(q.y - n.y) < 1.5; });
+      for (var k = 0; k < seats.length && take > 0; k++) { if ((k * 7 + si) % 5 === 4) continue; var s = seats[k];
+        if (mine.some(function (q) { return Math.hypot(q[0] - s[0], q[1] - s[1]) < 1.6; }) || NP.some(function (q) { return Math.hypot(q.x - s[0], q.z - s[1]) < 1.8; })) continue;
+        var lk = look(900 + si * 23 + k); if (!lk) continue; used[CS.indexOf(s)] = 1; take--; mine.push(s);
         LIFE.push({ x: s[0], y: s[2], z: s[1], ry: s[3], sit: true, look: lk, seed: rnd() * 20, walk: 0, lesson: n.id, hand: rnd() < 0.25 }); } });
     BC.LESSON_SEATS_USED = used; }
   function playing() { return !!(BC.gameOn && me && !me.fly && !(BC.cine && BC.cine.on)); }
@@ -87,6 +91,8 @@
     T = t; if (!RP && BC.replica && BC.replica.W) { RP = BC.replica; W = RP.W; R = RP.R; me = RP.me; }
     if (!RP || !BC.Char) return; if (!built && BC.gameOn) build(); if (built && !lessonsDone) lessons(); if (!playing()) return; dt = Math.min(dt, 0.1);
     var rush = BC.lifeRush > t ? 2.3 : 1;   // (v234: the school bell - everyone hurries)
+    if (!(update._nt > t - 0.5)) { update._nt = t; var NEAR = LIFE.filter(function (q) { return Math.hypot(q.x - me.x, q.z - me.z) < 70; });   // (v268: who is near whom, twice a second)
+      NEAR.forEach(function (q) { q.near = q.sit || q.gym ? null : NEAR.filter(function (o) { return o !== q && Math.abs(o.x - q.x) < 3 && Math.abs(o.z - q.z) < 3; }); }); }
     LIFE.forEach(function (p) {
       if (p.chat > t && !p.sit) { var ty0 = Math.atan2(me.x - p.x, me.z - p.z); p.ry += (((ty0 - p.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 6); p.walk = Math.max(0, p.walk - dt * 4); return; }   // (chatting to you: they stop and face you)
       if (p.conv && !p.sit && !p.gym && p.queue === undefined) { var cv = p.conv, fo = cv.a === p ? cv.b : cv.a;   // (v262: talking to a friend - js/lore.js: they stop and face each other)
@@ -98,6 +104,9 @@
       if (p.tgt) { var dx = p.tgt[0] - p.x, dz = p.tgt[1] - p.z, d = Math.hypot(dx, dz);
         var ahead = Math.hypot(me.x - p.x, me.z - p.z) < 1.1 && Math.abs(me.y - p.y) < 1.5 && ((me.x - p.x) * dx + (me.z - p.z) * dz) > 0;   // (you're in the way: they wait)
         if (d < 0.15) { p.tgt = null; p.t = 1 + Math.random() * 4; p.walk = 0; }
+        if (!ahead && p.near) ahead = p.near.some(function (o) { if (o === p || o.sit) return false; var ox = o.x - p.x, oz = o.z - p.z, od = Math.hypot(ox, oz); return od < 0.75 && (ox * dx + oz * dz) > 0 && Math.abs(o.y - p.y) < 1; });   // (v268: nor through each other - one waits)
+        if (ahead && p.near) { p.blk = (p.blk || 0) + dt; if (p.blk > 2.5) { p.blk = 0; p.tgt = null; p.t = 0.2; } } else p.blk = 0;   // (and after a moment's wait picks somewhere else to go)
+        if (!p.tgt) { }
         else if (!ahead) { var mv = Math.min(d, p.sp * rush * dt); p.x += dx / d * mv; p.z += dz / d * mv; var ty = Math.atan2(dx, dz); p.ry += (((ty - p.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 8); p.walk = Math.min(1, p.walk + dt * 4); }
         else p.walk = Math.max(0, p.walk - dt * 4); }
       else { p.t -= dt * rush; p.walk = Math.max(0, p.walk - dt * 4);
