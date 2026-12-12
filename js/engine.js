@@ -319,6 +319,7 @@
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
     'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith;',
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip; uniform vec2 uFade;',
+    'uniform float uReal; uniform sampler2D uMk; uniform sampler2D uMk2; uniform sampler2D uMk3; uniform vec4 uMkR; uniform vec4 uMkR3; uniform float uMkOn;',   // (v263: the photo-real look's maps - js/realism.js)
     'uniform sampler2D uShadow; uniform sampler2D uLand; uniform vec4 uLandR; uniform float uLandOn; uniform float uShadowOn; uniform float uPCF; uniform float uShadowTexel; uniform float uNight; uniform float uSK; uniform float uToon; uniform float uFlat; uniform float uRim; uniform float uWall; uniform float uCool; uniform float uPaint;',
     NOISE, LEAFFN,
     'float hgt(float m, vec2 u){',
@@ -354,6 +355,14 @@
     '  return mix(1.0, s, e.x * e.y);',
     '}',
     'vec3 skyCol(vec3 d){ float t = clamp(d.y, 0.0, 1.0); return mix(uFog, uZenith, pow(t, 0.55)); }',
+    // (v263) the light from the LED panels in the suspended ceiling, yc metres up: the nine nearest panels (600 x 1200 mm, one every
+    //  2.4 m by 1.8 m - the same grid the ceiling draws them in), each a soft downlight: the light falls off with distance, lands square
+    //  on what faces it and leaves what faces away (a wall's other side) unlit
+    'float ledAt(vec3 p, vec3 n, float yc){ float s = 0.0; vec2 c0 = floor((p.xz - vec2(0.3, 0.6)) / vec2(2.4, 1.8) + 0.5);',
+    '  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec2 c = (c0 + vec2(float(i), float(j))) * vec2(2.4, 1.8) + vec2(0.3, 0.6);',
+    '    vec3 L = vec3(c.x - p.x, yc - p.y, c.y - p.z); float d2 = dot(L, L) + 0.0001; vec3 Ln = L * inversesqrt(d2);',
+    '    s += max(dot(n, Ln), 0.0) * max(Ln.y, 0.0) / (d2 + 0.7); }',
+    '  return s; }',
     'void main(){ if (vW.y > uClip) discard; if (uFade.y > 0.0) { float fq = (length(vW - uCam) - uFade.x) / (uFade.y - uFade.x); if (fq > 0.0 && fq > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard; } if (uClip < 1e4 && !gl_FrontFacing) { gl_FragColor = vec4(0.09, 0.09, 0.11, 1.0); return; }',
     '  vec3 n = normalize(vN);',
     '  vec3 base = toLin(vC.rgb * uTint.rgb);',
@@ -378,7 +387,7 @@
     '    g *= 1.0 + (grain - 0.5) * 0.34 * (1.0 - lodF);',
     '    float clover = smoothstep(0.72, 0.8, n2(uv*2.3 + 11.0)) * (1.0 - lodM);',
     '    g = mix(g, base*vec3(0.7,0.95,0.62), clover*0.5);',
-    '    g = mix(vec3(dot(g, vec3(0.3,0.59,0.11))), g, 0.82) * 0.74;',   // natural, slightly muted turf rather than toy green
+    '    g = mix(vec3(dot(g, vec3(0.3,0.59,0.11))), g, 0.82 - 0.16*uReal) * (0.74 - 0.07*uReal);',   // natural, slightly muted turf rather than toy green
     '    float mown = smoothstep(-2.5, -0.5, p.y) * smoothstep(-1.5, -0.6, -p.y);',   // the level school lawns
     '    g *= 1.0 + mown * (step(0.5, fract(uv.x/5.0)) - 0.5) * 0.12;',
     '    base = g; spec = 0.04; shin = 6.0; wrap = 0.15;',
@@ -397,7 +406,8 @@
     '    float ts = m == 3.0 ? 1.1 : 1.6; vec2 g = fract(uv/ts); vec2 id = floor(uv/ts);',
     '    if (m == 3.0) { g.x = fract(uv.x/ts + 0.5*mod(id.y,2.0)); id.x = floor(uv.x/ts + 0.5*mod(id.y,2.0)); }',
     '    float gr = smoothstep(0.0,0.05,g.x)*smoothstep(1.0,0.95,g.x)*smoothstep(0.0,0.05,g.y)*smoothstep(1.0,0.95,g.y);',
-    '    base *= mix(0.7 + 0.22*h21(id), 0.81, lodF) * (0.88 + 0.18*mix(n2(uv*4.0), 0.5, lodF)) * (0.9 + 0.2*fbm(uv*0.15)); base *= mix(0.5, 1.0, mix(gr, 0.9, lodF));',
+    '    float vin = (m == 15.0 && n.y > 0.9 && mod(p.y + 0.2, 4.15) < 1.2) ? uReal : 0.0;',   // (v263 photo-real: an indoor vinyl floor - its sheets' seams fine lines, not a tiled grid)
+    '    base *= mix(mix(0.7 + 0.22*h21(id), 0.81, lodF), 0.92 + 0.05*h21(id), vin) * (0.88 + 0.18*mix(n2(uv*4.0), 0.5, lodF)) * (0.9 + 0.2*fbm(uv*0.15)); base *= mix(mix(0.5, 1.0, mix(gr, 0.9, lodF)), mix(0.86, 1.0, mix(gr, 0.95, lodF)), vin);',
     '    spec = m == 15.0 ? 0.55 : 0.12; shin = m == 15.0 ? 60.0 : 16.0; refl = m == 15.0 ? 0.25 : 0.0;',
     '    if (m == 15.0 && n.y > 0.9 && mod(p.y + 0.2, 4.15) < 1.2) { inF = 1.0; refl = 0.3; }',   // (v232: the new build's vinyl floors and worktops, indoors: they mirror the ceiling and its lights, not the sky)
     '  } else if (m == 4.0) {', // brick
@@ -501,6 +511,8 @@
     '    base = mix(base, base*vec3(0.72, 0.82, 0.66), smoothstep(0.58, 0.9, fbm(mix(wB, wA, wxz)*0.5))*0.45); spec = 0.06;',   // (green and dark weathering in streaks)
     '  } else if (m == 13.0) {', // foliage: each leaf's colour carries the crown's light and shade; a fine speckle; the sun shines through
     '    float l = n2(p.xz*9.0 + p.y*7.0); base *= 0.96 + 0.08*l; spec = 0.12; shin = 18.0; wrap = 0.45; tl = 1.0;',
+    '    base = mix(base, mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.72) * vec3(0.78, 0.84, 0.66) * (0.84 + 0.3*n2(p.xz*0.13 + p.y*0.2)), uReal);',
+    '    flat0 = mix(flat0, mix(vec3(dot(flat0, vec3(0.3, 0.59, 0.11))), flat0, 0.72) * vec3(0.78, 0.84, 0.66), uReal);',   // (and far off, where the trees are drawn in their plain colour)   // (v263 photo-real: deeper, less candy-bright leaves, tree to tree a little different)
     '    float lf = vM - 13.0;',
     '    if (lf > 0.02) { float lv = vC.a * 4.0, lev = floor(lv); vec2 lu = vec2((lf - 0.05) / 0.4, fract(lv) / 0.96);',
     '      float cells = lev < 0.5 ? 5.0 : lev < 1.5 ? 9.0 : 16.0, lsh, px = FWU(lu * cells);',
@@ -560,7 +572,21 @@
     '  if (m == 5.0 || m == 21.0 || m == 22.0 || inF > 0.5) amb = mix(amb, vec3(dot(amb, vec3(0.333))) * vec3(1.05, 1.0, 0.92), 0.55);',   // (indoors the light is the LED panels\' neutral white, not the blue of the sky)   // (v232: walls facing the light's side brighter than the ones turned away - the room reads in 3D, not as one flat white)
     '  amb = mix(amb, vec3(dot(amb, vec3(0.333))) * vec3(1.06, 1.0, 0.9), 0.55 * uToon * (1.0 - uCool));',
     '  amb = mix(amb, amb * vec3(0.86, 0.93, 1.12), uCool * (m == 2.0 ? 0.35 : 1.0));',   // (tarmac in shade stays grey, not blue)   // (painted adventure look: shade is cool blue-violet, sunlight warm)   // (cartoon: warm, neutral shade - no cold blue cast indoors)
-    '  if (m == 22.0 || m == 23.0) amb = mix(uSky, vec3(dot(uSky, vec3(0.33))), 0.6) * 1.25 * ao;',   // (a ceiling indoors is lit by the room: the light off the floor and walls, not the grass outside)
+    '  if (m == 22.0 || m == 23.0) amb = mix(uSky, vec3(dot(uSky, vec3(0.33))), 0.6) * 1.25 * ao;',
+    // (v263, photo-real: indoors the rooms' own light - a warm-neutral bounce off floor, walls and ceiling, the LED panels overhead -
+    //  and the corners and edges of every room a little darker, the ground darker at the foot of the walls outside: js/realism.js)
+    '  float inR = 0.0, inA = 0.0, cAO = 1.0, ledL = 0.0;',
+    '  if (uReal > 0.0 && uMkOn > 0.5) { vec2 mq = (p.xz + n.xz * 0.12 - uMkR.xy) * uMkR.zw;',
+    '    if (mq.x > 0.002 && mq.x < 0.998 && mq.y > 0.002 && mq.y < 0.998) { vec4 mA = texture2D(uMk, mq);',
+    '      float st = floor((p.y + (n.y < -0.6 ? -0.5 : 0.25)) / 4.15); inA = mA.a * step(p.y, 12.0);',
+    '      if (st > -1.5 && st < 1.5) { inR = st < -0.5 ? mA.r : st < 0.5 ? mA.g : mA.b; vec4 mC = texture2D(uMk3, (p.xz - uMkR3.xy) * uMkR3.zw); float chh = 2.0 + 8.5 * (st < -0.5 ? mC.r : st < 0.5 ? mC.g : mC.b);',   // (the floor under the LED grid, and its ceiling's height)
+    '        vec4 mB = texture2D(uMk2, abs(n.y) > 0.6 ? mq : (p.xz + n.xz * 0.3 - uMkR.xy) * uMkR.zw); float pr = st < -0.5 ? mB.r : st < 0.5 ? mB.g : mB.b;',
+    '        cAO = abs(n.y) > 0.6 ? 1.0 - 0.48 * smoothstep(0.03, 0.5, pr) : 1.0 - 0.42 * smoothstep(0.24, 0.55, pr);',
+    '        if (inR > 0.004) ledL = ledAt(p, n, st * 4.15 + chh) * pow(chh / 3.9, 1.3); }',   // (a hall's high ceiling: brighter fittings, further off)
+    '      if (inA < 0.5 && n.y > 0.6 && (m == 1.0 || m == 2.0 || m == 3.0 || m == 7.0 || m == 24.0)) cAO *= 1.0 - 0.36 * smoothstep(0.02, 0.5, texture2D(uMk2, mq).a); }',
+    '    cAO = mix(1.0, cAO, uReal); inA *= uReal; inR *= uReal;',
+    '    vec3 inAmb = vec3(0.2, 0.198, 0.19) * (0.6 + 0.4 * (n.y * 0.5 + 0.5)) * ao;',
+    '    amb = mix(amb, inAmb, inA * (m == 10.0 ? 0.0 : 1.0)) * cAO; }',   // (a ceiling indoors is lit by the room: the light off the floor and walls, not the grass outside)
     '  vec3 hv = normalize(uSun + v);',
     '  float sp = pow(max(dot(n,hv),0.0), shin) * spec * sh;',
     '  float fres = pow(1.0 - max(dot(n,v),0.0), 5.0);',
@@ -568,6 +594,8 @@
     '  float lit = d*sh; float tb = (smoothstep(0.03, 0.26, d)*0.7 + smoothstep(0.45, 0.72, d)*0.3) * sh; lit = mix(lit, tb, max(uToon, 0.6*ct));',
     '  amb *= 1.0 + 0.35*ct;',   // (cartoon: soft-edged light and shade bands)
     '  vec3 col = base*(amb*(1.0 + 0.55*uToon) + uSunCol*lit) + uSunCol*sp*(1.0 - 0.45*uToon);',
+    '  if (inR > 0.0 && m != 10.0) col += base * vec3(1.0, 0.975, 0.93) * ledL * 1.85 * inR * cAO * ao;',
+    '  if (inA > inR && m != 10.0) col += base * vec3(1.0, 0.965, 0.9) * (inA - inR) * (0.26 + 0.3 * max(n.y, 0.0)) * cAO * ao;',   // (Portora House and the rooms off the LED grid: their own lights, an even overhead light)
     '  col += tl * base * uSunCol * (pow(max(dot(-v, uSun), 0.0), 3.0) * 0.7 + 0.12) * (0.35 + 0.65*sh);',
     '  if (refl > 0.0) { vec3 r = reflect(-v, inF > 0.5 ? vec3(0.0, 1.0, 0.0) : n);',
     '    vec3 rc = skyCol(vec3(r.x, abs(r.y), r.z));',
@@ -597,7 +625,7 @@
   // grass field: a patch of blades tiled round the camera; terrain height and a grass mask come from textures
   var VSG = HP + [NOISE,
     'attribute vec4 aG; attribute vec3 aR;',
-    'uniform vec4 uHB; uniform mat4 uPV; uniform mat4 uLPV; uniform vec2 uOrg; uniform sampler2D uHT; uniform sampler2D uMT; uniform vec4 uMB; uniform vec3 uCam; uniform vec3 uFoc; uniform float uTime; uniform float uRad; uniform float uDen; uniform float uWide;',
+    'uniform vec4 uHB; uniform mat4 uPV; uniform mat4 uLPV; uniform vec2 uOrg; uniform sampler2D uHT; uniform sampler2D uMT; uniform vec4 uMB; uniform vec3 uCam; uniform vec3 uFoc; uniform float uTime; uniform float uRad; uniform float uDen; uniform float uWide; uniform float uReal;',
     'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT;',
     'float hv(vec2 g){ vec4 c = texture2D(uHT, (g + 0.5) / 256.0); return (c.r*65280.0 + c.g*255.0) / 65535.0 * 128.0 - 64.0; }',
     'float hAt(vec2 p){ vec2 q = clamp((p - uHB.xy) / uHB.z, vec2(0.0), vec2(254.0)); vec2 g = floor(q); vec2 f = q - g;',   // (a 256-square of the ground's heights round you, re-laid as you go)
@@ -611,10 +639,10 @@
     '  float d = length(root - uFoc.xz);',
     '  float fade = 1.0 - smoothstep(uRad*0.6, uRad, d);',
     '  float on = step(aR.z, dens * uDen);',
-    '  float H = (0.16 + 0.42*aR.y) * mix(0.42, 1.0, mk.a) * fade * on;',
+    '  float H = (0.16 + 0.42*aR.y) * mix(0.42, 1.0, mk.a) * fade * on * mix(1.0, 0.36 + 0.14*mk.a, uReal);',   // (v263 photo-real: a mown school lawn - blades a few centimetres long, not knee-high)
     '  float a = aR.x * 6.2832; vec2 sd = vec2(cos(a), sin(a)); vec2 lean = vec2(-sd.y, sd.x) * (0.2 + 0.35*fract(aR.x*13.7));',
     '  float t = aG.z;',
-    '  float w = 0.034 * uWide * (1.0 - t*0.9) * (0.7 + aR.y*0.6) * step(0.001, H);',   // (v234: far patches are drawn thinner - fewer blades - and each blade a little wider, so the field still covers the ground)
+    '  float w = 0.034 * uWide * (1.0 - t*0.9) * (0.7 + aR.y*0.6) * step(0.001, H) * mix(1.0, 0.62, uReal);',   // (v234: far patches are drawn thinner - fewer blades - and each blade a little wider, so the field still covers the ground)
     // wind: gusts roll across the field as waves (bigger, slower ones and small fast ripples), every blade flutters a little in them
     '  vec2 WD = normalize(vec2(0.82, 0.46)), WP = vec2(-WD.y, WD.x);',
     '  float along = dot(root, WD), across = dot(root, WP);',
@@ -632,7 +660,7 @@
     '  vec3 g = mix(vec3(0.27,0.4,0.16), vec3(0.37,0.5,0.22), clamp(aR.y*0.55 + patchN*0.45, 0.0, 1.0));',   // (the lawn's own greens: blades and ground one surface)
     '  g = mix(g, vec3(0.5,0.49,0.32), step(0.96, fract(aR.x*7.13)) * 0.55);',   // the odd dry blade
     '  g *= 1.0 + 0.22 * gust * t;',   // bent blades show their paler undersides: the travelling bright bands of a windy field
-    '  vCol = g*g;',
+    '  g *= mix(1.0, 0.88, uReal); vCol = g*g;',
     '  vLP = uLPV * vec4(p + vec3(0.0, 0.1, 0.0), 1.0);',
     '  gl_Position = H > 0.001 ? uPV * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);',
     '}'].join('\n');
@@ -780,7 +808,7 @@
     var ca = gl.getContextAttributes ? gl.getContextAttributes() : null; this.msaa = !!(ca && ca.antialias && gl.getParameter(gl.SAMPLES) > 1) && !/[?&]msaa=0/.test(location.search);
     var dd = gl.getExtension('OES_standard_derivatives'), FS = (dd ? DD_ON : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN;
     var MAINU = ['uPCF', 'uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
-    MAINU.push('uInst', 'uFade'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
+    MAINU.push('uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
     try { this.main = compile(gl, VS, FS, MA, MAINU); } catch (e) { FS = HP + FWU_NO + FSMAIN; this.main = null; }
     if (!this.main) this.main = compile(gl, VS, FS, MA, MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC', 'aI', 'aJ'], ['uLPV', 'uM', 'uTime', 'uMatO', 'uInst']);
@@ -794,7 +822,7 @@
       this.postOn = true;
     } catch (e) { this.postOn = false; }
     try {   // grass blades need texture reads in the vertex shader (almost every device has them)
-      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uHB', 'uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uWide', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel']);
+      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uHB', 'uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uWide', 'uReal', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel']);
     } catch (e) { this.grassP = null; if (window.console) console.warn('grass field off', e); }
     this.skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -825,9 +853,13 @@
   //  and clear contrast, a natural (not toy) colour range and a soft haze into the distance
   BC.STYLES.push({ id: 8, name: 'Natural daylight', d: 'Real light and materials: textured grass, stone and bark, deeper shade, natural colour, a soft haze', toon: 0.03, flat: 0.05, rim: 0.05, ink: 0, sat: 1.16, bloom: 0.36, vig: 0.42, cool: 0.35, paint: 0,
     sky: [0.29, 0.38, 0.55], sunCol: [1.92, 1.74, 1.5], zenith: [0.2, 0.41, 0.78], fog: [0.7, 0.78, 0.88], haze: [230, 1900] });
-  BC.STYLE_DEFAULT = 8;
+  // (v263) the default now: photo-real - the natural daylight look with the rooms lit by their own LED ceilings, a soft darkening into
+  //  every corner and edge and at the foot of the walls outside (js/realism.js's maps), a neutral filmic tone curve, less glow
+  BC.STYLES.push({ id: 9, name: 'Photo-real', d: 'As close to real as it gets: rooms lit by their ceiling lights, soft shading in corners, natural colour and tone', toon: 0, flat: 0, rim: 0.02, ink: 0, sat: 1.06, bloom: 0.26, vig: 0.3, cool: 0.18, paint: 0, real: 1,
+    sky: [0.29, 0.38, 0.55], sunCol: [1.95, 1.78, 1.55], zenith: [0.22, 0.43, 0.8], fog: [0.72, 0.79, 0.88], haze: [260, 2100] });
+  BC.STYLE_DEFAULT = 9;
   Renderer.prototype.setStyle = function (n) { var st = BC.STYLES.filter(function (q) { return q.id === n; })[0] || BC.STYLES[0], e = this.env;
-    ['toon', 'flat', 'rim', 'ink', 'sat', 'bloom', 'vig'].forEach(function (k) { e[k] = st[k]; }); e.cool = st.cool || 0; this.styleCool = e.cool; e.paint = st.paint || 0; e.sky = st.sky.slice(); e.sunCol = st.sunCol.slice(); this.style = st.id;
+    ['toon', 'flat', 'rim', 'ink', 'sat', 'bloom', 'vig'].forEach(function (k) { e[k] = st[k]; }); e.cool = st.cool || 0; this.styleCool = e.cool; e.paint = st.paint || 0; e.real = st.real || 0; e.sky = st.sky.slice(); e.sunCol = st.sunCol.slice(); this.style = st.id;
     if (st.zenith) e.zenith = st.zenith.slice(); if (st.fog) e.fog = st.fog.slice(); this.styleFog = st.haze ? st.haze.slice() : null; if (this.styleFog) e.fogR = this.styleFog.slice();
     try { localStorage.setItem('mbctf-style', String(st.id)); } catch (er) { } return st; };
   Renderer.prototype.use = function (P) { if (this.cur !== P) { var gl = this.gl; for (var i = 0; i < 6; i++) gl.disableVertexAttribArray(i); gl.useProgram(P.pr); this.cur = P; this.lastMesh = null; } };
@@ -1010,8 +1042,21 @@
     gl.uniform1f(M.u.uNight, e.night || 0); gl.uniform1f(M.u.uToon, e.toon || 0); gl.uniform1f(M.u.uFlat, e.flat || 0); gl.uniform1f(M.u.uRim, e.rim || 0); gl.uniform1f(M.u.uWall, e.wall == null ? 1 : e.wall); gl.uniform1f(M.u.uCool, e.cool || 0); gl.uniform1f(M.u.uPaint, e.paint || 0); gl.uniform1f(M.u.uNOff, this.nOff || 0.15); gl.uniform1f(M.u.uShadowOn, this.shadowsOn && this.sTex ? 1 : 0); gl.uniform1f(M.u.uPCF, this.pcf == null ? 1 : this.pcf); gl.uniform1f(M.u.uShadowTexel, 1 / this.shadowSize); gl.uniform1f(M.u.uSK, this.sK || 1 / 320);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.landTex || null); gl.uniform1i(M.u.uLand, 3); gl.uniform1f(M.u.uLandOn, this.landTex ? 1 : 0);
     if (this.landR) gl.uniform4f(M.u.uLandR, this.landR.x0, this.landR.z0, 1 / this.landR.w, 1 / this.landR.h);
+    gl.uniform1f(M.u.uReal, e.real || 0); gl.uniform1f(M.u.uMkOn, this.mkA && e.real ? 1 : 0);
+    if (this.mkA) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.mkA); gl.uniform1i(M.u.uMk, 4); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.mkB); gl.uniform1i(M.u.uMk2, 5);
+      gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.mkC); gl.uniform1i(M.u.uMk3, 6);
+      gl.uniform4f(M.u.uMkR, this.mkR.x0, this.mkR.z0, 1 / this.mkR.w, 1 / this.mkR.h); gl.uniform4f(M.u.uMkR3, this.mkR3.x0, this.mkR3.z0, 1 / this.mkR3.w, 1 / this.mkR3.h); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sTex || null); gl.uniform1i(M.u.uShadow, 0);
   };
+  // (v263) the photo-real look's two maps over the buildings (js/realism.js): RGBA bytes, w x h, over the rectangle r (x0, z0, w, h metres)
+  Renderer.prototype.setMasks = function (a, b, w, h, r, c, cw, chh, r3) {
+    var gl = this.gl, self = this; function tx(d, u, w, h) { var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
+    try { if (gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 7 || w > gl.getParameter(gl.MAX_TEXTURE_SIZE) || h > gl.getParameter(gl.MAX_TEXTURE_SIZE)) return;
+      this.mkA = tx(a, 4, w, h); this.mkB = tx(b, 5, w, h); this.mkC = tx(c, 6, cw, chh); this.mkR = r; this.mkR3 = r3; } catch (e) { this.mkA = this.mkB = this.mkC = null; }
+    gl.activeTexture(gl.TEXTURE0); };
   // the ground's colour over the whole map (an image, mipmapped, sharp at a slant where the GPU can)
   Renderer.prototype.setLand = function (im, r) {
     var gl = this.gl, t = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -1074,7 +1119,7 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, this.gBufG); gl.enableVertexAttribArray(P.a.aG); gl.vertexAttribPointer(P.a.aG, 4, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.gBufR); gl.enableVertexAttribArray(P.a.aR); gl.vertexAttribPointer(P.a.aR, 3, gl.FLOAT, false, 0, 0);
     gl.uniformMatrix4fv(P.u.uPV, false, this.PV); gl.uniformMatrix4fv(P.u.uLPV, false, this.LPV);
-    gl.uniform3fv(P.u.uCam, this.camEye); gl.uniform3fv(P.u.uFoc, focus); gl.uniform1f(P.u.uTime, this.t); gl.uniform1f(P.u.uRad, rad); gl.uniform1f(P.u.uDen, 1.0);
+    gl.uniform3fv(P.u.uCam, this.camEye); gl.uniform3fv(P.u.uFoc, focus); gl.uniform1f(P.u.uTime, this.t); gl.uniform1f(P.u.uRad, rad); gl.uniform1f(P.u.uDen, 1.0); gl.uniform1f(P.u.uReal, this.env.real || 0);
     gl.uniform3fv(P.u.uSun, e.sun); gl.uniform3fv(P.u.uSunCol, e.sunCol); gl.uniform3fv(P.u.uSky, e.sky); gl.uniform3fv(P.u.uGround, e.ground); gl.uniform3fv(P.u.uFog, lin(e.fog)); gl.uniform2fv(P.u.uFogR, e.fogR);
     gl.uniform1f(P.u.uShadowOn, this.shadowsOn && this.sTex ? 1 : 0); gl.uniform1f(P.u.uShadowTexel, 1 / this.shadowSize);
     gl.uniform4f(P.u.uMB, this.gMB[0], this.gMB[1], this.gMB[2], 0); var hb = this.gHB || [-800, -800, 8]; gl.uniform4f(P.u.uHB, hb[0], hb[1], hb[2], 0);

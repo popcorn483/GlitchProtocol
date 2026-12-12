@@ -118,7 +118,7 @@
   function spP(s, t) { return [SP_TL[0] + SP_U[0] * s + SP_V[0] * t, SP_TL[1] + SP_U[1] * s + SP_V[1] * t]; }
   var SP_COURTS = [[73.7, 102.7], [73.7, 130.3]];   // (the two tennis courts' centres beside the MUGA, in the pitch's frame [s across, t down])
   var SP_PAD = [spP(-3, -3), spP(SP_W + 26, -3), spP(SP_W + 26, SP_L + SP_ML + 3), spP(-3, SP_L + SP_ML + 3)];
-  var FLAT = [[SP_PAD, 0, 10],[[[-41.44, -6.3], [-30.5, -6.3], [-30.5, 0.5], [-41.44, 0.5]], 2.0, 4],
+  var FLAT = [[SP_PAD, 0, 10],[[[-41.44, -6.3], [-30.5, -6.3], [-30.5, 0.5], [-41.44, 0.5]], 2.0, 6, 'final'],   // (v263: the court's top landing - the paths' grading came after it and left a 60 cm step at its north edge; now graded last, out over 6 m)
               // the turning circle and drop-off at the street's south end, level with the street and the B1 plaza beside it
               [(function () { var P = []; for (var i = 0; i < 32; i++) { var t = i / 32 * Math.PI * 2; P.push([-54.61 + 24 * Math.cos(t), -156.84 + 24 * Math.sin(t)]); } return P; })(), -4.2, 14],
               [[[-70, -172], [-38, -172], [-38, -138], [-70, -138]], -4.2, 14],
@@ -238,6 +238,7 @@
     var qx = x * 4, qz = z * 4, key = -1;
     if (RGD !== null && qx === Math.round(qx) && qz === Math.round(qz) && qx > -8000 && qx < 8000 && qz > -8000 && qz < 8000) { key = (qx + 8000) * 16000 + qz + 8000; var hv = TMEMO.get(key); if (hv !== undefined) return hv; }
     var h = terrainOwn(x, z); if (courtyard(x, z) === null) h = roadGraded(x, z, h);   // (the survey stands where it reaches; the OS roads graded in)
+    for (var kf = 0; kf < FLAT.length; kf++) { var ff = FLAT[kf]; if (ff[3] !== 'final') continue; var fb = ff.box; if (x < fb[0] || x > fb[2] || z < fb[1] || z > fb[3]) continue; h = bank(h, ff[1], polyDist(x, z, ff[0]), ff[2]); }   // (a pad the roads may not undo)
     if (key >= 0) TMEMO.set(key, h);
     return h;
   }
@@ -2041,6 +2042,7 @@
     if (BC.dressing) BC.dressing({ FOREST: FOREST, S: S, info: info, B: DB, G: G, cols: cols, P: P, M4: M4, MT: MT, hex: hex, groundAt: groundAt, clsAt: clsAt, inFoot: inFoot, PRIMS: PRIMS, meshH: function (x, z) { return meshH(x, z); } });   // (meshH: the drawn ground, so paint lies flush on the tarmac laid over it)   // (js/dressing.js: the renders' cars, letters, benches, rooflights)
     info.lifts = LIFTS;
     if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, G: G, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
+    if (BC.realMasks) try { BC.realMasks({ S: S, cols: cols, R: R }); } catch (e) { if (window.console) console.error('realism maps', e); }   // (v263: js/realism.js - the photo-real look's light and shade maps)
     BC.unfightAll([B, DB, FB]); BC.unfightAll([G], { dedupe: true });   // (v257: faces laid flush on one another - a sign on a wall, a panel on a pier - parted, across all three)
     info.mesh = R.uploadTiles(B, 32); info.props = R.uploadTiles(DB, 32, 220); info.glass = R.uploadTiles(G, 32); info.furn = R.uploadTiles(FB, 24, 75);   // (drawn tile by tile: what is in view; the fittings only within 75 m)
     info.meshFine = R.uploadTiles(B.fine, 24, 110); info.propsFine = R.uploadTiles(DB.fine, 24, 80); info.furnFine = R.uploadTiles(FB.fine, 16, 35);   // (fine detail only near by)
