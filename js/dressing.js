@@ -172,12 +172,10 @@
       [-0.65, 0.65].forEach(function (e) { p(0, 0.45, e, 2.2, 0.04, 0.26, TIMB, MT.wood); });     // benches
       [-0.85, 0.85].forEach(function (e) { p(e, 0.38, 0, 0.05, 0.74, 1.4, FRM, MT.metal); p(e, 0.22, 0, 0.05, 0.05, 1.5, FRM, MT.metal); });   // X-legs (as frames)
       cols.add(x, z, 1.1, 0.8, ry, y, y + 0.78, 7); nt++; }
-    for (var tz = -54; tz <= -34; tz += 2.6) for (var tx = -27; tx <= 4; tx += 3.4) {
-      var x = tx + (Math.floor((tz + 54) / 2.6) % 2) * 1.2, z = tz, y = gA(x, z), k = clsAt(x, z);
-      if (Math.abs(y) > 0.35 || (k !== 6 && k !== 10) || c.inFoot(x, z)) continue;
-      if (hitAny(x, z, 1.5, y - 0.5, y + 2.5, [1, 2, 3, 4, 5, 6, 7, 8])) continue;
-      table(x, z, 0);
-    }
+    // (v267: where the landscape proposals draw them - six in a row across the seating area by the east walkway, turned with its
+    //  slanted edge, and three in the smaller one by the west wing)
+    [[3.0, -41.91], [0.53, -42.64], [-1.97, -43.37], [-4.39, -44.11], [-6.9, -44.84], [-9.34, -45.56]].forEach(function (t) { table(t[0], t[1], -1.866); });
+    [[-16.84, -48.07], [-20.26, -48.07], [-23.8, -48.07]].forEach(function (t) { table(t[0], t[1], -Math.PI / 2); });
 
     // ---------------- rooflights on the flat roofs (the aerial renders) ----------------
     var KERB = hex('#c9ccce'), GLZ = hex('#e9eef0'), nr = 0;

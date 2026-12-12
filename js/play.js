@@ -179,7 +179,7 @@
     var Ls = RP.nearAll(x, z, r + 0.2);
     for (var i = 0; i < Ls.length; i++) { var c = Ls[i]; if (c.kind === 3 || c.kind === 4 || c.game || c.y1 <= g + 0.1 || c.y0 >= g + 1.8) continue;
       var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + r && Math.abs(l[1]) <= c.hd + r) return false; }
-    for (var k = 0; k < TAKEN.length; k++) { var t = TAKEN[k]; if (Math.abs(t[1] - g) < 1 && Math.hypot(t[0] - x, t[2] - z) < 0.95) return false; }
+    for (var k = 0; k < TAKEN.length; k++) { var t = TAKEN[k]; if (Math.abs(t[1] - g) < 1 && Math.hypot(t[0] - x, t[2] - z) < 1.7) return false; }   // (v267: 1.7 m apart - people and things to use had stood shoulder to shoulder, hard to pick one)
     var DL = (W.doors && W.doors.list) || [];   // (never in a doorway, nor right in front of one)
     for (var q = 0; q < DL.length; q++) { var d = DL[q]; if (Math.abs(d.y - g) < 1 && Math.hypot(d.x - x, d.z - z) < d.len / 2 + 0.75) return false; }
     if (room && BC.roomAt && BC.roomAt(x, g, z) !== room) return false;
@@ -232,7 +232,7 @@
         if ([-1.0, -0.5, 0, 0.5, 1.0].some(function (o) { return !solidAt(px + n[0] * 0.55 + tg[0] * o, pz + n[1] * 0.55 + tg[1] * o, y + 1.0); })) continue;
         if (DL.some(function (d) { return Math.abs(d.y - y) < 1 && Math.hypot(d.x - px, d.z - pz) < 1.6 + d.len / 2; })) continue;
         if (openingNear(px, pz, y, n, tg)) continue;
-        if (STATIONS.some(function (o) { return Math.abs(o.y - y) < 1 && Math.hypot(o.x - px, o.z - pz) < 1.4; }) || TAKEN.some(function (o) { return Math.abs(o[1] - y) < 1 && Math.hypot(o[0] - px, o[2] - pz) < 0.9; })) continue;
+        if (STATIONS.some(function (o) { return Math.abs(o.y - y) < 1 && Math.hypot(o.x - px, o.z - pz) < 1.4; }) || TAKEN.some(function (o) { return Math.abs(o[1] - y) < 1 && Math.hypot(o[0] - px, o[2] - pz) < 1.7; })) continue;
         // (its own floor, in this room, and nothing else where it stands - desks, units, benches - nor a robot's place)
         var g = floorAt(px, pz, y + 0.3); if (Math.abs(g - y) > 0.3 || (room && BC.roomAt && BC.roomAt(px, g, pz) !== room)) continue;
         if (RP.nearAll(px, pz, 0.8).some(function (c) { if (c.kind === 1 || c.kind === 2 || c.kind === 3 || c.kind === 4 || c.game || c.y1 <= g + 0.1 || c.y0 >= g + 1.8) return false; var l = W.cols.local(c, px, pz); return Math.abs(l[0]) <= c.hw + 0.4 && Math.abs(l[1]) <= c.hd + 0.4; })) continue;
@@ -510,7 +510,7 @@
   function placeBots() {
     var homes = [];
     // (in the big rooms - the halls, the dining room, the foyer, the hub and the library - not lost in the corridors)
-    W.labels.forEach(function (l) { if (/Dining Room|Multi Purpose Hall|Foyer|Sports Hall|Stage|Library/.test(l[4] || '') && !offLimits(l[0], l[2], l[1])) homes.push([l[0], l[2], l[1], BC.roomAt ? BC.roomAt(l[0], l[2], l[1]) : null]); });
+    W.labels.forEach(function (l) { if (/Dining Room|Multi Purpose Hall|Foyer|Sports Hall|Stage|Library/.test(l[4] || '') && !offLimits(l[0], l[2], l[1])) homes.push([l[0], l[2] + (l[4] === 'Stage' ? 0.8 : 0), l[1], BC.roomAt ? BC.roomAt(l[0], l[2], l[1]) : null]); });   // (v267: the stage's deck is 0.8 m up)
     [[-36, 2.0, -3], [122, null, 72], [-100, null, -470], [-80, null, -540], [-36, null, 205], [4, null, -585], [-120, null, -430], [60, null, -250]].forEach(function (h) { homes.push([h[0], h[1] == null ? W.groundAt(h[0], h[2]) : h[1], h[2], null]); });
     homes.forEach(function (h, i) {
       var p = h[3] ? (spotNear(h[0], h[2], h[1], h[0], h[2], h[3], 6, 0.6) || [h[0], floorAt(h[0], h[2], h[1] + 0.3), h[2]]) : [h[0], floorAt(h[0], h[2], h[1]), h[2]]; take(p);
@@ -522,7 +522,7 @@
     var pts = [];
     [[-14, null, 6], [-22, null, -2], [-29, null, -8], [-8, null, 18]].forEach(function (p) { pts.push([p[0], W.groundAt(p[0], p[2]) + 0.3, p[2]]); });   // (three or four on the way in from the front, for the prologue)
     (W.rooms || []).forEach(function (r, i) { if (/class|ict|art|office|other/.test(r.cls) && !offLimits(r.x, r.y, r.z) && !/Store|Darkroom/.test(r.name || '')) pts.push([r.x, r.y, r.z]); });   // (a data packet in every fitted room)
-    W.labels.forEach(function (l) { if (/Dining Room|Sports Hall|Stage|Fitness|Library|Staff Room|Foyer/.test(l[4] || '') && !offLimits(l[0], l[2], l[1])) pts.push([l[0], l[2], l[1]]); });
+    W.labels.forEach(function (l) { if (/Dining Room|Sports Hall|Stage|Fitness|Library|Staff Room|Foyer/.test(l[4] || '') && !offLimits(l[0], l[2], l[1])) pts.push([l[0], l[2] + (l[4] === 'Stage' ? 0.8 : 0), l[1]]); });
     var S = BC.ESTATE_SITES || {};
     [[-34, null, -1], [-20, null, 30], [133.2, null, 47.62], [128.75, null, 77.61], [-24.24, null, 194.57], [-45.21, null, -628.21], [-97.57, null, -541.83], [-100.75, null, -461.73], [-56.09, null, -478.07], [26.73, null, -615.14], [60, null, -240], [-10, null, 80]].forEach(function (p) { pts.push([p[0], W.groundAt(p[0], p[2]), p[2]]); });
     pts.forEach(function (p, i) { var y = floorAt(p[0], p[2], p[1]); SHARDS.push({ i: i, x: p[0], y: y + 1.1, z: p[2], t: 0 }); });
@@ -1524,19 +1524,23 @@
 
   // what's in reach for E
   function nearest() {
-    var best = null, bd = 1e9, HY = me.fly ? 3.5 : 0;   // (in the drone, a little more reach up and down)
-    NPCS.forEach(function (n) { if (!npcVisible(n)) return; var d = Math.hypot(n.x - me.x, n.z - me.z); if (d < 3.4 && Math.abs(n.y - me.y) < 1.5 + HY && d < bd) { bd = d; var q = pendingFor(n.id);
+    // (v267: what you are looking at wins over what is merely nearest - each candidate scored by its distance plus how far off your
+    //  line of sight it is (a metre and a half for something beside you, three behind); things you can only sit on or read count a
+    //  little less than people and quests, so a crowded room no longer hands you the wrong one)
+    var best = null, bd = 1e9, HY = me.fly ? 3.5 : 0, fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw);
+    function S(x, z, d) { var dx = x - me.x, dz = z - me.z, L = Math.hypot(dx, dz); if (L < 0.35) return d; return d + 1.5 * (1 - (dx * fx + dz * fz) / L); }
+    NPCS.forEach(function (n) { if (!npcVisible(n)) return; var d = Math.hypot(n.x - me.x, n.z - me.z); var sN = S(n.x, n.z, d); if (d < 3.4 && Math.abs(n.y - me.y) < 1.5 + HY && sN < bd) { bd = sN; var q = pendingFor(n.id);
       best = { k: 'npc', o: n, label: (n.object ? 'Use the ' : 'Talk to ') + n.name + (q ? ' · ' + (stepOf(q).kind === 'game' ? '🎮 ' : '💬 ') + q.title : n.kind === 'pupil' && !G.citizens[n.id] ? ' · ❓ a question' : '') }; } });
-    SCAFS.forEach(function (q) { if (G.flags['scaf_' + q.id]) return; var d = Math.hypot(q.x - me.x, q.z - me.z); if (d < 2.2 && Math.abs(q.y - me.y) < 1.4 && d < bd) { bd = d; best = { k: 'cache', o: q, label: '📦 Open the data cache · ' + q.name + ' scaffold climb' }; } });
-    (BC.BOARDS || []).forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z); if (d < 2.3 && Math.abs(o.y - me.y) < 1.5 + HY && d < bd) { bd = d; var k = boardKey(o);
+    SCAFS.forEach(function (q) { if (G.flags['scaf_' + q.id]) return; var d = Math.hypot(q.x - me.x, q.z - me.z); var sQ = S(q.x, q.z, d); if (d < 2.2 && Math.abs(q.y - me.y) < 1.4 && sQ < bd) { bd = sQ; best = { k: 'cache', o: q, label: '📦 Open the data cache · ' + q.name + ' scaffold climb' }; } });
+    (BC.BOARDS || []).forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z); var sB = S(o.x, o.z, d) + 0.3; if (d < 2.3 && Math.abs(o.y - me.y) < 1.5 + HY && sB < bd) { bd = sB; var k = boardKey(o);
       var sj = o._sj || (o._sj = boardSubject(o)); best = { k: 'board', o: o, label: '🖥️ Use the interactive board · ' + (sj === 'dt' || !BC.BoardGames ? 'a ' + bank().name + ' lesson' : BC.BoardGames.title(sj)) + (G.boards && G.boards[k] ? ' ✅' : '') }; } });
-    openStations().forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z); if (d < 2.6 && Math.abs(o.y - me.y) < 1.5 + HY && d < bd) { bd = d; best = { k: 'station', o: o, label: (o.corrupt && !o.corrupt.dead ? '🛑 ' + o.name + ' - corrupted by ' + o.corrupt.name : 'Play the ICT station: ' + o.name + ' · ' + o.topic + (G.arcade[o.id] && G.arcade[o.id].done ? ' ✅' : '')) }; } });
-    EGGS.forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z); if (d < 2.6 && Math.abs(o.y - me.y) < 1.5 + HY && d < bd) { bd = d; best = { k: 'egg', o: o, label: 'Look at the ' + o.name.replace(/^\S+\s/, '') }; } });
-    BOTS.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - me.x, b.z - me.z); if (d < 3.6 && Math.abs(b.y - me.y) < 1.8 + HY && d < bd) { bd = d; best = { k: 'bot', o: b, label: 'Debug ' + b.name + ' (glitch bot)' }; } });
-    if (done('p_arrive')) TRIALS.forEach(function (t) { if (G.trials[t.id]) return; var d = Math.hypot(t.x - me.x, t.z - me.z); if (d < 3.2 && d < bd) { bd = d; best = { k: 'trial', o: t, label: 'Firewall Trial: ' + t.name }; } });
-    if (BC.partitionNear) { var pn = BC.partitionNear(me); if (pn) { var dp = Math.hypot(pn.o.btn[0] - me.x, pn.o.btn[1] - me.z); if (dp < bd) { bd = dp; best = pn; } } }
-    if (BC.IX) { var ixn = BC.IX.near(me, HY, bd); if (ixn) { bd = ixn.d; best = { k: 'ix', o: ixn.o, label: ixn.label }; } }   // (v234: js/interact.js - signs, lockers, fountains, pianos...)
-    ((W.doors && W.doors.list) || []).forEach(function (d) { if (!d.store) return; var dd = Math.hypot(d.x - me.x, d.z - me.z); if (dd < 1.9 + (HY ? 1 : 0) && Math.abs(d.y - me.y) < 1.4 + HY && dd < bd) { bd = dd; best = { k: 'store', o: d, label: 'Search the ' + d.store.name.replace(/\s+/g, ' ') }; } });
+    openStations().forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z); var sT = S(o.x, o.z, d); if (d < 2.6 && Math.abs(o.y - me.y) < 1.5 + HY && sT < bd) { bd = sT; best = { k: 'station', o: o, label: (o.corrupt && !o.corrupt.dead ? '🛑 ' + o.name + ' - corrupted by ' + o.corrupt.name : 'Play the ICT station: ' + o.name + ' · ' + o.topic + (G.arcade[o.id] && G.arcade[o.id].done ? ' ✅' : '')) }; } });
+    EGGS.forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z); var sE = S(o.x, o.z, d); if (d < 2.6 && Math.abs(o.y - me.y) < 1.5 + HY && sE < bd) { bd = sE; best = { k: 'egg', o: o, label: 'Look at the ' + o.name.replace(/^\S+\s/, '') }; } });
+    BOTS.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - me.x, b.z - me.z); var sG = S(b.x, b.z, d); if (d < 3.6 && Math.abs(b.y - me.y) < 1.8 + HY && sG < bd) { bd = sG; best = { k: 'bot', o: b, label: 'Debug ' + b.name + ' (glitch bot)' }; } });
+    if (done('p_arrive')) TRIALS.forEach(function (t) { if (G.trials[t.id]) return; var d = Math.hypot(t.x - me.x, t.z - me.z), sF = S(t.x, t.z, d); if (d < 3.2 && sF < bd) { bd = sF; best = { k: 'trial', o: t, label: 'Firewall Trial: ' + t.name }; } });
+    if (BC.partitionNear) { var pn = BC.partitionNear(me); if (pn) { var dp = Math.hypot(pn.o.btn[0] - me.x, pn.o.btn[1] - me.z), sP = S(pn.o.btn[0], pn.o.btn[1], dp); if (sP < bd) { bd = sP; best = pn; } } }
+    if (BC.IX) { var ixn = BC.IX.near(me, HY, bd, S); if (ixn) { bd = ixn.d; best = { k: 'ix', o: ixn.o, label: ixn.label }; } }   // (v234: js/interact.js - signs, lockers, fountains, pianos...)
+    ((W.doors && W.doors.list) || []).forEach(function (d) { if (!d.store) return; var dd = Math.hypot(d.x - me.x, d.z - me.z), sD = S(d.x, d.z, dd) + 0.4; if (dd < 1.9 + (HY ? 1 : 0) && Math.abs(d.y - me.y) < 1.4 + HY && sD < bd) { bd = sD; best = { k: 'store', o: d, label: 'Search the ' + d.store.name.replace(/\s+/g, ' ') }; } });
     return best;
   }
   function interact() {

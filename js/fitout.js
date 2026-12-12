@@ -377,7 +377,7 @@
     S.parts.forEach(function (part) { var W = info.parts[part.id].W, pa = part.ang || 0;
       part.levels.forEach(function (L) { (L.doors || []).forEach(function (d) {
         var w = d[2] - d[0], h = d[3] - d[1], along = w >= h, len = along ? w : h; if (len < 0.6 || len > 3.2 || Math.min(w, h) > (part.kind === 'nb' ? 0.8 : 1.5)) return;   // (v235: thick old walls too)
-        var c = W((d[0] + d[2]) / 2, (d[1] + d[3]) / 2), a = pa + (along ? 0 : -Math.PI / 2), y = L.y + (part.id === 'ph' && L.y > 2 && L.y < 3 ? -0.26 : 0);
+        var c = W((d[0] + d[2]) / 2, (d[1] + d[3]) / 2), a = pa + (along ? 0 : -Math.PI / 2), y = L.y + (part.id === 'ph' && L.y > 2 && L.y < 3 ? -0.26 : 0) + (typeof d[4] === 'number' ? d[4] : 0);   // (v267: a door may stand above its storey's floor - onto the stage)
         if (info.dropDoor && info.dropDoor(c[0], c[1], L.y)) stats.dropped = (stats.dropped || 0) + 1;   // (a door out over a drop - onto steps - is still a door: its leaf goes in)
         // (where no clean doorway is found round the plans' door - a jamb missing, glazing beside it - the leaf still goes in, exactly
         //  on the door as the data gives it: a doorway without its door is a way through)
@@ -504,10 +504,11 @@
     // the Multi-Purpose Hall's LED screen: facing the folding partition from the far end of the hall - on the stage's proscenium
     // wall (its hall face, x -56.44), over the stage opening: 9.6 m x 5.0 m, its foot at 2.3 m (the hall rises to 7.5 m). It is
     // animated: slides that fade one into the next, a clock, and a news ticker running along its foot (BC.drawScreen, each frame)
-    (function () { var wx = -56.44, zc = -55.75, y0 = 2.3, w = 9.6, h = 5.0;
-      if (!hitWall(wx - 0.12, zc, 3.5) || !hitWall(wx - 0.12, zc - 4.6, 3.5) || !hitWall(wx - 0.12, zc + 4.6, 3.5)) return;   // (only on the wall as built)
-      FB.add(PRIMS.topSides, M4.trs(wx + 0.06, y0 + h / 2, zc, 0, 0.12, h + 0.3, w + 0.3), hex('#15171a'), MT.metal);   // the frame
-      FB.add(PRIMS.topSides, M4.trs(wx + 0.06, y0 - 0.35, zc, 0, 0.1, 0.5, 0.25), hex('#15171a'), MT.metal);
+    //  (v267: the stage behind the proscenium is raised and its opening runs up to 4.6 m, so the screen - drawn in the same units,
+    //   shown at 0.46 of that size, 4.4 m x 2.3 m - hangs over the opening, centred on it, its foot at 4.85 m)
+    (function () { var wx = -56.44, zc = -56.1, y0 = 4.85, w = 9.6, h = 5.0, sc = 0.46, W2 = w * sc, H2 = h * sc;
+      if (!hitWall(wx - 0.12, zc, 5.2) || !hitWall(wx - 0.12, zc - W2 / 2 + 0.2, 5.2) || !hitWall(wx - 0.12, zc + W2 / 2 - 0.2, 5.2)) return;   // (only on the wall as built)
+      FB.add(PRIMS.topSides, M4.trs(wx + 0.06, y0 + H2 / 2, zc, 0, 0.12, H2 + 0.2, W2 + 0.2), hex('#15171a'), MT.metal);   // the frame
       // a mesh drawn in screen units: u across from its left edge as you face it (towards -z), v up from its foot; d out from the panel
       function SB() { var b = new BC.Builder();
         this.rect = function (u0, v0, u1, v1, col, d) { var x = 0.002 + (d || 0) * 0.003, n = [1, 0, 0];
@@ -536,7 +537,7 @@
           var clean = function (t) { return String(t || '').replace(/[’‘]/g, "'").replace(/[“”]/g, '').replace(/[^A-Za-z0-9 .\-\/&=+!?:,'%()]/g, '').toUpperCase(); };
           var tl = wrap2(clean(title), 24).slice(0, 2); tl.forEach(function (ln, i) { q.text(ln, w / 2, h - 1.5 - i * 0.62, 0.1, E('#ffffff', 1)); });
           var hl = wrap2(clean(hint), 44).slice(0, 4); hl.forEach(function (ln, i) { q.text(ln, w / 2, h - 1.6 - tl.length * 0.62 - 0.25 - i * 0.36, 0.05, E('#bfe6ff', 1)); }); }); }
-      SCREEN = { x: wx + 0.135, y: y0, zl: zc + w / 2, w: w, h: h, slides: SL, glyph: GL, clock: CK, objSlide: objSlide, objKey: null, objMesh: null,
+      SCREEN = { x: wx + 0.135, y: y0, zl: zc + W2 / 2, w: w, h: h, s: sc, slides: SL, glyph: GL, clock: CK, objSlide: objSlide, objKey: null, objMesh: null,
         tick: '  WELCOME TO ENNISKILLEN ROYAL GRAMMAR SCHOOL   -   IT NOTICE: "PASSWORD1" IS NOT A STRONG PASSWORD, EVEN WITH THE 1   -   THE PRINTER ON LEVEL 01 IS WORKING. WE DO NOT KNOW WHY. PLEASE DO NOT TOUCH IT   -   BYTE CITY NEEDS YOU: FIND MR BUTLER IN RECEPTION   -   DIGITAL TECHNOLOGY: CODE, CREATE, COLLABORATE   -   ERGS 1ST XV: FOLLOW EVERY MATCH ON ERGS LIVE   -   THINK BEFORE YOU CLICK   ' };
       stats.screen = 1; })();
     // the sports hall: a sprung timber floor with court markings (Level B1)
@@ -902,17 +903,17 @@
   var SCREEN = null;
   // each frame: the hall's LED screen - the slide showing (6 s each, fading through dark between them), the clock, the ticker
   BC.drawScreen = function (R, T) {
-    var S2 = SCREEN; if (!S2 || !R.inView(S2.x, S2.y + S2.h / 2, S2.zl - S2.w / 2, S2.w)) return;
+    var S2 = SCREEN, sc = S2 ? S2.s || 1 : 1; if (!S2 || !R.inView(S2.x, S2.y + S2.h * sc / 2, S2.zl - S2.w * sc / 2, S2.w * sc)) return;
     var ob = BC.game && BC.game.objective ? BC.game.objective() : null, key = ob ? ob.title + '|' + ob.hint : '';
     if (key !== S2.objKey) { S2.objKey = key; try { S2.objMesh = ob ? S2.objSlide(ob.title, ob.hint) : null; } catch (e) { S2.objMesh = null; } }
     var per = 6, n = Math.floor(T / per), ph = T % per, f = Math.min(1, ph / 0.45, (per - ph) / 0.45), fade = 0.15 + 0.85 * Math.max(0, f);
     var mesh = S2.objMesh && n % 2 === 0 ? S2.objMesh : S2.slides[Math.floor(n / (S2.objMesh ? 2 : 1)) % S2.slides.length];   // (every other slide: your objective)
-    R.draw(mesh, M4.trs(S2.x, S2.y, S2.zl, 0, 1, 1, 1), [fade, fade, fade, 1]);
+    R.draw(mesh, M4.trs(S2.x, S2.y, S2.zl, 0, sc, sc, sc), [fade, fade, fade, 1]);
     var now = new Date(), hh = ('0' + now.getHours()).slice(-2), mm = ('0' + now.getMinutes()).slice(-2), ck = hh + (now.getSeconds() % 2 ? ':' : ' ') + mm;
-    for (var i = 0; i < ck.length; i++) { var g = S2.clock[ck[i]]; if (g) R.draw(g, M4.trs(S2.x, S2.y + S2.h - 0.6, S2.zl - (S2.w - 1.75 + i * 0.32), 0, 1, 1, 1)); }
+    for (var i = 0; i < ck.length; i++) { var g = S2.clock[ck[i]]; if (g) R.draw(g, M4.trs(S2.x, S2.y + (S2.h - 0.6) * sc, S2.zl - (S2.w - 1.75 + i * 0.32) * sc, 0, sc, sc, sc)); }
     var cw = 0.2, L = S2.tick.length, off = (T * 1.1) % (L * cw), u0 = 0.25, u1 = S2.w - 0.25;
     for (var j = 0; j < L; j++) { var u = j * cw - off; if (u < u0 - 0.01) u += L * cw; if (u < u0 || u + cw > u1) continue;
-      var gm = S2.glyph[S2.tick[j]]; if (gm) R.draw(gm, M4.trs(S2.x, S2.y + 0.19, S2.zl - u, 0, 1, 1, 1)); }
+      var gm = S2.glyph[S2.tick[j]]; if (gm) R.draw(gm, M4.trs(S2.x, S2.y + 0.19 * sc, S2.zl - u * sc, 0, sc, sc, sc)); }
   };
   // each frame: doors open as you come within reach (swing about the hinge; the entrance pair slides apart) and close behind you
   BC.drawDoors = function (R, D, me, dt, eye) {

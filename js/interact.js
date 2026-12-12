@@ -359,19 +359,19 @@
       for (var i = 0; i < N.length; i++) { var n = N[i]; if (n.kind !== 'staff' || Math.abs(n.y - cs[2]) > 0.6 || Math.hypot(n.x - cs[0], n.z - cs[1]) > 13) continue; if (n._rm === undefined) n._rm = BC.roomAt ? BC.roomAt(n.x, n.y + 0.1, n.z) || '' : '';
         if (cs[5] ? cs[5] === n._rm : n.room === cs[4]) return n; } return null; }
     function lessonSit(o) { sitAct(o); var t = teacherFor(o.cs); if (t && BC.game && BC.game.lesson) setTimeout(function () { if (SIT) BC.game.lesson(t.id); }, 700); }
-    (BC.CSEATS || []).forEach(function (s, i) { add({ id: 'cseat' + i, x: s[0], z: s[1], y: s[2], r: 0.7, sx: s[0], sz: s[1], a: s[3] + Math.PI, drop: 0.5, cs: s,
+    (BC.CSEATS || []).forEach(function (s, i) { add({ id: 'cseat' + i, x: s[0], z: s[1], y: s[2], r: 0.55, sx: s[0], sz: s[1], a: s[3] + Math.PI, drop: 0.5, cs: s,
       label: function (o) { var t = teacherFor(o.cs); return t ? '🧑‍🏫 Sit in on ' + t.name + '’s lesson' : '🪑 Sit down'; }, act: lessonSit,
       cond: function () { return !SIT && !(BC.LESSON_SEATS_USED || {})[i]; } }); });
     if (window.console) console.log('things to use', ITEMS.length);
   }
   BC.IX = {
-    near: function (m, HY, bd) {
-      me = m; if (!built) build(); if (!built) return null; var best = null, bdist = bd, gx = Math.floor(m.x / 8), gz = Math.floor(m.z / 8);
+    near: function (m, HY, bd, S) {   // (v267: S scores a candidate by distance and how far off your line of sight it is - js/play.js; seats and signs count a little less)
+      me = m; if (!built) build(); if (!built) return null; var best = null, bdist = bd, gx = Math.floor(m.x / 8), gz = Math.floor(m.z / 8); S = S || function (x, z, d) { return d; };
       for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) { var L = GRID.get(gk(gx + a, gz + b)); if (!L) continue;
-        for (var i = 0; i < L.length; i++) { var o = L[i], d = Math.hypot(o.x - m.x, o.z - m.z); if (d > o.r || d >= bdist || Math.abs(o.y - m.y) > 1.4 + HY) continue;
-          if (o.n && (m.x - o.x) * o.n[0] + (m.z - o.z) * o.n[1] < -0.35) continue; if (o.cond && !o.cond()) continue; best = o; bdist = d; } }
+        for (var i = 0; i < L.length; i++) { var o = L[i], d = Math.hypot(o.x - m.x, o.z - m.z); if (d > o.r || Math.abs(o.y - m.y) > 1.4 + HY) continue; var sc = S(o.x, o.z, d) + (o.cs ? 0.6 : 0.25); if (sc >= bdist) continue;
+          if (o.n && (m.x - o.x) * o.n[0] + (m.z - o.z) * o.n[1] < -0.35) continue; if (o.cond && !o.cond()) continue; best = o; bdist = sc; } }
       var LF = BC.life && BC.life.list ? BC.life.list() : [];
-      for (var k = 0; k < LF.length; k++) { var p = LF[k], dp = Math.hypot(p.x - m.x, p.z - m.z); if (dp < 2.4 && dp < bdist && Math.abs(p.y - m.y) < 1.2) { best = p._ix || (p._ix = { id: 'pupil' + k, p: p, label: function (o2) { return '💬 Chat to ' + BC.lifeName(o2.p, LF.indexOf(o2.p)); }, act: pupilAct }); bdist = dp; } }
+      for (var k = 0; k < LF.length; k++) { var p = LF[k], dp = Math.hypot(p.x - m.x, p.z - m.z), sp = S(p.x, p.z, dp) + 0.1; if (dp < 2.4 && sp < bdist && Math.abs(p.y - m.y) < 1.2) { best = p._ix || (p._ix = { id: 'pupil' + k, p: p, label: function (o2) { return '💬 Chat to ' + BC.lifeName(o2.p, LF.indexOf(o2.p)); }, act: pupilAct }); bdist = sp; } }
       return best ? { o: best, d: bdist, label: typeof best.label === 'function' ? best.label(best) : best.label } : null; },
     use: function (o) { var F = flags(); F.ixu = F.ixu || {}; var k = String(o.id).replace(/\d+$/, '') + ':' + o.id; if (!F.ixu[k]) { F.ixu[k] = 1; if (Object.keys(F.ixu).length >= 25 && BC.game && BC.game.achieve) BC.game.achieve('regular'); }
       o.act(o); },

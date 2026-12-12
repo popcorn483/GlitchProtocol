@@ -47,7 +47,7 @@
     EL.innerHTML = '<div class="sp"><h2>⚙️ Settings <button data-x>Done</button></h2>' +
       '<h3>Performance</h3>' +
       seg('Frame-rate limit', [[30, '30'], [45, '45'], [60, '60'], [0, 'No limit']], S.cap, 'cap') + '<small>A limit gives a steadier picture and a cooler, quieter machine. No limit draws every frame your screen can show.</small>' +
-      seg('Picture quality', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], S.q, 'q') + '<small>Auto drops the sharpness and shadows a little when frames run slow and brings them back when they don’t. The others stay fixed: Low for older laptops and phones, Ultra for a powerful graphics card.</small>' +
+      seg('Picture quality', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], S.q, 'q') + '<small>Auto eases the shadows and sharpness a little when frames run slow and brings them back when they don’t. The others stay fixed: Low for older laptops and phones; High draws at up to twice the page’s pixels; Ultra at your screen’s full sharpness (crispest edges - and the hardest work).</small>' +
       seg('Draw distance', [['auto', 'Auto'], ['near', 'Near'], ['standard', 'Standard'], ['far', 'Far'], ['max', 'Max']], far, 'far') + '<small>How far away grass, furniture, signs, trees’ full leaves and fine detail appear.</small>' +
       '<label><input type="checkbox" data-fps ' + (S.fps ? 'checked' : '') + '> Show the frame rate (bottom left)</label>' +
       '<h3>Look</h3>' + seg('Style', [[9, '📸 Realistic'], [8, 'Natural daylight'], [2, 'Animated film'], [7, 'Painterly']], look, 'look') +

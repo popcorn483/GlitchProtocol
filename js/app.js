@@ -385,7 +385,8 @@
       if (BC.perf.quality !== 'auto') slowN = fastN = 0;   // (a picture quality chosen in Settings stays as chosen)
       if (slowN >= 2 && DK > 0.52) { slowN = 0; }   // (v253: first the draw distance comes in - farTick, frame by frame - and only once it is all the way in does the picture give)
       else if (slowN >= 2 && R.pcf !== 0) { slowN = 0; R.pcf = 0; }   // (then the shadows' softening drops to four taps - unseen at a glance)
-      else if (slowN >= 2 && R.maxPix > 0.32e6) { slowN = 0; downs++; R.maxPix = Math.max(0.32e6, R.maxPix * 0.75); if (R.maxPix < 0.9e6 && R.shadowSize > 1024) R.setShadowSize(1024); }
+      else if (slowN >= 2 && R.shadowSize > 1024) { slowN = 0; R.setShadowSize(1024); }   // (v267: the shadow map goes before the picture's sharpness)
+      else if (slowN >= 2 && R.maxPix > Math.max(0.6e6, PIX0 * 0.55)) { slowN = 0; downs++; R.maxPix = Math.max(0.6e6, PIX0 * 0.55, R.maxPix * 0.8); }   // (and it never drops below about three quarters of the screen's sharpness: lower read as blocky)
       else if (fastN >= 5 && downs < 2 && R.maxPix < PIX0) { fastN = 0; R.maxPix = Math.min(PIX0, R.maxPix * 1.15); } }
     if ((T * 4 | 0) !== ((T - dt) * 4 | 0) && !BC.gameOn) where();
     window.__state = { x: me.x, y: me.y, z: me.z, yaw: me.yaw, fly: me.fly, t: T, cd: camD, eye: eye, third: third };
@@ -493,15 +494,18 @@
   //  rate, as before) or a fixed Low / Medium / High / Ultra: pixels drawn, shadow map and shadow softness
   BC.perf = { cap: 0, quality: 'auto', fps: function () { return 1 / Math.max(1e-3, ftA); }, px: function () { return R ? [R.canvas.width, R.canvas.height] : [0, 0]; } };
   BC.setCap = function (n) { BC.perf.cap = n > 0 ? n : 0; capT = 0; };
+  // (v267: budgets in the screen's own pixels - on a phone the CSS size is a third of them, and the picture had been drawn at that
+  //  and stretched: blocky. Low/Medium/High/Ultra: [most pixels, shadow map, soft shadows, pixel density at most])
+  function devPix(dm) { var d = Math.min(devicePixelRatio || 1, dm); return (screen.width || 1920) * (screen.height || 1080) * d * d; }
   BC.setQuality = function (q) { if (!R) { BC.perf.quality = q; return; }
-    var QP = { low: [0.55e6, 1024, 0], medium: [1.05e6, 2048, 1], high: [2.1e6, 2048, 1], ultra: [4.2e6, 4096, 1] }, mt = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048, scr = (screen.width || 1920) * (screen.height || 1080) * Math.min(4, Math.pow(devicePixelRatio || 1, 2));
+    var QP = { low: [0.6e6, 1024, 0, 1.5], medium: [1.2e6, 2048, 1, 2], high: [2.4e6, 2048, 1, 2], ultra: [6.0e6, 4096, 1, 3] }, mt = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048;
     if (!QP[q]) q = 'auto'; BC.perf.quality = q; slowN = fastN = 0; downs = 0;
-    if (q === 'auto') { PIX0 = Math.min(2100000, (screen.width || 1920) * (screen.height || 1080)); R.maxPix = PIX0; R.pcf = 1; R.setShadowSize(Math.min(2048, mt)); }
-    else { var P = QP[q]; PIX0 = Math.min(P[0], scr); R.maxPix = PIX0; R.pcf = P[2]; R.setShadowSize(Math.min(P[1], mt)); }
+    if (q === 'auto') { R.dprMax = 2; PIX0 = Math.min(2100000, devPix(2)); R.maxPix = PIX0; R.pcf = 1; R.setShadowSize(Math.min(2048, mt)); }
+    else { var P = QP[q]; R.dprMax = P[3]; PIX0 = Math.min(P[0], devPix(P[3])); R.maxPix = PIX0; R.pcf = P[2]; R.setShadowSize(Math.min(P[1], mt)); }
     R._sz = null; };
   function start() {
     R.scale = Math.min(1, 2 / Math.min(devicePixelRatio || 1, 2)); R.setShadowSize(Math.min(2048, R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048));
-    R.maxPix = PIX0 = Math.min(2100000, (screen.width || 1920) * (screen.height || 1080));
+    R.dprMax = 2; R.maxPix = PIX0 = Math.min(2100000, devPix(2));
     R.env.fogR = R.styleFog ? R.styleFog.slice() : [420, 2300];   // (a clear day: the lough and the hills beyond in view; the art style may set a bluer haze)
     var tb0 = performance.now(); W = BC.buildSchool(R); BC.loadTimes = { build: Math.round(performance.now() - tb0), at: Math.round(performance.now()) };   // (v215: how long the school took to build, for checking load speed)
     if (!Q('at')) { me.y = Math.max(me.y, W.groundAt(me.x, me.z)); }

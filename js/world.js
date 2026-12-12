@@ -162,7 +162,16 @@
   function onCySteps(x, z) { var q = nbl(x, z); return q[0] > ST_X0 - 0.05 && q[0] < ST_X1 && q[1] > ST_Z0 - 0.15 && q[1] < ST_Z1 + 0.1; }   // (on the courtyard steps: the sheets' lines drawn on them are not walls)
   function nbw(x, z) { var c = Math.cos(NB1A), s = Math.sin(NB1A); return [x * c + z * s, -x * s + z * c]; }
   // the upper courtyard's lawns (the walkthrough: two lawns either side of a covered walkway across the courtyard)
-  var CY_LAWNS = [[[-33, -76.5], [2.5, -76.5], [2.5, -60.2], [-33, -60.2]], [[-26.5, -55.8], [2.5, -55.8], [2.5, -40], [-26.5, -40]]];
+  //  (v267: laid out as the landscape proposals draw them - north of the walkway one lawn, its corner by the west wing rounded as on
+  //   the Level 00 sheet; south of it two lawns with a hedge along the walkway, two seating areas in buff paving between them and the
+  //   east walkway, cut on the slant, and a long triangular planter with a tree along the south side - the rest paved)
+  var CY_LAWNS = [[[-27.1, -76.5], [4.2, -76.5], [4.2, -64.75], [-22.1, -64.75], [-24.01, -65.13], [-25.64, -66.21], [-26.72, -67.84], [-27.1, -69.75]],
+    [[-7.51, -57.74], [4.2, -57.74], [4.2, -46.73], [-9.93, -50.9]], [[-26.44, -57.26], [-10.97, -57.26], [-13.3, -50.98], [-26.44, -50.98]]];
+  var CY_BEDS = [[[-26.5, -59.1], [-10.4, -59.1], [-11.0, -57.3], [-26.5, -57.3]], [[-6.75, -59.5], [4.2, -59.5], [4.2, -57.8], [-7.5, -57.8]],
+    [[-5.18, -36.98], [-16.41, -40.21], [-18.14, -35.18], [-5.35, -35.1]]];
+  var CY_BUFF = [[[-26.69, -50.58], [-13.3, -50.58], [-15.89, -43.12], [-26.78, -46.26]], [[-10.28, -50.5], [4.2, -46.21], [4.2, -36.75], [-13.22, -42.25]]];
+  function cyCls(x, z) { function inAny(L) { return L.some(function (P) { return inPoly(x, z, P); }); }
+    return inAny(CY_BEDS) ? 2 : inAny(CY_LAWNS) ? 0 : inAny(CY_BUFF) ? 8 : 4; }
   function inPoly(x, z, P) { var ins = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins; return ins; }   // lower courtyard at Level B1 (+68.00), upper at Level 00 (+72.15)
   // (the courtyards' surfaces, over the landscape raster: the lower courtyard paved, the terraces built, the upper courtyard paved
   //  round its two lawns - its old planting beds and paths gone)
@@ -173,7 +182,7 @@
       else if (x > 7.5 || z < -118) continue;
       else if (polyDist(x, z, CY_OUT) <= 0) FC[k] = nbl(x, z)[0] >= ST_X1 ? 0 : 4;   // (the rock garden's turf; the steps)
       else if (z < -96 && dl < 4) FC[k] = 4;
-      else if (z > -96 && z < -36) FC[k] = CY_LAWNS.some(function (P) { return inPoly(x, z, P); }) ? 0 : 4; } } })();
+      else if (z > -96 && (z < -36 || (x > -29.3 && z < -34.4))) FC[k] = cyCls(x, z); } } })();
   // (the path to the visitor entrance kept clear: the round planting bed drawn across it at the sign wall's west end, paved)
   if (FC) for (var vj = 0; vj < FN.h; vj++) { var vz = FN.z0 + (vj + 0.5) * FN.res; if (vz < -4.5 || vz > 2) continue;
     for (var vi = 0; vi < FN.w; vi++) { var vx = FN.x0 + (vi + 0.5) * FN.res; if (vx < -39 || vx > -30) continue; if (FC[vj * FN.w + vi] === 2) FC[vj * FN.w + vi] = 4; } }
@@ -953,9 +962,10 @@
           });
         });
         // over each door opening (door tags on the plans) the wall carries on above the door head
-        (L.lintels || []).forEach(function (d0) { zsplit(d0, 0.3).forEach(function (pc) { var d = pc[0], t2 = pc[1]; if (pc[2]) RAISED.push([d, pc[2]]); if (t2 - (y + 2.15) <= 0.05) return;
+        (L.lintels || []).forEach(function (d0) { var hb = typeof d0[4] === 'number' ? d0[4] : 2.15;   // (v267: a lintel may give its own soffit height - the stage's proscenium, the doors onto it)
+          zsplit(d0, 0.3).forEach(function (pc) { var d = pc[0], t2 = pc[1]; if (pc[2]) RAISED.push([d, pc[2]]); if (t2 - (y + hb) <= 0.05) return;
           // (in an outside wall - a wall either side of the opening faces out - the lintel is the outside finish, lined inside)
-          var nb = WL.filter(function (w) { return w[4] && w[0] < d[2] + 0.08 && w[2] > d[0] - 0.08 && w[1] < d[3] + 0.08 && w[3] > d[1] - 0.08; })[0], f = nb ? nb[4] : 0, yb = y + 2.15, t = 0.015;
+          var nb = WL.filter(function (w) { return w[4] && w[0] < d[2] + 0.08 && w[2] > d[0] - 0.08 && w[1] < d[3] + 0.08 && w[3] > d[1] - 0.08; })[0], f = nb ? nb[4] : 0, yb = y + hb, t = 0.015;
           if (f) f = faceFix(d, f);
           if (!f || f === -1) { box(B, d[0], d[1], d[2], d[3], yb, t2, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
           box(B, d[0], d[1], d[2], d[3], yb, t2, EC, EM, true, 1, PRIMS.topSides);
@@ -1562,15 +1572,88 @@
         else if (t === 1) { RG_SHRUBS.push([px, h, pz, 1.3 + (i % 3) * 0.2]); RG_SHRUBS.push([px + 0.5, h, pz - 0.4, 1.0]); }   // (clipped shrubs, as the planting beds' own)
         else { FOREST.add(px, h, pz, 'young', 0.8 + (i % 3) * 0.08, 500 + i); cols.add(px, pz, 0.18, 0.18, 0, h, h + 5, 6); } });
       // a steel handrail along the top of the rock garden's wall and where the terraces meet it
-      // the covered walkways on the upper courtyard: across it between the two lawns, and down its east side by the east wing -
-      // dark steel posts every 3 m, a flat roof with a fascia at 3.0 m
-      var POST = hex('#2b2c2f'), RF = hex('#3a3b3f');
-      function walkway(x0, z0, x1, z1, alongX) { var y = CY_UP, L = alongX ? x1 - x0 : z1 - z0, n2 = Math.max(1, Math.round(L / 3));
-        B.add(P.box(), M4.trs((x0 + x1) / 2, y + 3.0, (z0 + z1) / 2, 0, x1 - x0 + 0.3, 0.18, z1 - z0 + 0.3), RF, MT.roof); cols.add((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2 + 0.15, (z1 - z0) / 2 + 0.15, 0, y + 2.9, y + 3.1, 4);
-        for (var i2 = 0; i2 <= n2; i2++) { var t2 = i2 / n2; [0, 1].forEach(function (e) { var px2 = alongX ? x0 + (x1 - x0) * t2 : (e ? x1 : x0), pz2 = alongX ? (e ? z1 : z0) : z0 + (z1 - z0) * t2;
-          B.add(P.box(), M4.trs(px2, y + 1.45, pz2, 0, 0.16, 2.9, 0.16), POST, MT.metal); cols.add(px2, pz2, 0.08, 0.08, 0, y, y + 2.9, 1); }); } }
-      walkway(-29.5, -59.6, 4.3, -56.4, true);   // across, between the lawns
-      walkway(3.4, -79.5, 6.9, -36.5, false);    // down the east side
+      // the covered walkways on the upper courtyard, as the Level 00 sheet draws them: ACROSS its north end, 4.8 m wide (z -64.5 to
+      //  -59.7), from the west wing's double doors (x -38.1) to the east wing, where it runs on into the porch to that wing's double
+      //  doors (x 11.2); and DOWN its east side in front of the east wing (x 4.5 to the wing's wall at 7.5). Dark steel columns on the
+      //  sheet's marks (about 3.5 m apart) along the open sides only - against a wall the wall carries the roof; a flat roof at 3.0 m
+      //  with a deep fascia and a pale soffit (v267: the walkway had been drawn 3-4 m south of the doors, along the reception block's
+      //  end wall, and the north lawn ran across where it belongs)
+      var POST = hex('#2b2c2f'), RF = hex('#3a3b3f'), SOF = hex('#dcdcd8'), WY = CY_UP, RT = 3.0;
+      function canopy(x0, z0, x1, z1) {
+        B.add(PRIMS.topSides, M4.trs((x0 + x1) / 2, WY + RT + 0.06, (z0 + z1) / 2, 0, x1 - x0, 0.12, z1 - z0), RF, MT.roof);
+        B.add(P.box(), M4.trs((x0 + x1) / 2, WY + RT - 0.015, (z0 + z1) / 2, 0, x1 - x0, 0.03, z1 - z0), SOF, MT.render);
+        cols.add((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, WY + RT - 0.03, WY + RT + 0.12, 4); }
+      function fascia(x0, z0, x1, z1) { B.add(P.box(), M4.trs((x0 + x1) / 2, WY + RT + 0.03, (z0 + z1) / 2, 0, x1 - x0, 0.36, z1 - z0), RF, MT.metal); }
+      function post(px, pz) { B.add(P.box(), M4.trs(px, WY + (RT - 0.03) / 2, pz, 0, 0.15, RT - 0.03, 0.15), POST, MT.metal);
+        B.add(P.box(), M4.trs(px, WY + 0.01, pz, 0, 0.28, 0.02, 0.28), POST, MT.metal);   // (its base plate)
+        cols.add(px, pz, 0.09, 0.09, 0, WY, WY + RT, 1); }
+      var XW = -37.98, XC = -29.1, XE = 4.5, XF = 7.5, ZN = -64.5, ZS = -59.7, ZE0 = -78.8, ZE1 = -34.6, FT = 0.06;
+      canopy(XW, ZN, XE, ZS); canopy(XE, ZE0, XF, ZE1);
+      fascia(XW, ZN - FT, XE - FT, ZN); fascia(XC, ZS, XE - FT, ZS + FT);                              // (across: along its open sides)
+      fascia(XE - FT, ZE0 - FT, XF, ZE0); fascia(XE - FT, ZE1, XF, ZE1 + FT);                          // (down the side: its two ends)
+      fascia(XE - FT, ZE0, XE, ZN); fascia(XE - FT, ZS, XE, ZE1);                                       // (and its open side, either side of the junction)
+      var PX = []; for (var q = 0; q <= 11; q++) PX.push(-34.2 + q * (XE + 34.2) / 11);
+      PX.forEach(function (x) { post(x, ZN); if (x > XC + 1) post(x, ZS); });
+      for (var q2 = 0; q2 < 4; q2++) post(XE, ZE0 + q2 * (ZN - ZE0) / 4);
+      for (var q3 = 1; q3 <= 7; q3++) post(XE, ZS + q3 * (ZE1 - ZS) / 7);
+      // (the long planter along the south side: one tree, as drawn)
+      (function () { var tx = -14.9, tz = -38.4, ty = groundAt(tx, tz); FOREST.add(tx, ty, tz, 'young', 1.05, 611); cols.add(tx, tz, 0.2, 0.2, 0, ty, ty + 4, 6); })();
+    })();
+    // ---- the stage (v267): the room behind the Multi-Purpose Hall's proscenium is the stage, raised 0.8 m as the Level 00 sheet's
+    //      side steps show (up from the corridor to its two west doors, up from the lift lobby to the north, down into the wing to the
+    //      south). A black timber deck with a white edge to its apron (0.3 m into the hall), steps down into the hall at both ends of
+    //      the apron, deep red house curtains gathered at the sides under a pelmet, black drapes along the back, a lectern, and a
+    //      lighting bar over the front of the hall. (The proscenium opening now runs up to 4.6 m, the doors onto the deck stand on it:
+    //      data/school.js) ----
+    (function () {
+      var SH = 0.8, DK = hex('#2b2725'), DKS = hex('#161516'), EDGE = hex('#ecebe4'), RED = hex('#7d1426'), REDD = hex('#5c0d1b'), BLK = hex('#141416'), BLKD = hex('#0c0c0d'), STEEL = hex('#3a3d42'), OAK = hex('#7a5533');
+      function slab(x0, z0, x1, z1, top) {   // a piece of deck or a tread: black sides, a black-stained timber top
+        B.add(P.box(), M4.trs((x0 + x1) / 2, (top - 0.02) / 2, (z0 + z1) / 2, 0, x1 - x0, top - 0.02, z1 - z0), DKS, MT.paint);
+        B.add(P.box(), M4.trs((x0 + x1) / 2, top - 0.01, (z0 + z1) / 2, 0, x1 - x0, 0.02, z1 - z0), DK, MT.wood);
+        cols.add((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, 0, top, 3); }
+      // the deck: the stage between its walls, the alcove by the north steps, and the apron through the opening
+      slab(-62.433, -60.909, -56.744, -51.566, SH); slab(-57.82, -61.874, -56.744, -60.909, SH); slab(-56.744, -59.25, -56.14, -52.95, SH);
+      B.add(P.box(), M4.trs(-56.165, SH + 0.002, -56.1, 0, 0.05, 0.004, 6.3), EDGE, MT.paint);   // (the apron's white edge)
+      function flight(n, x0, z0, x1, z1, axis, upTo) {   // n treads rising towards (axis 'x-' / 'x+' / 'z-' / 'z+'), the top one at upTo - 0.2
+        for (var i = 0; i < n; i++) { var t = upTo - 0.2 * (n - i), a, b;
+          if (axis === 'x-') { b = x1 - i * (x1 - x0) / n; a = b - (x1 - x0) / n; slab(a, z0, b, z1, t); }
+          else if (axis === 'x+') { a = x0 + i * (x1 - x0) / n; b = a + (x1 - x0) / n; slab(a, z0, b, z1, t); }
+          else if (axis === 'z-') { b = z1 - i * (z1 - z0) / n; a = b - (z1 - z0) / n; slab(x0, a, x1, b, t); }
+          else { a = z0 + i * (z1 - z0) / n; b = a + (z1 - z0) / n; slab(x0, a, x1, b, t); } } }
+      // (treads listed from the bottom: each 0.2 m up, the last one level with the deck)
+      flight(3, -56.14, -59.25, -55.24, -57.85, 'x-', SH); flight(3, -56.14, -54.35, -55.24, -52.95, 'x-', SH);   // into the hall
+      flight(3, -58.52, -51.566, -56.744, -50.666, 'z-', SH);                                                   // down into the south wing
+      flight(3, -58.826, -62.2, -57.92, -61.3, 'z+', SH); slab(-58.826, -61.3, -57.92, -60.909, SH);           // up from the lift lobby
+      [[-61.75, -60.775, -59.15], [-57.3, -56.325, -54.7]].forEach(function (q) {                               // the side steps in the corridor
+        flight(3, -63.7, q[0], -62.738, q[1], 'z+', SH); slab(-63.7, q[1], -62.738, q[2], SH);
+        // (a steel balustrade along their open side and the landing's end)
+        var y1 = SH + 1.0;
+        B.add(P.box(), M4.trs(-63.67, y1, (q[0] + q[2]) / 2, 0, 0.05, 0.05, q[2] - q[0]), STEEL, MT.metal);
+        B.add(P.box(), M4.trs((-63.7 - 62.738) / 2, y1, q[2] - 0.03, 0, 0.96, 0.05, 0.05), STEEL, MT.metal);
+        [q[0] + 0.05, (q[0] + q[1]) / 2, q[1], (q[1] + q[2]) / 2, q[2] - 0.03].forEach(function (z) { B.add(P.box(), M4.trs(-63.67, y1 / 2, z, 0, 0.04, y1, 0.04), STEEL, MT.metal); });
+        cols.add(-63.67, (q[0] + q[2]) / 2, 0.03, (q[2] - q[0]) / 2, 0, 0, y1, 8); cols.add((-63.7 - 62.738) / 2, q[2] - 0.03, 0.48, 0.03, 0, 0, y1, 8); });
+      // the house curtains: pleated, gathered at both sides of the opening just behind the proscenium, a pelmet across the top
+      function drape(x, z0, z1, y0, y1, c0, c1, n) { var dz = (z1 - z0) / n;
+        for (var i = 0; i < n; i++) B.add(P.box(), M4.trs(x + (i % 2 ? 0.05 : -0.05), (y0 + y1) / 2, z0 + (i + 0.5) * dz, 0, 0.07, y1 - y0, dz * 1.15), i % 2 ? c1 : c0, MT.paint); }
+      drape(-56.93, -59.25, -57.75, SH + 0.01, 4.72, RED, REDD, 12); drape(-56.93, -54.45, -52.95, SH + 0.01, 4.72, RED, REDD, 12);
+      drape(-56.86, -59.25, -52.95, 4.05, 4.72, RED, REDD, 40);
+      cols.add(-56.93, -58.5, 0.1, 0.75, 0, SH, 4.7, 1); cols.add(-56.93, -53.7, 0.1, 0.75, 0, SH, 4.7, 1);
+      drape(-62.3, -60.8, -51.68, SH + 0.01, 6.2, BLK, BLKD, 46);                                               // the black drapes at the back
+      // a lectern, centre stage, facing the hall
+      (function () { var x = -57.7, z = -56.1, y = SH;
+        B.add(P.box(), M4.trs(x, y + 0.03, z, 0, 0.5, 0.06, 0.62), OAK, MT.wood);
+        B.add(P.box(), M4.trs(x, y + 0.55, z, 0, 0.36, 1.0, 0.5), OAK, MT.wood);
+        B.add(P.box(), M4.trs(x + 0.02, y + 1.1, z, 0, 0.5, 0.04, 0.6, 0, 0.35), OAK, MT.wood);
+        B.add(P.box(), M4.trs(x + 0.185, y + 0.6, z, 0, 0.01, 0.34, 0.3), hex('#c9a227'), MT.metal);   // (its brass plate)
+        cols.add(x, z, 0.26, 0.31, 0, y, y + 1.2, 7); })();
+      // the lighting bar over the front of the hall, hung from the roof, its lanterns turned on the stage
+      (function () { var x = -53.4, y = 6.3, z0 = -59.4, z1 = -52.8;
+        B.add(P.box(), M4.trs(x, y, (z0 + z1) / 2, 0, 0.06, 0.06, z1 - z0), STEEL, MT.metal);
+        [z0 + 0.3, z1 - 0.3].forEach(function (z) { B.add(P.box(), M4.trs(x, (y + 7.5) / 2, z, 0, 0.03, 7.5 - y, 0.03), STEEL, MT.metal); });
+        for (var k = 0; k < 6; k++) { var z = z0 + 0.6 + k * (z1 - z0 - 1.2) / 5;
+          B.add(P.box(), M4.trs(x, y - 0.12, z, 0, 0.03, 0.2, 0.03), STEEL, MT.metal);
+          B.add(P.box(), M4.trs(x - 0.05, y - 0.32, z, Math.PI, 0.46, 0.24, 0.24, 0, -0.6), hex('#1d1e21'), MT.metal);
+          B.add(P.box(), M4.trs(x - 0.25, y - 0.47, z, Math.PI, 0.02, 0.2, 0.2, 0, -0.6), hex("#fff3c4"), MT.paint); } })();
     })();
     // ---- roofs from the consultation video: the two teaching wings under charcoal pitched roofs with glazed monitor rooflights
     //      along the ridge; Portora House under hipped slate roofs ----

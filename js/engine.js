@@ -145,6 +145,7 @@
   GA.prototype.data = function () { return this.a.subarray(0, this.n); };
   Object.defineProperty(GA.prototype, 'length', { get: function () { return this.n; } });
   function gaData(x) { return x && x.a instanceof Float32Array ? x.a.subarray(0, x.n) : x; }
+  var ROTM = { 3: 1, 4: 1, 5: 1, 6: 1, 11: 1, 15: 1, 16: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 1, 23: 1 };   // (the materials whose pattern follows a turned piece)
   function Builder() { this.p = new GA(); this.n = new GA(); this.c = new GA(1024); this.m = new GA(256); this.count = 0; this.mat = 0; }
   // one vertex: position, normal, colour (r, g, b, emissive), material
   Builder.prototype.v = function (x, y, z, nx, ny, nz, r, g, b, e, m) {
@@ -163,6 +164,11 @@
       if (d[1] < this.fineT && d[0] < 3) { this.fine.mat = this.mat; this.fine.add(prim, m, col, mat); return this; } }
     var nm = m._n3 || M4.normal3(m), p = prim.p, n = prim.n;
     var r = col[0], g = col[1], b = col[2], e = col[3] || 0, mt = mat === undefined ? this.mat : mat;
+    // (v267: a piece turned off the world's axes - the south-west wing stands 18 degrees round - carries its turn with its material,
+    //  so its tiles, boards, ceiling grid, carpet, bricks and lights' grid run square to its own walls, not to the world's: 64 x the
+    //  turn in 2-degree steps (mod 180) plus the material; square to the world, nothing added)
+    if (ROTM[mt] && mt < 64 && (m[0] !== 1 || m[2] !== 0)) { var yw = Math.atan2(-m[2], m[0]), aa = ((yw % Math.PI) + Math.PI) % Math.PI, bq = Math.round(aa / 0.034906585);
+      if (bq % 45 !== 0 && Math.abs(aa - bq * 0.034906585) < 0.006) mt += 64 * (bq + 1); }
     // (v215: the matrix and its normal matrix held in locals, and a square root for the length - Math.hypot is several times slower,
     //  and this runs for every corner of the whole school as it is built)
     var m0 = m[0], m1 = m[1], m2 = m[2], m4 = m[4], m5 = m[5], m6 = m[6], m8 = m[8], m9 = m[9], m10 = m[10], m12 = m[12], m13 = m[13], m14 = m[14];
@@ -359,6 +365,7 @@
     // (v263) the light from the LED panels in the suspended ceiling, yc metres up: the nine nearest panels (600 x 1200 mm, one every
     //  2.4 m by 1.8 m - the same grid the ceiling draws them in), each a soft downlight: the light falls off with distance, lands square
     //  on what faces it and leaves what faces away (a wall's other side) unlit
+    'float gCr = 1.0; float gSr = 0.0; vec2 rotQ(vec2 v){ return vec2(v.x*gCr - v.y*gSr, v.x*gSr + v.y*gCr); }',
     'float ledAt(vec3 p, vec3 n, float yc){ float s = 0.0; vec2 c0 = floor((p.xz - vec2(0.3, 0.6)) / vec2(2.4, 1.8) + 0.5);',
     '  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec2 c = (c0 + vec2(float(i), float(j))) * vec2(2.4, 1.8) + vec2(0.3, 0.6);',
     '    vec3 L = vec3(c.x - p.x, yc - p.y, c.y - p.z); float d2 = dot(L, L) + 0.0001; vec3 Ln = L * inversesqrt(d2);',
@@ -390,10 +397,12 @@
     'void main(){ if (vW.y > uClip) discard; if (uFade.y > 0.0) { float fq = (length(vW - uCam) - uFade.x) / (uFade.y - uFade.x); if (fq > 0.0 && fq > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard; } if (uClip < 1e4 && !gl_FrontFacing) { gl_FragColor = vec4(0.09, 0.09, 0.11, 1.0); return; }',
     '  vec3 n = normalize(vN);',
     '  vec3 base = toLin(vC.rgb * uTint.rgb);',
-    '  float m = floor(vM + 0.5);',
+    '  float vq = floor(vM + 0.5), rq = floor(vq / 64.0 + 0.001), m = vq - rq * 64.0;',
+    '  if (rq > 0.5) { float ra = (rq - 1.0) * 0.034906585; gCr = cos(ra); gSr = sin(ra); }',   // (v267: a turned piece's pattern turned with it)
     '  vec3 p = vW;',
-    '  vec2 uvH = p.xz;',
-    '  vec2 uvW = abs(n.x) > abs(n.z) ? vec2(p.z, p.y) : vec2(p.x, p.y);',
+    '  vec2 qPr = rotQ(p.xz), qNr = rotQ(n.xz);',
+    '  vec2 uvH = qPr;',
+    '  vec2 uvW = abs(qNr.x) > abs(qNr.y) ? vec2(qPr.y, p.y) : vec2(qPr.x, p.y);',
     '  vec2 uv = abs(n.y) > 0.6 ? uvH : uvW;',
     '  float fwv = FWU(uv);',   // world units covered by one pixel: fine patterns fade out before they can shimmer
     '  float lodF = smoothstep(0.035, 0.12, fwv), lodM = smoothstep(0.09, 0.3, fwv);',
@@ -514,7 +523,7 @@
     '    base *= mix(0.8 + 0.3*h21(id), 0.95, lodF) * mix(0.55, 1.0, edge) * (0.9 + 0.15*fbm(uv*0.2));',
     '    spec = 0.35; shin = 30.0;',
     '  } else if (m == 22.0) {', // suspended ceiling: 600 mm tiles in a white T-bar grid, an LED panel every few tiles (lit day and night)
-    '    vec2 t = p.xz / 0.6; vec2 f = fract(t); vec2 tid = floor(t);',
+    '    vec2 t = qPr / 0.6; vec2 f = fract(t); vec2 tid = floor(t);',
     '    float bar = 1.0 - (1.0 - smoothstep(0.0, 0.035, f.x) * smoothstep(1.0, 0.965, f.x)) * (1.0 - lodF) * 0.55;',
     '    bar *= 1.0 - (1.0 - smoothstep(0.0, 0.035, f.y) * smoothstep(1.0, 0.965, f.y)) * (1.0 - lodF) * 0.55;',
     '    base *= (0.94 + 0.05*n2(p.xz*14.0)*(1.0-lodF)) * mix(0.86, 1.0, bar);',
@@ -564,7 +573,7 @@
     '  }',
     // (v266, realistic) the HD detail on the surface, fading with its mipmaps into the distance; a grime of big soft blotches on the walls
     //  and paths outside; and the wet: on tarmac and paving outdoors, dark damp patches and puddles that mirror the sky
-    '  if (uReal > 0.0 && uDetN > 0.5) { vec3 dq = detailAt(m, uv, p, n);',
+    '  if (uReal > 0.0 && uDetN > 0.5) { vec3 dq = detailAt(m, uv, vec3(qPr.x, p.y, qPr.y), n);',
     '    if (dq.y > 0.0) { float dv = dq.x - 0.5; base *= 1.0 + dv * dq.y * uReal * 1.6; flat0 *= 1.0 + dv * dq.y * uReal * 0.6;',
     '#ifdef DDB',
     '      n = bumpN(n, dq.x * 0.012 * dq.z * uReal, 1.0);',
@@ -621,7 +630,7 @@
     '      if (st > -1.5 && st < 1.5) { inR = st < -0.5 ? mA.r : st < 0.5 ? mA.g : mA.b; vec4 mC = texture2D(uMk3, (p.xz - uMkR3.xy) * uMkR3.zw); float chh = 2.0 + 8.5 * (st < -0.5 ? mC.r : st < 0.5 ? mC.g : mC.b);',   // (the floor under the LED grid, and its ceiling's height)
     '        vec4 mB = texture2D(uMk2, abs(n.y) > 0.6 ? mq : (p.xz + n.xz * 0.3 - uMkR.xy) * uMkR.zw); float pr = st < -0.5 ? mB.r : st < 0.5 ? mB.g : mB.b;',
     '        cAO = abs(n.y) > 0.6 ? 1.0 - 0.48 * smoothstep(0.03, 0.5, pr) : 1.0 - 0.42 * smoothstep(0.24, 0.55, pr);',
-    '        if (inR > 0.004) ledL = ledAt(p, n, st * 4.15 + chh) * pow(chh / 3.9, 1.3); }',   // (a hall's high ceiling: brighter fittings, further off)
+    '        if (inR > 0.004) ledL = ledAt(vec3(qPr.x, p.y, qPr.y), vec3(qNr.x, n.y, qNr.y), st * 4.15 + chh) * pow(chh / 3.9, 1.3); }',   // (a hall's high ceiling: brighter fittings, further off)
     '      if (inA < 0.5 && n.y > 0.6 && (m == 1.0 || m == 2.0 || m == 3.0 || m == 7.0 || m == 24.0)) cAO *= 1.0 - 0.36 * smoothstep(0.02, 0.5, texture2D(uMk2, mq).a); }',
     '    cAO = mix(1.0, cAO, uReal); inA *= uReal; inR *= uReal;',
     '    vec3 inAmb = vec3(0.2, 0.198, 0.19) * (0.6 + 0.4 * (n.y * 0.5 + 0.5)) * ao;',
@@ -641,7 +650,7 @@
     '    float az = atan(r.z, r.x);',
     '    float sky = smoothstep(0.02 + 0.16*n2(vec2(az*9.0, 1.0)) * (0.6 + 0.4*n2(vec2(az*31.0, 3.0))), 0.25, r.y);',   // a skyline of trees and buildings
     '    rc = mix(mix(uGround*0.35, vec3(0.05,0.07,0.05), smoothstep(-0.05, 0.05, r.y)), rc, sky);',
-    '    if (inF > 0.5 && r.y > 0.04) { float hsF = mod(p.y + 0.2, 4.15) - 0.2, tc = (3.9 - hsF) / r.y; vec2 tt = (p.xz + r.xz * tc) / 0.6, ff = fract(tt), pm2 = mod(floor(tt), vec2(4.0, 3.0));',
+    '    if (inF > 0.5 && r.y > 0.04) { float hsF = mod(p.y + 0.2, 4.15) - 0.2, tc = (3.9 - hsF) / r.y; vec2 tt = rotQ(p.xz + r.xz * tc) / 0.6, ff = fract(tt), pm2 = mod(floor(tt), vec2(4.0, 3.0));',
     '      float bl = clamp(0.12 + tc * 0.025, 0.12, 0.45), ld = (pm2.x < 0.5 && pm2.y < 1.5) ? smoothstep(0.0, bl, ff.x) * smoothstep(1.0, 1.0 - bl, ff.x) * smoothstep(0.0, bl, ff.y) * smoothstep(1.0, 1.0 - bl, ff.y) : 0.0;',
     '      rc = mix(vec3(0.4, 0.4, 0.41), vec3(1.55, 1.52, 1.46), ld) * mix(1.0, 0.6, smoothstep(6.0, 30.0, tc)); }',   // (the ceiling tiles grey, its LED panels bright; softer and dimmer the further the reflection travels)
     '    col = mix(col, rc, refl*(0.08 + 0.92*fres) + refl*0.25*(1.0-fres)*(m == 10.0 ? 1.0 : 0.0)); }',
@@ -819,7 +828,7 @@
     'void main(){',
     '  vec3 c = fxaa(vU);',
     '  vec3 b4 = 0.25*(texture2D(uT, vU + vec2(uPx.x, 0.0)).rgb + texture2D(uT, vU - vec2(uPx.x, 0.0)).rgb + texture2D(uT, vU + vec2(0.0, uPx.y)).rgb + texture2D(uT, vU - vec2(0.0, uPx.y)).rgb);',
-    '  c = max(c + (c - b4) * (0.3 - 0.16*uReal), 0.0);',   // (v192) a light sharpen: the picture is drawn below screen size on most machines and was soft
+    '  c = max(c + (c - b4) * (0.3 - 0.25*uReal), 0.0);',   // (v267: barely any in the Realistic look - sharpening brought the stair-steps on edges back)   // (v192) a light sharpen: the picture is drawn below screen size on most machines and was soft
     '  if (uInk > 0.0) {',   // cartoon ink: a soft dark line where the picture changes sharply (object edges, not texture)
     '    float a0 = dot(texture2D(uT, vU + vec2(-1.0,-1.0)*uPx).rgb, LU), a1 = dot(texture2D(uT, vU + vec2(0.0,-1.0)*uPx).rgb, LU), a2 = dot(texture2D(uT, vU + vec2(1.0,-1.0)*uPx).rgb, LU);',
     '    float b0 = dot(texture2D(uT, vU + vec2(-1.0,0.0)*uPx).rgb, LU), b2 = dot(texture2D(uT, vU + vec2(1.0,0.0)*uPx).rgb, LU);',
@@ -1033,7 +1042,7 @@
     return (this.meshCache[name] = this.upload(b));
   };
   Renderer.prototype.resize = function () {
-    var c = this.canvas, dpr = Math.min(window.devicePixelRatio || 1, 2) * this.scale;
+    var c = this.canvas, dpr = Math.min(window.devicePixelRatio || 1, this.dprMax || 2) * this.scale;   // (v267: Ultra draws at the screen's own pixel density, up to 3)
     // (v215: the canvas's size on the page read only when it may have changed - reading it every frame made the browser lay the
     //  page out again each frame, the HUD having changed since)
     var self = this; if (!this._szL) { this._szL = true; var upd = function () { self._sz = null; };
