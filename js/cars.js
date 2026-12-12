@@ -8,7 +8,7 @@
    js/cine.js's car in the film. */
 (function (BC) {
   'use strict';
-  var CACHE = {};
+  var CACHE = {}, CARPR = null;
   BC.carParts = function (kind) {
     if (CACHE[kind]) return CACHE[kind];
     var hatch = kind !== 'saloon', L = hatch ? 4.15 : 4.55, Z0 = -L / 2, Z1 = L / 2, W = 0.89, YB = 0.27;
@@ -24,6 +24,7 @@
     function cabin(z) { return z < BN - 0.02 && z > (hatch ? Z0 + 0.06 : RW) && top(z) > BELT + 0.02; }
     function glassTop(z) { return z > FW + 0.02 ? 'screen' : z < R0 - 0.02 ? 'rear' : 'roof'; }
     var WH = [1.32, -1.38], WR = 0.335;   // (wheel centres along z; tyre radius)
+    var BP = (FW + R0) / 2 + 0.12;   // (the B pillar, between the front and rear doors)
     function bottom(z) { var y = YB; WH.forEach(function (wz) { var d = Math.abs(z - (hatch ? wz : wz * 1.06)); if (d < WR + 0.09) y = Math.max(y, 0.33 + Math.sqrt(Math.pow(WR + 0.09, 2) - d * d)); });
       var e = Math.max(0, Math.abs(z) - (L / 2 - 0.22)) / 0.22; return y + 0.12 * e * e; }
     function halfW(z) { var e = Math.max(0, Math.abs(z) - (L / 2 - 0.42)) / 0.42; return W - 0.16 * e * e; }
@@ -50,7 +51,10 @@
       if (prev) { var zm = (z + prev.z) / 2, cab = cabin(zm), gt = glassTop(zm);
         for (var k = 0; k < Lp.length - 1; k++) {
           // (segments 5-6 and 10-11 are the side glass; 7-8 and 8-9 the top - glass at the windscreen and the rear window)
-          var isSide = cab && (k === 5 || k === 10), isTop = cab && (k === 7 || k === 8) && gt !== 'roof';
+          // (v265: the side glass broken by the pillars - the A pillar behind the windscreen, the B pillar between the doors, the C
+          //  pillar ahead of the rear glass - painted like the body)
+          var pil = zm > FW - 0.1 || Math.abs(zm - BP) < 0.06 || (zm < R0 + (hatch ? 0.26 : 0.1) && zm > RW - 0.3);
+          var isSide = cab && (k === 5 || k === 10) && !pil, isTop = cab && (k === 7 || k === 8) && gt !== 'roof';
           quad(isSide || isTop ? glass : body, prev.L[k], prev.L[k + 1], Lp[k + 1], Lp[k]); } }
       prev = { z: z, L: Lp }; });
     // the two ends closed (a fan from the middle of each end's loop)
@@ -64,15 +68,30 @@
       parts.push(['box', 0, 0.45, ze + e * 0.125, 0.52, 0.11, 0.012, e > 0 ? 'plateF' : 'plateR']);                // number plate
       [-1, 1].forEach(function (k) { parts.push(['box', k * (w - 0.26), e > 0 ? 0.7 : 0.78, ze + e * 0.005, 0.36, 0.11, 0.06, e > 0 ? 'head' : 'tail']); }); });
     [-1, 1].forEach(function (k) { parts.push(['box', k * (W + 0.07), BELT + 0.07, BN - 0.12, 0.14, 0.1, 0.2, 'body']); parts.push(['box', k * (W + 0.02), BELT + 0.05, BN - 0.12, 0.05, 0.05, 0.08, 'trim']);   // mirrors
-      WH.forEach(function (wz) { var zz = hatch ? wz : wz * 1.06; parts.push(['cyl', k * (W - 0.12), WR, zz, 2 * WR, 0.21, 2 * WR, 'tyre', Math.PI / 2]); parts.push(['cyl', k * (W - 0.012), WR, zz, 0.42, 0.012, 0.42, 'alloy', Math.PI / 2]); }); });
+      // (v265) the wheels: a tyre with its rounded shoulder, the rim's dark well, five alloy spokes, the hub; the arch's black liner
+      WH.forEach(function (wz) { var zz = hatch ? wz : wz * 1.06, xo = k * (W - 0.12);
+        parts.push(['cyl', xo, WR, zz, 2 * WR, 0.21, 2 * WR, 'tyre', Math.PI / 2]); parts.push(['cyl', k * (W - 0.03), WR, zz, 2 * WR - 0.05, 0.03, 2 * WR - 0.05, 'tyre', Math.PI / 2]);
+        parts.push(['cylL', k * (W - 0.008), WR, zz, 0.43, 0.008, 0.43, 'well', Math.PI / 2]);
+        for (var sp = 0; sp < 5; sp++) { var a5 = sp / 5 * Math.PI * 2; parts.push(['box', k * (W + 0.0), WR + Math.cos(a5) * 0.11, zz + Math.sin(a5) * 0.11, 0.022, 0.2, 0.045, 'alloy', 0, a5]); }
+        parts.push(['cylL', k * (W + 0.004), WR, zz, 0.11, 0.02, 0.11, 'alloy', Math.PI / 2]); parts.push(['cylL', k * (W + 0.012), WR, zz, 0.05, 0.006, 0.05, 'badge', Math.PI / 2]);
+        parts.push(['tube', k * (W - 0.15), WR + 0.04, zz, 2 * WR + 0.14, 0.18, 2 * WR + 0.14, 'liner', Math.PI / 2]); });
+      // the doors' shut lines and handles; the window seal along the beltline; the sill
+      [FW - 0.04, BP, hatch ? R0 + 0.32 : R0 + 0.12].forEach(function (zd) { var yb2 = bottom(zd) + 0.07, yt = BELT - 0.03; parts.push(['box', k * (halfW(zd) + 0.012), (yb2 + yt) / 2, zd, 0.006, yt - yb2, 0.008, 'seam']); });
+      [BP - 0.34, hatch ? R0 + 0.06 : R0 - 0.12].forEach(function (zh) { parts.push(['box', k * (halfW(zh) + 0.018), BELT - 0.1, zh, 0.02, 0.03, 0.16, 'trim']); });
+      parts.push(['box', k * (W - 0.035), BELT + 0.012, (FW + R0) / 2 - 0.05, 0.02, 0.025, FW - R0 + 0.3, 'trim']);
+      parts.push(['box', k * (W - 0.03), YB + 0.03, 0, 0.04, 0.06, L - 1.9, 'trim']); });
+    // (v265) the grille and the lower intake at the front, a dark diffuser at the back, and the shade under the car
+    parts.push(['box', 0, 0.66, Z1 - 0.02, 0.62, 0.13, 0.04, 'grille'], ['box', 0, 0.36, Z1 + 0.11, 0.9, 0.09, 0.03, 'grille'], ['box', 0, 0.33, Z0 - 0.11, 1.1, 0.07, 0.03, 'grille']);
+    parts.push(['box', 0, 0.012, 0, 2 * W - 0.18, 0.012, L - 0.35, 'under']);
     return (CACHE[kind] = { body: body, glass: glass, parts: parts, L: L, W: 2 * W, H: ROOF });
   };
   // draw a car into a Builder: at (x, y, z) facing ry (+z forward), in colour col
   BC.addCar = function (B, M4, P, MT, hex, x, y, z, ry, col, kind) {
-    var C = BC.carParts(kind), T = M4.trs(x, y, z, ry, 1, 1, 1), COL = { body: col, bumper: hex('#26292d'), trim: hex('#1d2024'), plateF: hex('#f4f4f0'), plateR: hex('#f2c21a'), head: hex('#e9eef2'), tail: hex('#a8141a'), tyre: hex('#18191b'), alloy: hex('#c3c8cd') };
+    var C = BC.carParts(kind), T = M4.trs(x, y, z, ry, 1, 1, 1), COL = { body: col, bumper: hex('#26292d'), trim: hex('#16181b'), plateF: hex('#f4f4f0'), plateR: hex('#f2c21a'), head: hex('#e9eef2'), tail: hex('#a8141a'), tyre: hex('#141517'), alloy: hex('#b9bec4'),
+      well: hex('#2a2d31'), badge: hex('#8e959c'), liner: hex('#0d0e10'), seam: hex('#0b0c0e'), grille: hex('#111214'), under: hex('#0a0a0b') };
     B.add(C.body, T, col, MT.gloss); B.add(C.glass, T, hex('#1b2229'), MT.glass);
-    var PR = { box: P.box(), rbox: P.rbox(0.35), cyl: P.cyl(16) };
-    C.parts.forEach(function (q) { B.add(PR[q[0]], M4.mul(T, M4.trs(q[1], q[2], q[3], 0, q[4], q[5], q[6], 0, q[8] || 0)), COL[q[7]], q[7] === 'body' ? MT.gloss : q[7] === 'alloy' ? MT.metal : q[7] === 'head' ? MT.glass : MT.paint); });
+    var PR = CARPR || (CARPR = { box: P.box(), rbox: P.rbox(0.35), cyl: P.cyl(16), cylL: P.cyl(10), tube: P.cyl(10, 1, 1, false) });   // (the small and hidden round parts with fewer sides: a car park is hundreds of cars)
+    C.parts.forEach(function (q) { B.add(PR[q[0]], M4.mul(T, M4.trs(q[1], q[2], q[3], 0, q[4], q[5], q[6], q[9] || 0, q[8] || 0)), COL[q[7]], q[7] === 'body' ? MT.gloss : (q[7] === 'alloy' || q[7] === 'badge') ? (MT.chrome || MT.metal) : q[7] === 'head' ? MT.glass : MT.paint); });
     return C;
   };
 })(window.BC = window.BC || {});

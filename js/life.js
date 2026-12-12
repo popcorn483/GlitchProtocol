@@ -55,7 +55,7 @@
     // (v249) lunch: some carrying their trays across the dining hall to a table
     [[-55, -86.5], [-50, -83], [-57, -82.5], [-47.5, -81]].forEach(function (o, j) { var p = spot(o[0], o[1], 0, 1.2); if (!p) return; var n0 = LIFE.length; walker(p, 4.5, 700 + j); if (LIFE[n0]) { LIFE[n0].tray = 1 + j; LIFE[n0].sp = 0.75; } });
     // cars coming and going on the drive: up from Lough Shore Road to the front of Portora House, a pause, and back down again
-    var COLS = ['#8b1a1a', '#e8e8e6', '#1f3b63', '#2b2d31', '#6d7a83'];
+    var COLS = ['#7e1418', '#dfe1e0', '#1d2f55', '#1c1e21', '#9ea3a8'];
     for (var c = 0; c < 2; c++) { var B = new BC.Builder(); BC.addCar(B, M4, BC.P, BC.MAT, BC.hex, 0, 0, 0, 0, BC.hex(COLS[(c * 2 + 1) % COLS.length]), c ? 'saloon' : 'hatch');
       CARS.push({ mesh: R.upload(B), s: c * 160, dir: 1, wait: 0, sp: 6.5 }); }
     routeInit();

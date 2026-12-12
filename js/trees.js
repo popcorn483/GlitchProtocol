@@ -60,7 +60,7 @@
       var az = a0 + i / NL * 6.283 + (R() - 0.5) * 0.7, el = sp.el + (R() - 0.5) * 0.5;
       var at = sp.leader ? mix(fork, top, R() * 0.55) : add(fork, [(R() - 0.5) * 0.3, R() * 0.4, (R() - 0.5) * 0.3]);
       var dir = nrm([Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)]);
-      var end = toEnv(add(at, mul(dir, H)), 0.7 + R() * 0.12), mid = add(mix(at, end, 0.5), [0, (R() - 0.2) * 0.06 * H, 0]);
+      var end = toEnv(add(at, mul(dir, H)), 0.62 + R() * 0.3), mid = add(mix(at, end, 0.5), [0, (R() - 0.2) * 0.08 * H, 0]);   // (v265: limbs of uneven reach - a real crown's outline is ragged)
       var r0 = rT * (sp.leader ? 0.5 : 0.68) * (0.8 + R() * 0.3);
       segs.push([at, mid, r0, r0 * 0.68, 1], [mid, end, r0 * 0.68, r0 * 0.4, 1]);
       inner.push([mix(at, end, 0.75), 0.55]);
@@ -69,14 +69,14 @@
       for (var j = 0; j < NB; j++) {
         var t = 0.35 + 0.6 * (j + R() * 0.6) / NB, from = t < 0.5 ? mix(at, mid, t * 2) : mix(mid, end, (t - 0.5) * 2);
         var bd = nrm(add(add(dir, mul(nrm([R() - 0.5, R() * 0.9 - 0.15, R() - 0.5]), 1.1)), mul(nrm(sub(from, C)), 0.6)));
-        var bend = toEnv(add(from, mul(bd, H)), 0.86 + R() * 0.14), bmid = mix(from, bend, 0.55);
+        var bend = toEnv(add(from, mul(bd, H)), 0.74 + R() * 0.34), bmid = add(mix(from, bend, 0.55), [0, (R() - 0.4) * 0.05 * H, 0]);
         var rb = r0 * 0.4 * (1 - t * 0.4);
         segs.push([from, bmid, rb, rb * 0.65, 2], [bmid, bend, rb * 0.65, rb * 0.3, 2]);
         clusters.push([bend, 0.8 + R() * 0.3, 2], [mix(bmid, bend, 0.3 + R() * 0.3), 0.6 + R() * 0.25, 2]);
         var NT = 2 + Math.floor(R() * 2);
         for (var k = 0; k < NT; k++) {   // twigs filling out the shell
           var f2 = mix(from, bend, 0.35 + R() * 0.6), td = nrm(add(nrm(sub(f2, C)), mul(nrm([R() - 0.5, R() - 0.3, R() - 0.5]), 0.8)));
-          var tend = toEnv(add(f2, mul(td, H)), 0.9 + R() * 0.16);
+          var tend = toEnv(add(f2, mul(td, H)), 0.82 + R() * 0.3);
           if (len(sub(tend, f2)) > H * 0.25) tend = add(f2, mul(nrm(sub(tend, f2)), H * 0.25));
           segs.push([f2, tend, rb * 0.35, 0.012 * H / 10, 3]);
           clusters.push([tend, 0.55 + R() * 0.3, 3]);
@@ -95,32 +95,39 @@
       if (lod === 1 && s[4] >= 3) return; if (lod === 2 && s[4] >= 2) return;
       limb(M, s[0], s[1], s[2], Math.max(s[3], 0.006 * H), mix(bark, [0.18, 0.15, 0.12], s[4] * 0.12), sides);
     });
-    // the crown as a few dozen rounded puffs of foliage, as a painter blocks a tree in: each puff a solid ball of leaves lit as a
-    //  ball (bright on top and towards the sun, darker underneath and deep inside the crown), its edge broken up by a shell of
-    //  leaf cards lying over its surface - one green for the whole tree, so the crown reads as one clean shape, not a scatter
-    var CS = [sp.card, sp.card * 1.8, sp.card * 3.2][lod], LC = [1, 1 / 3.24, 1 / 10.24][lod], lev = lod;
-    var sunTop = hx('#8fa35a'), g0 = GREENS[(seed * 7) % GREENS.length];
-    if (sp.H <= 3) blob(M, S.C, S.CRX * 0.8, mul(g0, 0.78), lod === 2 ? 5 : 7, lod === 2 ? 3 : 4);
+    // (v265, realistic) the crown as clumps of leaves where the twigs end - not solid puffs: each clump a loose spray of leaf cards
+    //  through its whole volume, turned every way (most facing out and up, to the light), with a small dark core of shaded leaves
+    //  deep inside so the middle of the crown is not see-through; the clumps vary in green - some yellower in the sun, some bluer
+    //  in the shade - and gaps between them show branches and sky
+    var CS = [sp.card * (sp.H > 3 ? 0.82 : 1), sp.card * 1.7, sp.card * 3.2][lod], LC = [sp.H > 3 ? 1.45 : 1.3, 1 / 2.9, 1 / 10.24][lod], lev = lod;   // (the bushes - thousands of them - keep their leaf count)
+    var sunTop = hx('#8a9e55'), g0 = GREENS[(seed * 7) % GREENS.length], gBlue = hx('#3d5a3a'), gYel = hx('#6f8a3c');
+    var BUSH = sp.H <= 3;   // (a bush keeps its dense leafy shell over a dark core - its leaves all on the outside)
+    if (BUSH && lod === 2) blob(M, S.C, S.CRX * 0.8, mul(g0, 0.78), 5, 3);
+    if (BUSH && lod < 2) for (var bi = 0, bn = lod === 0 ? 44 : 16; bi < bn; bi++) {   // (v265: up close the bush is leaves right through - shaded leaves filling its middle, not a smooth green ball)
+      var bd = nrm([R() * 2 - 1, R() * 2 - 1, R() * 2 - 1]), br2 = Math.pow(R(), 0.5) * 0.78, bp = add(S.C, [bd[0] * S.CRX * br2, bd[1] * S.CRY * br2, bd[2] * S.CRX * br2]);
+      var bn2 = nrm([R() - 0.5, R() * 0.8, R() - 0.5]), bt = nrm(cross(bn2, Math.abs(bn2[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), bb = cross(bn2, bt), bh = sp.card * (lod === 0 ? 0.55 : 0.9) * (0.8 + R() * 0.4);
+      var bcol = mul(g0, 0.48 + 0.32 * br2), B0 = add(add(bp, mul(bt, -bh)), mul(bb, -bh)), B1 = add(add(bp, mul(bt, bh)), mul(bb, -bh)), B2 = add(add(bp, mul(bt, bh)), mul(bb, bh)), B3 = add(add(bp, mul(bt, -bh)), mul(bb, bh));
+      V(B0, 0, 0, bd, bcol); V(B1, 1, 0, bd, bcol); V(B2, 1, 1, bd, bcol); V(B0, 0, 0, bd, bcol); V(B2, 1, 1, bd, bcol); V(B3, 0, 1, bd, bcol); }
     S.clusters.forEach(function (cl) {
       if (lod > 0 && cl[2] >= 3) return;
-      var c = cl[0], rc = cl[1] * H * sp.clr * (0.8 + R() * 0.4) * (lod > 0 && cl[2] === 2 ? 1.2 : 1);
+      if (lod === 0 && cl[2] >= 3 && R() < 0.18) return;   // (a few twigs bare: gaps in the crown)
+      var c = cl[0], rc = cl[1] * H * sp.clr * (0.75 + R() * 0.55) * (lod > 0 && cl[2] === 2 ? 1.2 : 1);
       var cOut = nrm(sub(c, S.C)), qq = S.inEnv(c), yv = (c[1] - S.C[1]) / S.CRY;
-      var tone = (0.66 + 0.34 * sstep(0.25, 1.0, qq)) * (0.8 + 0.2 * sstep(-0.9, 0.6, yv));
-      var pc = mul(mix(g0, sunTop, 0.13 * sstep(0.2, 1.0, yv) * sstep(0.7, 1.05, qq)), tone * (0.96 + R() * 0.08));
-      // (the puff's body, a shade darker - depth under the leaves: for the main puffs only (the twigs' small ones are all leaf), and
-      //  one for a whole bush)
-      if (sp.H > 3 && cl[2] <= (lod === 0 ? 2 : 1)) blob(M, c, rc * 0.6, mul(pc, 0.8), lod === 0 ? 6 : 5, lod === 0 ? 4 : 3);
+      var tone = (0.6 + 0.4 * sstep(0.25, 1.0, qq)) * (0.74 + 0.26 * sstep(-0.9, 0.6, yv));
+      var hue = R(), gc = hue < 0.3 ? mix(g0, gBlue, 0.35 * (0.3 - hue) / 0.3) : hue > 0.75 ? mix(g0, gYel, 0.3 * (hue - 0.75) / 0.25) : g0;
+      var pc = mul(mix(gc, sunTop, 0.16 * sstep(0.2, 1.0, yv) * sstep(0.7, 1.05, qq)), tone * (0.94 + R() * 0.12));
+      if (sp.H > 3 && cl[2] <= (lod === 0 ? 1 : 1)) blob(M, c, rc * (lod === 2 ? 0.6 : 0.4), mul(pc, lod === 2 ? 0.78 : 0.58), lod === 0 ? 6 : 5, lod === 0 ? 4 : 3);
       var n = Math.max(1, Math.round(sp.dens * rc * rc * LC * 0.72 * (0.9 + R() * 0.2)));
       for (var i = 0; i < n; i++) {
-        var d = nrm(add(nrm([R() * 2 - 1, R() * 2 - 1, R() * 2 - 1]), mul(cOut, 0.45)));
-        var p = add(c, mul(d, rc * (0.62 + 0.34 * R())));
-        var q = S.inEnv(p); if (q > 1.2) p = add(S.C, mul(sub(p, S.C), 1.2 / q));
-        var pn = nrm(add(d, mul(nrm([R() - 0.5, R() - 0.5, R() - 0.5]), 0.5)));   // (the card lies over the puff, loosely)
+        var d = nrm(add(nrm([R() * 2 - 1, R() * 2 - 1, R() * 2 - 1]), mul(cOut, 0.35))), dep = lod === 2 ? 0.62 + 0.34 * R() : BUSH ? 0.55 + 0.5 * R() : 0.3 + 0.7 * Math.pow(R(), 0.6);
+        var p = add(c, mul(d, rc * dep));
+        var q = S.inEnv(p); if (q > 1.25) p = add(S.C, mul(sub(p, S.C), 1.25 / q));
+        var pn = BUSH ? nrm(add(d, mul(nrm([R() - 0.5, R() - 0.5, R() - 0.5]), 0.5))) : nrm(add(mul(d, 0.55), add(mul(nrm([R() - 0.5, R() - 0.5, R() - 0.5]), 0.9), [0, 0.25, 0])));   // (a tree's turned every way, leaning to the light)
         var tq = nrm(cross(pn, Math.abs(pn[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), rot = R() * 6.283;
         tq = nrm(add(mul(tq, Math.cos(rot)), mul(cross(pn, tq), Math.sin(rot)))); var b = cross(pn, tq);
-        var h = CS * (0.85 + R() * 0.3) * 0.5;
-        var col = mul(pc, (0.9 + 0.12 * sstep(-0.7, 0.7, d[1])) * (0.98 + R() * 0.04));
-        var nn = nrm(add(mul(d, 0.72), mul(nrm(sub(p, S.C)), 0.28)));
+        var h = CS * (0.75 + R() * 0.45) * 0.5, inner = 1 - dep;
+        var col = mul(pc, (0.88 + 0.14 * sstep(-0.7, 0.7, d[1])) * (BUSH ? 1 : 1 - 0.32 * inner * inner) * (0.95 + R() * 0.1));   // (the leaves deep in a clump in its shade)
+        var nn = nrm(add(mul(d, 0.65), mul(nrm(sub(p, S.C)), 0.35)));
         var P0 = add(add(p, mul(tq, -h)), mul(b, -h)), P1 = add(add(p, mul(tq, h)), mul(b, -h)), P2 = add(add(p, mul(tq, h)), mul(b, h)), P3 = add(add(p, mul(tq, -h)), mul(b, h));
         V(P0, 0, 0, nn, col); V(P1, 1, 0, nn, col); V(P2, 1, 1, nn, col); V(P0, 0, 0, nn, col); V(P2, 1, 1, nn, col); V(P3, 0, 1, nn, col);
       }

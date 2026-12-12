@@ -22,7 +22,8 @@
         var l = cols.local(k, x, z); return Math.abs(l[0]) < k.hw + r && Math.abs(l[1]) < k.hd + r; }); }
 
     // ---------------- cars, in marked bays ----------------
-    var CARC = ['#c9ccd0', '#eceeee', '#7d8186', '#2f3338', '#c9ccd0', '#eceeee', '#a7abb0', '#56595e', '#1e3c6e', '#7fa8d6', '#b3261e', '#e8a3a0', '#f2c230', '#d9d4c7', '#8a8f95', '#e2e3e1'].map(hex);
+    // (v265: the colours of the cars in a real school car park - mostly silver, grey, black and white, then blues and reds, the odd green or bronze)
+    var CARC = ['#a9adb1', '#c3c6c9', '#9ea3a8', '#5d6166', '#4a4e53', '#3a3d41', '#15171a', '#1c1e21', '#e3e5e5', '#d9dbdb', '#1d2f55', '#2e4a7a', '#7e1418', '#4f1a20', '#24372c', '#6b5a48'].map(hex);
     var TYRE = hex('#1c1d1f'), GLS = hex('#1a2028'), LINE = hex('#e9e9e4'), WHEELM = P.cyl(12);
     var CABC = {};
     function cabin(rf, rb) {   // a unit prism: a 1 x 1 base, its top drawn in 8% each side and in from the front (rf) and back (rb) - a car's glasshouse

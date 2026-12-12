@@ -610,7 +610,7 @@
       var lean2 = Math.min(0.12, (pose.walk || 0) * 0.07), W2 = M4.trs(x, y, z, ry, 1, 1, 1, lean2), H = humanParts(look, pose);
       for (var hi = 0; hi < H.length; hi++) { var hp = H[hi], hm = R.meshCache[hp[0]]; if (!hm) continue; TMP[0] = hp[2][0]; TMP[1] = hp[2][1]; TMP[2] = hp[2][2]; TMP[3] = 1; R.draw(hm, M4.mul(W2, hp[1]), TMP, hp[3], hp[4]); }
       pose.handW = null; pose.handMW = null; return; }
-    var s = (look.scale || 1), shadowPass = R.pass === 'shadow', GLOSS = !!(BC.MAT && BC.MAT.gloss), TOY = !!(BC.MAT && BC.MAT.toy);
+    var s = (look.scale || 1), shadowPass = R.pass === 'shadow', GLOSS = !!(BC.MAT && BC.MAT.gloss), REAL = !!(R.env && R.env.real), TOY = !!(BC.MAT && BC.MAT.toy) && !REAL;   // (v265: in the realistic look the robots are real machines - painted metal shells, polished joints, no cartoon outline)
     var dist = R.camEye ? Math.hypot(x - R.camEye[0], z - R.camEye[2]) : 0;
     pose.detail = !shadowPass && dist < 45; pose.fine = dist < 16;   // (the shells and pauldrons are part of the shape now: kept on further out, so nothing pops as you walk up)
     // (a crowd - two rugby squads training, the Boat Club's crew - is drawn in full only for the nearest: the ten nearest robots get
@@ -639,7 +639,7 @@
       R.draw(mesh, M4.mul(W, p[1]), TMP, Math.max(p[3], c[3] || 0), TOY ? (p[4] === 9 ? 29 : p[4] === 0 ? 28 : p[4]) : GLOSS ? (p[4] === 9 ? 25 : p[4] === 0 ? 26 : p[4]) : p[4]);   // (polished metal and a gloss shell where the renderer has them)
     }
     // the cartoon ink line round the robot: each body part drawn again a little larger, inside out, in a dark ink
-    var inkA = R.env ? Math.max(R.env.ink || 0, TOY ? 0.22 : 0) : 0;   // (v181: the characters keep a fine ink line in every style)
+    var inkA = R.env && !REAL ? Math.max(R.env.ink || 0, TOY ? 0.22 : 0) : 0;   // (v181: the characters keep a fine ink line in every style)
     if (!shadowPass && pose.detail && R.cullFront && inkA > 0.05) {
       R.cullFront(true);
       for (var k = 0; k < L.length; k++) { var q = L[k], ms = R.meshCache[q[0]]; if (!ms || q[3] > 0 || (q[2][3] || 0) > 0) continue;

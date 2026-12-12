@@ -1,9 +1,10 @@
 {
- "version": "glitch-v264",
+ "version": "glitch-v265",
  "date": "2026-12-12",
  "notes": [
-  "🎨 A Look option in the menu (🎮 Menu): 📸 Realistic, Natural daylight, Animated film or Painterly. Realistic is the default, and whatever you pick is remembered next time you play.",
-  "📸 Realistic goes further: the pupils and teachers (robots, every one) are now lit like everything else round them - painted metal and plastic in the room's own light - instead of with cartoon light bands and a glowing outline; the trees' shaded side is deeper; and the final picture is graded like a camera's - a softer highlight roll-off, gentler contrast and no extra sharpening halo.",
-  "(From v263: rooms lit by their own LED ceiling panels, soft shade in corners and at the foot of the walls, mown-lawn grass, deeper greens, and the step at the top of the visitors' entrance court graded out.)"
+  "🌳 Realistic trees: the crowns are clumps of leaves where the twigs end, not round puffs - loose sprays of smaller leaves turned every way and leaning to the light, with ragged outlines, gaps where you see branches and sky, shade deep inside each clump, and greens that vary clump to clump (yellower in the sun, bluer in the shade). The bushes and hedges are leaves right through, shaded towards the middle, instead of a smooth green ball showing between the leaves. About 10% more leaves are drawn up close, and the same as before in the distance.",
+  "🚗 Realistic cars: the side windows are broken by the A, B and C pillars, and the doors have shut lines and handles. Window seals and sills are picked out in black, with a grille and air intake at the front and a diffuser at the back. Each wheel has a tyre with its shoulder, the rim's dark well, five alloy spokes and a hub, in a black arch liner. There is shade under every car. The car park's colours are now real ones: mostly silver, grey, black and white, then blues, reds, the odd green or bronze. The small and hidden round parts use fewer sides, so a full car park costs little more to draw.",
+  "🤖 Realistic robots (in the 📸 Realistic look): painted-metal shells with a real clear coat - tighter highlights, the room reflected in them - polished metal joints, and no cartoon outline.",
+  "🚪 The double doors across the corridor beside the Fitness Room (Level 00, by its north-east corner) are gone: the corridor runs on open."
  ]
 }

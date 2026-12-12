@@ -451,6 +451,7 @@
     '    base *= 0.9 + 0.1*n2(uv*40.0); spec = 1.2; shin = 80.0; refl = 0.32;',
     '  } else if (m == 26.0 || m == 28.0) {', // gloss paint (the robots' shells): a clear-coat sheen
     '    spec = m == 28.0 ? 0.9 : 0.75; shin = m == 28.0 ? 70.0 : 56.0; refl = 0.14; wrap = m == 28.0 ? 0.35 : 0.0;',
+    '    if (m == 26.0) { spec = mix(spec, 1.0, uReal); shin = mix(shin, 90.0, uReal); refl = mix(refl, 0.26, uReal); }',   // (v265: a real clear coat - tighter highlights, more of the room in it)
     '  } else if (m == 29.0) {', // the characters' polished joints and trims
     '    base *= 0.9 + 0.1*n2(uv*40.0); spec = 1.2; shin = 80.0; refl = 0.3; wrap = 0.2;',
     '  } else if (m == 9.0) {', // corrugated metal
@@ -515,7 +516,7 @@
     '    flat0 = mix(flat0, mix(vec3(dot(flat0, vec3(0.3, 0.59, 0.11))), flat0, 0.72) * vec3(0.78, 0.84, 0.66), uReal);',   // (and far off, where the trees are drawn in their plain colour)   // (v263 photo-real: deeper, less candy-bright leaves, tree to tree a little different)
     '    float lf = vM - 13.0;',
     '    if (lf > 0.02) { float lv = vC.a * 4.0, lev = floor(lv); vec2 lu = vec2((lf - 0.05) / 0.4, fract(lv) / 0.96);',
-    '      float cells = lev < 0.5 ? 5.0 : lev < 1.5 ? 9.0 : 16.0, lsh, px = FWU(lu * cells);',
+    '      float cells = lev < 0.5 ? 6.0 : lev < 1.5 ? 10.0 : 16.0, lsh, px = FWU(lu * cells);',
     '      if (lev > 2.5) { vec2 cc = lu * 2.0 - 1.0; float an = atan(cc.y, cc.x), rr = length(cc), cl = n2(lu * 6.0 + vec2(lf * 3.0, p.x * 0.37 + p.z * 0.23));',   // (a far tree's crown card: a lumpy silhouette of foliage, clumps light and dark)
     '        if (rr > 0.8 + 0.09 * sin(an * 5.0 + p.x) + 0.06 * sin(an * 9.0 + p.z) + (cl - 0.5) * 0.3) discard; lsh = cl; px = 0.5; }',
     '      else if (leafCard(lu, cells, px, lsh) < 0.5) discard;',
