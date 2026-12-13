@@ -331,6 +331,7 @@
     if (BC.replica) BC.replica.cam = cam;
     coordsTick(T);
     hook('update', me, dt, T);
+    if (BC.__physOnly && BC.__stepping) return;   // (the checks' walk tests: movement and collisions only, nothing drawn)
     farTick(dt);
     // the shadow map is redrawn only when you have moved a few metres from where it was last drawn, or four times a second (for
     // anything moving about): the sun stands still, so the rest of the time last frame's map is as good

@@ -7,7 +7,7 @@ async () => {
     for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.dead || c.kind === 3 || c.kind === 4 || c.kind === 5) continue; if (c.y1 <= y + STP || c.y0 >= y + HT) continue;
       var l = W.cols.local(c, x, z), qx = Math.max(-c.hw, Math.min(c.hw, l[0])), qz = Math.max(-c.hd, Math.min(c.hd, l[1]));
       if (Math.hypot(l[0] - qx, l[1] - qz) < (c.kind === 7 ? 0.2 : RAD)) return c; } return null; }
-  ((W.doors && W.doors.list) || []).forEach(function (d) { if (d.store || d.slide) return; out.n++;
+  ((W.doors && W.doors.list) || []).forEach(function (d) { if (d.store || d.slide || d.locked) return; out.n++;
     var ux = Math.cos(d.a), uz = -Math.sin(d.a), nx = Math.sin(d.a), nz = Math.cos(d.a), leaf = d.pair ? d.len / 2 : d.len;
     if (leaf < 0.7) out.narrow.push([+d.x.toFixed(2), +d.z.toFixed(2), d.y, +d.len.toFixed(2)]);
     var ok = false, why = null, half = Math.max(0, d.len / 2 - RAD - 0.02);

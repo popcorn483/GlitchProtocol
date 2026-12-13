@@ -1008,14 +1008,14 @@
       if (d.store && d.store.busy && dist < 1.5 && dy > -1 && dy < 2.5 && BC.game && BC.game.toast) { var nowT = Date.now(); if (!d.msgT || nowT - d.msgT > 9000) { d.msgT = nowT;
         BC.game.toast((d.store.music ? ['🎵 Sounds like someone’s practising in there. Best not disturb.', '🎹 Scales, scales and more scales... someone’s practising. Best not disturb.', '🎻 Someone’s rehearsing for a grade exam in there - best not disturb.']
           : ['🤫 It sounds busy in there. Best not disturb.', '📞 There’s a private phone call happening. Best not disturb.', '🚪 Someone’s in a meeting in there - best not disturb.'])[(d.msgN = ((d.msgN || 0) + 1)) % 3], 3200); } }
-      var want = !d.store && (d.slide ? dist < 3.2 : Math.abs(along) < d.len / 2 + 0.45 && Math.abs(across) < 2.2) && dy > -1 && dy < 2.5 ? 1 : 0;
+      var want = !d.store && !d.locked && (d.slide ? dist < 3.2 : Math.abs(along) < d.len / 2 + 0.45 && Math.abs(across) < 2.2) && dy > -1 && dy < 2.5 ? 1 : 0;
       // (in third person it also stays open while the camera behind you is near it, so it never shuts between you and the camera)
       if (!want && eye && !d.slide) { var ex = eye[0] - d.x, ez = eye[2] - d.z, ea = ex * ca - ez * sa, ec = ex * sa + ez * ca;
         if (Math.abs(ea) < d.len / 2 + 0.45 && Math.abs(ec) < 3.6 && eye[1] - d.y > -1 && eye[1] - d.y < 3 && Math.abs(across) < 4) want = 1; }
       if (want && !d.t) d.from = across > 0 ? 1 : -1;   // (the side you came from, kept while it is open)
       d.t += (want - d.t) * Math.min(1, dt * (d.slide ? 3 : 6)); if (d.t < 0.01 && !want) d.t = 0;
       if (!R.inView(d.x, d.y + 1, d.z, d.len)) continue;
-      var leaves = d.pair ? 2 : 1, lw = d.len / leaves, mesh = d.store ? M.store : d.exit ? M.exit : d.glass ? M.glass : (d.ph && M.ph) ? M.ph : M.wood;
+      var leaves = d.pair ? 2 : 1, lw = d.len / leaves, mesh = d.locked && d.ph && M.ph ? M.ph : d.locked ? M.wood : d.store ? M.store : d.exit ? M.exit : d.glass ? M.glass : (d.ph && M.ph) ? M.ph : M.wood;
       if (d.exit && M.exitSign) { var es = d.exit.side, nxs = sa * es, nzs = ca * es; R.draw(M.exitSign, M4.trs(d.x + nxs * (d.exit.off || 0.3), d.y + 2.2, d.z + nzs * (d.exit.off || 0.3), d.a + (es > 0 ? 0 : Math.PI), 1, 1, 1)); }   // (v281: FIRE EXIT over it, inside)
       var side = -(d.from || 1);   // (the leaves turn towards the far side)
       for (var k = 0; k < leaves; k++) {
@@ -1139,6 +1139,11 @@
     //  the old houses' own painted doors) - a green leaf with a push bar and the green FIRE EXIT sign over it on the inside
     var OLDH = [[-37.5, -32.5, 21, -3.5], [-63.5, -38.5, -48.5, -8.5]], nex = 0;
     DL.forEach(function (d) { if (d.x > OLDH[0][0] && d.x < OLDH[0][2] && d.z > OLDH[0][1] && d.z < OLDH[0][3] && !(d.x > -17.3 && d.x < -4.9 && d.z > -31 && d.z < -20.1)) d.ph = true; });   // (Portora House's own doors - not its new extension's)
+    (BC.__phShut || []).forEach(function (q) { DL.forEach(function (d) { if (Math.abs(d.y - q[2]) < 0.35 && Math.hypot(d.x - q[0], d.z - q[1]) < 0.3) { d.locked = true; d.t = 0; } }); });   // (v286: locked, see world.js)
+    // (v286) an upper-floor door that, as built, open straight onto a drop - the east end of Level 01's corridor over the porch roof
+    //  (its escape stair is not part of the drawings) - kept locked, a leaf in the way (and Steele Hall's door at gallery height where there is no gallery: walled up, data/school.js)
+    [[24.31, -60.62, 4.15]].forEach(function (q) { DL.forEach(function (d) { if (Math.abs(d.y - q[2]) < 0.35 && Math.hypot(d.x - q[0], d.z - q[1]) < 0.3 && !d.locked) {
+      d.locked = true; d.t = 0; W.cols.add(d.x, d.z, d.len / 2, 0.06, d.a, d.y, d.y + 2.2, 1); } }); });
     DL.forEach(function (d) { if (d.store || d.slide || d.glass) return; if (OLDH.some(function (b) { return d.x > b[0] && d.x < b[2] && d.z > b[1] && d.z < b[3]; })) return;
       var nx = Math.sin(d.a), nz = Math.cos(d.a);
       function roofed(x, z) { return rp.nearAll(x, z, 0.05).some(function (c) { if ((c.kind !== 3 && c.kind !== 4) || c.y0 < d.y + 1.8 || c.y0 > d.y + 16) return false; var l = W.cols.local(c, x, z); return Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd; }); }   // (indoors: a slab or a roof over it)

@@ -2180,14 +2180,19 @@
     ALLD.forEach(function (dd) { if (DROPS.some(function (e) { return e.r === dd.r; })) return;
       var sa = standAt(dd.qa, dd.y), sb = standAt(dd.qb, dd.y); if (sa === sb) return;
       DROPS.push({ part: dd.part, y: dd.y, r: dd.r, c: dd.c, q: sa ? dd.qb : dd.qa, ang: dd.ang }); });
+    var PHSHUT = [];
     DROPS = DROPS.filter(function (dd) { var y = dd.y, q = dd.q;
       if (standAt(q, y)) return false;
       var r = dd.r, al = (r[2] - r[0]) >= (r[3] - r[1]), L2 = al ? r[2] - r[0] : r[3] - r[1], a2 = dd.ang + (al ? 0 : -Math.PI / 2), c = dd.c;
+      // (v286) Portora House's doors that lead nowhere as built (a basement door against the bank, a ground-floor door over the area):
+      //  kept shut and locked - its own painted door, not a sheet of glass across a Georgian doorway
+      if (c[0] > -37.5 && c[0] < 21 && c[1] > -32.5 && c[1] < -3.5 && !(c[0] > -17.3 && c[0] < -4.9 && c[1] > -31 && c[1] < -20.1)) {
+        PHSHUT.push([c[0], c[1], y]); cols.add(c[0], c[1], L2 / 2, 0.06, a2, y, y + 2.2, 1); return false; }
       G.add(P.box(), M4.trs(c[0], y + 1.1, c[1], a2, L2, 2.2, 0.06), COL.glass, MT.glass);
       B.add(P.box(), M4.trs(c[0], y + 1.01, c[1], a2, L2, 0.06, 0.12), COL.frame, MT.metal);
       cols.add(c[0], c[1], L2 / 2, 0.05, a2, y, y + 2.2, 2);
       return true; });
-    info.inGP = inGP; info.dropDoor = function (x, z, y) { return DROPS.concat(DEAD).some(function (d) { return Math.abs(d.y - y) < 0.3 && Math.hypot(d.c[0] - x, d.c[1] - z) < 1.2; }); };
+    info.phShut = BC.__phShut = PHSHUT; info.inGP = inGP; info.dropDoor = function (x, z, y) { return DROPS.concat(DEAD).some(function (d) { return Math.abs(d.y - y) < 0.3 && Math.hypot(d.c[0] - x, d.c[1] - z) < 1.2; }); };
     // the Bin Store west of the sports hall (B1 sheet, LB1_049): an open-topped enclosure on the apron, fenced (v259) in green weld-mesh
     //  panels like the hockey pitch's - dark green posts every 2.5 m, top, middle and bottom rails, the mesh - 2.4 m high, on three
     //  sides against the hall's wall on the fourth; a pair of mesh gates in its west side (kept shut), its name on them; inside, the
