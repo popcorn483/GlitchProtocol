@@ -1034,7 +1034,15 @@
           var sb = ZN.length && nearZone(g, 0.6) ? ylow : y;
           if (outside && (li === 0 || !builtBelow(g))) sb = Math.min(sb, tmin(g) - 0.15);   // (down to the ground: no gap under a window)
           if (sill > 0.1) box(B, g[0], g[1], g[2], g[3], sb, y + sill - (nbw ? 0.05 : big ? 0.08 : 0), PC, PM, false, 0, PRIMS.topSides);   // (v235: up to the metal cill, not through it - their tops and faces coincided and flickered)
-          if (nbw) nbWin(g, !vert, y, head); else box(G, cx0, cz0, cx1, cz1, y + sill, head - 0.08, COL.glass, MT.glass, false);
+          // (v276) a long run of the drawings' outside glazing is a row of punched windows, as the elevations have them - about 1.9 m of
+          //  window to 1.3 m of wall - not one strip of glass from end to end
+          var gLen = vert ? g[3] - g[1] : g[2] - g[0];
+          if (nbw && outside && gLen > 3.0) { var WW = 1.9, PW = 1.3, nW = Math.max(1, Math.floor((gLen + PW) / (WW + PW))), e0 = (gLen - nW * WW - (nW - 1) * PW) / 2, a0 = vert ? g[1] : g[0];
+            var sub = function (u0, u1) { return vert ? [g[0], u0, g[2], u1] : [u0, g[1], u1, g[3]]; }, pier = function (u0, u1) { if (u1 - u0 < 0.02) return; var q = sub(u0, u1); box(B, q[0], q[1], q[2], q[3], y + sill - 0.05, head, PC, PM, false, 0, PRIMS.topSides); };
+            pier(a0, a0 + e0);
+            for (var wi = 0; wi < nW; wi++) { var w0 = a0 + e0 + wi * (WW + PW); nbWin(sub(w0, w0 + WW), !vert, y, head); if (wi < nW - 1) pier(w0 + WW, w0 + WW + PW); }
+            pier(a0 + gLen - e0, a0 + gLen); }
+          else if (nbw) nbWin(g, !vert, y, head); else box(G, cx0, cz0, cx1, cz1, y + sill, head - 0.08, COL.glass, MT.glass, false);
           cols.add.apply(cols, (function () { var c = W((g[0] + g[2]) / 2, (g[1] + g[3]) / 2); return [c[0], c[1], (g[2] - g[0]) / 2, (g[3] - g[1]) / 2, ang, y, top, 2]; })());
           });
         });
@@ -2068,7 +2076,13 @@
     //  an inside wall's plaster - every room shut but for its doors and windows
     if (BC.SEAL && !/[?&]seal=0/.test(location.search)) BC.SEAL.forEach(function (q) {
       var F = q[0], Hh = q[1], cx = q[2], cz = q[3], L = q[4], T = q[5], a = q[6], gl = q[7], out = q[8], y0 = F - 0.02, y1 = F + Hh;
-      if (gl) { G.add(BC.P.box(), BC.M4.trs(cx, (y0 + y1) / 2, cz, a, L, y1 - y0, Math.min(T, 0.06)), COL.glass, MT.glass); cols.add(cx, cz, L / 2, Math.max(T, 0.06) / 2, a, y0, y1, 2); }
+      if (gl && out && Hh > 3) {   // (v276) in an outside wall: a window as the elevations have them - wall to the cill, the glass, a louvre, wall over
+        var Tw = Math.max(T, 0.2), M4s = BC.M4; function band(b0, b1, col, mat, th, gls) { (gls ? G : B).add(BC.P.box(), M4s.trs(cx, (b0 + b1) / 2, cz, a, L, b1 - b0, th), col, mat); }
+        var BKC = F > 2 ? COL.buff : COL.brick; band(y0, F + 0.45, BKC, MT.brick, Tw); band(F + 0.4, F + 0.45, COL.frame, MT.metal, Tw + 0.04);
+        band(F + 0.45, F + 1.1, WPANEL, MT.metal, 0.06); band(F + 1.1, F + 3.1, COL.glass, MT.glass, 0.04, true); band(F + 3.1, F + 3.75, WLOUV, MT.metal, 0.06);
+        band(F + 3.72, F + 3.78, COL.frame, MT.metal, Tw + 0.02); band(F + 3.75, y1, BKC, MT.brick, Tw);
+        cols.add(cx, cz, L / 2, Tw / 2, a, y0, y1, 2); }
+      else if (gl) { G.add(BC.P.box(), BC.M4.trs(cx, (y0 + y1) / 2, cz, a, L, y1 - y0, Math.min(T, 0.06)), COL.glass, MT.glass); cols.add(cx, cz, L / 2, Math.max(T, 0.06) / 2, a, y0, y1, 2); }
       else { B.add(BC.P.box(), BC.M4.trs(cx, (y0 + y1) / 2, cz, a, L, y1 - y0, T), out ? COL.brick : COL.plaster, out ? MT.brick : MT.plaster); cols.add(cx, cz, L / 2, T / 2, a, y0, y1, 1); } });
     // (v273) the floor patches (data/patch.js): the strips left open between a floor's edge and its walls, found storey by storey on the
     //  game's own colliders - a slab just under the floor, so that where there is floor the floor shows and where there was a gap it is closed
@@ -2077,6 +2091,14 @@
       B.add(BC.P.box(), BC.M4.trs(cx, Y - 0.103, cz, a, Lq, 0.2, Tq), tim === 2 ? COL.roof : tim ? COL.timber : COL.vinyl, tim === 2 ? MT.roof || MT.concrete : tim ? MT.wood : MT.tile);   // (2: under a roof, not a room - the roof's own finish)
       if (tim === 2) B.add(BC.P.box(), BC.M4.trs(cx, Y - 0.206, cz, a, Lq, 0.012, Tq), COL.ceiling, MT.plaster);   // (and seen from the room below, a ceiling)
       cols.add(cx, cz, Lq / 2, Tq / 2, a, Y - 0.2, Y - 0.003, 3); });
+    // (v276) glass balustrades (data/patch.js BC.RAILS): a glass panel in a base channel, steel posts and a handrail, 1.1 m high
+    if (BC.RAILS) BC.RAILS.forEach(function (q) {
+      var y = q[0], dx = q[3] - q[1], dz = q[4] - q[2], Lr = Math.hypot(dx, dz), a = Math.atan2(-dz, dx), cx = (q[1] + q[3]) / 2, cz = (q[2] + q[4]) / 2;
+      G.add(BC.P.box(), BC.M4.trs(cx, y + 0.53, cz, a, Lr, 0.9, 0.02), COL.glass, MT.glass);
+      B.add(BC.P.box(), BC.M4.trs(cx, y + 0.04, cz, a, Lr + 0.04, 0.08, 0.08), COL.rail, MT.metal);
+      B.add(BC.P.box(), BC.M4.trs(cx, y + 1.06, cz, a, Lr + 0.04, 0.05, 0.06), COL.rail, MT.metal);
+      var np = Math.max(1, Math.round(Lr / 1.2)); for (var i = 0; i <= np; i++) { var f = i / np; B.add(BC.P.box(), BC.M4.trs(q[1] + dx * f, y + 0.55, q[2] + dz * f, a, 0.05, 1.06, 0.05), COL.rail, MT.metal); }
+      cols.add(cx, cz, Lr / 2, 0.05, a, y, y + 1.1, 8); });
     if (BC.estate) BC.estate({ B: B, G: G, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt, letters: function (s, p, ux, uz, nx, nz, y, px, col) { BC.blockText(B, s, p, ux, uz, nx, nz, y, px, col, MT); }, font: function (s, p, ux, uz, nx, nz, y, h, col, opt) { BC.fontText(B, s, p, ux, uz, nx, nz, y, h, col, MT, opt); } });   // (js/estate.js)
     if (BC.buildSteele) BC.buildSteele({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS });
     if (BC.buildShutters) BC.buildShutters({ B: B, cols: cols, hex: hex, MT: MT, S: S, info: info });   // (js/steele.js: roller shutters where the sheets draw them)   // (js/steele.js: the Steele Hall's roof of arched braces, gallery, stage)

@@ -27,3 +27,5 @@ print('seals out', len(A) - len(B)); open(p, 'w').write(s[:i] + json.dumps(B, se
 # (v274) the entrance screen glazed after all - its doors open onto the top of the outside steps, with no landing built - and two
 #  more ways out found by the gap audit's walk to the open: the stage lobby's exit door (its tag too deep to be built as a door), the
 #  curtain wall west of the foyer (2.3 m of it missing) and a slit between two panes at the Manufacture facade's corner
+# (v276) the corridor corner's entrance, as the user asked: doors on the west of the screen, onto the paved landing outside; the
+#  stepped parapet along the landing's drop replaced by a straight glass balustrade (data/patch.js BC.RAILS)
