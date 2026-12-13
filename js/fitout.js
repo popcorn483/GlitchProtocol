@@ -276,16 +276,18 @@
         //  teacher with keyboard and mouse in front of it, and a task chair on castors)
         var MD = BC.MODELS, nI = Math.hypot(inn[0], inn[1]) || 1, ix = inn[0] / nI, iz = inn[1] / nI, toT = Math.atan2(iz, -ix), toD = Math.atan2(-iz, ix);
         var dW = da + Math.PI / 2;   // (wide across the front of the room, the teacher behind it)
-        FB.add(MD.rbox(1.5, 0.035, 0.75, 0.008, 1), M4.trs(dp[0], y + 0.705, dp[1], dW, 1, 1, 1), DESK, MT.wood);
+        FB.add(MD.rbox(1.5, 0.035, 0.75, 0.008, 1), M4.trs(dp[0], y + 0.705, dp[1], dW, 1, 1, 1), DESK, MT.veneer);
         FB.add(MD.deskFrame(0.75, 1.5, 0.705), M4.trs(dp[0], y, dp[1], dW, 1, 1, 1), hex('#3b3f45'), MT.metal);
         var pd = [dp[0] + sx * 0.5, dp[1] + sz * 0.5]; FB.add(MD.rbox(0.42, 0.66, 0.68, 0.006, 1), M4.trs(pd[0], y + 0.02, pd[1], dW, 1, 1, 1), hex('#d9d6cf'), MT.paint);      // pedestal drawers
         [0.17, 0.38, 0.6].forEach(function (hy) { var hq = [pd[0] - ix * 0.352, pd[1] - iz * 0.352]; FB.add(P.box(), M4.trs(hq[0], y + hy, hq[1], toT, 0.012, 0.014, 0.12), hex('#8d939a'), MT.metal);
           FB.add(P.box(), M4.trs(pd[0] - ix * 0.342, y + hy - 0.075, pd[1] - iz * 0.342, toT, 0.004, 0.004, 0.38), hex('#9a978f'), MT.paint); });
         var mp = [dp[0] + ix * 0.2, dp[1] + iz * 0.2], kp = [dp[0] - ix * 0.12, dp[1] - iz * 0.12];
-        FB.add(MD.monitorBody(), M4.trs(mp[0], y + 0.74, mp[1], toT, 1, 1, 1), hex('#1b1d20'), MT.paint); FB.add(MD.monitorFace(), M4.trs(mp[0], y + 0.74, mp[1], toT, 1, 1, 1), hex('#0d141c'), MT.glass);
-        FB.add(MD.keyboard(), M4.trs(kp[0], y + 0.74, kp[1], toT, 1, 1, 1), hex('#24272b'), MT.paint); FB.add(MD.keys(), M4.trs(kp[0], y + 0.74, kp[1], toT, 1, 1, 1), hex('#4a4e54'), MT.paint);
+        FB.add(MD.monitorBody(), M4.trs(mp[0], y + 0.74, mp[1], toT, 1, 1, 1), hex('#1b1d20'), MT.plastic); FB.add(MD.monitorFace(), M4.trs(mp[0], y + 0.74, mp[1], toT, 1, 1, 1), hex('#0d141c'), MT.glass);
+        FB.add(MD.keyboard(), M4.trs(kp[0], y + 0.74, kp[1], toT, 1, 1, 1), hex('#24272b'), MT.plastic); FB.add(MD.keys(), M4.trs(kp[0], y + 0.74, kp[1], toT, 1, 1, 1), hex('#4a4e54'), MT.plastic);
         var chp = [dp[0] - inn[0] * 0.75, dp[1] - inn[1] * 0.75];
-        FB.add(MD.officeSeat(), M4.trs(chp[0], y, chp[1], toD, 1, 1, 1), hex('#2b3440'), MT.paint); FB.add(MD.officeFrame(), M4.trs(chp[0], y, chp[1], toD, 1, 1, 1), hex('#1d1f22'), MT.metal);
+        FB.add(MD.officeSeat(), M4.trs(chp[0], y, chp[1], toD, 1, 1, 1), hex('#2b3440'), MT.fabric); FB.add(MD.officeFrame(), M4.trs(chp[0], y, chp[1], toD, 1, 1, 1), hex('#1d1f22'), MT.plastic);
+        if (MD.deskClutter) { var dcp = [dp[0] - sx * 0.45, dp[1] - sz * 0.45]; MD.place(FB, hex, MT, MD.deskClutter(Math.round(Math.abs(dp[0] * 3 + dp[1])) % 9), dcp[0], y + 0.74, dcp[1], toT);   // (v269: the teacher's paperwork, mug and pens)
+          MD.place(FB, hex, MT, MD.wasteBin(), dp[0] + sx * 0.98 - inn[0] * 0.2, y, dp[1] + sz * 0.98 - inn[1] * 0.2, 0); }
         ctx.cols.add(dp[0], dp[1], 0.7, 0.33, dW, y, y + 0.76, 7);
         }
       }
@@ -368,7 +370,7 @@
     //  the corridor (the General Store's measured extent had leaked into the classroom), the Head of Art's Office (it shares its room
     //  with the art General Store, behind an open divider), the west staircore on B1 (the Furniture Store's extent leaked onto the
     //  stair's landing), the Cleaners' Office (an office, not a cupboard)
-    var NEVER = [[1.87, -126.58, 4.15], [41.63, -111.26, 4.15], [-77.97, -81.02, -4.15], [26.29, -124.32, 0]];
+    var NEVER = [[1.87, -126.58, 4.15], [41.63, -111.26, 4.15], [-77.97, -81.02, -4.15], [26.29, -124.32, 0], [-57.63, -47.39, 0]];   // (v269: the hall's side exit, past the stage steps - an exit, not the chair store's)
     function neverStore(x, z, y) { for (var i = 0; i < NEVER.length; i++) { var f = NEVER[i]; if (Math.abs(f[2] - y) < 0.4 && Math.hypot(x - f[0], z - f[1]) < 0.6) return true; } return false; }
     BC.neverStore = neverStore;
     function forcedStore(fit, y) { for (var i = 0; i < FORCED.length; i++) { var f = FORCED[i]; if (Math.abs(f[2] - y) < 0.3 && Math.hypot(fit.x - f[0], fit.z - f[1]) < 0.7) return { name: f[3], side: sideToward(fit, f[4], f[5]), busy: !!f[6], music: f[6] === 'music' }; } return null; }
@@ -563,10 +565,10 @@
     function leafMesh(glass) {
       var b = new BC.Builder();
       if (glass) { b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 1, 1, 0.7), hex('#22282e'), MT.metal); b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 0.86, 0.92, 0.9), hex('#203040'), MT.glass); }
-      else { b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 1, 1, 1), hex('#b48a5c'), MT.wood);
+      else { b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 1, 1, 1), hex('#b48a5c'), MT.veneer);   // (v269: an oak-veneered flush door - its grain running up the leaf, not planks)
         [-1, 1].forEach(function (s) { b.add(PRIMS.topSides, M4.trs(0.62, 0.62, s * 0.52, 0, 0.16, 0.42, 0.06), hex('#203040'), MT.glass);
-          b.add(PRIMS.topSides, M4.trs(0.5, 0.05, s * 0.53, 0, 0.92, 0.1, 0.06), hex('#c3c7cc'), MT.metal); }); }   // (v232: a stainless kick plate, both faces)
-      [-1, 1].forEach(function (s) { b.add(PRIMS.topSides, M4.trs(0.9, 0.48, s * 1.6, 0, 0.1, 0.012, 1.2), hex('#c9ccd0'), MT.metal); });
+          b.add(PRIMS.topSides, M4.trs(0.5, 0.05, s * 0.53, 0, 0.92, 0.1, 0.06), hex('#c3c7cc'), MT.steel); }); }   // (v232: a stainless kick plate, both faces)
+      [-1, 1].forEach(function (s) { b.add(PRIMS.topSides, M4.trs(0.9, 0.48, s * 1.6, 0, 0.1, 0.012, 1.2), hex('#c9ccd0'), MT.steel); });
       return R.upload(b);
     }
     function storeMesh() {   // a painted steel store door: kick plate, push plate, no vision panel - (v261) a deep green, set apart at a
@@ -607,7 +609,7 @@
           sinceM += L / n; if (k === n || sinceM >= 1.2) { pane(run, q); post(q); run = q; sinceM = 0; } } }
       // the teacher's desk (the plan's L-desk by the pod) and the interactive screen on its stand, both facing the tables to the west
       var dq = [35.1, -111.5], dA = Math.atan2(0, 1);
-      FB.add(PRIMS.topSides, M4.trs(dq[0], y + 0.72, dq[1], Math.PI / 2, 1.6, 0.04, 0.8), DESK, MT.wood);
+      FB.add(PRIMS.topSides, M4.trs(dq[0], y + 0.72, dq[1], Math.PI / 2, 1.6, 0.04, 0.8), DESK, MT.veneer);
       FB.add(PRIMS.topSides, M4.trs(dq[0] + 0.2, y + 0.36, dq[1] - 0.55, Math.PI / 2, 0.42, 0.68, 0.7), hex('#d9d6cf'), MT.paint);
       FB.add(PRIMS.topSides, M4.trs(dq[0] + 0.15, y + 0.98, dq[1] + 0.2, Math.PI / 2, 0.55, 0.34, 0.03), BLACK, MT.glass);
       cols.add(dq[0], dq[1], 0.4, 0.8, 0, y, y + 0.76, 7);
@@ -678,6 +680,8 @@
         here.sort(function (a, b) { return a[0] - b[0]; }); other.sort(function (a, b) { return a[0] - b[0]; });
         return here.slice(0, 6).concat(other.slice(0, Math.max(0, 8 - Math.min(6, here.length)))).map(function (q) { return q[1]; }).slice(0, 8); }
       function quadW(x, z, ux, uz, w, h, y0, col, nx, nz) { quad(FB, [x, z], ux, uz, w, h, y0, col, MT.paint, nx, nz); }
+      var POSTERS = [['READ MORE', '#c0392b', '#f3c98b'], ['BE KIND', '#27ae60', '#bfe3c8'], ['E-SAFETY', '#2c6fb3', '#c3dbf2'], ['STEM CLUB', '#8e44ad', '#ddc6ea'], ['RESPECT', '#d35400', '#f6d2b0'],
+        ['SPORTS DAY', '#16a085', '#b9e6dc'], ['ECO-SCHOOL', '#2e8b3e', '#cfe8c1'], ['CODE CLUB', '#22313f', '#c9d3dd'], ['DRAMA', '#a93226', '#f0c2bd'], ['DEBATING', '#6c3483', '#dccbe6'], ['CAREERS', '#1f618d', '#c6dcec'], ['WELLBEING', '#117a65', '#c2e5dd']];
       (S.labels || []).forEach(function (lab) {
         var name = lab[4] || '', x = lab[0], z = lab[1], y = lab[2]; if (!CORR.test(name) || /store|wc|stair|lift/i.test(name)) return;
         if (y > 3 && y < 5) y = 4.15; else if (y < -3) y = -4.15; else if (Math.abs(y) < 0.5) y = 0; else return;
@@ -695,20 +699,18 @@
           for (var t = -a2 + 1.4; t < a1 - 1.4; t += 3.2) {
             var px = c0[0] + A[0] * t, pz = c0[1] + A[1] * t, wx = px + Bv[0] * side * (half - 0.05), wz = pz + Bv[1] * side * (half - 0.05);
             if (!hitWall(wx + Bv[0] * side * 0.12, wz + Bv[1] * side * 0.12, y)) continue;   // (a wall to stand against)
-            var kind = ['sign', 'lock', 'bench', 'board', 'lock'][(k++) % 5]; if (wid < 2.6 && (kind === 'lock' || kind === 'bench')) kind = 'board';   // (no potted plants in the corridors - the user asked for them out; a direction board first in each corridor)
-            var dep = kind === 'lock' ? 0.45 : kind === 'bench' ? 0.45 : kind === 'plant' ? 0.55 : 0.04, ix = wx - Bv[0] * side * (dep / 2 + 0.03), iz = wz - Bv[1] * side * (dep / 2 + 0.03);
-            var len = kind === 'lock' ? 1.8 : kind === 'bench' ? 1.4 : kind === 'board' ? 1.5 : kind === 'sign' ? 1.8 : 0.55;
+            var kind = ['sign', 'lock', 'poster', 'bench', 'board', 'bins', 'lock', 'poster'][(k++) % 8]; if (wid < 2.6 && (kind === 'lock' || kind === 'bench')) kind = 'board'; if (wid < 2.6 && kind === 'bins') kind = 'poster';   // (v269: framed posters and recycling points along the corridors too)   // (no potted plants in the corridors - the user asked for them out; a direction board first in each corridor)
+            var dep = kind === 'lock' ? 0.45 : kind === 'bench' ? 0.45 : kind === 'bins' ? 0.44 : kind === 'plant' ? 0.55 : 0.04, ix = wx - Bv[0] * side * (dep / 2 + 0.03), iz = wz - Bv[1] * side * (dep / 2 + 0.03);
+            var len = kind === 'lock' ? 1.8 : kind === 'bench' ? 1.4 : kind === 'board' ? 1.5 : kind === 'sign' ? 1.8 : kind === 'bins' ? 1.06 : kind === 'poster' ? 0.7 : 0.55;
             if (nearDoorway(ix, iz, y, len / 2 + 0.6) || nearStair(ix, iz, y) || nearLift(ix, iz, y) || !onFloor(ix, iz, y)) continue;
-            if (kind !== 'board' && !free(ix, iz, y, 0.12)) continue;
-            if (kind !== 'board' && (!free(ix + A[0] * len / 2, iz + A[1] * len / 2, y, 0.05) || !free(ix - A[0] * len / 2, iz - A[1] * len / 2, y, 0.05))) continue;
+            if (kind !== 'board' && kind !== 'poster' && !free(ix, iz, y, 0.12)) continue;
+            if (kind !== 'board' && kind !== 'poster' && (!free(ix + A[0] * len / 2, iz + A[1] * len / 2, y, 0.05) || !free(ix - A[0] * len / 2, iz - A[1] * len / 2, y, 0.05))) continue;
             var ry = Math.atan2(A[0], A[1]) + Math.PI / 2;   // (the piece's width along the corridor)
             var ra = Math.atan2(-A[1], A[0]);
             (BC.DRESS = BC.DRESS || []).push({ k: kind, ci: kind === 'lock' ? n.lock : n.board, x: ix, z: iz, y: y, a: ra, len: len, dep: dep, ux: A[0], uz: A[1], nx: -Bv[0] * side, nz: -Bv[1] * side, wx: wx, wz: wz });   // (v234: for the wayfinding signs to keep clear of, and the game's lockers and notice boards)
             if (kind === 'plant') {   // a round pot and a bushy plant of soft balls of leaves
-              var pc = POT[n.plant % 4]; FB.add(P.cyl(14, 1, 1, true), M4.trs(ix, y + 0.24, iz, 0, 0.46, 0.48, 0.46), pc, MT.paint);
-              FB.add(P.cyl(14, 1, 1, true), M4.trs(ix, y + 0.49, iz, 0, 0.5, 0.04, 0.5), pc, MT.paint);
-              [[0, 0.95, 0, 0.62], [0.16, 0.8, 0.1, 0.42], [-0.14, 0.78, -0.08, 0.44], [0.05, 1.18, -0.05, 0.4]].forEach(function (b2, i2) {
-                FB.add(P.sphere(10), M4.trs(ix + b2[0], y + b2[1], iz + b2[2], 0, b2[3], b2[3] * 0.92, b2[3]), LEAFC[(i2 + n.plant) % 3], MT.leaf); });
+              var pk = ['palm', 'rubber', 'snake'][n.plant % 3], pst = pk === 'palm' ? 'cyl' : ['cyl', 'bowl', 'taper'][(n.plant >> 1) % 3];   // (v269: a real plant, grown leaf by leaf, in a glazed pot)
+              BC.MODELS.place(FB, hex, MT, BC.MODELS.plant(pk, n.plant % 4, pst), ix, y, iz, n.plant * 1.9, { pot: pst === 'taper' ? '#b8613c' : ['#ece8e0', '#2f3236', '#9aa3a8', '#3f5a4c'][n.plant % 4] }, pk === 'snake' ? 1.15 : 1.25);
               cols.add(ix, iz, 0.26, 0.26, 0, y, y + 1.3, 7); n.plant++;
             } else if (kind === 'lock') {   // a bank of lockers in a bright colour, two tiers
               // (v268: steel lockers as they are - a carcass with softened edges on a dark plinth, each door with its shadow gap, three
@@ -723,8 +725,19 @@
                   [0, 1, 2].forEach(function (j) { box(fx, fz, y + hy + 0.3 + j * 0.03, y + hy + 0.308 + j * 0.03, ra, len / 6 * 0.5, 0.006, GAPC, MT.paint); });
                   box(fx, fz, y + hy + 0.17, y + hy + 0.21, ra, 0.07, 0.008, hex('#d9dde0'), MT.metal); }); }
               cols.add(ix, iz, len / 2, dep / 2, ra, y, y + 1.8, 7); n.lock++;
+            } else if (kind === 'poster') {   // (v269) a framed poster: a school campaign, its title on a coloured band, a picture and a few lines of text
+              var pnx = -Bv[0] * side, pnz = -Bv[1] * side, pux = pnz, puz = -pnx, pbx = wx + pnx * 0.014, pbz = wz + pnz * 0.014, PS = POSTERS[(n.poster = (n.poster || 0) + 1) % POSTERS.length];
+              quadW(pbx, pbz, pux, puz, 0.66, 0.92, y + 1.12, hex('#2a2d31'), pnx, pnz);
+              quadW(pbx + pnx * 0.003, pbz + pnz * 0.003, pux, puz, 0.6, 0.86, y + 1.15, hex('#f6f4ee'), pnx, pnz);
+              quadW(pbx + pnx * 0.005, pbz + pnz * 0.005, pux, puz, 0.6, 0.17, y + 1.84, hex(PS[1]), pnx, pnz);
+              quadW(pbx + pnx * 0.005, pbz + pnz * 0.005, pux, puz, 0.5, 0.34, y + 1.44, hex(PS[2]), pnx, pnz);
+              quadW(pbx + pnx * 0.006, pbz + pnz * 0.006, pux, puz, 0.3, 0.16, y + 1.52, hex(PS[1]), pnx, pnz);
+              [1.33, 1.28, 1.23].forEach(function (ly, li) { quadW(pbx + pnx * 0.005, pbz + pnz * 0.005, pux, puz, 0.48 - li * 0.08, 0.018, y + ly, hex('#8c9096'), pnx, pnz); });
+              text(FB, PS[0], [pbx + pnx * 0.008, pbz + pnz * 0.008], pux, puz, pnx, pnz, y + 1.87, 0.017, hex('#ffffff'), MT);
+            } else if (kind === 'bins') {   // (v269) a recycling point: general waste, paper, cans and plastic
+              BC.MODELS.place(FB, hex, MT, BC.MODELS.recycleBins(), ix, y, iz, Math.atan2(Bv[1] * side, -Bv[0] * side)); cols.add(ix, iz, len / 2, 0.22, ra, y, y + 0.85, 7);
             } else if (kind === 'bench') {   // a timber bench on steel legs
-              FB.add(BC.MODELS.rbox(len, 0.045, 0.38, 0.012, 1), M4.trs(ix, y + 0.425, iz, ra, 1, 1, 1), hex('#c99a5b'), MT.wood);   // (v268: a timber top with rounded edges)
+              FB.add(BC.MODELS.rbox(len, 0.045, 0.38, 0.012, 1), M4.trs(ix, y + 0.425, iz, ra, 1, 1, 1), hex('#c99a5b'), MT.veneer);   // (v268: a timber top with rounded edges)
               [-1, 1].forEach(function (e) { box(ix + A[0] * e * (len / 2 - 0.12), iz + A[1] * e * (len / 2 - 0.12), y, y + 0.42, ra, 0.05, 0.34, hex('#3a3d42'), MT.metal); });
               cols.add(ix, iz, len / 2, 0.2, ra, y, y + 0.47, 7); n.bench++;
             } else if (kind === 'sign') {   // a direction board: the floor's name, and each department - this way or that, or up / down the stairs

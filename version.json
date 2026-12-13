@@ -1,11 +1,17 @@
 {
- "version": "glitch-v268",
- "date": "2026-12-12",
+ "version": "glitch-v269",
+ "date": "2026-12-13",
  "notes": [
-  "🪜 The technology area's staircase redone: it now stands open in the Systems and Design hall as the plans draw it - glass balustrades rising with the treads round the turn, a plastered string closing off the well beneath, a glass guard round the stairwell upstairs - and the floor round it finished to the stair's true curve (the saw-toothed, flickering edge is gone, and it's solid to walk on).",
-  "🛡️ No sudden drops: every floor edge, landing and open side of a flight that stands more than about half a metre above what's beside it now has a glass balustrade with a handrail (558 edges round the school). The stages have steps right across their fronts instead of a drop, and the side steps onto the hall stage meet the door without a gap.",
-  "🧑‍🏫 Staff in their own rooms: every teacher is checked into a room of their own department - Mr Sloane is back in Physics (he'd been put in the Fitness Room) and Mr McDevitt in the Manufacture Room (he'd been in the corridor outside).",
-  "🎒 Fewer, better-spaced pupils: lessons have up to four pupils, sat a desk apart and clear of the teacher and the pupils you can talk to; fewer pupils in the corridors; walkers no longer pass through each other - they wait, or go round.",
-  "🪑 More real furniture: the teacher's desk now runs across the front of the room (it had been turned end-on) with a drawer pedestal, a slim monitor, keyboard and mouse and a task chair on castors; dining chairs and tables, round café tables, sofas with cushions, lockers with doors, vents and number plates, timber benches."
+  "🧱 Straight walls everywhere: every wall and window the plans draw at an angle had been traced as a staircase of little blocks - 134 runs are now one straight wall or pane at their true angle (the music block's splayed practice-room walls among them), 480 stacked strips (window frames drawn as several lines) are now single panes and walls, nearly 200 gap-closing pieces cut at odd angles are squared to their wall, and 176 doubled-up ones removed. The angled wing's north face by the east stair is rebuilt as one glazed line with brick piers; the east exit has no box of glass round it; the two recesses on the south face are flat; the gap by the labs' east wall is glazed.",
+  "🪑 Furniture modelled as the real thing: house plants grown leaf by leaf in glazed pots; desks and tables in a smooth veneer instead of planks; ceramic hobs and oven doors in the food rooms; sinks let into worktops; the workshop's laminated-beech benches with vices, pillar drills, bandsaw, centre lathe, disc sander and laser cutter; L-shaped heads' desks with a high-backed chair; offices with desks round the walls, task chairs, filing cabinets, bookcases and the photocopier; iMacs in the Mac room; changing-room benches with coat hooks; real WC pans and basins; boulders with fracture faces in the rock garden.",
+  "🏫 No empty rooms: stores have loaded steel shelving; chair and table stores have stacks; PE stores have mats, vaulting box, benches and a ball cage; cleaners' stores have a trolley, mop bucket and sink; the kiln room, darkroom, comms rooms, bin store, showers, recording studio, gymnasium, hall (chair stacks and a piano), foyer (pupils' work on plinths) and the school kitchen (ranges under canopies, fridges, steel tables) are all fitted out.",
+  "🔬 Science: the resource room is now the Science Prep Room (benches with resin tops and sinks, a fume cupboard, shelves of reagent bottles, the lab fridge, glassware trolleys). The lab group benches have dark tops, a sink with a swan-neck tap and gas taps.",
+  "🎵 Music: the group rooms have an upright piano, an amp and guitar, chairs and music stands; the Keyboard Room has its digital pianos round the walls.",
+  "🪞 Washroom mirrors that reflect; paperwork, letter trays, binders, mugs and pens on desks; waste bins by desks; recycling points in classrooms and corridors; framed posters along the corridors.",
+  "🚪 Doors: the hall's side exit past the stage steps opens again (it had been locked as the chair store's door); the chair store's door onto the stage, the green door by the practice rooms and the corridor's double doors by the labs are gone.",
+  "🚗 Cars on the drive turn their wheels as they roll and sit on the road as it lies - pitched to the slope and rolled to the camber.",
+  "⚽ Pupils play five-a-side on the games area and rally on the tennis courts; the malware has moved onto the hockey pitch - clear it and a hockey match starts.",
+  "🌳 Grounds: the hill that wasn't there by Portora House is gone; steps up the grass bank south of the school; the boat-club steps now reach the footway at the top.",
+  "✨ New materials: veneer, upholstery, brushed steel, satin plastic, glazed ceramic and mirror - and paint is satin rather than toy-glossy in the photo-real look."
  ]
 }

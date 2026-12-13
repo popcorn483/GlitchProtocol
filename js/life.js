@@ -32,6 +32,64 @@
   function spot(x0, z0, y, R0) { for (var k = 0; k < 60; k++) { var a = rnd() * 6.283, d = k === 0 ? 0 : rnd() * R0, x = x0 + Math.sin(a) * d, z = z0 + Math.cos(a) * d, f = RP.floorUnder(x, z, y + 0.6, 0.15);
       if (Math.abs(f - y) < 0.35 && okAt(x, z, f)) return [x, f, z]; } return null; }
   function walker(p, R0, i) { var lk = look(LIFE.length + 11 * i); if (!lk) return; LIFE.push({ x: p[0], y: p[1], z: p[2], ry: rnd() * 6.283, hx: p[0], hz: p[2], R: R0, sp: 0.95 + rnd() * 0.35, tgt: null, t: rnd() * 4, look: lk, seed: rnd() * 20, walk: 0 }); }
+  // ---- (v269) games on the sports area (world.js's frame: the hockey pitch 60.4 x 104 m from its corner, the MUGA 43 m on below it, the
+  //      two tennis courts beside the MUGA): five-a-side football on the MUGA, a rally on each tennis court, and - once the malware is
+  //      cleared off it - a game of hockey on the pitch. Ball and players move on the ground; nobody leaves their surface
+  var SP_TL = [49, -306], SP_U = [0.9597, 0.2813], SP_V = [-0.2813, 0.9597], GAMES = [], BALLM = null, STKM = null;
+  function spW(s, t) { return [SP_TL[0] + SP_U[0] * s + SP_V[0] * t, SP_TL[1] + SP_U[1] * s + SP_V[1] * t]; }
+  var SP_ANG = Math.atan2(SP_U[0], SP_U[1]);   // (the heading of +s)
+  function heading(ds, dt2) { var wx = SP_U[0] * ds + SP_V[0] * dt2, wz = SP_U[1] * ds + SP_V[1] * dt2; return Math.atan2(wx, wz); }
+  function player(sport, i, team) { var lk = gymLook(40 + i + (sport === 'hockey' ? 30 : sport === 'tennis' ? 60 : 0)); if (!lk) return null;
+    if (sport !== 'tennis') lk.shirt = team ? '#f2f2ee' : '#c8202f'; var p = { sport: sport, team: team, look: lk, seed: rnd() * 20, walk: 0, ry: 0, x: 0, y: 0, z: 0, s: 0, t: 0 }; LIFE.push(p); return p; }
+  function teamGame(sport, s0, s1, t0, t1, n) {   // football or hockey: two teams on a rectangle (s0..s1 across, t0..t1 along); goals at the t ends
+    var G = { kind: sport, s0: s0, s1: s1, t0: t0, t1: t1, ball: { s: (s0 + s1) / 2, t: (t0 + t1) / 2, vs: 0, vt: 0, h: 0 }, P: [], on: true };
+    for (var k = 0; k < n * 2; k++) { var team = k % 2, j = k >> 1, p = player(sport, k + (sport === 'hockey' ? 100 : 0), team); if (!p) continue;
+      var ls = s0 + (s1 - s0) * ((j % 3) + 1) / 4, lt = team ? t0 + (t1 - t0) * (0.18 + 0.16 * Math.floor(j / 3) + (j === 0 ? -0.08 : 0.1)) : t1 - (t1 - t0) * (0.18 + 0.16 * Math.floor(j / 3) + (j === 0 ? -0.08 : 0.1));
+      p.home = [ls, lt]; p.s = ls; p.t = lt; p.cd = 0; G.P.push(p); }
+    GAMES.push(G); return G; }
+  function tennis(cs, ct) { var G = { kind: 'tennis', cs: cs, ct: ct, P: [], k: 0, u: 0, from: 0, land: cs, on: true };
+    [-1, 1].forEach(function (e, i) { var p = player('tennis', 80 + GAMES.length * 2 + i, i); if (!p) return; p.end = e; p.s = cs + (rnd() - 0.5) * 2; p.t = ct + e * 11.3; G.P.push(p); }); GAMES.push(G); }
+  function sportsBuild() {
+    teamGame('football', 4, 56.4, 107, 144, 5);                     // the MUGA (t 104..147)
+    tennis(73.7, 102.7); tennis(73.7, 130.3);
+    teamGame('hockey', 4, 56.4, 6, 98, 5).hockey = true; }
+  function hockeyOn() { var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : []; var z = Z.filter(function (q) { return q.name === 'Eisenhower Fields'; })[0]; return !z || !!z.secured; }
+  function games(dt, t) {
+    if (!GAMES.length) return; var hk = (games._t > t - 1) ? games._hk : (games._hk = hockeyOn(), games._t = t, games._hk);
+    GAMES.forEach(function (G) {
+      if (G.kind === 'hockey' && G.on !== hk) { G.on = hk; G.P.forEach(function (p) { p.hide = !hk; }); if (hk && BC.game && BC.game.toast && !G.told) { G.told = 1; BC.game.toast('🏑 The hockey pitch is clear - a game is on!'); } }
+      var far = G.P.length && Math.hypot(G.P[0].x - me.x, G.P[0].z - me.z) > 160;
+      if (!G.on || far) { G.P.forEach(function (p) { var w = spW(p.s, p.t); p.x = w[0]; p.z = w[1]; p.y = W.groundAt(w[0], w[1]); }); return; }
+      if (G.kind === 'tennis') {   // a rally: the ball flies baseline to baseline in an arc, a bounce, the other player moves across to meet it
+        G.u += dt / 1.45; if (G.u >= 1) { G.u -= 1; G.from = 1 - G.from; G.land = G.cs + (rnd() - 0.5) * 7; }
+        G.P.forEach(function (p, i) { var tgS = i === G.from ? p.s : G.land, ds = tgS - p.s, mv = Math.min(Math.abs(ds), 3.2 * dt); p.s += Math.sign(ds) * mv; p.walk = Math.min(1.3, Math.abs(ds) > 0.05 ? 1.2 : Math.max(0, p.walk - dt * 3)); p.ry = heading(0, -p.end); });
+        var a = G.P[G.from], b = G.P[1 - G.from]; if (a && b) { var u = G.u; G.ball = { s: a.s + (G.land - a.s) * u, t: a.t + (b.t - a.t) * u, h: 1.0 + Math.sin(Math.PI * Math.min(1, u / 0.7)) * 1.6 * (u < 0.7 ? 1 : 0) + (u >= 0.7 ? Math.sin(Math.PI * (u - 0.7) / 0.3) * 0.8 : 0) }; }
+      } else {   // football / hockey: the nearest of each side goes for the ball, the rest keep their places, shifted towards it; a pass or a shot when it's at your feet
+        var B = G.ball; B.s += B.vs * dt; B.t += B.vt * dt; var dmp = Math.pow(G.kind === 'hockey' ? 0.55 : 0.4, dt); B.vs *= dmp; B.vt *= dmp;
+        if (B.s < G.s0) { B.s = G.s0; B.vs = Math.abs(B.vs); } if (B.s > G.s1) { B.s = G.s1; B.vs = -Math.abs(B.vs); }
+        if (B.t < G.t0 || B.t > G.t1) { var mid = (G.s0 + G.s1) / 2; if (Math.abs(B.s - mid) < 2.5) { B.s = mid; B.t = (G.t0 + G.t1) / 2; B.vs = B.vt = 0; } else { B.t = Math.max(G.t0, Math.min(G.t1, B.t)); B.vt = -B.vt; } }
+        var chase = [null, null], cd = [1e9, 1e9]; G.P.forEach(function (p) { var d = Math.hypot(p.s - B.s, p.t - B.t); if (d < cd[p.team]) { cd[p.team] = d; chase[p.team] = p; } });
+        var cs0 = (G.s0 + G.s1) / 2, ct0 = (G.t0 + G.t1) / 2;
+        G.P.forEach(function (p) { p.cd = Math.max(0, p.cd - dt); var ts, tt;
+          if (p === chase[p.team]) { ts = B.s; tt = B.t + (p.team ? -0.4 : 0.4); } else { ts = p.home[0] + (B.s - cs0) * 0.35; tt = p.home[1] + (B.t - ct0) * 0.45; }
+          var ds = ts - p.s, dd = tt - p.t, d = Math.hypot(ds, dd), sp = p === chase[p.team] ? 4.2 : 2.6, mv = Math.min(d, sp * dt);
+          if (d > 0.05) { p.s += ds / d * mv; p.t += dd / d * mv; p.ry = heading(ds, dd); p.walk = Math.min(1.35, p.walk + dt * 4); } else p.walk = Math.max(0, p.walk - dt * 4);
+          if (Math.hypot(p.s - B.s, p.t - B.t) < 0.7 && p.cd <= 0 && Math.hypot(B.vs, B.vt) < 4) {   // (on the ball: pass forward to a team-mate, or shoot)
+            var gT = p.team ? G.t1 + 1 : G.t0 - 1, mates = G.P.filter(function (o) { return o !== p && o.team === p.team && (p.team ? o.t > p.t : o.t < p.t); }), tg = mates.length && rnd() < 0.7 ? mates[Math.floor(rnd() * mates.length)] : null;
+            var ax = tg ? tg.s - B.s : cs0 + (rnd() - 0.5) * 3 - B.s, at = tg ? tg.t - B.t : gT - B.t, al = Math.hypot(ax, at) || 1, kv = tg ? 7 + rnd() * 3 : 11;
+            B.vs = ax / al * kv; B.vt = at / al * kv; p.cd = 1.2; } });
+      }
+      G.P.forEach(function (p) { var w = spW(p.s, p.t); p.x = w[0]; p.z = w[1]; p.y = W.groundAt(w[0], w[1]) + 0.08; });
+    }); }
+  function drawGames(e) {
+    if (!GAMES.length) return; if (!BALLM) { BALLM = R.prim('lf_ball', BC.P.sphere(10)); STKM = R.prim('lf_stick', BC.P.cyl(6)); }
+    GAMES.forEach(function (G) { if (!G.on || !G.ball) return; var w = spW(G.ball.s, G.ball.t); if (Math.hypot(w[0] - e[0], w[1] - e[2]) > 60) return;
+      var gy = W.groundAt(w[0], w[1]) + 0.08, r = G.kind === 'football' ? 0.22 : G.kind === 'hockey' ? 0.075 : 0.07;
+      R.draw(BALLM, M4.trs(w[0], gy + (G.ball.h || 0) + r / 2, w[1], 0, r, r, r), G.kind === 'football' ? [0.95, 0.95, 0.93, 1] : G.kind === 'hockey' ? [0.96, 0.96, 0.9, 1] : [0.85, 0.95, 0.2, 1], 0, 0);
+      if (G.kind !== 'football') G.P.forEach(function (p) { if (Math.hypot(p.x - e[0], p.z - e[2]) > 40) return; var fx = Math.sin(p.ry), fz = Math.cos(p.ry), rx = Math.cos(p.ry), rz = -Math.sin(p.ry);
+        if (G.kind === 'hockey') R.draw(STKM, M4.trs(p.x + fx * 0.35 + rx * 0.2, p.y + 0.42, p.z + fz * 0.35 + rz * 0.2, p.ry, 0.025, 0.9, 0.025, 0.55, 0), [0.35, 0.22, 0.12, 1], 0, 0);
+        else { R.draw(STKM, M4.trs(p.x + rx * 0.35 + fx * 0.15, p.y + 1.0, p.z + rz * 0.35 + fz * 0.15, p.ry, 0.02, 0.3, 0.02, 0, 0.6), [0.15, 0.15, 0.16, 1], 0, 0);
+          R.draw(STKM, M4.trs(p.x + rx * 0.5 + fx * 0.15, p.y + 1.2, p.z + rz * 0.5 + fz * 0.15, p.ry, 0.13, 0.012, 0.16, Math.PI / 2, 0.6), [0.9, 0.25, 0.2, 1], 0, 0); } }); }); }
   function build() {
     if (built || !RP) return; built = true;
     // the corridors: a pupil or two by each of the plans' circulation labels, walking up and down
@@ -55,9 +113,11 @@
     // (v249) lunch: some carrying their trays across the dining hall to a table
     [[-55, -86.5], [-50, -83], [-57, -82.5], [-47.5, -81]].forEach(function (o, j) { var p = spot(o[0], o[1], 0, 1.2); if (!p) return; var n0 = LIFE.length; walker(p, 4.5, 700 + j); if (LIFE[n0]) { LIFE[n0].tray = 1 + j; LIFE[n0].sp = 0.75; } });
     // cars coming and going on the drive: up from Lough Shore Road to the front of Portora House, a pause, and back down again
+    sportsBuild();   // (v269: games on the pitches)
     var COLS = ['#7e1418', '#dfe1e0', '#1d2f55', '#1c1e21', '#9ea3a8'];
-    for (var c = 0; c < 2; c++) { var B = new BC.Builder(); BC.addCar(B, M4, BC.P, BC.MAT, BC.hex, 0, 0, 0, 0, BC.hex(COLS[(c * 2 + 1) % COLS.length]), c ? 'saloon' : 'hatch');
-      CARS.push({ mesh: R.upload(B), s: c * 160, dir: 1, wait: 0, sp: 6.5 }); }
+    for (var c = 0; c < 2; c++) { var B = new BC.Builder(), kd = c ? 'saloon' : 'hatch', CP = BC.addCar(B, M4, BC.P, BC.MAT, BC.hex, 0, 0, 0, 0, BC.hex(COLS[(c * 2 + 1) % COLS.length]), kd, { noWheels: true });
+      var WM = CP.wheels.map(function (wh, wi) { var BW = new BC.Builder(); BC.addWheel(BW, M4, BC.P, BC.MAT, BC.hex, kd, wi); return R.upload(BW); });   // (v269: the wheels apart, to turn as it rolls)
+      CARS.push({ mesh: R.upload(B), wheels: WM, wpos: CP.wheels, WR: CP.WR, roll: 0, s: c * 160, dir: 1, wait: 0, sp: 6.5 }); }
     routeInit();
   }
   var ROUTE = [[-6.5, 261.4], [-11.0, 251.4], [-15.4, 241.3], [-19.3, 235.5], [-22.6, 226.0], [-23.3, 215.0], [-23.5, 209.8], [-24.3, 203.4], [-26.0, 198.8], [-27.6, 195.4], [-31.5, 191.5], [-36.5, 186.5],
@@ -93,7 +153,9 @@
     var rush = BC.lifeRush > t ? 2.3 : 1;   // (v234: the school bell - everyone hurries)
     if (!(update._nt > t - 0.5)) { update._nt = t; var NEAR = LIFE.filter(function (q) { return Math.hypot(q.x - me.x, q.z - me.z) < 70; });   // (v268: who is near whom, twice a second)
       NEAR.forEach(function (q) { q.near = q.sit || q.gym ? null : NEAR.filter(function (o) { return o !== q && Math.abs(o.x - q.x) < 3 && Math.abs(o.z - q.z) < 3; }); }); }
+    games(dt, t);
     LIFE.forEach(function (p) {
+      if (p.sport) return;   // (v269: the games move their own players)
       if (p.chat > t && !p.sit) { var ty0 = Math.atan2(me.x - p.x, me.z - p.z); p.ry += (((ty0 - p.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 6); p.walk = Math.max(0, p.walk - dt * 4); return; }   // (chatting to you: they stop and face you)
       if (p.conv && !p.sit && !p.gym && p.queue === undefined) { var cv = p.conv, fo = cv.a === p ? cv.b : cv.a;   // (v262: talking to a friend - js/lore.js: they stop and face each other)
         if (fo && cv.on) { var ty1 = Math.atan2(fo.x - p.x, fo.z - p.z); p.ry += (((ty1 - p.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 5); p.walk = Math.max(0, p.walk - dt * 4); p.tgt = null; return; } }
@@ -117,7 +179,7 @@
       if (c.wait > 0) { c.wait -= dt; if (c.wait <= 0) c.dir = -c.dir; return; }
       var q = pt(c.s), q2 = pt(c.s + c.dir * 6), fx = q2[0] - q[0], fz = q2[1] - q[1];
       var blocked = Math.hypot(me.x - q[0], me.z - q[1]) < 7 && ((me.x - q[0]) * fx + (me.z - q[1]) * fz) > 0;   // (you're in the road: it stops for you)
-      if (!blocked) c.s += c.dir * c.sp * dt;
+      if (!blocked) { c.s += c.dir * c.sp * dt; c.roll += c.sp * dt / (c.WR || 0.335); }   // (the wheels turn with the distance rolled)
       if (c.s >= RLEN - 0.5) { c.s = RLEN - 0.5; c.wait = 7; } else if (c.s <= 0) { c.s = 0; c.wait = 9; } });
   }
   // (v249) what a pupil holds or has in front of them: a tray of lunch, a barbell, dumbbells, the pulldown's bar on its cable
@@ -155,7 +217,7 @@
     // (v240: the nearest few only - a class in every room seen down a glazed corridor cost thousands of draws a frame; the pupils in a
     //  lesson only from close by, and at most 18 people about the school at once, 8 in the shadows)
     var cand = [], small = Math.min(innerWidth, innerHeight) < 540, MAXN = sh ? 8 : Math.round((small ? 11 : 18) * Math.min(1, (BC.farMul || 1) * Math.min(1, BC.farDyn || 1)));   // (v253: fewer when the frame rate is pressed)
-    for (var i = 0; i < LIFE.length; i++) { var q = LIFE[i], dq = Math.hypot(q.x - e[0], q.z - e[2]); if (dq > (sh ? 25 : 45 * (BC.farMul || 1) * Math.max(0.6, Math.min(1, BC.farDyn || 1))) || (q.lesson && (dq > 11 || sh)) || (sh && (q.gym || (W.inFoot && W.inFoot(q.x, q.z)))) || Math.abs(q.y - e[1]) > 6 || !R.inView(q.x, q.y + 1, q.z, 1.5)) continue; cand.push([dq, q]); }
+    for (var i = 0; i < LIFE.length; i++) { var q = LIFE[i]; if (q.hide) continue; var dq = Math.hypot(q.x - e[0], q.z - e[2]); if (dq > (sh ? 25 : 45 * (BC.farMul || 1) * Math.max(0.6, Math.min(1, BC.farDyn || 1))) || (q.lesson && (dq > 11 || sh)) || (sh && (q.gym || (W.inFoot && W.inFoot(q.x, q.z)))) || Math.abs(q.y - e[1]) > 6 || !R.inView(q.x, q.y + 1, q.z, 1.5)) continue; cand.push([dq, q]); }
     cand.sort(function (a, b) { return a[0] - b[0]; }); var shown = 0;
     cand.forEach(function (cq) { var p = cq[1]; if (shown >= MAXN || (BC.seeChar && !BC.seeChar(p, e))) return; shown++; if (!sh) p._drT = T;   // (v262: drawn just now - its name tag and its chatter go only with a pupil you can see)   // (v237: not through walls)
       var wv = p.hand && Math.sin(T * 0.23 + p.seed) > 0.8 ? 1 : 0, talk = p.chat > T || p.say > T || (!!p.talk && !p.conv && Math.sin(T * 0.7 + p.seed) > 0.3);
@@ -163,12 +225,22 @@
       if (p.gym) { var ex = BC.Char.exercise(p.gym, p.chat > T ? 0 : T + p.seed); pose = Object.assign({ t: T + p.seed, seed: p.seed, talk: p.chat > T || p.say > T }, ex);
         if (p.chat > T && p.gym === 'tread') pose.walk = 0;
         if (p.g.seat) pose.seat = p.g.seat; if (p.gym === 'bench') pose.lie = p.g.lie; }
+      else if (p.sport === 'tennis' || p.sport === 'hockey') pose.arms = [[-0.6, 0.25, -0.55], [-0.35, 0.1, -0.25]];   // (racket or stick held out)
       else if (p.tray) pose.arms = [[-0.72, 0.06, -0.95], [-0.72, 0.06, -0.95]];   // (carrying a tray in both hands)
       else if (p.dine && !talk) { var ec = (T * 0.31 + p.seed) % 4; pose.arms = [[-0.78, 0.1, -0.75], ec < 0.9 ? [-0.95 - Math.sin(ec / 0.9 * Math.PI) * 0.35, 0.18, -0.75 - Math.sin(ec / 0.9 * Math.PI) * 1.45] : [-0.78, 0.1, -0.75]]; }   // (a forkful now and then)
       BC.Char.draw(R, p.look, pose, p.x, p.y, p.z, p.ry);
       if (!sh) held(p, pose); });
+    if (!sh) drawGames(e);
     CARS.forEach(function (cr) { var q = pt(cr.s); if (Math.hypot(q[0] - e[0], q[1] - e[2]) > 220) return; var hd = cr.dir > 0 ? q[2] : q[2] + Math.PI, gy = W.groundAt(q[0], q[1]);
-      if (!R.inView(q[0], gy + 1, q[1], 4)) return; R.draw(cr.mesh, M4.trs(q[0], gy + 0.02, q[1], hd, 1, 1, 1), [1, 1, 1, 1], 0); });
+      if (!R.inView(q[0], gy + 1, q[1], 4)) return;
+      // (v269) the car sits on the road as it lies: each wheel on the ground under it - the body pitched to the slope between its axles
+      //  and rolled to the camber across them - and the wheels turn on their axles as it rolls
+      var fz = Math.sin(hd), fx0 = Math.cos(hd), WP = cr.wpos || [], gAt = function (lx, lz) { return W.groundAt(q[0] + lx * fx0 + lz * fz, q[1] - lx * fz + lz * fx0); };
+      var zF = 1.32, zR = -1.38, xS = 0.8; if (WP.length) { zF = Math.max.apply(null, WP.map(function (w) { return w.z; })); zR = Math.min.apply(null, WP.map(function (w) { return w.z; })); xS = Math.abs(WP[0].x); }
+      var gF = (gAt(-xS, zF) + gAt(xS, zF)) / 2, gR = (gAt(-xS, zR) + gAt(xS, zR)) / 2, gL = (gAt(xS, zF) + gAt(xS, zR)) / 2, gRt = (gAt(-xS, zF) + gAt(-xS, zR)) / 2;
+      var pitch = Math.atan2(gF - gR, zF - zR), rollA = Math.atan2(gL - gRt, 2 * xS), ymid = gR + (gF - gR) * (-zR / (zF - zR));
+      var TC = M4.trs(q[0], ymid + 0.02, q[1], hd, 1, 1, 1, -pitch, rollA); R.draw(cr.mesh, TC, [1, 1, 1, 1], 0);
+      if (cr.wheels && !sh) cr.wheels.forEach(function (wm, wi) { var wp = WP[wi]; R.draw(wm, M4.mul(TC, M4.trs(wp.x, wp.y, wp.z, 0, 1, 1, 1, cr.roll, 0)), [1, 1, 1, 1], 0); }); });
   }
   BC.hooks = BC.hooks || []; BC.hooks.push({ update: update, draw: function (R2, c, t) { draw(R2, c, t, false); }, shadow: function (R2, c, t) { draw(R2, c, t, true); } });
   BC.life = { list: function () { return LIFE; }, cars: function () { return CARS; }, now: function () { return T; }, okLine: function (x0, z0, x1, z1, y) { return !!RP && lineOK(x0, z0, x1, z1, y); }, okAt: function (x, z, y) { return !!RP && okAt(x, z, y); } };

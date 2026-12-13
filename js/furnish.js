@@ -28,6 +28,25 @@
       if (/\bwc\b|toilet|hygiene/.test(lo) && !/store|\bst\b|clnr|clean/.test(lo)) return /acc|^d\.|disab|hygiene/.test(lo) ? 'accwc' : 'wc';
       if (/water tank/.test(lo)) return 'tank';
       if (/boiler/.test(lo)) return 'boiler';
+      // (v269) the rooms that were left empty - stores, kit and plant rooms, showers, the halls - each fitted out for what it is
+      if (/chair st/.test(lo)) return 'chairstore';
+      if (/desk store|dining furniture store|furn\/? ?stor/.test(lo)) return 'deskstore';
+      if (/^mat st/.test(lo)) return 'matstore';
+      if (/gym equip|sports hall eq|external eq/.test(lo)) return 'gymstore';
+      if ((/clean|^cl\.|cleaning/.test(lo)) && !/office/.test(lo)) return 'cleaner';
+      if (/kiln/.test(lo)) return 'kiln';
+      if (/dark ?room/.test(lo)) return 'darkroom';
+      if (/switch room|ict hub|server|comms/.test(lo)) return 'server';
+      if (/cold store/.test(lo)) return 'coldstore';
+      if (/grounds/.test(lo)) return 'grounds';
+      if (/bin store/.test(lo)) return 'bins';
+      if (/shower/.test(lo)) return 'shower';
+      if (/^hyg\.? ?rm|^dis\.? ?ch/.test(lo)) return 'accwc';
+      if (/recording/.test(lo)) return 'recording';
+      if (/^(gymnasium|sports hall)$/.test(lo)) return 'gym';
+      if (/multi-purpose hall/.test(lo)) return 'hall';
+      if (/foyer/.test(lo)) return 'foyer';
+      if (/clay st|special materials|3d store|general store|small store|learning support store|set store|^store$|equipment store|prot\.? ?fl|resource store/.test(lo)) return 'store';
       if (/\bst\.?\b|store|stor|\bst$|eq\.|equip|wc|toilet|plant|circulation|lift|stair|riser|shower|lobby|void|duct|bin|server|switch|boiler|tank|elect|maint|dark|kiln|prot|hyg|dis\.|cl\.|cld\./.test(lo)) return null;
       if (/hub|foyer|disp|hall|stage|gymnasium|annexe?$/.test(lo) && !/annex/.test(lo)) return null;
       if (/iology|hysics|hemistry|science/.test(n)) return 'lab';
@@ -47,7 +66,7 @@
       if (/diningroom/.test(n)) return 'dining';
       if (/fitness/.test(n)) return 'fitness';
       if (/chillout/.test(n)) return 'chill';
-      if (/cloaks/.test(n)) return 'cloaks';
+      if (/cloak/.test(n)) return 'cloaks';
       if (/changing/.test(n)) return 'changing';
       if (/^kitchen$/.test(n)) return 'kitchen';
       if (/hemultipurpose/.test(n)) return 'food';
@@ -79,15 +98,25 @@
     // (v267: the pieces modelled as the real thing - js/models.js: a moulded school chair on its steel frame, a lab stool, a desk with
     //  a softened laminate top on a square-tube frame, a slim monitor on its stand with keyboard and mouse)
     var MD = BC.MODELS, CHROME = hex('#8d939a'), FRAMEC = hex('#3b3f45'), MONC = hex('#1b1d20'), SCREENC = hex('#0d141c');
-    function placeChair(x, z, y, a, col) { FB.add(MD.chairShell(), M4.trs(x, y, z, a, 1, 1, 1), col, MT.paint); FB.add(MD.chairFrame(), M4.trs(x, y, z, a, 1, 1, 1), FRAMEC, MT.metal); stats.items += 2; }
+    function placeChair(x, z, y, a, col) { if (CHSTYLE === 'task') { placeTask(x, z, y, a); return; } FB.add(MD.chairShell(), M4.trs(x, y, z, a, 1, 1, 1), col, MT.plastic); FB.add(MD.chairFrame(), M4.trs(x, y, z, a, 1, 1, 1), FRAMEC, MT.metal); stats.items += 2; }
     function placeStool(x, z, y, h, col) { FB.add(MD.stoolFrame(h), M4.trs(x, y, z, 0, 1, 1, 1), CHROME, MT.metal);
-      FB.add(MD.rbox(0.34, 0.035, 0.34, 0.0165, 1), M4.trs(x, y + h - 0.035, z, 0.4, 1, 1, 1), col || GREYT, MT.paint); stats.items += 2; }
+      FB.add(MD.rbox(0.34, 0.035, 0.34, 0.0165, 1), M4.trs(x, y + h - 0.035, z, 0.4, 1, 1, 1), col || GREYT, MT.plastic); stats.items += 2; }
     function placeMonitor(x, z, y, a) {   // (a: the way its screen faces, M4.trs's sense; y: the desk top)
-      FB.add(MD.monitorBody(), M4.trs(x, y, z, a, 1, 1, 1), MONC, MT.paint); FB.add(MD.monitorFace(), M4.trs(x, y, z, a, 1, 1, 1), SCREENC, MT.glass); stats.items += 2; }
-    function placeKeyboard(x, z, y, a) { FB.add(MD.keyboard(), M4.trs(x, y, z, a, 1, 1, 1), hex('#24272b'), MT.paint); FB.add(MD.keys(), M4.trs(x, y, z, a, 1, 1, 1), hex('#4a4e54'), MT.paint);
-      var ca = Math.cos(a), sa = Math.sin(a), mx = x + sa * 0.3, mz = z + ca * 0.3; FB.add(MD.mouse(), M4.trs(mx, y, mz, a, 1, 1, 1), hex('#2a2d31'), MT.paint); stats.items += 3; }
-    function placeDesk(x, z, y, a, w, d, h, top, legs) {   // (w along the piece's local x, d along its z)
-      FB.add(MD.rbox(w, 0.025, d, 0.006, 1), M4.trs(x, y + h - 0.025, z, a, 1, 1, 1), top || WOOD, MT.wood); FB.add(MD.deskFrame(d, w, h), M4.trs(x, y, z, a, 1, 1, 1), legs || FRAMEC, MT.metal); stats.items += 2; }
+      FB.add(MD.monitorBody(), M4.trs(x, y, z, a, 1, 1, 1), MONC, MT.plastic); FB.add(MD.monitorFace(), M4.trs(x, y, z, a, 1, 1, 1), SCREENC, MT.glass); stats.items += 2; }
+    function placeKeyboard(x, z, y, a) { FB.add(MD.keyboard(), M4.trs(x, y, z, a, 1, 1, 1), hex('#24272b'), MT.plastic); FB.add(MD.keys(), M4.trs(x, y, z, a, 1, 1, 1), hex('#4a4e54'), MT.plastic);
+      var ca = Math.cos(a), sa = Math.sin(a), mx = x + sa * 0.3, mz = z + ca * 0.3; FB.add(MD.mouse(), M4.trs(mx, y, mz, a, 1, 1, 1), hex('#2a2d31'), MT.plastic); stats.items += 3; }
+    // (v269) the rest of the modelled pieces (js/models2.js): set down whole, each part in its own colour and material
+    function putM(m, x, z, y, a, opts, s) { MD.place(FB, hex, MT, m, x, y, z, a, opts, s); stats.items++; }
+    function placeTask(x, z, y, a, col) { FB.add(MD.officeSeat(), M4.trs(x, y, z, a, 1, 1, 1), col || hex('#2b2f36'), MT.fabric); FB.add(MD.officeFrame(), M4.trs(x, y, z, a, 1, 1, 1), hex('#1d1f22'), MT.plastic); stats.items += 2; }
+    function placeExec(x, z, y, a) { FB.add(MD.execSeat(), M4.trs(x, y, z, a, 1, 1, 1), hex('#1b1c1f'), MT.fabric); FB.add(MD.officeFrame(), M4.trs(x, y, z, a, 1, 1, 1), hex('#2a2c30'), MT.steel); stats.items += 2; }
+    var PLT = ['rubber', 'snake', 'palm'], PSTY = ['cyl', 'taper', 'bowl'], POTC = ['#ece8e0', '#2f3236', '#c8663f', '#9aa3a8', '#f2efe6', '#3f5a4c'];
+    function plantAt(x, z, y, seed) { seed = Math.abs(Math.round(seed)); var t = PLT[seed % 3], st = t === 'palm' ? 'cyl' : PSTY[(seed >> 1) % 3];
+      putM(MD.plant(t, seed % 4, st), x, z, y, seed * 1.37, { pot: st === 'taper' ? '#b8613c' : POTC[seed % 6] }); }
+    function placeDesk(x, z, y, a, w, d, h, top, legs, hole) {   // (w along the piece's local x, d along its z; hole: a sink let in at local x = hole)
+      if (hole !== undefined) { var hr = 0.14, ca2 = Math.cos(a), sa2 = Math.sin(a), T2 = top || WOOD;
+        function tp(lx0, lx1, lz0, lz1) { if (lx1 - lx0 < 0.01 || lz1 - lz0 < 0.01) return; var mx = (lx0 + lx1) / 2, mz = (lz0 + lz1) / 2; FB.add(MD.rbox(lx1 - lx0, 0.025, lz1 - lz0, 0.004, 1), M4.trs(x + mx * ca2 + mz * sa2, y + h - 0.025, z - mx * sa2 + mz * ca2, a, 1, 1, 1), T2, MT.veneer); }
+        tp(-w / 2, hole - hr, -d / 2, d / 2); tp(hole + hr, w / 2, -d / 2, d / 2); tp(hole - hr, hole + hr, -d / 2, -hr); tp(hole - hr, hole + hr, hr, d / 2); }
+      else FB.add(MD.rbox(w, 0.025, d, 0.006, 1), M4.trs(x, y + h - 0.025, z, a, 1, 1, 1), top || WOOD, MT.veneer); FB.add(MD.deskFrame(d, w, h), M4.trs(x, y, z, a, 1, 1, 1), legs || FRAMEC, MT.metal); stats.items += 2; }
     function table(o, u, v, w, d, y, h, top, legs) {   // w across the room, d front to back
       var c = at(o, u, v); placeDesk(c[0], c[1], y, o.a, w, d, h, top, legs);
       cols.add(c[0], c[1], Math.max(0.12, w / 2 - 0.12), Math.max(0.12, d / 2 - 0.12), o.a, y, y + h, 7);
@@ -104,26 +133,31 @@
     function monitor(o, u, v, y, face) {   // (whoever uses it sits on its +face side along the room's front-back axis: the screen faces them, the keyboard before it)
       var c = at(o, u - face * 0.12, v), fx = face * o.f[0], fz = face * o.f[1], a = Math.atan2(-fz, fx), k = at(o, u + face * 0.15, v);
       placeMonitor(c[0], c[1], y + 0.72, a); placeKeyboard(k[0], k[1], y + 0.72, a); }
-    function cabinet(o, u, v, w, d, y, h, body, top) {   // (v267: a fitted unit - recessed plinth, carcass with softened edges, a worktop proud of it, door fronts with shadow gaps and bar handles on its long faces)
+    function cabinet(o, u, v, w, d, y, h, body, top, hole) {   // (v269 hole: a sink's bowl let into the worktop - the carcass stops short under it)   // (v267: a fitted unit - recessed plinth, carcass with softened edges, a worktop proud of it, door fronts with shadow gaps and bar handles on its long faces)
       var c = at(o, u, v), PL = 0.09, TT = 0.03, A = o.a, ca = Math.cos(A), sa = Math.sin(A), GAP = hex('#26282b');
       function lp(lx, lz) { return [c[0] + lx * ca + lz * sa, c[1] - lx * sa + lz * ca]; }
       FB.add(MD.rbox(Math.max(0.1, w - 0.06), PL, Math.max(0.1, d - 0.12), 0.004, 1), M4.trs(c[0], y, c[1], A, 1, 1, 1), hex('#2b2d31'), MT.paint);
-      FB.add(MD.rbox(w, h - TT - PL, d, 0.006, 1), M4.trs(c[0], y + PL, c[1], A, 1, 1, 1), body, MT.paint);
-      FB.add(MD.rbox(w + 0.02, TT, d + 0.03, 0.005, 1), M4.trs(c[0], y + h - TT, c[1], A, 1, 1, 1), top, MT.tile);
+      if (!hole) { FB.add(MD.rbox(w, h - TT - PL, d, 0.006, 1), M4.trs(c[0], y + PL, c[1], A, 1, 1, 1), body, MT.paint);
+        FB.add(MD.rbox(w + 0.02, TT, d + 0.03, 0.005, 1), M4.trs(c[0], y + h - TT, c[1], A, 1, 1, 1), top, MT.tile); }
+      else { var SK = 0.24, WX = (w + 0.02) / 2, WZ = (d + 0.03) / 2;
+        FB.add(MD.rbox(w, h - TT - PL - SK, d, 0.006, 1), M4.trs(c[0], y + PL, c[1], A, 1, 1, 1), body, MT.paint);
+        [[0, d / 2 - 0.009, w, 0.018], [0, -d / 2 + 0.009, w, 0.018], [w / 2 - 0.009, 0, 0.018, d], [-w / 2 + 0.009, 0, 0.018, d]].forEach(function (q) { var p2 = lp(q[0], q[1]); FB.add(MD.rbox(q[2], SK, q[3], 0.004, 1), M4.trs(p2[0], y + h - TT - SK, p2[1], A, 1, 1, 1), body, MT.paint); });
+        [[0, (hole + WZ) / 2, 2 * WX, WZ - hole], [0, -(hole + WZ) / 2, 2 * WX, WZ - hole], [(hole + WX) / 2, 0, WX - hole, 2 * hole], [-(hole + WX) / 2, 0, WX - hole, 2 * hole]].forEach(function (q) {
+          var p2 = lp(q[0], q[1]); FB.add(MD.rbox(q[2], TT, q[3], 0.003, 1), M4.trs(p2[0], y + h - TT, p2[1], A, 1, 1, 1), top, MT.tile); }); }
       var nD = Math.max(1, Math.round(w / 0.5)), dw = w / nD, hb = h - TT - PL;
       if (hb > 0.4) [-1, 1].forEach(function (e) { var zf = e * (d / 2 + 0.0015);
         for (var k = 1; k < nD; k++) { var q = lp(-w / 2 + k * dw, zf); FB.add(P.box(), M4.trs(q[0], y + PL + hb / 2, q[1], A, 0.004, hb - 0.03, 0.004), GAP, MT.paint); }
         var dq = lp(0, zf); FB.add(P.box(), M4.trs(dq[0], y + h - TT - 0.15, dq[1], A, w - 0.02, 0.004, 0.004), GAP, MT.paint);   // (the drawer line)
         for (k = 0; k < nD; k++) { var hx = -w / 2 + (k + 0.5) * dw + (k % 2 ? -1 : 1) * (dw / 2 - 0.06), hq = lp(hx, e * (d / 2 + 0.014));
-          FB.add(P.box(), M4.trs(hq[0], y + h - TT - 0.3, hq[1], A, 0.012, 0.12, 0.018), CHROME, MT.metal);
-          var dh = lp(-w / 2 + (k + 0.5) * dw, e * (d / 2 + 0.012)); FB.add(P.box(), M4.trs(dh[0], y + h - TT - 0.075, dh[1], A, 0.1, 0.012, 0.016), CHROME, MT.metal); } });
+          FB.add(MD.rbox(0.012, 0.12, 0.018, 0.005, 1), M4.trs(hq[0], y + h - TT - 0.36, hq[1], A, 1, 1, 1), CHROME, MT.steel);
+          var dh = lp(-w / 2 + (k + 0.5) * dw, e * (d / 2 + 0.012)); FB.add(MD.rbox(0.1, 0.012, 0.016, 0.005, 1), M4.trs(dh[0], y + h - TT - 0.081, dh[1], A, 1, 1, 1), CHROME, MT.steel); } });
       stats.items += 3;
       cols.add(c[0], c[1], Math.max(0.12, w / 2 - 0.1), Math.max(0.12, d / 2 - 0.1), o.a, y, y + h, 7); }
     function sofa(o, u, v, w, y, face, col) { var c = at(o, u, v), b = at(o, u + face * 0.32, v);   // (v268: upholstered - soft rounded base, back and arms, seat cushions, little feet)
-      FB.add(MD.rbox(w, 0.3, 0.85, 0.06, 2), M4.trs(c[0], y + 0.1, c[1], o.a, 1, 1, 1), col, MT.paint); FB.add(MD.rbox(w - 0.1, 0.42, 0.22, 0.08, 2), M4.trs(b[0], y + 0.4, b[1], o.a, 1, 1, 1), col, MT.paint);
+      FB.add(MD.rbox(w, 0.3, 0.85, 0.06, 2), M4.trs(c[0], y + 0.1, c[1], o.a, 1, 1, 1), col, MT.fabric); FB.add(MD.rbox(w - 0.1, 0.42, 0.22, 0.08, 2), M4.trs(b[0], y + 0.4, b[1], o.a, 1, 1, 1), col, MT.fabric);
       var nCu = Math.max(1, Math.round((w - 0.4) / 0.6)), cw2 = (w - 0.42) / nCu, cc = at(o, u - face * 0.06, v);
-      for (var cu = 0; cu < nCu; cu++) { var cq = at(o, u - face * 0.06, v - (w - 0.42) / 2 + (cu + 0.5) * cw2); FB.add(MD.rbox(cw2 - 0.02, 0.12, 0.62, 0.05, 2), M4.trs(cq[0], y + 0.38, cq[1], o.a, 1, 1, 1), col, MT.paint); }
-      [-1, 1].forEach(function (e) { var q = at(o, u, v + e * (w / 2 - 0.1)); FB.add(MD.rbox(0.2, 0.28, 0.85, 0.07, 2), M4.trs(q[0], y + 0.35, q[1], o.a, 1, 1, 1), col, MT.paint); });
+      for (var cu = 0; cu < nCu; cu++) { var cq = at(o, u - face * 0.06, v - (w - 0.42) / 2 + (cu + 0.5) * cw2); FB.add(MD.rbox(cw2 - 0.02, 0.12, 0.62, 0.05, 2), M4.trs(cq[0], y + 0.38, cq[1], o.a, 1, 1, 1), col, MT.fabric); }
+      [-1, 1].forEach(function (e) { var q = at(o, u, v + e * (w / 2 - 0.1)); FB.add(MD.rbox(0.2, 0.28, 0.85, 0.07, 2), M4.trs(q[0], y + 0.35, q[1], o.a, 1, 1, 1), col, MT.fabric); });
       [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { var q = at(o, u + e[1] * 0.36, v + e[0] * (w / 2 - 0.08)); FB.add(P.cyl(8, 1, 1, true), M4.trs(q[0], y + 0.05, q[1], 0, 0.05, 0.1, 0.05), hex('#2a2018'), MT.wood); });
       cols.add(c[0], c[1], w / 2 - 0.1, 0.32, o.a, y, y + 0.6, 7); }
     function drums(x, z, a) {   // a drum kit: bass drum, snare, toms, floor tom, two cymbals on stands, a stool
@@ -135,8 +169,7 @@
       var st = P2(0.8, 0); FB.add(P.cyl(10, 1, 1, true), M4.trs(st[0], Y + 0.5, st[1], 0, 0.36, 0.06, 0.36), DARK, MT.paint); FB.add(P.cyl(6, 1, 1, false), M4.trs(st[0], Y + 0.25, st[1], 0, 0.04, 0.5, 0.04), LEG, MT.metal);
       cols.add(b[0], b[1], 0.6, 0.6, a, Y, Y + 0.9, 7); stats.items++; }
     function guitar(c, a, col) {   // a guitar on its stand
-      var Y = drums.y; FB.add(PRIMS.topSides, M4.trs(c[0], Y + 0.32, c[1], a, 0.36, 0.42, 0.08), hex(col), MT.paint); FB.add(PRIMS.topSides, M4.trs(c[0], Y + 0.85, c[1], a, 0.06, 0.65, 0.04), hex('#5b3a22'), MT.wood);
-      FB.add(PRIMS.topSides, M4.trs(c[0], Y + 1.2, c[1], a, 0.08, 0.1, 0.05), DARK, MT.paint); stats.items++; }
+      putM(MD.guitar(), c[0], c[1], drums.y, a - Math.PI / 2, { body: col }); }   // (v269: a modelled guitar on its stand)
     function bench(o, u, v, w, d, y) { table(o, u, v, w, d, y, 0.45, WOOD2); }
     function schedName(o, y) { var rm = (S.rooms || []).filter(function (r) { return Math.abs(r[2] - y) < 0.4 && Math.hypot(r[0] - o.lx, r[1] - o.lz) < 3; }).sort(function (a, b) { return Math.hypot(a[0] - o.lx, a[1] - o.lz) - Math.hypot(b[0] - o.lx, b[1] - o.lz); })[0]; return rm ? rm[3] : null; }
     // (an office's first desk is somebody's: the game seats a member of staff there - BC.__seats)
@@ -153,13 +186,14 @@
     // ---- room by room ----
     var LAB = S.labels.slice(), done = [];
     // (rooms the schedule names but whose tag on the sheet was not read - the technology rooms - furnished from the schedule's own point)
-    (S.rooms || []).forEach(function (r) { if (!kindOf(r[3]) || !/manufacture|systems and design/i.test(r[3])) return;
+    (S.rooms || []).forEach(function (r) { if (!kindOf(r[3])) return;   // (v269: every room in the schedule the sheets' own labels missed - it was left empty - not only the workshops)
       if (LAB.some(function (l) { return Math.abs(l[2] - r[2]) < 0.5 && Math.hypot(l[0] - r[0], l[1] - r[1]) < 3 && kindOf(l[4]); })) return;
       LAB.push([r[0], r[1], r[2], 'SCHED', r[3], r[5]]); });
     var RMlog = null, seen = [];
-    var CURROOM = null;
+    var KITS = /^(prep|store|coldstore|chairstore|hall|deskstore|matstore|gymstore|cleaner|kiln|darkroom|server|grounds|bins|shower|recording|gym|foyer)$/;
+    var CURROOM = null, CHSTYLE = null;   // (v269: the offices' chairs are task chairs on castors)
     LAB.forEach(function (lab) {
-      var name = lab[4] || '', kind = kindOf(name); CURROOM = null; if (!kind) return; CURROOM = name;
+      var name = lab[4] || '', kind = kindOf(name); CURROOM = null; CHSTYLE = null; if (!kind) return; CURROOM = name; CHSTYLE = /^(office|reception)$/.test(kind) ? 'task' : null;
       if (BC.PH_FURN && lab[2] > 2 && lab[0] > -38.5 && lab[0] < 20 && lab[1] > -37 && lab[1] < -3) return;   // (Portora House's two upper storeys: furnished from its own sheets, below)
       var x = lab[0], z = lab[1], y = lab[2]; if (y > 3 && y < 5) y = 4.15; else if (y < -3) y = -4.15; else y = Math.abs(y) < 0.5 ? 0 : y;
       if (done.some(function (d) { return Math.hypot(d[0] - x, d[1] - z) < 2.5 && Math.abs(d[2] - y) < 0.5; })) return; done.push([x, z, y]);
@@ -220,14 +254,35 @@
         for (var i = 0; i <= 4; i++) for (var j = 0; j <= 4; j++) { var p = at(o, u + (i / 4 - 0.5) * (d + 2 * m), v + (j / 4 - 0.5) * (w + 2 * m));
           if (solid(p[0], p[1], y, true) || (info.inGP && info.inGP(p[0], p[1], y)) || doorZone(p[0], p[1], y)) return false; }
         return true; }
-      if (kind === 'food' || (/^(class|ict)$/.test(kind) && /home economics (classroom|room)/i.test(schedName(o, y) || name))) kind = 'hekitchen';   // (the food rooms: kitchens, not desks)
+      // (v269) a piece set with its back to a wall - the back wall or a side wall, wherever it first fits clear of walls, doors and what
+      //  is already down (clr: room to stand in front of it) - drawn by draw(centre, its turn, the way it faces, u, v)
+      function fitsW(u, v, w, d) { for (var i = 0; i <= 4; i++) for (var j = 0; j <= 4; j++) { var p = at(o, u + (i / 4 - 0.5) * (d + 0.02), v + (j / 4 - 0.5) * (w + 0.02));
+          if (solid(p[0], p[1], y, true) || doorZone(p[0], p[1], y) || (info.inGP && info.inGP(p[0], p[1], y))) return false; } return true; }
+      function alongWall(draw, w, d, h, sides, u0, clr) { clr = clr || 0; var T = [], q, t, k;
+        if (sides.indexOf('b') >= 0) for (var vv = 0; vv < Wd / 2; vv += 0.3) [vv, -vv].forEach(function (qv, kk) { if (kk && !vv) return; T.push({ u: Lr - d / 2 - 0.02, v: qv, fw: w, fd: d, out: [-1, 0] }); });
+        if (sides.indexOf('s') >= 0) [-1, 1].forEach(function (sd) { for (var uu = (u0 || 1.2) + w / 2; uu < Lr - w / 2 - 0.05; uu += 0.3) T.push({ u: uu, v: sd * (Wd / 2 - d / 2 - 0.02), fw: d, fd: w, out: [0, -sd] }); });
+        if (sides.indexOf('s') < sides.indexOf('b') && sides.indexOf('s') >= 0) T.sort(function (a, b) { return Math.abs(a.out[1]) > Math.abs(b.out[1]) ? -1 : 1; });
+        for (t = 0; t < T.length; t++) { q = T[t]; var uu2 = q.u, vv2 = q.v;
+          for (k = 0; k < 6; k++) { if (fitsW(uu2 + q.out[0] * clr / 2, vv2 + q.out[1] * clr / 2, q.fw + Math.abs(q.out[1]) * clr, q.fd + Math.abs(q.out[0]) * clr)) break; uu2 += q.out[0] * 0.05; vv2 += q.out[1] * 0.05; }
+          if (k === 6) continue;
+          var c = at(o, uu2, vv2), F = [o.f[0] * q.out[0] + o.s[0] * q.out[1], o.f[1] * q.out[0] + o.s[1] * q.out[1]];
+          draw(c, Math.atan2(-F[1], F[0]), F, uu2, vv2); cols.add(c[0], c[1], q.fw / 2, q.fd / 2, o.a, y, y + h, 7); return c; }
+        return null; }
+      function workstation(c, F) {   // a desk against the wall: its monitor at the back, the keyboard before it, a task chair pulled up
+        var fa = Math.atan2(-F[1], F[0]); placeDesk(c[0], c[1], y, fa, 0.7, 1.4, 0.74);
+        placeMonitor(c[0] - F[0] * 0.17, c[1] - F[1] * 0.17, y + 0.74, fa); placeKeyboard(c[0] + F[0] * 0.12, c[1] + F[1] * 0.12, y + 0.74, fa);
+        placeTask(c[0] + F[0] * 0.72, c[1] + F[1] * 0.72, y, fa + Math.PI);
+        var Sd = [-F[1], F[0]], wk = Math.round(Math.abs(c[0] * 7 + c[1] * 3)); putM(MD.deskClutter(wk % 9), c[0] + Sd[0] * 0.42, c[1] + Sd[1] * 0.42, y + 0.74, fa);   // (v269: paperwork, a tray, binders, a mug)
+        putM(MD.wasteBin(), c[0] + Sd[0] * 0.5 + F[0] * 0.15, c[1] + Sd[1] * 0.5 + F[1] * 0.15, y, 0); }
+      if (kind === 'food' || (/^(class|ict)$/.test(kind) && /home economics (classroom|room)/i.test(schedName(o, y) || name))) kind = 'hekitchen';
+      if (/science (resource|prep)/i.test((schedName(o, y) || '') + ' ' + name)) { kind = 'prep'; CHSTYLE = null; }   // (v269: the science department's preparation room, not an office)   // (the food rooms: kitchens, not desks)
       // carpet tiles in the teaching rooms, offices and staff room, so a room reads differently from the corridor's vinyl
       var CPT = { 'class': '#c99a64', ict: '#8a9fb0', music: '#a7845f', ensemble: '#a7845f', group: '#c99a64', office: '#b5835a', staff: '#c4724f', library: '#8f9a5c', board: '#a35d45' }[kind];   // (warm floors under the painted walls: the room's colour reads on the walls, the floor keeps it homely)
       if (CPT) FB.add(PRIMS.top, M4.trs(cx, y + 0.008, cz, ang, wX - 0.04, 0.012, wZ - 0.04), hex(CPT), MT.carpet);
       var rmName = schedName(o, y) || name;
       if (BC.wallDisplays && /^(class|ict|lab|art|food|hekitchen|music|group|workshop|sysdesign)$/.test(kind)) BC.wallDisplays({ FB: FB, cols: cols, MT: MT, hex: hex, o: o, L: Lr, W: Wd, y: y, at: at, name: rmName + ' ' + name, kind: kind });
       drums.y = y;
-      stats.rooms++; var n0 = stats.items; (BC.__furn = BC.__furn || []).push(RMlog = { name: name, kind: kind, x: +cx.toFixed(1), z: +cz.toFixed(1), y: y, wX: +wX.toFixed(1), wZ: +wZ.toFixed(1), n: 0 });
+      stats.rooms++; var n0 = stats.items; (BC.__furn = BC.__furn || []).push(RMlog = { name: name, kind: kind, x: +cx.toFixed(1), z: +cz.toFixed(1), y: y, wX: +wX.toFixed(1), wZ: +wZ.toFixed(1), n: 0, f: [+f[0].toFixed(3), +f[1].toFixed(3)], L: +Lr.toFixed(1), W: +Wd.toFixed(1) });
       var ci = Math.round(Math.abs(x * 7 + z * 3)) % 4;
       function edgeOf(q) {   // (an ICT room's computers are on the desks round its edge: a table within 1.5 m of the back or a side wall)
         var dx = q.x - o.x, dz = q.z - o.z, u = dx * o.f[0] + dz * o.f[1], v = dx * o.s[0] + dz * o.s[1];
@@ -252,7 +307,7 @@
       RMlog.cand = ptab.length;
       // (every room the drawing furnishes takes exactly what it draws - a teaching room needs two or more tables for it, so a lone
       //  teacher's desk does not empty it; the offices, staff room, kitchens, workshops and the rest any one piece)
-      var TEACH = /^(class|ict|music|group|lab|art|food|library|ensemble)$/.test(kind), OTHER = /^(office|reception|staff|chill|board|kitchen|workshop|sysdesign)$/.test(kind);
+      var TEACH = /^(class|ict|music|group|lab|art|food|library|ensemble)$/.test(kind), OTHER = /^(office|reception|staff|chill|board|kitchen|sysdesign)$/.test(kind);   // (v269: not the workshops - their benches and machines are laid out below)
       // (v267: not the ICT rooms - the drawing's banks of tables filled their middles; they get computers round the walls, below)
       if (kind !== 'ict' && ((TEACH && ptab.length >= 2) || (OTHER && ptab.length + punit.length >= 1))) {
         var TF = ptab.map(function (t) { var sd = [Math.cos(t[5]), Math.sin(t[5])], fd = [-sd[1], sd[0]]; return { t: t, x: t[1], z: t[2], L: t[3], S: t[4], s: sd, f: fd, a: Math.atan2(-sd[1], sd[0]) }; });
@@ -264,7 +319,13 @@
           var cn = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (e) { return [q.x + q.s[0] * e[0] * (q.L / 2 - 0.03) + q.f[0] * e[1] * (q.S / 2 - 0.03), q.z + q.s[1] * e[0] * (q.L / 2 - 0.03) + q.f[1] * e[1] * (q.S / 2 - 0.03)]; });
           for (var ce = 0; ce < 4; ce++) if (across(cn[ce][0], cn[ce][1], cn[(ce + 1) % 4][0], cn[(ce + 1) % 4][1], y) || across(q.x, q.z, cn[ce][0], cn[ce][1], y)) return;   // (v250: no table through a thin wall)   // (just inside its edges: a bank's tables touch)
           var oq = { x: q.x, z: q.z, f: q.f, s: q.s, a: q.a };
-          table(oq, 0, 0, q.L, q.S, y, q.t[0] === 'b' ? 0.76 : 0.72, kind === 'art' || kind === 'lab' || kind === 'food' ? hex('#e6e1d6') : null); placed.push(q); });
+          var th = q.t[0] === 'b' ? 0.76 : 0.72, sinkE = 0;
+          if (kind === 'lab' && q.L >= 1.1) [1, -1].some(function (e) { var px = q.x + q.s[0] * e * (q.L / 2 + 0.3), pz = q.z + q.s[1] * e * (q.L / 2 + 0.3); if (TF.some(function (q2) { return q2 !== q && inTab(px, pz, q2, 0.05); })) return false; sinkE = e; return true; });
+          if (sinkE) { var tcq = at(oq, 0, 0); placeDesk(tcq[0], tcq[1], y, oq.a, q.L, q.S, th, hex('#4b5056'), null, sinkE * (q.L / 2 - 0.22)); cols.add(tcq[0], tcq[1], Math.max(0.12, q.L / 2 - 0.12), Math.max(0.12, q.S / 2 - 0.12), oq.a, y, y + th, 7);
+            var skq = at(oq, 0, sinkE * (q.L / 2 - 0.22)); putM(MD.labSink(), skq[0], skq[1], y + th, Math.atan2(sinkE * q.s[1], -sinkE * q.s[0])); }   // (v269: a sink let into the free end of each group bench, its swan-neck tap over it)
+          else table(oq, 0, 0, q.L, q.S, y, th, kind === 'lab' ? hex('#4b5056') : kind === 'art' || kind === 'food' ? hex('#e6e1d6') : null);
+          placed.push(q);
+          if (kind === 'lab' && q.L >= 1.1) [-1, 1].forEach(function (e) { if (e === sinkE) return; var gq = at(oq, 0, e * q.L / 4); putM(MD.gasTap(), gq[0], gq[1], y + th, q.a + (e > 0 ? 0 : Math.PI)); }); });   // (v269: a dark lab top, a gas tap at each pair of places)
         var dotF = function (q) { return q.f[0] * f[0] + q.f[1] * f[1]; };
         // (the chairs the drawing shows, where it shows them: each turned to the table or worktop it is drawn at - else away from the
         //  wall behind it; where the drawing draws no chairs, they are set at the tables' free sides as below)
@@ -294,9 +355,9 @@
           var nC = q.L >= 1.05 ? 2 : 1, oq = { x: q.x, z: q.z, f: q.f, s: q.s, a: q.a };
           if (kind === 'lab' || kind === 'art') { nC = Math.max(1, Math.round(q.L / 0.8)); }
           sides.forEach(function (e) { for (var c = 0; c < nC; c++) { var vv = (c - (nC - 1) / 2) * (q.L / nC);
-            var gp = at(oq, e * (q.S / 2 + 0.3), vv); if (PCH.length && drawnNear(gp[0], gp[1])) { if (kind === 'ict' && edgeOf(q)) monitor(oq, e * (q.S / 2 - 0.22), vv, y, e); continue; }
+            var gp = at(oq, e * (q.S / 2 + 0.3), vv); if (PCH.length && drawnNear(gp[0], gp[1])) { if ((kind === 'ict' && edgeOf(q)) || kind === 'office' || kind === 'reception') monitor(oq, e * (q.S / 2 - 0.22), vv, y, e); continue; }
             if (kind === 'lab' || kind === 'art') stool(oq, e * (q.S / 2 + 0.32), vv, y, 0.65);
-            else { chair(oq, e * (q.S / 2 + 0.26), vv, y, e, ci++); if (kind === 'ict' && edgeOf(q)) monitor(oq, e * (q.S / 2 - 0.22), vv, y, e); } } });
+            else { chair(oq, e * (q.S / 2 + 0.26), vv, y, e, ci++); if ((kind === 'ict' && edgeOf(q)) || kind === 'office' || kind === 'reception') monitor(oq, e * (q.S / 2 - 0.22), vv, y, e); } } });
         });
         mine.filter(function (t) { return t[0] === 'u'; }).forEach(function (t) {   // the wall units and benches: worktop height
           var sd = [Math.cos(t[5]), Math.sin(t[5])], fd = [-sd[1], sd[0]], ok = true;
@@ -333,6 +394,14 @@
           table(o, u, v, ict ? 1.3 : 1.1, ict ? 0.65 : 0.55, y, 0.7);
           [-1, 1].forEach(function (e) { var vv = v + e * (ict ? 0.33 : 0.28); chair(o, u + 0.52, vv, y, 1, ci++); if (ict) monitor(o, u + 0.1, vv, y, 1); });
         });
+      } else if (kind === 'group' && x < -60 && z > -82 && z < -44 && Math.abs(y) < 0.5) {
+        // (v269) the music department's group rooms: where a group practises - an upright piano against the wall, a keyboard, an amp
+        //  and a guitar, two or three chairs each with a music stand before it, facing the piano
+        alongWall(function (c, fa) { putM(MD.piano(), c[0], c[1], y, fa); }, 1.5, 0.62, 1.3, 'bs', 0.2, 0.7);
+        alongWall(function (c, fa) { putM(MD.amp(), c[0], c[1], y, fa); guitar([c[0] + Math.sin(fa) * 0.45, c[1] + Math.cos(fa) * 0.45], fa, ['#b4232a', '#1f4f8f', '#d9a441'][ci % 3]); }, 1.0, 0.3, 0.5, 'bs', 0.2, 0.5);
+        var mc2 = at(o, Lr / 2, 0), nCh = Lr * Wd > 9 ? 3 : 2;
+        for (var gk = 0; gk < nCh; gk++) { var gv = (gk - (nCh - 1) / 2) * 0.75, gu = Lr / 2 + 0.25; if (!fitsW(gu, gv, 0.5, 0.5) || !fitsW(gu - 0.5, gv, 0.5, 0.3)) continue;
+          chair(o, gu, gv, y, 1, ci++); var ms = at(o, gu - 0.55, gv); putM(MD.musicStand(), ms[0], ms[1], y, Math.atan2(o.f[1], -o.f[0])); }
       } else if (kind === 'group') {
         if (fits(Lr / 2, 0, 1.6, 0.8 + 1.0, 0.05)) { table(o, Lr / 2, 0, 1.6, 0.8, y, 0.72); [-0.4, 0.4].forEach(function (vv) { chair(o, Lr / 2 + 0.6, vv, y, 1, ci++); chair(o, Lr / 2 - 0.6, vv, y, -1, ci++); }); }
       } else if (kind === 'lab') {
@@ -362,17 +431,17 @@
           return true; }
         function module(u, v, w, d, type, out) {   // out: the unit's front, as (du, dv); slid off the wall until it is clear of it
           var k0; for (k0 = 0; k0 < 5; k0++) { if (fitsK(u, v, w, d)) break; u += out[0] * 0.07; v += out[1] * 0.07; } if (k0 === 5) return false;
-          cabinet(o, u, v, w, d, y, 0.9, BODY, WTOP);
+          cabinet(o, u, v, w, d, y, 0.9, BODY, WTOP, type === 'sink' ? 0.2 : 0);
           var c = at(o, u, v), fc = at(o, u + out[0] * (d / 2 + 0.005), v + out[1] * (w / 2 + 0.005));
           if (type === 'hob') {
             (BC.PROPS = BC.PROPS || []).push({ k: 'hob', x: c[0], z: c[1], y: y + 0.9, f: [fc[0] - c[0], fc[1] - c[1]] });
-            bx(c[0], c[1], y + 0.9, y + 0.912, o.a, Math.min(w, d) * 0.85, Math.min(w, d) * 0.85, OVEN, MT.glass);
-            [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { var q = at(o, u + e[0] * 0.13, v + e[1] * 0.13); FB.add(P.cyl(14, 1, 1, true), M4.trs(q[0], y + 0.914, q[1], 0, 0.17, 0.004, 0.17), hex('#3a3e44'), MT.metal); });
-            var ofw = out[0] ? w * 0.9 : 0.02, ofd = out[0] ? 0.02 : d * 0.9;   // (the oven's glass door on the unit's front)
-            bx(fc[0], fc[1], y + 0.12, y + 0.74, o.a, ofw, ofd, OVEN, MT.glass); stats.items += 6;
+            // (v269: a ceramic hob let into the worktop - its rings and touch controls - over a built-in oven: black glass door with its
+            //  window, a steel bar handle on stand-offs, the control fascia with its knobs and clock)
+            var Fd = [o.f[0] * out[0] + o.s[0] * out[1], o.f[1] * out[0] + o.s[1] * out[1]], fa = Math.atan2(-Fd[1], Fd[0]), mw = out[0] ? w : d;
+            putM(MD.hobTop(mw), c[0], c[1], y + 0.9, fa); putM(MD.ovenFront(mw), fc[0], fc[1], y, fa);
           } else if (type === 'sink') {
-            bx(c[0], c[1], y + 0.9, y + 0.913, o.a, Math.min(w, d) * 0.7, Math.min(w, d) * 0.6, STEELc, MT.metal);
-            var tq = at(o, u - out[0] * 0.22, v - out[1] * 0.22); FB.add(P.cyl(8, 1, 1, false), M4.trs(tq[0], y + 1.04, tq[1], 0, 0.03, 0.28, 0.03), STEELc, MT.metal); stats.items += 2;
+            var Fs = [o.f[0] * out[0] + o.s[0] * out[1], o.f[1] * out[0] + o.s[1] * out[1]], sa2 = Math.atan2(-Fs[1], Fs[0]);   // (v269: an inset stainless bowl and drainer, a swan-neck mixer)
+            putM(MD.kitchenSink(), c[0], c[1], y + 0.9, sa2);
           }
           return true; }
         var SEQ = ['sink', 'top', 'hob', 'top'];
@@ -396,8 +465,12 @@
         // the Keyboard Room: keyboards on stands round the walls, a stool at each, the middle of the room left clear
         function kbAt(u, v, a2) { var c = at(o, u, v); FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.76, c[1], o.a + a2, 1.15, 0.08, 0.32), BLACK, MT.paint); FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.805, c[1], o.a + a2, 1.05, 0.01, 0.14), WHITE, MT.paint);
           FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.36, c[1], o.a + a2, 0.9, 0.72, 0.05), LEG, MT.metal); cols.add(c[0], c[1], 0.55, 0.16, o.a + a2, y, y + 0.8, 7); stats.items++; (BC.PROPS = BC.PROPS || []).push({ k: 'keys', x: c[0], z: c[1], y: y + 0.8 }); }
-        for (var ku = 2.2; ku < Lr - 0.8; ku += 1.3) [-1, 1].forEach(function (e) { var vv = e * (Wd / 2 - 0.3); if (fits(ku, vv, 0.4, 1.2, 0.02)) { kbAt(ku, vv, Math.PI / 2); stool(o, ku, vv - e * 0.6, y, 0.55); } });
-        var bv = Wd / 2 - 1.2; for (var kv = -bv; kv <= bv + 0.01; kv += 1.3) if (fits(Lr - 0.3, kv, 1.2, 0.4, 0.02)) { kbAt(Lr - 0.3, kv, 0); stool(o, Lr - 0.9, kv, y, 0.55); }
+        // (v269: placed against the walls with the wall test - the room-edge margin had turned every one away - each a digital piano
+        //  on its stand, a stool before it)
+        function kbM(u, v, F) { var c = at(o, u, v); putM(MD.digiPiano(), c[0], c[1], y, Math.atan2(-F[1], F[0])); cols.add(c[0], c[1], 0.2, 0.68, o.a + (Math.abs(F[0] * o.f[0] + F[1] * o.f[1]) > 0.5 ? Math.PI / 2 : 0), y, y + 0.95, 7); (BC.PROPS = BC.PROPS || []).push({ k: 'keys', x: c[0], z: c[1], y: y + 0.8 }); }
+        for (var ku = 1.4; ku < Lr - 0.9; ku += 1.5) [-1, 1].forEach(function (e) { for (var sl = 0; sl < 4; sl++) { var vv = e * (Wd / 2 - 0.2 - sl * 0.05); if (!fitsW(ku, vv, 0.36, 1.36) || !fitsW(ku, vv - e * 0.65, 0.4, 0.4)) continue;
+          kbM(ku, vv, [-e * o.s[0], -e * o.s[1]]); stool(o, ku, vv - e * 0.62, y, 0.55); break; } });
+        var bv = Wd / 2 - 0.9; for (var kv = -bv; kv <= bv + 0.01; kv += 1.5) for (var sl2 = 0; sl2 < 4; sl2++) { var uu3 = Lr - 0.2 - sl2 * 0.05; if (!fitsW(uu3, kv, 1.36, 0.36) || !fitsW(uu3 - 0.65, kv, 0.4, 0.4)) continue; kbM(uu3, kv, [-o.f[0], -o.f[1]]); stool(o, uu3 - 0.62, kv, y, 0.55); break; }
       } else if (kind === 'music') {
         rows(1.3, 0.45, 1.1, 1.9, 2.6, Lr - 1.0, function (u, v) {
           table(o, u, v, 1.3, 0.45, y, 0.7, DARK); var k = at(o, u - 0.05, v); bx(k[0], k[1], y + 0.7, y + 0.78, o.a, 1.15, 0.3, BLACK, MT.paint); bx(k[0], k[1], y + 0.78, y + 0.785, o.a, 1.05, 0.14, WHITE, MT.paint); (BC.PROPS = BC.PROPS || []).push({ k: 'keys', x: k[0], z: k[1], y: y + 0.78 });
@@ -440,25 +513,43 @@
               if (solid(q[0], q[1], y, false) || doorZone(q[0], q[1], y) || (info.inGP && info.inGP(q[0], q[1], y))) return false; } return true; }   // (nor in any door's swing)
           if (!clearR(u1, v1, 0.75, L1) || !clearR(u2, v2, L2 - 0.75, 0.6) || !clearR(uK + du * 0.8, vK - ev * 1.2, 0.5, 0.5)) return false;
           var p1 = at(o, u1, v1), p2 = at(o, u2, v2);
-          bx(p1[0], p1[1], y + 0.7, y + 0.74, o.a, 0.75, L1, TOP, MT.wood); bx(p2[0], p2[1], y + 0.7, y + 0.74, o.a, L2 - 0.75, 0.6, TOP, MT.wood);
-          var pe = at(o, uK + du * (L1 - 0.25), v1); bx(pe[0], pe[1], y, y + 0.7, o.a, 0.7, 0.42, PED, MT.paint);                       // drawers at the far end
-          var pe2 = at(o, u2, vK - ev * (L2 - 0.03)); bx(pe2[0], pe2[1], y, y + 0.7, o.a, 0.03, 0.58, PED, MT.paint);                 // the return's end panel
-          var pe3 = at(o, uK + 0.0, v1); bx(pe3[0], pe3[1], y, y + 0.7, o.a, 0.72, 0.03, PED, MT.paint);                              // the end panel in the corner
+          // (v269: the L-desk modelled - softened veneer tops, a drawer pedestal, modesty and end panels; a slim monitor, keyboard and
+          //  mouse; the PC tower under the return; a high-backed office chair on its five-star base)
+          function rbx(x, z, y0, y1, w, d, col, mat, r) { FB.add(MD.rbox(w, y1 - y0, d, r || 0.004, 1), M4.trs(x, y0, z, o.a, 1, 1, 1), col, mat); stats.items++; }
+          rbx(p1[0], p1[1], y + 0.705, y + 0.74, 0.75, L1, TOP, MT.veneer, 0.008); rbx(p2[0], p2[1], y + 0.705, y + 0.74, L2 - 0.75, 0.6, TOP, MT.veneer, 0.008);
+          var pe = at(o, uK + du * (L1 - 0.25), v1); rbx(pe[0], pe[1], y + 0.02, y + 0.7, 0.7, 0.42, PED, MT.paint, 0.006);                   // drawers at the far end
+          [0.2, 0.42].forEach(function (hy) { var sq = at(o, uK + du * (L1 - 0.25), v1 - ev * 0.352); rbx(sq[0], sq[1], y + hy, y + hy + 0.004, 0.006, 0.4, hex('#55595e'), MT.paint, 0.001);
+            var hq = at(o, uK + du * (L1 - 0.25), v1 - ev * 0.358); rbx(hq[0], hq[1], y + hy + 0.15, y + hy + 0.162, 0.012, 0.12, CHROME, MT.steel, 0.004); });
+          var pe2 = at(o, u2, vK - ev * (L2 - 0.03)); rbx(pe2[0], pe2[1], y, y + 0.705, 0.03, 0.58, PED, MT.paint, 0.004);                    // the return's end panel
+          var pe3 = at(o, uK + 0.0, v1); rbx(pe3[0], pe3[1], y, y + 0.705, 0.72, 0.03, PED, MT.paint, 0.004);                                 // the end panel in the corner
+          var pe4 = at(o, uK + du * L1 / 2, vK + ev * 0.0); rbx(pe4[0], pe4[1], y + 0.3, y + 0.69, 0.02, L1 - 0.5, PED, MT.paint, 0.003);        // the modesty panel
           cols.add(p1[0], p1[1], 0.375, L1 / 2, o.a, y, y + 0.74, 7); cols.add(p2[0], p2[1], (L2 - 0.75) / 2, 0.3, o.a, y, y + 0.74, 7);
-          // the PC: a monitor on the main top facing the chair, keyboard, the tower under the return
-          var mo = at(o, uK + du * 0.75, vK - ev * 0.18); bx(mo[0], mo[1], y + 0.84, y + 1.2, o.a, 0.03, 0.6, BLACK, MT.glass); bx(mo[0], mo[1], y + 0.74, y + 0.84, o.a, 0.05, 0.07, DARK, MT.metal);
-          var kb = at(o, uK + du * 0.75, vK - ev * 0.5); bx(kb[0], kb[1], y + 0.74, y + 0.755, o.a, 0.15, 0.45, DARK, MT.paint);
-          var tw = at(o, u2, vK - ev * (L2 - 0.35)); bx(tw[0], tw[1], y, y + 0.45, o.a, 0.45, 0.2, DARK, MT.paint);
-          // the executive chair: high padded back, arms, on a five-star base, facing the monitor
-          var ch = at(o, uK + du * 0.8, vK - ev * 1.15), bk = at(o, uK + du * 0.8, vK - ev * 1.42);
-          bx(ch[0], ch[1], y + 0.44, y + 0.54, o.a, 0.55, 0.55, EXEC, MT.paint); bx(bk[0], bk[1], y + 0.54, y + 1.25, o.a, 0.1, 0.56, EXEC, MT.paint);
-          [-1, 1].forEach(function (e2) { var ar = at(o, uK + du * 0.8 + e2 * 0.3, vK - ev * 1.15); bx(ar[0], ar[1], y + 0.54, y + 0.7, o.a, 0.4, 0.06, EXEC, MT.paint); });
-          FB.add(P.cyl(6, 1, 1, false), M4.trs(ch[0], y + 0.23, ch[1], 0, 0.06, 0.42, 0.06), LEG, MT.metal);
-          for (var sp = 0; sp < 5; sp++) { var aS = sp * Math.PI * 2 / 5; FB.add(PRIMS.topSides, M4.trs(ch[0] + Math.sin(aS) * 0.17, y + 0.04, ch[1] + Math.cos(aS) * 0.17, aS, 0.05, 0.04, 0.34), LEG, MT.metal); }
+          var Fm = [-ev * o.s[0], -ev * o.s[1]], am = Math.atan2(-Fm[1], Fm[0]);   // (the screen faces the chair)
+          var mo = at(o, uK + du * 0.75, vK - ev * 0.16); placeMonitor(mo[0], mo[1], y + 0.74, am);
+          var kb = at(o, uK + du * 0.75, vK - ev * 0.5); placeKeyboard(kb[0], kb[1], y + 0.74, am);
+          var tw = at(o, u2, vK - ev * (L2 - 0.35)); rbx(tw[0], tw[1], y + 0.01, y + 0.46, 0.2, 0.45, hex('#1d1f22'), MT.plastic, 0.01);
+          var ch = at(o, uK + du * 0.8, vK - ev * 1.15); placeExec(ch[0], ch[1], y, Math.atan2(-(-Fm[1]), -Fm[0]));
+          var dcq = at(o, uK + du * (L1 - 0.45), v1); putM(MD.deskClutter(Math.round(Math.abs(dcq[0] * 5)) % 9), dcq[0], dcq[1], y + 0.74, am); var wbq = at(o, uK + du * 1.35, vK - ev * 0.5); putM(MD.wasteBin(), wbq[0], wbq[1], y, 0);
           seat(o, uK + du * 1.25, vK - ev * 1.55, y, name, kind, Math.atan2(ev * o.s[0], ev * o.s[1]));   // (whoever's office it is stands beside the chair)
           return true; });
+        alongWall(function (c, fa) { putM(MD.filing(4), c[0], c[1], y, fa); }, 0.47, 0.62, 1.36, 'sb', 0.6, 0.5);   // (v269: a filing cabinet and a bookcase on the free walls)
+        alongWall(function (c, fa) { putM(MD.bookcase(0.9, 1.9, 0.34, Math.round(c[0] * 3)), c[0], c[1], y, fa); }, 0.9, 0.34, 1.9, 'sb', 0.6, 0.5);
       } else if (kind === 'office' || kind === 'reception') {
-        rows(1.4, 0.7, 1.2, 2.0, 1.2, Lr - 0.9, function (u, v) { table(o, u, v, 1.4, 0.7, y, 0.72); monitor(o, u - 0.1, v, y, 1); chair(o, u + 0.55, v, y, 1, ci++); seat(o, u + 0.6, v, y, name, kind); });
+        // (v269) an office as one is: the desks round its walls, each with its monitor, keyboard and task chair; filing cabinets, a
+        //  bookcase and the printer on the free walls - the middle left clear. A resource room: shelving and bookcases round the
+        //  walls, a table and chairs in the middle
+        if (/resource|resour/i.test(rmName + ' ' + name) && !/learning support (office|class)/i.test(rmName)) {
+          var nSh = 0; for (var k5 = 0; k5 < 6; k5++) if (alongWall(function (c, fa) { putM(k5 % 2 ? MD.shelving(1.0, 1.95, 0.42, 5, k5 + Math.round(c[0])) : MD.bookcase(0.9, 1.95, 0.34, k5 + Math.round(c[1])), c[0], c[1], y, fa); }, 1.0, 0.42, 1.95, 'bs')) nSh++;
+          if (Lr * Wd > 9 && fits(Lr / 2, 0, 1.6, 0.8 + 1.1, 0.05)) { table(o, Lr / 2, 0, 1.6, 0.8, y, 0.72); [-0.4, 0.4].forEach(function (vv) { chair(o, Lr / 2 + 0.62, vv, y, 1, ci++); chair(o, Lr / 2 - 0.62, vv, y, -1, ci++); }); }
+          seat(o, Lr / 2 - 1.0, 0.6, y, name, kind);
+        } else {
+          var nW = Math.max(1, Math.min(6, Math.round(Lr * Wd / 10))), nWS = 0;
+          for (var k6 = 0; k6 < nW; k6++) { var got = alongWall(function (c, fa, F, uu, vv) { workstation(c, F); if (nWS === 0) seat(o, uu + F[0] * 0 , vv, y, name, kind); }, 1.4, 0.7, 0.74, 'bs', 0.9, 0.85); if (!got) break; nWS++; }
+          alongWall(function (c, fa) { putM(MD.filing(4), c[0], c[1], y, fa); }, 0.47, 0.62, 1.36, 'sb');
+          if (Lr * Wd > 16) alongWall(function (c, fa) { putM(MD.filing(3), c[0], c[1], y, fa); }, 0.47, 0.62, 1.03, 'sb');
+          if (Lr * Wd > 12) alongWall(function (c, fa) { putM(MD.bookcase(0.9, 1.9, 0.34, Math.round(c[0] * 3)), c[0], c[1], y, fa); }, 0.9, 0.34, 1.9, 'sb');
+          if (kind === 'reception' || /reprograph/i.test(rmName + name)) alongWall(function (c, fa) { putM(MD.copier(), c[0], c[1], y, fa); }, 0.62, 0.68, 1.15, 'sb');
+        }
       } else if (kind === 'staff') {
         for (var u2 = 1.6; u2 < Lr - 1.0; u2 += 3.4) for (var v2 = -Wd / 2 + 2.0; v2 < Wd / 2 - 1.5; v2 += 4.0) {
           if (!fits(u2, v2, 2.2, 2.4, 0.05)) continue;
@@ -469,7 +560,7 @@
         var BB = ['#ff6b6b', '#feca57', '#48dbfb', '#1dd1a1', '#ff9ff3', '#5f27cd', '#ff9f43'].map(hex);
         var rc = at(o, Lr / 2, 0); FB.add(P.cyl(24, 1, 1, true), M4.trs(rc[0], y + 0.012, rc[1], 0, Math.min(Lr, Wd) - 1.0, 0.012, Math.min(Lr, Wd) - 1.0), hex('#ffd6a5'), MT.carpet);
         FB.add(P.cyl(24, 1, 1, true), M4.trs(rc[0], y + 0.018, rc[1], 0, Math.min(Lr, Wd) - 2.0, 0.012, Math.min(Lr, Wd) - 2.0), hex('#a0c4ff'), MT.carpet);
-        FB.add(P.cyl(14, 1, 1, true), M4.trs(rc[0], y + 0.18, rc[1], 0, 0.9, 0.36, 0.9), hex('#e9e4d6'), MT.wood); cols.add(rc[0], rc[1], 0.35, 0.35, 0, y, y + 0.36, 7);
+        FB.add(P.cyl(14, 1, 1, true), M4.trs(rc[0], y + 0.18, rc[1], 0, 0.9, 0.36, 0.9), hex('#e9e4d6'), MT.veneer); cols.add(rc[0], rc[1], 0.35, 0.35, 0, y, y + 0.36, 7);
         var nB = Math.max(4, Math.min(9, Math.floor((Lr + Wd) * 0.6))), rr = Math.min(Lr, Wd) / 2 - 0.9;
         for (var bi = 0; bi < nB; bi++) { var ta = bi * Math.PI * 2 / nB + 0.3, bu = Lr / 2 + Math.cos(ta) * rr * (Lr / Math.min(Lr, Wd)) * 0.8, bvv = Math.sin(ta) * rr; if (!fits(bu, bvv, 0.8, 0.8, 0.0)) continue;
           var bc = at(o, bu, bvv); FB.add(P.sphere(10), M4.trs(bc[0], y + 0.28, bc[1], ta, 0.85, 0.55, 0.8), BB[bi % BB.length], MT.paint); FB.add(P.cyl(12, 1, 1, true), M4.trs(bc[0], y + 0.12, bc[1], 0, 0.82, 0.24, 0.82), BB[bi % BB.length], MT.paint); cols.add(bc[0], bc[1], 0.3, 0.3, 0, y, y + 0.5, 7); stats.items++; }
@@ -485,8 +576,8 @@
         // a library (Portora House): bookcases along both long walls, reading tables with chairs down the middle
         var BOOKS = ['#7b2d26', '#2d4a7b', '#3c6b3a', '#b0892f', '#5b3c6e'].map(hex), SHELF = hex('#8a6a48');
         [-1, 1].forEach(function (e) { var vv = e * (Wd / 2 - 0.22);
-          for (var u3 = 0.9; u3 < Lr - 0.9; u3 += 1.05) { if (!fits(u3, vv, 0.36, 0.95, 0.0)) continue; cabinet(o, u3, vv, 0.36, 0.95, y, 2.0, SHELF, SHELF);
-            for (var sh = 0; sh < 5; sh++) { var bc = at(o, u3, vv - e * 0.05); bx(bc[0], bc[1], y + 0.12 + sh * 0.37, y + 0.37 + sh * 0.37, o.a, 0.3, 0.86, BOOKS[(sh + Math.round(u3 * 3)) % 5], MT.paint); } } });
+          for (var u3 = 0.9; u3 < Lr - 0.9; u3 += 1.05) { if (!fits(u3, vv, 0.36, 0.95, 0.0)) continue; var lc = at(o, u3, vv);
+            putM(MD.bookcase(0.95, 2.0, 0.36, Math.round(u3 * 7 + e * 3)), lc[0], lc[1], y, Math.atan2(e * o.s[1], -e * o.s[0]), { body: '#8a6a48' }); cols.add(lc[0], lc[1], 0.18, 0.47, o.a, y, y + 2.0, 7); } });
         rows(1.6, 0.9, 1.6, 2.6, 2.0, Lr - 1.2, function (u, v) { table(o, u, v, 1.6, 0.9, y, 0.72, WOOD2); [-0.4, 0.4].forEach(function (dv) { chair(o, u - 0.65, v + dv, y, -1, ci++); chair(o, u + 0.65, v + dv, y, 1, ci++); }); });
       } else if (kind === 'dining') {
         // the Dining Room as the Level 00 sheet furnishes it (world = the north wing's frame): three long tables along the north
@@ -499,7 +590,7 @@
           placeChair(x, z, y, a - Math.PI / 2, CH[k % 4]); }   // (v268: the moulded chair)
         function rectT(x, z, w, d, nPer) { placeDesk(x, z, y, 0, w, d, 0.74, TT);
           cols.add(x, z, w / 2 - 0.05, d / 2 - 0.05, 0, y, y + 0.74, 7); stats.items++; }
-        function roundT(x, z, r, n) { FB.add(P.cyl(28, 1, 1, true), M4.trs(x, y + 0.72, z, 0, r * 2, 0.035, r * 2), TT, MT.wood); FB.add(P.cyl(28, 1, 1, false), M4.trs(x, y + 0.7, z, 0, r * 2 - 0.004, 0.01, r * 2 - 0.004), hex('#a89a80'), MT.paint);   // (v268: a round top with its edge band)
+        function roundT(x, z, r, n) { FB.add(P.cyl(28, 1, 1, true), M4.trs(x, y + 0.72, z, 0, r * 2, 0.035, r * 2), TT, MT.veneer); FB.add(P.cyl(28, 1, 1, false), M4.trs(x, y + 0.7, z, 0, r * 2 - 0.004, 0.01, r * 2 - 0.004), hex('#a89a80'), MT.paint);   // (v268: a round top with its edge band)
           FB.add(P.cyl(10, 1, 1, false), M4.trs(x, y + 0.36, z, 0, 0.08, 0.7, 0.08), FRAMEC, MT.metal); FB.add(P.cyl(20, 0.85, 1, true), M4.trs(x, y + 0.015, z, 0, 0.56, 0.03, 0.56), FRAMEC, MT.metal);   // (its column and round foot)
           cols.add(x, z, r * 0.7, r * 0.7, 0, y, y + 0.74, 7); for (var k = 0; k < n; k++) { var aa = k * Math.PI * 2 / n; chairW(x + Math.sin(aa) * (r + 0.32), z + Math.cos(aa) * (r + 0.32), aa + Math.PI, k); } }
         [-58.375, -55.675, -52.925].forEach(function (x, i) { rectT(x, -91.8, 2.0, 0.65); for (var k = 0; k < 3; k++) { chairW(x - 0.6 + k * 0.6, -92.35, 0, i + k); chairW(x - 0.6 + k * 0.6, -91.25, Math.PI, i + k + 1); } });
@@ -511,8 +602,8 @@
         [-57.5, -53.5, -49.5, -45.5].forEach(function (x) { roundT(x, -79.6, 0.52, 6); });
         // the bar: an L of high tables with stools along both sides
         var BAR = hex('#efece6');
-        FB.add(PRIMS.topSides, M4.trs(-53.56, y + 1.03, -88.44, 0, 0.62, 0.05, 3.37), BAR, MT.wood); FB.add(PRIMS.topSides, M4.trs(-53.56, y + 0.5, -88.44, 0, 0.3, 1.0, 3.2), LEG, MT.metal); cols.add(-53.56, -88.44, 0.31, 1.68, 0, y, y + 1.05, 7);
-        FB.add(PRIMS.topSides, M4.trs(-49.75, y + 1.03, -87.06, 0, 7.0, 0.05, 0.62), BAR, MT.wood); FB.add(PRIMS.topSides, M4.trs(-49.75, y + 0.5, -87.06, 0, 6.8, 1.0, 0.3), LEG, MT.metal); cols.add(-49.75, -87.06, 3.5, 0.31, 0, y, y + 1.05, 7);
+        FB.add(PRIMS.topSides, M4.trs(-53.56, y + 1.03, -88.44, 0, 0.62, 0.05, 3.37), BAR, MT.veneer); FB.add(PRIMS.topSides, M4.trs(-53.56, y + 0.5, -88.44, 0, 0.3, 1.0, 3.2), LEG, MT.metal); cols.add(-53.56, -88.44, 0.31, 1.68, 0, y, y + 1.05, 7);
+        FB.add(PRIMS.topSides, M4.trs(-49.75, y + 1.03, -87.06, 0, 7.0, 0.05, 0.62), BAR, MT.veneer); FB.add(PRIMS.topSides, M4.trs(-49.75, y + 0.5, -87.06, 0, 6.8, 1.0, 0.3), LEG, MT.metal); cols.add(-49.75, -87.06, 3.5, 0.31, 0, y, y + 1.05, 7);
         function stool(x, z) { placeStool(x, z, y, 0.75, hex('#2b2d31')); }
         for (var sx = -52.6; sx < -46.4; sx += 0.62) { stool(sx, -86.35); }
         for (var sz = -89.8; sz < -87.6; sz += 0.62) stool(-54.2, sz);
@@ -569,7 +660,7 @@
         // the café counter in the north-east corner, as drawn: a U open to the north wall, its till on the south side
         var CF = hex('#e9e6df'), CT = hex('#5b4a3a');
         [[-50.15, -91.6, 0.35, 2.4], [-48.0, -90.2, 4.6, 0.4], [-45.65, -91.5, 0.4, 2.3]].forEach(function (b) { FB.add(PRIMS.topSides, M4.trs(b[0], y + 0.5, b[1], 0, b[2], 1.0, b[3]), CF, MT.paint);
-          FB.add(PRIMS.topSides, M4.trs(b[0], y + 1.02, b[1], 0, b[2] + 0.06, 0.04, b[3] + 0.06), CT, MT.wood); cols.add(b[0], b[1], b[2] / 2, b[3] / 2, 0, y, y + 1.05, 7); });
+          FB.add(PRIMS.topSides, M4.trs(b[0], y + 1.02, b[1], 0, b[2] + 0.06, 0.04, b[3] + 0.06), CT, MT.veneer); cols.add(b[0], b[1], b[2] / 2, b[3] / 2, 0, y, y + 1.05, 7); });
         FB.add(PRIMS.topSides, M4.trs(-49.0, y + 1.2, -90.25, 0, 0.36, 0.26, 0.04), BLACK, MT.glass); FB.add(PRIMS.topSides, M4.trs(-49.0, y + 1.2, -90.22, 0, 0.32, 0.22, 0.02), hex('#3a7bd5', 0.7), MT.paint);
         FB.add(PRIMS.topSides, M4.trs(-47.2, y + 1.25, -90.6, 0, 0.5, 0.42, 0.45), hex('#2b2d31'), MT.metal);   // (the coffee machine)
         FB.add(PRIMS.topSides, M4.trs(-49.0, y + 2.45, -90.2, 0, 1.4, 0.32, 0.04), hex('#5b4a3a'), MT.paint); wires(-49.6, -90.2, -48.4, -90.2, y + 2.61); if (BC.blockText) BC.blockText(FB, 'CAFE', [-49.0, -90.17], 1, 0, 0, 1, y + 2.37, 0.04, hex('#ffd23f', 0.6), MT);
@@ -593,7 +684,7 @@
             [-0.475, 0.475].forEach(function (e) { var q = at(o, uc + e, vc); bx(q[0], q[1], y + 0.15, y + 2.0, o.a, 1.5, 0.025, PART, MT.paint); cols.add(q[0], q[1], 0.75, 0.03, o.a, y, y + 2.0, 7); });
             [-0.4, 0.4].forEach(function (e) { var q = at(o, uc + e, c * (Wd / 2 - 1.5)); bx(q[0], q[1], y + 0.15, y + 2.0, o.a, 0.025, 0.15, PART, MT.paint); cols.add(q[0], q[1], 0.03, 0.075, o.a, y, y + 2.0, 7); });
             var dq = at(o, uc + 0.04, c * (Wd / 2 - 1.5) + c * 0.18); bx(dq[0], dq[1], y + 0.15, y + 2.0, o.a + c * 0.45, 0.025, 0.62, hex('#4c6b7a'), MT.paint);   // the door, ajar
-            var pq = at(o, uc, c * (Wd / 2 - 0.5)); bx(pq[0], pq[1], y, y + 0.4, o.a, 0.6, 0.38, PAN, MT.tile); bx(pq[0], pq[1], y + 0.4, y + 0.43, o.a, 0.56, 0.4, PAN, MT.paint);
+            var pq = at(o, uc, c * (Wd / 2 - 0.5)), pm = at(o, uc, c * (Wd / 2 - 0.43)); putM(MD.wcPan(), pm[0], pm[1], y, Math.atan2(c * o.s[1], -c * o.s[0]));   // (v269: a modelled pan and seat)
             cols.add(pq[0], pq[1], 0.3, 0.19, o.a, y, y + 0.43, 7);
             u0 = u0 === null ? uc - 0.475 : Math.min(u0, uc - 0.475); u1 = u1 === null ? uc + 0.475 : Math.max(u1, uc + 0.475); nC++;
           }
@@ -603,49 +694,54 @@
           for (var ub = uA + 0.4; ub + 0.4 <= uB + 0.01 && nB < 8; ub += 0.8) {
             if (!clearAt(ub, -c * (Wd / 2 - 0.65)) || !clearAt(ub - 0.35, -c * (Wd / 2 - 0.65)) || !clearAt(ub + 0.35, -c * (Wd / 2 - 0.65))) continue;
             var bqd = at(o, ub, vb); if (pieceInDoor(bqd[0], bqd[1], y, o.a, 0.8, 0.56)) continue;   // (never in the door's way)
-            var bq = at(o, ub, vb); bx(bq[0], bq[1], y + 0.8, y + 0.87, o.a, 0.4, 0.46, PAN, MT.tile); var tq = at(o, ub, -c * (Wd / 2 - 0.08)); bx(tq[0], tq[1], y + 0.87, y + 1.0, o.a, 0.04, 0.04, TAP, MT.metal);
+            var bq = at(o, ub, vb); putM(MD.basin(), bq[0], bq[1], y + 0.8, Math.atan2(-c * o.s[1], c * o.s[0]));   // (v269: a modelled basin and its mixer tap)
             b0 = b0 === null ? ub - 0.4 : Math.min(b0, ub - 0.4); b1 = b1 === null ? ub + 0.4 : Math.max(b1, ub + 0.4); nB++;
           }
           if (nB) { var vq = at(o, (b0 + b1) / 2, vb); bx(vq[0], vq[1], y, y + 0.8, o.a, 0.56, b1 - b0, VAN, MT.paint); cols.add(vq[0], vq[1], 0.28, (b1 - b0) / 2, o.a, y, y + 0.87, 7);
-            var mq = at(o, (b0 + b1) / 2, -c * (Wd / 2 - 0.015)); bx(mq[0], mq[1], y + 1.1, y + 1.9, o.a, 0.01, b1 - b0 - 0.1, MIR, MT.metal); }
+            var mq = at(o, (b0 + b1) / 2, -c * (Wd / 2 - 0.012)); bx(mq[0], mq[1], y + 1.08, y + 1.92, o.a, 0.008, b1 - b0 - 0.06, hex('#9aa0a6'), MT.steel); var mq3 = at(o, (b0 + b1) / 2, -c * (Wd / 2 - 0.018)); bx(mq3[0], mq3[1], y + 1.1, y + 1.9, o.a, 0.006, b1 - b0 - 0.1, MIR, MT.mirror); }   // (v269: a real mirror in a thin steel frame)
         } else {   // one pan, its basin, grab rails
           var uE = doorFront ? Lr - 0.45 : 0.45, ue = doorFront ? -1 : 1;
-          var pq2 = at(o, uE, c * (Wd / 2 - 0.5)); bx(pq2[0], pq2[1], y, y + 0.45, o.a, 0.6, 0.38, PAN, MT.tile); cols.add(pq2[0], pq2[1], 0.3, 0.19, o.a, y, y + 0.45, 7);
+          var pq2 = at(o, uE, c * (Wd / 2 - 0.5)), pm2 = at(o, uE, c * (Wd / 2 - 0.43)); putM(MD.wcPan(), pm2[0], pm2[1], y, Math.atan2(c * o.s[1], -c * o.s[0])); cols.add(pq2[0], pq2[1], 0.3, 0.19, o.a, y, y + 0.45, 7);
           var cq = at(o, uE + ue * -0.2 * 0 + 0.0, c * (Wd / 2 - 0.1)); bx(cq[0], cq[1], y, y + 1.0, o.a, 0.2, 0.5, VAN, MT.paint);
-          var rq = at(o, uE, c * (Wd / 2 - 0.04)); bx(rq[0], rq[1], y + 0.75, y + 0.79, o.a, 0.04, 0.8, TAP, MT.metal);
-          var bq2 = at(o, uE + ue * 0.95, c * (Wd / 2 - 0.28)); if (clearAt(uE + ue * 0.95, c * (Wd / 2 - 0.6)) && !pieceInDoor(bq2[0], bq2[1], y, o.a, 0.46, 0.4)) {   /* (never in the door's way) */ bx(bq2[0], bq2[1], y + 0.8, y + 0.87, o.a, 0.4, 0.46, PAN, MT.tile); bx(bq2[0], bq2[1], y + 0.6, y + 0.8, o.a, 0.1, 0.1, PAN, MT.tile);
-            var mq2 = at(o, uE + ue * 0.95, c * (Wd / 2 - 0.015)); bx(mq2[0], mq2[1], y + 1.05, y + 1.75, o.a, 0.01, 0.5, MIR, MT.metal); }
+          var rq = at(o, uE, c * (Wd / 2 - 0.05)); FB.add(MD.rbox(0.035, 0.035, 0.8, 0.0174, 2), M4.trs(rq[0], y + 0.75, rq[1], o.a, 1, 1, 1), hex('#e8e8e4'), MT.plastic);
+          var bq2 = at(o, uE + ue * 0.95, c * (Wd / 2 - 0.28)); if (clearAt(uE + ue * 0.95, c * (Wd / 2 - 0.6)) && !pieceInDoor(bq2[0], bq2[1], y, o.a, 0.46, 0.4)) {   /* (never in the door's way) */ putM(MD.basin(), bq2[0], bq2[1], y + 0.74, Math.atan2(c * o.s[1], -c * o.s[0])); bx(bq2[0], bq2[1], y + 0.45, y + 0.75, o.a, 0.1, 0.1, hex('#f4f4f1'), MT.ceramic);
+            var mq2 = at(o, uE + ue * 0.95, c * (Wd / 2 - 0.012)); bx(mq2[0], mq2[1], y + 1.03, y + 1.77, o.a, 0.008, 0.54, hex('#9aa0a6'), MT.steel); var mq4 = at(o, uE + ue * 0.95, c * (Wd / 2 - 0.018)); bx(mq4[0], mq4[1], y + 1.05, y + 1.75, o.a, 0.006, 0.5, MIR, MT.mirror); }
         }
       } else if (kind === 'mac') {
         // the Computer Graphics room, as drawn: an iMac on every desk round the walls (three to a run, a gap in the middle of each
         //  long wall), two more at each end, and the big table in the middle for drawing and planning
         var WTOP = hex('#f2f1ee'), AL = hex('#c9ccd0'), SCR = hex('#1a2433', 0.35);
-        function imac(u, v, face) { var q = at(o, u, v), sb = at(o, u + face * 0.06, v);
-          bx(q[0], q[1], y + 0.95, y + 1.33, o.a, 0.56, 0.025, AL, MT.metal); bx(q[0], q[1], y + 0.9, y + 0.95, o.a, 0.56, 0.026, AL, MT.metal);
-          var sc = at(o, u - face * 0.014, v); bx(sc[0], sc[1], y + 0.97, y + 1.31, o.a, 0.52, 0.004, SCR, MT.paint);
-          bx(sb[0], sb[1], y + 0.74, y + 0.9, o.a, 0.12, 0.03, AL, MT.metal); bx(sb[0], sb[1], y + 0.74, y + 0.75, o.a, 0.18, 0.16, AL, MT.metal);
-          var kb = at(o, u - face * 0.3, v); bx(kb[0], kb[1], y + 0.74, y + 0.75, o.a, 0.4, 0.12, WTOP, MT.paint); }
+        var CHINS = ['#9fb8cc', '#c7a8c9', '#a9c7a3', '#e6c38c', '#d9a19a'];
+        function macAt(q, k, F) { var ya = Math.atan2(-F[1], F[0]); putM(MD.imac(), q[0], q[1], y + 0.74, ya, { screen: SCR, chin: CHINS[(ci + k) % 5] });   // (v269: a modelled iMac - slim display, coloured chin, bent stand)
+          FB.add(MD.keyboard(), M4.trs(q[0] + F[0] * 0.3, y + 0.74, q[1] + F[1] * 0.3, ya, 0.85, 0.6, 0.85), hex('#e4e6e8'), MT.plastic); FB.add(MD.keys(), M4.trs(q[0] + F[0] * 0.3, y + 0.735, q[1] + F[1] * 0.3, ya, 0.85, 0.6, 0.85), hex('#fafafa'), MT.plastic); }
+        function imac(u, v, face) { macAt(at(o, u, v), Math.round(u * 3 + v), [-face * o.f[0], -face * o.f[1]]); }
         function run(u0, u1, side) {   // desks along a long wall (side +1/-1), u0..u1
-          var vv = side * (Wd / 2 - 0.4), mid = at(o, (u0 + u1) / 2, vv); bx(mid[0], mid[1], y + 0.71, y + 0.74, o.a, 0.75, u1 - u0, WTOP, MT.wood);
+          var vv = side * (Wd / 2 - 0.4), mid = at(o, (u0 + u1) / 2, vv); bx(mid[0], mid[1], y + 0.71, y + 0.74, o.a, 0.75, u1 - u0, WTOP, MT.veneer);
           bx(mid[0], mid[1], y, y + 0.71, o.a, 0.05, u1 - u0 - 0.1, AL, MT.metal); cols.add(mid[0], mid[1], 0.37, (u1 - u0) / 2, o.a, y, y + 0.74, 7);
           for (var u = u0 + 0.5; u < u1; u += 0.9) { var c = at(o, u, 0); var qv = side * (Wd / 2 - 0.55);
-            var qq = at(o, u, qv); bx(qq[0], qq[1], y + 0.95, y + 1.33, o.a + Math.PI / 2, 0.56, 0.025, AL, MT.metal);
-            var sc2 = at(o, u, qv - side * 0.014); bx(sc2[0], sc2[1], y + 0.97, y + 1.31, o.a + Math.PI / 2, 0.52, 0.004, SCR, MT.paint);
-            var st = at(o, u, side * (Wd / 2 - 0.48)); bx(st[0], st[1], y + 0.74, y + 0.95, o.a + Math.PI / 2, 0.12, 0.03, AL, MT.metal);
-            var kb2 = at(o, u, side * (Wd / 2 - 0.85)); bx(kb2[0], kb2[1], y + 0.74, y + 0.75, o.a + Math.PI / 2, 0.4, 0.12, WTOP, MT.paint);
+            macAt(at(o, u, side * (Wd / 2 - 0.3)), Math.round(u * 5), [-side * o.s[0], -side * o.s[1]]);
             var cs = at(o, u, side * (Wd / 2 - 1.2)), cb = at(o, u, side * (Wd / 2 - 1.42)), CC = CHAIRS[(ci++) % 4];   // (a chair facing the desk)
-            bx(cs[0], cs[1], y + 0.43, y + 0.47, o.a, 0.42, 0.4, CC, MT.paint); bx(cb[0], cb[1], y + 0.47, y + 0.85, o.a, 0.03, 0.42, CC, MT.paint);
-            bx(cs[0], cs[1], y, y + 0.43, o.a, 0.05, 0.05, LEG, MT.metal); } }
+            chairAt(cs[0], cs[1], y, Math.atan2(-side * o.s[1], side * o.s[0])); } }
         var mU = Lr / 2;
         if (Wd > 3.4) { [1, -1].forEach(function (sd) { if (fits(mU - 2.4, sd * (Wd / 2 - 0.4), 0.75, 2.7, 0.0)) run(mU - 3.8, mU - 1.0, sd); if (fits(mU + 2.4, sd * (Wd / 2 - 0.4), 0.75, 2.7, 0.0)) run(mU + 1.0, mU + 3.8, sd); }); }
         [0.45, Lr - 0.45].forEach(function (uu, e) { var face = e ? -1 : 1; [-0.55, 0.55].forEach(function (vv) { if (!fits(uu, vv, 0.9, 0.75, 0.0)) return; table(o, uu, vv, 0.9, 0.75, y, 0.72, WTOP, AL); imac(uu - face * 0.18, vv, -face); chair(o, uu + face * 0.75, vv, y, face, ci++); }); });
         if (Wd > 3.6 && fits(mU, 0, 1.2, 4.2, 0.1)) { table(o, mU, 0, 1.2, 4.2, y, 0.72, WTOP, AL); for (var cu = mU - 1.6; cu <= mU + 1.61; cu += 0.8) { chair(o, cu, 0.85, y, 0, ci++); chair(o, cu, -0.85, y, 0, ci++); } }
       } else if (kind === 'workshop') {
-        // a workshop: heavy beech workbenches with a vice at each corner, stools; a pillar drill and a bandsaw by the wall
-        rows(1.8, 1.2, 1.1, 2.4, 2.4, Lr - 1.4, function (u, v) { table(o, u, v, 1.8, 1.2, y, 0.86, hex('#d4b483'), hex('#4a5d6e'));
-          [[-0.8, -0.5], [0.8, -0.5], [-0.8, 0.5], [0.8, 0.5]].forEach(function (e) { var q = at(o, u + e[1] * 1.15, v + e[0]); bx(q[0], q[1], y + 0.8, y + 0.95, o.a, 0.18, 0.1, hex('#2f4f6f'), MT.metal); }); });
-        [[1.4, 1], [3.0, 1]].forEach(function (m, k) { var vv = m[1] * (Wd / 2 - 0.55); if (!fits(m[0], vv, 0.6, 0.6, 0.02)) return; var q = at(o, m[0], vv);
-          bx(q[0], q[1], y, y + 0.15, o.a, 0.5, 0.5, hex('#3d6b4f'), MT.metal); bx(q[0], q[1], y + 0.15, y + 1.7, o.a, 0.12, 0.12, hex('#3d6b4f'), MT.metal); bx(q[0], q[1], y + 1.2, y + 1.6, o.a, 0.3, 0.45, hex('#3d6b4f'), MT.metal); cols.add(q[0], q[1], 0.3, 0.3, o.a, y, y + 1.7, 7); });
+        // (v269) a school workshop as it is: heavy laminated-beech benches down the middle, an engineer's vice at two corners of each,
+        //  with room to work round them; the machines round the walls, each facing into the room on its own yellow-and-black marked
+        //  floor zone - pillar drills, a bandsaw, a disc sander, a centre lathe and a laser cutter - and a pegboard of hand tools
+        var aF = Math.atan2(-o.f[1], o.f[0]);
+        rows(1.8, 1.2, 1.3, 2.6, 2.6, Lr - 1.6, function (u, v) { var c = at(o, u, v); putM(MD.workbench(1.8, 1.2, 0.86), c[0], c[1], y, aF);
+          cols.add(c[0], c[1], 0.85, 0.55, o.a, y, y + 0.86, 7); });
+        var MACH = [['drill', 0.55, 0.45], ['drill', 0.55, 0.45], ['bandsaw', 0.55, 0.65], ['sander', 0.45, 0.5], ['lathe', 0.55, 1.6], ['laser', 1.0, 1.35]], mk = 0;
+        function zone(u, v, du, dv) { [[0, dv / 2, du, 0.06], [0, -dv / 2, du, 0.06], [du / 2, 0, 0.06, dv], [-du / 2, 0, 0.06, dv]].forEach(function (q) { var p2 = at(o, u + q[0], v + q[1]); FB.add(PRIMS.top, M4.trs(p2[0], y + 0.004, p2[1], o.a, q[3], 0.004, q[2]), hex('#e8c21a'), MT.paint); }); }
+        [-1, 1].forEach(function (sd) { for (var um = 1.3; um < Lr - 0.8 && mk < MACH.length; ) { var m = MACH[mk], dep = m[1], len = m[2], vm = sd * (Wd / 2 - dep / 2 - 0.08);
+          if (!fits(um + len / 2, vm, dep, len, 0.04)) { um += 0.3; continue; }
+          var c = at(o, um + len / 2, vm), F = [-sd * o.s[0], -sd * o.s[1]], fa = Math.atan2(-F[1], F[0]);
+          var mod = m[0] === 'drill' ? MD.pillarDrill() : m[0] === 'bandsaw' ? MD.bandsaw() : m[0] === 'sander' ? MD.sander() : m[0] === 'lathe' ? MD.centreLathe() : MD.laser();
+          putM(mod, c[0], c[1], y, fa); cols.add(c[0], c[1], dep / 2, len / 2, o.a, y, y + 1.6, 7); zone(um + len / 2, vm - sd * 0.15, len + 0.3, dep + 0.6);
+          um += len + 0.7; mk++; } });
+        var tb = Math.min(3.0, Wd - 2.4); if (tb > 1.2 && fits(Lr - 0.06, 0, tb, 0.08, 0.0)) { var tc = at(o, Lr - 0.03, 0); putM(MD.toolBoard(tb), tc[0], tc[1], y + 1.0, Math.atan2(o.f[1], -o.f[0])); }
       } else if (kind === 'sysdesign') {
         // Systems and Design, as drawn: a sweep of computer desks round a half circle on its west side, two rows of desks in the
         //  middle, and the oval island in the middle of the room (the plans' own positions, in the wing's frame)
@@ -666,27 +762,28 @@
               function pc(off) { return [mx + nx * off, mz + nz * off]; }
               var bk = pc(0.1), tp = pc(0.5), sc = pc(0.3);
               bx(bk[0], bk[1], y, y + 1.1, an, L + 0.02, 0.06, hex('#cfcac0'), MT.paint); cols.add(bk[0], bk[1], L / 2, 0.03, an, y, y + 1.1, 7);
-              bx(tp[0], tp[1], y + 0.72, y + 0.75, an, L + 0.03, 0.75, TOPc, MT.wood); cols.add(tp[0], tp[1], Math.max(0.12, L / 2 - 0.1), 0.27, an, y, y + 0.75, 7);
-              bx(sc[0], sc[1], y + 0.8, y + 1.15, an, 0.55, 0.03, BLACK, MT.glass); bx(sc[0], sc[1], y + 0.75, y + 0.8, an, 0.08, 0.08, hex('#2a2d31'), MT.metal); } });
+              bx(tp[0], tp[1], y + 0.72, y + 0.75, an, L + 0.03, 0.75, TOPc, MT.veneer); cols.add(tp[0], tp[1], Math.max(0.12, L / 2 - 0.1), 0.27, an, y, y + 0.75, 7);
+              var ma = Math.atan2(-nz, nx), kq = pc(0.62); placeMonitor(sc[0], sc[1], y + 0.75, ma); placeKeyboard(kq[0], kq[1], y + 0.75, ma);   // (v269: a slim monitor, keyboard and mouse at each place)
+              var cq2 = pc(1.15); placeTask(cq2[0], cq2[1], y, ma + Math.PI); } });
           var C0 = [-5.0, -117.4], RO = 4.75, RI = 4.0, RM = 4.375;
           if (!SDO) {
           for (var k2 = 0; k2 < 12; k2++) { var t0 = Math.PI / 2 + k2 * Math.PI / 12, t1 = t0 + Math.PI / 12, tm = (t0 + t1) / 2;
             var mx = C0[0] + Math.cos(tm) * RM, mz = C0[1] + Math.sin(tm) * RM, wd = RM * Math.PI / 12 + 0.03;
-            wbx(mx, mz, y + 0.72, y + 0.75, 0.75, wd, -tm, TOPc, MT.wood, true);
+            wbx(mx, mz, y + 0.72, y + 0.75, 0.75, wd, -tm, TOPc, MT.veneer, true);
             var bkx = C0[0] + Math.cos(tm) * (RO + 0.03), bkz = C0[1] + Math.sin(tm) * (RO + 0.03); wbx(bkx, bkz, y, y + 1.1, 0.06, RO * Math.PI / 12 + 0.04, -tm, hex('#cfcac0'), MT.paint, true);
             if (k2 % 2 === 0) { var sx2 = C0[0] + Math.cos(tm) * (RO - 0.2), sz2 = C0[1] + Math.sin(tm) * (RO - 0.2); wbx(sx2, sz2, y + 0.8, y + 1.15, 0.03, 0.55, -tm, BLACK, MT.glass, false); } }
           [-1, 1].forEach(function (e) { for (var xs = C0[0]; xs < -1.5; xs += 1.0) { var zc = C0[1] + e * RM;
-            wbx(xs + 0.5, zc, y + 0.72, y + 0.75, 0.75, 1.02, Math.PI / 2, TOPc, MT.wood, true); wbx(xs + 0.5, C0[1] + e * (RO + 0.03), y, y + 1.1, 0.06, 1.02, Math.PI / 2, hex('#cfcac0'), MT.paint, true);
+            wbx(xs + 0.5, zc, y + 0.72, y + 0.75, 0.75, 1.02, Math.PI / 2, TOPc, MT.veneer, true); wbx(xs + 0.5, C0[1] + e * (RO + 0.03), y, y + 1.1, 0.06, 1.02, Math.PI / 2, hex('#cfcac0'), MT.paint, true);
             wbx(xs + 0.5, C0[1] + e * (RO - 0.2), y + 0.8, y + 1.15, 0.03, 0.55, Math.PI / 2, BLACK, MT.glass, false); } });
           }
           // the middle: two rows of four desks with PCs (x -7.0..-3.9, z -119.0..-117.0)
-          [-118.5, -117.5].forEach(function (zr, i) { for (var xs2 = -6.6; xs2 < -3.9; xs2 += 0.8) { wbx(xs2, zr, y + 0.72, y + 0.75, 0.98, 0.78, Math.PI / 2, TOPc, MT.wood, true); wbx(xs2, zr + (i ? -0.3 : 0.3), y + 0.8, y + 1.15, 0.03, 0.5, Math.PI / 2, BLACK, MT.glass, false); } });
+          [-118.5, -117.5].forEach(function (zr, i) { for (var xs2 = -6.6; xs2 < -3.9; xs2 += 0.8) { wbx(xs2, zr, y + 0.72, y + 0.75, 0.98, 0.78, Math.PI / 2, TOPc, MT.veneer, true); wbx(xs2, zr + (i ? -0.3 : 0.3), y + 0.8, y + 1.15, 0.03, 0.5, Math.PI / 2, BLACK, MT.glass, false); } });
           // the oval island: a 1.1 m high curved counter round (1.05, -117.37), straight sides z -119.5..-115.3, ends of radius 1.58
           var OC = [1.05, -117.37], OR = 1.58, OH = 2.1;
           [-1, 1].forEach(function (e) { wbx(OC[0] + e * OR, OC[1], y, y + 1.05, 0.2, OH * 2, 0, hex('#e7e2d7'), MT.paint, true); wbx(OC[0] + e * OR, OC[1], y + 1.05, y + 1.09, 0.3, OH * 2, 0, hex('#d8cfc0'), MT.wood, false);
             for (var k3 = 0; k3 < 8; k3++) { var ta = k3 * Math.PI / 8, tb = ta + Math.PI / 8, tmm = (ta + tb) / 2, cz2 = OC[1] + e * OH, ra = -(e > 0 ? tmm : -tmm);
               wbx(OC[0] + Math.cos(tmm) * OR, cz2 + e * Math.sin(tmm) * OR, y, y + 1.05, 0.2, OR * Math.PI / 8 + 0.05, ra, hex('#e7e2d7'), MT.paint, true);
-              wbx(OC[0] + Math.cos(tmm) * OR, cz2 + e * Math.sin(tmm) * OR, y + 1.05, y + 1.09, 0.3, OR * Math.PI / 8 + 0.06, ra, hex('#d8cfc0'), MT.wood, false); } });
+              wbx(OC[0] + Math.cos(tmm) * OR, cz2 + e * Math.sin(tmm) * OR, y + 1.05, y + 1.09, 0.3, OR * Math.PI / 8 + 0.06, ra, hex('#d8cfc0'), MT.veneer, false); } });
         }
       } else if (kind === 'tank') {   // the cold water storage: a sectional GRP tank on its steel base, its pipework and an access ladder
         var TK = hex('#6f8fa3'), TL = hex('#5d7b8e'), PIPE = hex('#2f6d3a');
@@ -814,10 +911,88 @@
         }
       } else if (kind === 'cloaks' || kind === 'changing') {
         [-1, 1].forEach(function (e) { var vv = e * (Wd / 2 - 0.4), len = Math.min(Lr - 1.2, 6);
-          if (fits(Lr / 2, vv, 0.4, len, 0.02)) { bench(o, Lr / 2, vv, 0.4, len, y); var r = at(o, Lr / 2, e * (Wd / 2 - 0.12)); bx(r[0], r[1], y + 1.55, y + 1.6, o.a, 0.08, len, STEEL, MT.metal); } });
+          if (fits(Lr / 2, vv, 0.4, len, 0.02)) { var cbq = at(o, Lr / 2, e * (Wd / 2 - 0.23)); putM(MD.changingBench(len), cbq[0], cbq[1], y, Math.atan2(e * o.s[1], -e * o.s[0])); cols.add(cbq[0], cbq[1], 0.2, len / 2, o.a, y, y + 0.45, 7); } });   // (v269: slatted bench on wall frames, coat hooks and a shelf over it)
+      } else if (kind === 'kitchen' && Lr * Wd > 40) {   // (v269) the school's kitchen: stainless steel throughout - range cookers under their canopies, upright fridges, sinks, prep tables down the middle
+        for (var k19 = 0; k19 < 4; k19++) if (!alongWall(function (c, fa) { putM(MD.range(), c[0], c[1], y, fa); }, 0.92, 0.9, 0.9, 'b', 1.0, 1.0)) break;
+        for (var k20 = 0; k20 < 3; k20++) if (!alongWall(function (c, fa) { putM(MD.fridge(), c[0], c[1], y, fa); }, 0.72, 0.8, 2.03, 's', 1.0, 0.8)) break;
+        for (var k21 = 0; k21 < 2; k21++) if (!alongWall(function (c, fa, F, uu, vv) { cabinet(o, uu, vv, 0.64, 0.64, y, 0.9, STEEL, STEEL, 0.2); putM(MD.kitchenSink(), c[0], c[1], y + 0.9, fa); }, 0.66, 0.66, 0.9, 's', 1.0, 0.8)) break;
+        rows(1.8, 0.8, 1.4, 2.4, 2.2, Lr - 2.0, function (u, v) { var c = at(o, u, v); putM(MD.steelTable(1.8, 0.8), c[0], c[1], y, Math.atan2(-o.f[1], o.f[0])); cols.add(c[0], c[1], 0.85, 0.35, o.a, y, y + 0.9, 7); });
       } else if (kind === 'kitchen') {
         [-1, 1].forEach(function (e) { var vv = e * (Wd / 2 - 0.5), len = Math.min(Lr - 1.4, 8); if (fits(Lr / 2, vv, 0.7, len, 0.02)) cabinet(o, Lr / 2, vv, 0.7, len, y, 0.9, STEEL, STEEL); });
         if (Wd > 4.2 && fits(Lr / 2, 0, 1.2, Math.min(Lr - 3, 4), 0.05)) cabinet(o, Lr / 2, 0, 1.2, Math.min(Lr - 3, 4), y, 0.9, STEEL, STEEL);
+      } else if (kind === 'prep') {   // (v269) the science prep room: benches round the walls with dark resin tops, sinks let into them, a fume cupboard,
+        //  tall shelving of reagent bottles, the lab fridge, trolleys of glassware ready for lessons, a bench island down the middle
+        var DTOP = hex('#2f3337'), BODY2 = hex('#e6e4de'), nSk = 0;
+        alongWall(function (c, fa) { putM(MD.fumeCupboard(), c[0], c[1], y, fa); }, 1.26, 0.82, 2.4, 'bs', 0.8, 1.0);
+        for (var k22 = 0; k22 < 4; k22++) if (!alongWall(function (c, fa) { putM(MD.shelving(1.0, 2.0, 0.42, 5, k22 + 130, 'bottles'), c[0], c[1], y, fa); }, 1.0, 0.42, 2.0, 'bs', 0.8, 0.8)) break;
+        alongWall(function (c, fa) { putM(MD.fridge(), c[0], c[1], y, fa); }, 0.72, 0.8, 2.03, 'bs', 0.8, 0.8);
+        for (var k23 = 0; k23 < 10; k23++) if (!alongWall(function (c, fa, F, uu, vv) { var sk = nSk < 2 && k23 % 3 === 0; cabinet(o, uu, vv, 0.64, 0.64, y, 0.9, BODY2, DTOP, sk ? 0.2 : 0);
+            if (sk) { putM(MD.kitchenSink(), c[0], c[1], y + 0.9, fa); nSk++; } else putM(MD.labware(k23 + Math.round(c[0])), c[0], c[1], y + 0.9, fa, null, 0.55); }, 0.66, 0.66, 0.9, 'bs', 0.8, 0.9)) break;
+        if (Lr > 5 && Wd > 4.5 && fits(Lr / 2, 0, 1.3, Math.min(3.6, Lr - 3.2), 0.4)) { var il = Math.min(3.6, Lr - 3.2); cabinet(o, Lr / 2, 0, 1.3, il, y, 0.9, BODY2, DTOP); var ic2 = at(o, Lr / 2, 0);
+          putM(MD.labware(77), ic2[0], ic2[1], y + 0.9, o.a + Math.PI / 2); [-1, 1].forEach(function (e) { stool(o, Lr / 2 + e * (il / 2 + 0.35), 0, y, 0.65); }); }
+        for (var k24 = 0; k24 < 2; k24++) { var tu = 1.0 + k24 * 1.2, tv = Wd / 2 - 1.3; if (fitsW(tu, -tv + 0.4, 0.6, 0.95)) { var tc2 = at(o, tu, -tv + 0.4); putM(MD.steelTable(0.9, 0.5), tc2[0], tc2[1], y, o.a + Math.PI / 2); putM(MD.labware(k24 + 90), tc2[0], tc2[1], y + 0.9, o.a + Math.PI / 2, null, 0.8); cols.add(tc2[0], tc2[1], 0.3, 0.47, o.a, y, y + 0.9, 7); } }
+        seat(o, Lr / 2 - 1.2, 0.8, y, name, 'office');
+      } else if (kind === 'store' || kind === 'coldstore') {   // (v269) steel shelving round the walls, loaded with boxes, crates and files; the middle clear to get at it
+        for (var k7 = 0; k7 < 10; k7++) if (!alongWall(function (c, fa) { putM(MD.shelving(1.2, 2.0, 0.45, 5, k7 * 3 + Math.round(c[0] * 7), kind === 'coldstore' ? 'crates' : ''), c[0], c[1], y, fa); }, 1.2, 0.45, 2.0, 'bs', 0.35, 0.5)) break;
+        if (kind === 'coldstore') alongWall(function (c, fa) { putM(MD.fridge(), c[0], c[1], y, fa); }, 0.7, 0.8, 2.03, 's', 0.35, 0.5);
+      } else if (kind === 'chairstore' || kind === 'hall') {   // the hall's chairs, stacked nine high on their dollies
+        var nS = 0, mS = kind === 'hall' ? 6 : 10;
+        function stackAt(c, a2, k8) { putM(MD.chairDolly(), c[0], c[1], y, a2); for (var j = 0; j < 8; j++) placeChair(c[0], c[1], y + 0.09 + j * 0.065, a2, CHAIRS[k8 % 4]); }
+        if (kind === 'chairstore') { for (var su = 0.55; su < Lr - 0.35 && nS < mS; su += 0.62) for (var sv = -Wd / 2 + 0.42; sv < Wd / 2 - 0.35 && nS < mS; sv += 0.6) { if (!fitsW(su, sv, 0.52, 0.55)) continue;
+            var cS = at(o, su, sv); stackAt(cS, o.a + Math.PI / 2, nS); cols.add(cS[0], cS[1], 0.26, 0.27, o.a, y, y + 1.5, 7); nS++; } }
+        else { for (var k9 = 0; k9 < mS; k9++) if (!alongWall(function (c, fa) { stackAt(c, fa, k9); }, 0.55, 0.55, 1.5, 'b', 1.0)) break;
+          alongWall(function (c, fa) { putM(MD.piano(), c[0], c[1], y, fa); }, 1.5, 0.62, 1.3, 's', 2.0, 0.8); }
+      } else if (kind === 'deskstore') {   // the dining and exam tables, stacked in pairs top to top, in rows
+        var nT = 0; for (var tu = 0.7; tu < Lr - 0.45 && nT < 12; tu += 0.95) for (var tv = -Wd / 2 + 0.8; tv < Wd / 2 - 0.75 && nT < 12; tv += 1.45) { if (!fitsW(tu, tv, 1.25, 0.8)) continue;
+          var cT = at(o, tu, tv); placeDesk(cT[0], cT[1], y, o.a, 1.2, 0.75, 0.74, hex('#d9c7a6'));
+          FB.add(MD.rbox(1.2, 0.025, 0.75, 0.008, 1), M4.trs(cT[0], y + 0.74, cT[1], o.a, 1, 1, 1), hex('#d9c7a6'), MT.veneer); FB.add(MD.deskFrame(0.75, 1.2, 0.74), M4.trs(cT[0], y + 0.765 + 0.715, cT[1], o.a, 1, 1, 1, Math.PI, 0), FRAMEC, MT.metal);
+          cols.add(cT[0], cT[1], 0.6, 0.37, o.a, y, y + 1.5, 7); nT++; }
+      } else if (kind === 'matstore' || kind === 'gymstore') {   // the PE stores: gym mats in high stacks, the vaulting box, benches, a cage of balls
+        function mats(c, a2) { for (var j = 0; j < 10; j++) FB.add(MD.rbox(1.8, 0.045, 0.9, 0.02, 1), M4.trs(c[0], y + j * 0.047, c[1], a2 + (j % 3 - 1) * 0.02, 1, 1, 1), hex(j % 2 ? '#2f5d9a' : '#28518a'), MT.fabric); stats.items++; }
+        if (kind === 'matstore') { for (var km = 0; km < 4; km++) if (!alongWall(function (c, fa) { mats(c, fa); }, 0.95, 1.85, 0.5, 'bs', 0.3, 0.4)) break; }
+        else { alongWall(function (c, fa) { putM(MD.vaultBox(), c[0], c[1], y, fa + Math.PI / 2); }, 1.55, 0.65, 1.0, 'bs', 0.3, 0.4);
+          alongWall(function (c, fa) { putM(MD.ballCage(), c[0], c[1], y, fa); }, 0.9, 0.65, 1.0, 'bs', 0.3, 0.4);
+          alongWall(function (c, fa) { putM(MD.gymBench(2.8), c[0], c[1], y, fa); putM(MD.gymBench(2.8), c[0], c[1], y + 0.33, fa); }, 2.85, 0.38, 0.66, 'bs', 0.3, 0.4);
+          alongWall(function (c, fa) { mats(c, fa); }, 0.95, 1.85, 0.5, 'bs', 0.3, 0.4);
+          for (var k10 = 0; k10 < 3; k10++) if (!alongWall(function (c, fa) { putM(MD.shelving(1.2, 2.0, 0.45, 5, k10 + 40, 'crates'), c[0], c[1], y, fa); }, 1.2, 0.45, 2.0, 'bs', 0.3, 0.4)) break; }
+      } else if (kind === 'cleaner') {   // the cleaners' store: the cleaning trolley, a mop bucket, a deep sink, shelving of supplies
+        alongWall(function (c, fa) { putM(MD.cleanTrolley(), c[0], c[1], y, fa); }, 0.95, 0.52, 1.0, 'bs', 0.2, 0.3);
+        alongWall(function (c, fa) { putM(MD.mopBucket(), c[0], c[1], y, fa); }, 0.5, 0.5, 0.4, 'bs', 0.2, 0.2);
+        alongWall(function (c, fa, F, uu, vv) { cabinet(o, uu, vv, 0.62, 0.62, y, 0.9, WHITE, GREYT, 0.2); putM(MD.kitchenSink(), c[0], c[1], y + 0.9, fa); }, 0.64, 0.64, 0.9, 'bs', 0.2, 0.3);
+        for (var k11 = 0; k11 < 3; k11++) if (!alongWall(function (c, fa) { putM(MD.shelving(1.0, 1.9, 0.4, 5, k11 + 70), c[0], c[1], y, fa); }, 1.0, 0.4, 1.9, 'bs', 0.2, 0.3)) break;
+      } else if (kind === 'kiln') {   // the kiln, its controller on its side, shelves of pots waiting for their firing
+        alongWall(function (c, fa) { putM(MD.kiln(), c[0], c[1], y, fa); }, 1.0, 1.0, 1.25, 'bs', 0.2, 0.5);
+        alongWall(function (c, fa) { putM(MD.shelving(1.0, 1.9, 0.45, 5, 90), c[0], c[1], y, fa); }, 1.0, 0.45, 1.9, 'bs', 0.2, 0.4);
+      } else if (kind === 'darkroom') {   // benches with enlargers and their trays, a red safelight over each
+        for (var k12 = 0; k12 < 4; k12++) if (!alongWall(function (c, fa, F) { putM(MD.steelTable(1.6, 0.7), c[0], c[1], y, fa); putM(MD.enlarger(), c[0] - F[0] * 0.08, c[1] - F[1] * 0.08, y + 0.9, fa);
+            FB.add(MD.rbox(0.12, 0.08, 0.16, 0.02, 1), M4.trs(c[0] - F[0] * 0.3, y + 2.1, c[1] - F[1] * 0.3, fa, 1, 1, 1), hex('#ff2a12', 0.95), MT.paint); }, 1.6, 0.7, 0.9, 'bs', 0.2, 0.7)) break;
+      } else if (kind === 'server') {   // the comms cabinets, their lights winking behind the glass doors
+        for (var k13 = 0; k13 < 3; k13++) if (!alongWall(function (c, fa) { putM(MD.rack(), c[0], c[1], y, fa); }, 0.62, 1.0, 2.0, 'bs', 0.1, 0.6)) break;
+      } else if (kind === 'grounds') {   // the grounds staff's workshop: a bench and its tools, shelving, the bins of grit and salt
+        alongWall(function (c, fa) { putM(MD.workbench(1.8, 0.7, 0.9), c[0], c[1], y, fa); }, 1.8, 0.7, 0.9, 'bs', 0.5, 0.8);
+        for (var k14 = 0; k14 < 4; k14++) if (!alongWall(function (c, fa) { putM(MD.shelving(1.2, 2.0, 0.45, 5, k14 + 110), c[0], c[1], y, fa); }, 1.2, 0.45, 2.0, 'bs', 0.5, 0.6)) break;
+        alongWall(function (c, fa) { putM(MD.euroBin(), c[0], c[1], y, fa, { body: '#c9a227', lid: '#b38f1f' }); }, 1.3, 1.05, 1.3, 'bs', 0.5, 0.6);
+      } else if (kind === 'bins') {   // the bin store: a row of four-wheeled 1100-litre bins - general waste, recycling, food
+        var BINC = [['#2a2c2f', '#1f2123'], ['#2f5d9a', '#28518a'], ['#2f6b3a', '#2a5c33'], ['#7a7f86', '#6a6f75']];
+        for (var k15 = 0; k15 < 8; k15++) if (!alongWall(function (c, fa) { putM(MD.euroBin(), c[0], c[1], y, fa, { body: BINC[k15 % 4][0], lid: BINC[k15 % 4][1] }); }, 1.3, 1.05, 1.3, 'bs', 0.3, 0.6)) break;
+      } else if (kind === 'shower') {   // showers along the walls: valve, riser and head every 0.9 m
+        [-1, 1].forEach(function (sd) { for (var uS = 0.5; uS < Lr - 0.4; uS += 0.9) { var vS = sd * (Wd / 2 - 0.03), pS = at(o, uS, sd * (Wd / 2 - 0.1)), pW = at(o, uS, sd * (Wd / 2 + 0.06));
+          if (!solid(pW[0], pW[1], y, false) || solid(pS[0], pS[1], y, false) || doorZone(pS[0], pS[1], y)) continue;
+          var pS2 = at(o, uS, vS); putM(MD.shower(), pS2[0], pS2[1], y, Math.atan2(sd * o.s[1], -sd * o.s[0])); } });
+      } else if (kind === 'recording') {   // the recording studio: the mixing desk, its monitor speakers, a microphone on its stand, foam on the walls
+        alongWall(function (c, fa, F) { placeDesk(c[0], c[1], y, fa, 0.75, 1.6, 0.74); putM(MD.mixingDesk(), c[0] + F[0] * 0.02, c[1] + F[1] * 0.02, y + 0.74, fa);
+          var Sd = [-F[1], F[0]]; [-1, 1].forEach(function (e) { putM(MD.speaker(), c[0] - F[0] * 0.2 + Sd[0] * e * 0.62, c[1] - F[1] * 0.2 + Sd[1] * e * 0.62, y + 0.74, fa); });
+          placeTask(c[0] + F[0] * 0.75, c[1] + F[1] * 0.75, y, fa + Math.PI); }, 1.6, 0.75, 0.74, 'bs', 0.3, 0.8);
+        var mc = at(o, Lr / 2, 0); if (fitsW(Lr / 2, 0, 0.7, 0.7)) putM(MD.micStand(), mc[0], mc[1], y, o.a);
+        [-1, 1].forEach(function (sd) { for (var uA = 0.8; uA < Lr - 0.5; uA += 0.9) { var pA = at(o, uA, sd * (Wd / 2 - 0.03)), pW2 = at(o, uA, sd * (Wd / 2 + 0.12)); if (!solid(pW2[0], pW2[1], y + 1.0, false) || solid(pA[0], pA[1], y + 1.2, false)) continue;
+          FB.add(MD.rbox(0.05, 0.6, 0.6, 0.015, 1), M4.trs(pA[0], y + 1.1, pA[1], o.a, 1, 1, 1), hex(uA % 1.8 < 0.9 ? '#2b2e33' : '#3a3536'), MT.fabric); } });
+      } else if (kind === 'gym') {   // the gymnasium and sports hall: benches along the walls, a stack of mats; wall bars in the gymnasium
+        for (var k16 = 0; k16 < 4; k16++) if (!alongWall(function (c, fa) { putM(MD.gymBench(3.6), c[0], c[1], y, fa); }, 3.6, 0.4, 0.33, 's', 2.0, 0.6)) break;
+        if (/gymnasium/i.test(rmName + name)) alongWall(function (c, fa) { putM(MD.wallBars(4), c[0], c[1], y, fa); }, 3.6, 0.12, 2.6, 'b', 1.0, 0.6);
+        alongWall(function (c, fa) { for (var j = 0; j < 8; j++) FB.add(MD.rbox(1.8, 0.045, 0.9, 0.02, 1), M4.trs(c[0], y + j * 0.047, c[1], fa + Math.PI / 2, 1, 1, 1), hex(j % 2 ? '#2f5d9a' : '#28518a'), MT.fabric); }, 1.85, 0.95, 0.4, 'b', 1.0, 0.5);
+      } else if (kind === 'foyer') {   // the foyer and display: pupils' work on white plinths round the walls, a plant or two
+        for (var k17 = 0; k17 < 6; k17++) if (!alongWall(function (c, fa) { putM(MD.plinth(k17 % 3), c[0], c[1], y, fa + k17); }, 0.55, 0.55, 1.3, 'bs', 0.8, 0.8)) break;
+        for (var k18 = 0; k18 < 2; k18++) alongWall(function (c) { plantAt(c[0], c[1], y, k18 * 5 + 1); }, 0.5, 0.5, 1.4, 'bs', 0.8, 0.6);
       }
       if (kind === 'reception') {   // the reception counter behind the hatch: a desk along the screen, monitor and chair
         (S.parts || []).forEach(function (part) { var W = info.parts[part.id].W; part.levels.forEach(function (L) { if (Math.abs(L.y - y) > 0.3) return;
@@ -829,13 +1004,14 @@
             cabinet(q, 0.75, 0, Math.max(1.2, hl - 0.4), 0.7, y, 0.75, WHITE, WOOD);
             (hl > 2.6 ? [-hl / 4, hl / 4] : [0]).forEach(function (vv, i) { monitor(q, 0.8, vv, y, 1); chair(q, 1.45, vv, y, 1, i); }); }); }); });
       }
-      if (stats.items === n0 && kind !== 'cloaks' && kind !== 'changing' && kind !== 'kitchen') {   // (a small room the layout left empty: one desk and a chair)
+      if (stats.items === n0 && kind !== 'cloaks' && kind !== 'changing' && kind !== 'kitchen' && !KITS.test(kind)) {   // (a small room the layout left empty: one desk and a chair)
         var uu = Math.max(0.7, Math.min(Lr / 2, Lr - 0.9));
         var dq0 = at(o, uu, 0), narrow = ray(dq0[0], dq0[1], y, o.s[0], o.s[1]) + ray(dq0[0], dq0[1], y, -o.s[0], -o.s[1]) < 2.4;   // (a "room" that is really a stretch of corridor gets no desk)
         if (!narrow && fits(uu, 0, 1.2, 1.3, 0.02)) { table(o, uu, 0, 1.2, 0.6, y, 0.72); if (kind === 'office' || kind === 'reception') monitor(o, uu - 0.1, 0, y, 1); chair(o, uu + 0.5, 0, y, 1, ci++); seat(o, uu + 0.55, 0, y, name, kind); }
       }
       // ---- cosy cartoon touches (as in Pokemon Let's Go's rooms): a leafy plant in each back corner, a low bookcase of bright books
       //      on the back wall, a round rug in the offices and staff room ----
+      if (/^(class|ict|lab|art|music|staff|hekitchen|workshop|sysdesign|library)$/.test(kind)) alongWall(function (c, fa) { putM(MD.recycleBins(), c[0], c[1], y, fa); }, 1.06, 0.44, 0.84, 'sb', 0.9, 0.6);   // (v269: the room's general waste, paper and cans bins)
       if (/^(class|ict|office|staff|library|board|group|music|lab|art|chill|sysdesign)$/.test(kind)) {
         var POTS = ['#e2725b', '#f2c14e', '#4aa3df', '#ffffff', '#ff9ff3'].map(hex), GRN = ['#4caf50', '#66bb6a', '#2e9e5b'].map(hex);
         [[Lr - 0.45, Wd / 2 - 0.45], [Lr - 0.45, -(Wd / 2 - 0.45)], [0.55, Wd / 2 - 0.45]].forEach(function (q, qi) { if (qi === 2 && Lr < 8) return; if (!fits(q[0], q[1], 0.5, 0.5, 0.02)) return;
@@ -843,15 +1019,11 @@
           if (!cols.near(c[0], c[1]).some(function (k2) { if ((k2.kind !== 3 && k2.kind !== 4) || k2.y0 < y + 2 || k2.y0 > y + 9) return false; var l = cols.local(k2, c[0], c[1]); return Math.abs(l[0]) <= k2.hw && Math.abs(l[1]) <= k2.hd; })) return;   // (indoors only - a ceiling over it: a corner the rays put out on a terrace gets no pot)
           var lx0 = o.lx, lz0 = o.lz, dl = Math.hypot(c[0] - lx0, c[1] - lz0); for (var tt = 0.3; tt < dl - 0.3; tt += 0.15) if (solid(lx0 + (c[0] - lx0) * tt / dl, lz0 + (c[1] - lz0) * tt / dl, y, false)) return;   // (nor through a wall or a pane from the room's own label)
           if (ray(c[0], c[1], y, o.f[0], o.f[1]) + ray(c[0], c[1], y, -o.f[0], -o.f[1]) < 2.6 || ray(c[0], c[1], y, o.s[0], o.s[1]) + ray(c[0], c[1], y, -o.s[0], -o.s[1]) < 2.6) return;   // (nor in a passage)
-          FB.add(P.cyl(14, 1, 1, true), M4.trs(c[0], y + 0.22, c[1], 0, 0.42, 0.44, 0.42), pc, MT.paint);
-          [[0, 0.82, 0, 0.56], [0.14, 0.7, 0.08, 0.38], [-0.12, 0.68, -0.07, 0.4], [0.04, 1.06, -0.04, 0.36]].forEach(function (b2, i2) {
-            FB.add(P.sphere(10), M4.trs(c[0] + b2[0], y + b2[1], c[1] + b2[2], 0, b2[3], b2[3] * 0.92, b2[3]), GRN[(i2 + qi) % 3], MT.leaf); });
+          plantAt(c[0], c[1], y, ci * 3 + qi + Math.round(Math.abs(c[0] * 7 + c[1] * 3)));   // (v269: a real plant, grown leaf by leaf, in a glazed pot)
           cols.add(c[0], c[1], 0.24, 0.24, 0, y, y + 1.2, 7); stats.items++; });
         if (/^(class|library|office|group|staff)$/.test(kind) && Wd > 4) { var bw = Math.min(2.4, Wd * 0.35), bu = Lr - 0.25;
-          if (fits(bu, 0, bw, 0.34, 0.02)) { cabinet(o, bu, 0, bw, 0.34, y, 0.95, hex('#e0a96d'), hex('#cf9559'));
-            var BK = ['#e74c3c', '#3498db', '#f1c40f', '#2ecc71', '#9b59b6', '#e67e22', '#1abc9c'].map(hex);
-            [0.08, 0.52].forEach(function (sy, r) { for (var vv = -bw / 2 + 0.08, bi = 0; vv < bw / 2 - 0.08; vv += 0.085, bi++) { var hb = 0.28 + ((bi * 7 + r * 3) % 4) * 0.025, c = at(o, bu - 0.175, vv);
-              bx(c[0], c[1], y + sy, y + sy + hb, o.a, 0.07, 0.015, BK[(bi + r * 2) % 7], MT.paint); } }); } }
+          if (fits(bu, 0, bw, 0.34, 0.02)) { var lb = at(o, bu, 0); putM(MD.bookcase(bw, 0.95, 0.34, ci + Math.round(lb[0] * 3)), lb[0], lb[1], y, Math.atan2(o.f[1], -o.f[0]), { body: '#d8b483' });   // (v269: a real low bookcase, its books every size)
+            cols.add(lb[0], lb[1], bw / 2, 0.17, o.a, y, y + 0.95, 7); } }
         if (/^(office|staff|board|chill)$/.test(kind) && kind !== 'chill') { var rc = at(o, Lr / 2, 0), rr = Math.min(Lr, Wd) * 0.55;
           FB.add(P.cyl(28, 1, 1, true), M4.trs(rc[0], y + 0.018, rc[1], 0, rr, 0.01, rr), hex('#f6c35b'), MT.carpet);
           FB.add(P.cyl(28, 1, 1, true), M4.trs(rc[0], y + 0.022, rc[1], 0, rr * 0.7, 0.01, rr * 0.7), hex('#f08a5d'), MT.carpet); }
@@ -874,7 +1046,7 @@
         L.forEach(function (t) { if (t.__u || (t[0] !== 't' && t[0] !== 'b')) return; if (!onFloor(t[1], t[2]) || inCirc(t[1], t[2]) || !studyAt(t[1], t[2])) return;
           var a = Math.atan2(-Math.sin(t[5]), Math.cos(t[5]));
           if (pieceInDoor(t[1], t[2], y, a, t[3], t[4]) || solid(t[1], t[2], y, true)) return;
-          bx(t[1], t[2], y + 0.68, y + 0.72, a, t[3], t[4], WOOD, MT.wood);
+          bx(t[1], t[2], y + 0.68, y + 0.72, a, t[3], t[4], WOOD, MT.veneer);
           [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { var u = e[0] * (t[3] / 2 - 0.06), v = e[1] * (t[4] / 2 - 0.06); bx(t[1] + u * Math.cos(a) + v * Math.sin(a), t[2] - u * Math.sin(a) + v * Math.cos(a), y, y + 0.68, a, 0.04, 0.04, LEG, MT.metal); });
           cols.add(t[1], t[2], Math.max(0.12, t[3] / 2 - 0.1), Math.max(0.12, t[4] / 2 - 0.1), a, y, y + 0.72, 7); t.__u = 1; TT.push(t); LEFT++; (BC.__leftT = BC.__leftT || []).push([t[1], t[2], y]); });
         L.forEach(function (t) { if (t.__u || t[0] !== 'c') return; var nb = null, nd = 1.0;
@@ -906,7 +1078,7 @@
     (function () { var nbP = (S.parts || []).filter(function (p) { return p.id === 'nb1'; })[0], Wn = nbP && info.parts.nb1 && info.parts.nb1.W; if (!Wn) return;
       var y = 4.15, A = nbP.ang || 0, WT = hex('#f2f1ee'), AL = hex('#c9ccd0'), SCR = hex('#1a2433', 0.35), DK = hex('#2a2d31');
       function piece(lx, lz, y0, y1, w, d, col, mat, col7, rot) { var p = Wn(lx, lz); FB.add(PRIMS.topSides, M4.trs(p[0], (y0 + y1) / 2, p[1], A + (rot || 0), w, y1 - y0, d), col, mat); if (col7) cols.add(p[0], p[1], w / 2, d / 2, A + (rot || 0), y0, y1, 7); stats.items++; }
-      function desk(x0, z0, x1, z1) { piece((x0 + x1) / 2, (z0 + z1) / 2, y + 0.71, y + 0.74, x1 - x0, z1 - z0, WT, MT.wood, true); piece((x0 + x1) / 2, (z0 + z1) / 2, y, y + 0.71, x1 - x0 - 0.1, 0.04, AL, MT.metal); }
+      function desk(x0, z0, x1, z1) { piece((x0 + x1) / 2, (z0 + z1) / 2, y + 0.71, y + 0.74, x1 - x0, z1 - z0, WT, MT.veneer, true); piece((x0 + x1) / 2, (z0 + z1) / 2, y, y + 0.71, x1 - x0 - 0.1, 0.04, AL, MT.metal); }
       function imac(lx, lz, fx, fz) {   // facing (fx,fz) in the wing's frame
         var rot = fz !== 0 ? 0 : Math.PI / 2, w = 0.56;
         piece(lx, lz, y + 0.9, y + 1.33, fz !== 0 ? w : 0.025, fz !== 0 ? 0.025 : w, AL, MT.metal);
@@ -924,7 +1096,7 @@
       desk(-26.85, -125.95, -26.2, -121.85); [-124.0, -123.1].forEach(function (z) { imac(-26.6, z, 1, 0); seat(-25.8, z, -1, 0, k++); });
       desk(-18.3, -125.25, -17.65, -121.15); [-124.0, -123.1].forEach(function (z) { imac(-17.9, z, -1, 0); seat(-18.7, z, 1, 0, k++); });
       [[-26.5, -125.2], [-17.95, -121.9]].forEach(function (q) { piece(q[0], q[1], y + 0.74, y + 1.05, 0.45, 0.5, hex('#e6e6e2'), MT.paint); piece(q[0], q[1], y + 1.05, y + 1.08, 0.4, 0.3, DK, MT.paint); });   // (printers)
-      piece(-22.55, -123.8, y + 0.71, y + 0.74, 4.5, 1.0, WT, MT.wood, true); [-24.6, -22.55, -20.5].forEach(function (x) { piece(x, -123.8, y, y + 0.71, 0.05, 0.8, AL, MT.metal); });
+      piece(-22.55, -123.8, y + 0.71, y + 0.74, 4.5, 1.0, WT, MT.veneer, true); [-24.6, -22.55, -20.5].forEach(function (x) { piece(x, -123.8, y, y + 0.71, 0.05, 0.8, AL, MT.metal); });
       for (var x = -24.4; x <= -20.55; x += 0.77) { seat(x, -124.6, 0, 1, k++); seat(x, -123.0, 0, -1, k++); }
     })();
     // the Kiln Room (Level 01, art department; north wing's frame), as the sheet draws it: the kiln - a 1.05 x 0.6 m box - standing
@@ -938,7 +1110,7 @@
       piece(-0.08, -127.58, y + 0.55, y + 0.8, 0.22, 0.04, KD, MT.metal);            //  the controller on its front, with its readout
       piece(-0.08, -127.555, y + 0.7, y + 0.75, 0.14, 0.012, hex('#d23b2a'), MT.paint);
       piece(-0.575, -127.9, y + 0.98, y + 1.4, 0.12, 0.12, KS, MT.metal);           //  the vent flue
-      piece(-0.625, -126.7, y + 0.86, y + 0.9, 3.65, 0.42, BR, MT.wood, true);        // the bench
+      piece(-0.625, -126.7, y + 0.86, y + 0.9, 3.65, 0.42, BR, MT.veneer, true);        // the bench
       piece(-0.625, -126.7, y, y + 0.86, 3.6, 0.38, hex('#cfc8bb'), MT.paint);
     })();
     // Portora House's Ground and First Floors furnished exactly as their sheets draw them (data/ph_furn.js, tools/eis/ph_furn_extract.py):
@@ -975,7 +1147,7 @@
           if (k === 'h' || k === 'r') { var R2 = it[3], hgt = 0.72; if (k === 'r' && R2 < 0.33) { if (blocked(x, z, y, 0.05)) return;   // (a stool or a pouffe)
               FB.add(P.cyl(14, 1, 1, true), M4.trs(x, y + 0.22, z, 0, R2 * 2, 0.44, R2 * 2), SOFA[ci++ % 3], MT.fabric || MT.paint); cols.add(x, z, R2 * 0.7, R2 * 0.7, 0, y, y + 0.44, 7); stats.items++; return; }
             if (blocked(x, z, y, 0.1)) return;
-            FB.add(P.cyl(k === 'h' ? 6 : 20, 1, 1, true), M4.trs(x, y + hgt - 0.02, z, k === 'h' ? -it[5] : 0, R2 * 2, 0.04, R2 * 2), TOP, MT.wood);
+            FB.add(P.cyl(k === 'h' ? 6 : 20, 1, 1, true), M4.trs(x, y + hgt - 0.02, z, k === 'h' ? -it[5] : 0, R2 * 2, 0.04, R2 * 2), TOP, MT.veneer);
             FB.add(P.cyl(8, 1, 1, false), M4.trs(x, y + (hgt - 0.04) / 2, z, 0, 0.08, hgt - 0.04, 0.08), LEG, MT.metal);
             FB.add(P.cyl(12, 1, 1, true), M4.trs(x, y + 0.01, z, 0, 0.5, 0.02, 0.5), LEG, MT.metal);
             cols.add(x, z, R2 * 0.72, R2 * 0.72, 0, y, y + hgt, 7); stats.items += 3; placed.push([x, z, Y, R2]);

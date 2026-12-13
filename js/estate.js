@@ -287,10 +287,10 @@
     //  game's frame; the owner's word that it comes out just off the car park, between the two. A tread every 0.35 m, each set on the
     //  highest ground under it and never lower than the one below, so the flight climbs the bank and turns into a level walk where
     //  the ground does; a landing every 14 steps; a steel handrail on posts down its north side ----------
-    (function () {
+    function flight(LINE, WID) {
       // (v215: the flight ends at the footway at the top of the bank; OSM's way runs on along the drive to Portora House, and laid as
       //  steps with a handrail it fenced the road off between the house and the car park)
-      var LINE = [[128.08, 31.9], [97.48, 10.6], [58.91, 2.06]], WID = 1.5, TR = 0.35, CON = hex('#a9a59c'), NOSE = hex('#8f8b83'), RAIL = hex('#3a4046');
+      var TR = 0.35, CON = hex('#a9a59c'), NOSE = hex('#8f8b83'), RAIL = hex('#3a4046');
       var pts = [], acc = 0;
       for (var i = 0; i < LINE.length - 1; i++) { var a = LINE[i], b = LINE[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / TR));
         for (var k = 0; k < n; k++) { var u = (k + 0.5) / n; pts.push({ x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, dx: (b[0] - a[0]) / L, dz: (b[1] - a[1]) / L, len: L / n }); } }
@@ -316,8 +316,12 @@
           B.add(BC.P.box(), M4.trs(mx, my, mz, ya, Math.hypot(dl, ry - prev[2]) + 0.01, 0.045, 0.045, 0, pit), RAIL, MT.metal);
           cols.add(mx, mz, dl / 2 + 0.01, 0.05, ya, Math.min(ry, prev[2]) - 0.9, Math.max(ry, prev[2]) + 0.05, 8); }
         prev = [px, pz, ry]; });
-      BC.BOAT_STEPS = { line: LINE, width: WID };   // (for the trees: none on the flight - js/trees.js)
-    })();
+    }
+    // (v269: on up the last of the bank to the footway itself - it had stopped 2.6 m short of it, the path above out of reach)
+    var BLINE = [[128.08, 31.9], [97.48, 10.6], [58.91, 2.06], [53.0, 0.75]]; flight(BLINE, 1.5);
+    BC.BOAT_STEPS = { line: BLINE, width: 1.5 };   // (for the trees: none on the flight - js/trees.js)
+    // (v269) steps up the grass bank south of the school, from the lower field to the level ground by the courts
+    flight([[-23.4, -163.2], [-16.4, -163.2]], 2.0);
 
     // ---------- the boat compound (v202): where the old swimming pool stood, inside Portora Gates - the Old Swimming Pool car park runs
     //  on into a steel-fenced compound where the club keeps its boats (OpenStreetMap: parking way 255709086 'Old Swimming Pool car park',

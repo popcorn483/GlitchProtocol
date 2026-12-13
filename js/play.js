@@ -2361,7 +2361,7 @@
         var f = RP.floorUnder(e.x, e.z, e.y + 0.5, 0.2); if (e.y <= f) { e.y = f; e.vy = 0; e.onGround = true; } else e.onGround = e.y - f < 0.05; },
       zones: [
         { name: 'Front Lawns', x: -8, z: 55, r: 24, lvl: 1 }, { name: 'The Drive', x: -40, z: 130, r: 26, lvl: 3 }, { name: 'Boat Club Shore', x: 112, z: 55, r: 22, lvl: 5 },
-        { name: 'Eisenhower Fields', x: 62, z: -205, r: 40, lvl: 6, big: 1 }, { name: 'Rugby Pitches', x: -75, z: -420, r: 45, lvl: 9, big: 1 },
+        { name: 'Eisenhower Fields', x: 63.35, z: -247.6, r: 26, lvl: 6, big: 1 }, { name: 'Rugby Pitches', x: -75, z: -420, r: 45, lvl: 9, big: 1 },
         { name: 'Castle Shore', x: 18, z: -592, r: 22, lvl: 12, boss: 1 }]
     };
     BC.Combat.init({ R: R, W: CW, player: me, cam: { get eye() { return RP.cam ? RP.cam.eye : [me.x, me.y + 1.6, me.z]; }, get target() { return RP.cam ? RP.cam.target : [me.x - Math.sin(me.yaw), me.y + 1.6, me.z - Math.cos(me.yaw)]; } },

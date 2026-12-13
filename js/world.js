@@ -247,7 +247,9 @@
     var qx = x * 4, qz = z * 4, key = -1;
     if (RGD !== null && qx === Math.round(qx) && qz === Math.round(qz) && qx > -8000 && qx < 8000 && qz > -8000 && qz < 8000) { key = (qx + 8000) * 16000 + qz + 8000; var hv = TMEMO.get(key); if (hv !== undefined) return hv; }
     var h = terrainOwn(x, z); if (courtyard(x, z) === null) h = roadGraded(x, z, h);   // (the survey stands where it reaches; the OS roads graded in)
-    for (var kf = 0; kf < FLAT.length; kf++) { var ff = FLAT[kf]; if (ff[3] !== 'final') continue; var fb = ff.box; if (x < fb[0] || x > fb[2] || z < fb[1] || z > fb[3]) continue; h = bank(h, ff[1], polyDist(x, z, ff[0]), ff[2]); }   // (a pad the roads may not undo)
+    for (var kf = 0; kf < FLAT.length; kf++) { var ff = FLAT[kf]; if (ff[3] !== 'final') continue; var fb = ff.box; if (x < fb[0] || x > fb[2] || z < fb[1] || z > fb[3]) continue; h = bank(h, ff[1], polyDist(x, z, ff[0]), ff[2]); }
+    if (x > 12 && x < 36 && z > -36 && z < -6) {   // (v269: no mound east of Portora House - the survey's heap; the ground stays at the school's level to x 27.5 and falls from there to the field)
+      var capH = x <= 27.5 ? 0 : -(x - 27.5) * 0.28, kE = Math.max(0, Math.min(1, Math.min(x - 12, 36 - x, z + 36, -6 - z) / 3)); h = h + (Math.min(h, capH) - h) * kE; }   // (a pad the roads may not undo)
     if (key >= 0) TMEMO.set(key, h);
     return h;
   }
@@ -1600,8 +1602,8 @@
       var trees = 0;   // (the video: five trees, the rest boulders packed close with clipped shrubs between)
       spots.forEach(function (q, i) { var px = q[0], pz = q[1], h = q[2], t = [0, 0, 1, 0, 2, 0, 0, 1][i % 8];
         if (t === 2 && trees >= 5) t = 0; if (t === 2) trees++;
-        if (t === 0) { var sc = 2.3 + (i % 4) * 0.35; B.add(boulder(i * 7 + 3), M4.trs(px, h + sc * 0.2, pz, i * 0.9, sc * 1.2, sc * 0.75, sc), ROCK[i % 3], MT.stone);
-          if (i % 3 === 0) B.add(boulder(i * 7 + 5), M4.trs(px + 0.9, h + sc * 0.12, pz - 0.6, i, sc * 0.8, sc * 0.55, sc * 0.7), ROCK[(i + 1) % 3], MT.stone);
+        if (t === 0) { var sc = 2.3 + (i % 4) * 0.35; B.add(BC.MODELS.rock(i % 7), M4.trs(px, h - sc * 0.06, pz, i * 0.9, sc * 0.6, sc * 0.52, sc * 0.5), ROCK[i % 3], MT.stone);   // (v269: a real boulder - rounded, with fracture faces across it)
+          if (i % 3 === 0) B.add(BC.MODELS.rock(7 + i % 5), M4.trs(px + 0.9, h - sc * 0.05, pz - 0.6, i, sc * 0.4, sc * 0.36, sc * 0.35), ROCK[(i + 1) % 3], MT.stone);
           cols.add(px, pz, sc * 0.55, sc * 0.5, i * 0.9, h - 0.3, h + sc * 0.5, 1); }
         else if (t === 1) { RG_SHRUBS.push([px, h, pz, 1.3 + (i % 3) * 0.2]); RG_SHRUBS.push([px + 0.5, h, pz - 0.4, 1.0]); }   // (clipped shrubs, as the planting beds' own)
         else { FOREST.add(px, h, pz, 'young', 0.8 + (i % 3) * 0.08, 500 + i); cols.add(px, pz, 0.18, 0.18, 0, h, h + 5, 6); } });
@@ -1821,7 +1823,7 @@
         [[-0.6, -0.65], [0.6, -0.65], [-0.6, 0.65], [0.6, 0.65]].forEach(function (s2) { var sx = x + s2[0] * Math.cos(0.33) + s2[1] * Math.sin(0.33), sz = z - s2[0] * Math.sin(0.33) + s2[1] * Math.cos(0.33);
           B.add(P.cyl(10, 1, 1, true), M4.trs(sx, 4.5 + 0.45, sz, 0, 0.36, 0.06, 0.36), SPLASH[(n++) % 5], MT.paint); B.add(P.cyl(6, 1, 1, false), M4.trs(sx, 4.5 + 0.21, sz, 0, 0.06, 0.42, 0.06), RL, MT.metal); }); });
       [[31.6, -129.0], [56.0, -121.6], [49.6, -101.0], [28.2, -108.6]].forEach(function (q) { var x = q[0], z = q[1]; if (!inPoly(x, z, TER)) return;
-        B.add(P.box(), M4.trs(x, 4.5 + 0.3, z, 0.33, 1.0, 0.6, 1.0), hex('#8a8f96'), MT.concrete); B.add(P.sphere(10), M4.trs(x, 4.5 + 0.95, z, 0, 1.1, 0.8, 1.1), hex('#5aa83c'), MT.leaf); cols.add(x, z, 0.5, 0.5, 0.33, 4.5, 5.1, 7); });
+        B.add(BC.MODELS.rbox(1.0, 0.6, 1.0, 0.03, 1), M4.trs(x, 4.5, z, 0.33, 1, 1, 1), hex('#8a8f96'), MT.concrete); BC.MODELS.place(B, hex, MT, BC.MODELS.plant(['palm', 'rubber'][Math.round(x) % 2 ? 1 : 0], Math.round(z) % 4, 'cyl'), x, 4.5 + 0.6 - 0.385 * 1.4, z, x, null, 1.4); /* (v269: a real plant in the planter) */ cols.add(x, z, 0.5, 0.5, 0.33, 4.5, 5.1, 7); });
     })();
     // ---- Portora House: its Georgian front as photographed (carried over from the first version of the game) on the plans' walls:
     //      pavilion | Tuscan portico | seven-bay centre of three storeys | Tuscan portico | pavilion; quoins, string course and

@@ -135,7 +135,7 @@
   // Materials (procedural textures in the shader):
   // 0 painted/plastic 1 grass 2 asphalt 3 paving 4 brick 5 plaster 6 wood 7 sand 8 water 9 metal
   // 10 glass 11 roof tiles 12 rock 13 foliage 14 bark 15 dark glossy tiles 16 concrete
-  var MAT = { toy: 28, toyMetal: 29, stone: 27, chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 };
+  var MAT = { toy: 28, toyMetal: 29, stone: 27, chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 , veneer: 30, fabric: 31, steel: 32, plastic: 33, ceramic: 34, mirror: 35 };
   // (v215: a builder's vertices kept in growable Float32Arrays, not plain arrays pushed one number at a time - the school's ten million
   //  corners went in four times faster, in half the memory, and go to the graphics card as they are. GA.push still takes any
   //  number of values, for the few places that add their own triangles)
@@ -145,7 +145,7 @@
   GA.prototype.data = function () { return this.a.subarray(0, this.n); };
   Object.defineProperty(GA.prototype, 'length', { get: function () { return this.n; } });
   function gaData(x) { return x && x.a instanceof Float32Array ? x.a.subarray(0, x.n) : x; }
-  var ROTM = { 3: 1, 4: 1, 5: 1, 6: 1, 11: 1, 15: 1, 16: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 1, 23: 1 };   // (the materials whose pattern follows a turned piece)
+  var ROTM = { 3: 1, 4: 1, 5: 1, 6: 1, 11: 1, 15: 1, 16: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 1, 23: 1, 30: 1, 31: 1, 32: 1 };   // (the materials whose pattern follows a turned piece)
   function Builder() { this.p = new GA(); this.n = new GA(); this.c = new GA(1024); this.m = new GA(256); this.count = 0; this.mat = 0; }
   // one vertex: position, normal, colour (r, g, b, emissive), material
   Builder.prototype.v = function (x, y, z, nx, ny, nz, r, g, b, e, m) {
@@ -568,8 +568,25 @@
     '  } else if (m == 14.0) {', // bark
     '    float ba = atan(n.z, n.x); float fur = n2(vec2(ba*7.0, p.y*1.1))*0.6 + n2(vec2(ba*26.0, p.y*5.0))*0.4;',   // (bark: deep vertical furrows and plates, greener on the shaded side)
     '    base *= 0.45 + 0.75*fur; base = mix(base, base*vec3(0.75, 0.95, 0.6), smoothstep(0.2, -0.6, n.x*uSun.x + n.z*uSun.z)*0.45); flat0 = base; spec = 0.04;',
+    // (v269) the furniture's own materials
+    '  } else if (m == 30.0) {', // veneer and laminate (desk, table and cabinet tops): one long sheet - a fine straight grain with a gentle figure, under a satin lacquer
+    '    vec2 w = abs(n.y) > 0.6 ? uvH : uvW.yx; float fig = fbm(vec2(w.x*0.45, w.y*3.0));',   // (on an upright face - a door, a cabinet side - the grain runs up it)
+    '    float gr = n2(vec2(w.x*1.6, w.y*110.0 + fig*9.0))*0.6 + n2(vec2(w.x*0.7, w.y*31.0 + fig*4.0))*0.4;',
+    '    base *= (0.9 + 0.14*fig) * (0.92 + 0.12*mix(gr, 0.5, lodF)); spec = 0.3; shin = 40.0;',
+    '  } else if (m == 31.0) {', // upholstery: a fine woven fabric, soft and matt, the light wrapping round its folds
+    '    vec2 w = abs(n.y) > 0.6 ? uvH : uvW; float wv = mix(n2(w*vec2(170.0, 45.0))*0.5 + n2(w*vec2(45.0, 170.0))*0.5, 0.5, lodF);',
+    '    base *= (0.86 + 0.2*wv) * (0.95 + 0.08*n2(w*3.0)); spec = 0.03; shin = 6.0; wrap = 0.3;',
+    '  } else if (m == 32.0) {', // brushed stainless steel: fine straight brushing, bright, a soft sheen
+    '    vec2 w = abs(n.y) > 0.6 ? uvH : uvW; float br = mix(n2(vec2(w.x*2.0, w.y*380.0))*0.6 + n2(vec2(w.x*0.5, w.y*90.0))*0.4, 0.5, lodF);',
+    '    base *= 0.84 + 0.24*br; spec = 1.0; shin = 54.0; refl = 0.12;',
+    '  } else if (m == 33.0) {', // satin plastic (monitors, chair shells, cases): a faint orange-peel texture, a soft broad sheen
+    '    base *= 0.97 + 0.05*mix(n2(p.xz*90.0 + p.y*70.0), 0.5, lodF); spec = 0.32; shin = 30.0; wrap = 0.08;',
+    '  } else if (m == 34.0) {', // glazed ceramic (pans, basins, plant pots): smooth and glossy, a crisp highlight, a little reflection
+    '    spec = 1.0; shin = 110.0; refl = 0.18; wrap = 0.05;',
+    '  } else if (m == 35.0) {', // a mirror: silvered glass - a crisp highlight and the room in it
+    '    base = toLin(vec3(0.3, 0.32, 0.33)); flat0 = base; spec = 1.5; shin = 260.0; refl = 1.0; wrap = 0.0;',
     '  } else {',
-    '    spec = 0.55; shin = 48.0; wrap = 0.45;',  // glossy plastic: soft wrap lighting like a toy
+    '    spec = mix(0.55, 0.26, uReal); shin = mix(48.0, 34.0, uReal); wrap = mix(0.45, 0.16, uReal);',  // painted: glossy plastic with soft wrap light like a toy in the stylised looks; in the photo-real look a satin paint
     '  }',
     // (v266, realistic) the HD detail on the surface, fading with its mipmaps into the distance; a grime of big soft blotches on the walls
     //  and paths outside; and the wet: on tarmac and paving outdoors, dark damp patches and puddles that mirror the sky
@@ -616,7 +633,7 @@
     '  float d = max((dot(n, uSun) + wrap) / (1.0 + wrap), 0.0);',
     '  float hemi = n.y*0.5+0.5;',
     '  vec3 amb = mix(uGround, uSky, hemi) * ao;',
-    '  if (abs(n.y) < 0.6 && m != 10.0 && m != 8.0 && m < 27.5) { vec2 sd = normalize(uSun.xz + vec2(0.0001, 0.0)); amb *= 0.86 + 0.28 * (dot(normalize(n.xz + vec2(0.0001, 0.0)), sd) * 0.5 + 0.5); }',
+    '  if (abs(n.y) < 0.6 && m != 10.0 && m != 8.0 && (m < 27.5 || m > 29.5)) { vec2 sd = normalize(uSun.xz + vec2(0.0001, 0.0)); amb *= 0.86 + 0.28 * (dot(normalize(n.xz + vec2(0.0001, 0.0)), sd) * 0.5 + 0.5); }',
     '  if (m == 5.0 || m == 21.0 || m == 22.0 || inF > 0.5) amb = mix(amb, vec3(dot(amb, vec3(0.333))) * vec3(1.05, 1.0, 0.92), 0.55);',   // (indoors the light is the LED panels\' neutral white, not the blue of the sky)   // (v232: walls facing the light's side brighter than the ones turned away - the room reads in 3D, not as one flat white)
     '  amb = mix(amb, vec3(dot(amb, vec3(0.333))) * vec3(1.06, 1.0, 0.9), 0.55 * uToon * (1.0 - uCool));',
     '  amb = mix(amb, amb * vec3(0.86, 0.93, 1.12), uCool * (m == 2.0 ? 0.35 : 1.0));',   // (tarmac in shade stays grey, not blue)   // (painted adventure look: shade is cool blue-violet, sunlight warm)   // (cartoon: warm, neutral shade - no cold blue cast indoors)
@@ -653,7 +670,9 @@
     '    if (inF > 0.5 && r.y > 0.04) { float hsF = mod(p.y + 0.2, 4.15) - 0.2, tc = (3.9 - hsF) / r.y; vec2 tt = rotQ(p.xz + r.xz * tc) / 0.6, ff = fract(tt), pm2 = mod(floor(tt), vec2(4.0, 3.0));',
     '      float bl = clamp(0.12 + tc * 0.025, 0.12, 0.45), ld = (pm2.x < 0.5 && pm2.y < 1.5) ? smoothstep(0.0, bl, ff.x) * smoothstep(1.0, 1.0 - bl, ff.x) * smoothstep(0.0, bl, ff.y) * smoothstep(1.0, 1.0 - bl, ff.y) : 0.0;',
     '      rc = mix(vec3(0.4, 0.4, 0.41), vec3(1.55, 1.52, 1.46), ld) * mix(1.0, 0.6, smoothstep(6.0, 30.0, tc)); }',   // (the ceiling tiles grey, its LED panels bright; softer and dimmer the further the reflection travels)
-    '    col = mix(col, rc, refl*(0.08 + 0.92*fres) + refl*0.25*(1.0-fres)*(m == 10.0 ? 1.0 : 0.0)); }',
+    '    if (m == 35.0) { float yy = r.y * 0.5 + 0.5, pn = step(0.5, fract(dot(p.xz, vec2(0.7, 0.7)) * 0.8 + r.x * 3.0));',   // (a mirror shows the room: pale walls, the bright ceiling over them, the darker floor under)
+    '      rc = mix(mix(vec3(0.16, 0.15, 0.14), vec3(0.62, 0.61, 0.58) * (0.92 + 0.1 * pn), smoothstep(0.25, 0.4, yy)), vec3(1.1, 1.08, 1.04), smoothstep(0.72, 0.8, yy)); fres = 0.0; }',
+    '    col = mix(col, rc, refl*(0.08 + 0.92*fres) + refl*0.25*(1.0-fres)*(m == 10.0 ? 1.0 : 0.0) + (m == 35.0 ? 0.72 : 0.0)); }',
     '  col += fres * uSky * (0.12 + wrap*0.5*(1.0 - tl)) * ao * (1.0 - 0.6*tl) + emis;',
     '  col = mix(col, col * vec3(0.9, 0.95, 1.08), uCool * (1.0 - lit) * (m == 2.0 ? 0.2 : 0.45));',
     '  col += uRim * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16 * ao * (1.0 - abs(n.y)) * (vec3(0.9) + uSky);',
