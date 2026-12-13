@@ -24,3 +24,6 @@ S.save()
 p = '../../data/seal.js'; s = open(p).read(); i = s.index('BC.SEAL = ') + 10; j = s.index('];', i) + 1; A = json.loads(s[i:j])
 B = [q for q in A if not (abs(q[0]) < 0.01 and -37.8 < q[2] < -34.4 and -87.8 < q[3] < -84.3)]
 print('seals out', len(A) - len(B)); open(p, 'w').write(s[:i] + json.dumps(B, separators=(',', ':')) + s[j:])
+# (v274) the entrance screen glazed after all - its doors open onto the top of the outside steps, with no landing built - and two
+#  more ways out found by the gap audit's walk to the open: the stage lobby's exit door (its tag too deep to be built as a door), the
+#  curtain wall west of the foyer (2.3 m of it missing) and a slit between two panes at the Manufacture facade's corner

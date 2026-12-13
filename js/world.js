@@ -2074,7 +2074,8 @@
     //  game's own colliders - a slab just under the floor, so that where there is floor the floor shows and where there was a gap it is closed
     if (BC.PATCH && !/[?&]patch=0/.test(location.search)) BC.PATCH.forEach(function (q) {
       var Y = q[0], cx = q[1], cz = q[2], Lq = q[3], Tq = q[4], a = q[5], tim = q[6];
-      B.add(BC.P.box(), BC.M4.trs(cx, Y - 0.103, cz, a, Lq, 0.2, Tq), tim ? COL.timber : COL.vinyl, tim ? MT.wood : MT.tile);
+      B.add(BC.P.box(), BC.M4.trs(cx, Y - 0.103, cz, a, Lq, 0.2, Tq), tim === 2 ? COL.roof : tim ? COL.timber : COL.vinyl, tim === 2 ? MT.roof || MT.concrete : tim ? MT.wood : MT.tile);   // (2: under a roof, not a room - the roof's own finish)
+      if (tim === 2) B.add(BC.P.box(), BC.M4.trs(cx, Y - 0.206, cz, a, Lq, 0.012, Tq), COL.ceiling, MT.plaster);   // (and seen from the room below, a ceiling)
       cols.add(cx, cz, Lq / 2, Tq / 2, a, Y - 0.2, Y - 0.003, 3); });
     if (BC.estate) BC.estate({ B: B, G: G, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt, letters: function (s, p, ux, uz, nx, nz, y, px, col) { BC.blockText(B, s, p, ux, uz, nx, nz, y, px, col, MT); }, font: function (s, p, ux, uz, nx, nz, y, h, col, opt) { BC.fontText(B, s, p, ux, uz, nx, nz, y, h, col, MT, opt); } });   // (js/estate.js)
     if (BC.buildSteele) BC.buildSteele({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS });

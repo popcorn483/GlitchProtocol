@@ -105,7 +105,77 @@ for Y in (-4.15, 0.0, 4.15):
                 mk = np.zeros((int(half[:, 1].max() - half[:, 1].min()) + 3, int(half[:, 0].max() - half[:, 0].min()) + 3), np.uint8); ox, oz = half[:, 0].min() - 1, half[:, 1].min() - 1
                 mk[(half[:, 1] - oz).astype(int), (half[:, 0] - ox).astype(int)] = 1; mm, ll = cv2.connectedComponents(mk, connectivity=8)
                 for k2 in range(1, mm): yy, xx = np.nonzero(ll == k2); stack.append(np.float32(np.stack([xx + ox, yy + oz], 1)))
-    res[str(Y)] = {'leakcells': int(leak.sum()), 'leaks': leaks, 'slits': slits, 'fgaps': fgaps, 'frects': frects}
+    FU = np.zeros_like(B)
+    for c in D['L']:
+        if c[0] == 3 and abs(c[7] - (Y + 4.15)) < 0.35: fill(FU, c)
+    FUd = cv2.dilate(FU, np.ones((9, 9), np.uint8))
+    # (d) ceiling gaps: a floor with open sky over it, just inside the walls from a covered room (the slab above stopping short of the facade)
+    crects = []
+    if Y < 2:
+        Cd = C.copy()
+        for it in range(7): Cd = cv2.dilate(Cd, np.ones((3, 3), np.uint8)) & (1 - B) & (1 - BV)
+        cg = (Cd & (1 - C) & F & cv2.dilate(B | BV, np.ones((7, 7), np.uint8))).astype(np.uint8)
+        m5, lab5, st5, cen5 = cv2.connectedComponentsWithStats(cg, connectivity=8)
+        for i in range(1, m5):
+            if st5[i, 4] < 8: continue
+            x0, y0, w, h = st5[i, 0], st5[i, 1], st5[i, 2], st5[i, 3]; ys, xs = np.nonzero(lab5[y0:y0 + h, x0:x0 + w] == i)
+            P2 = np.float32(np.stack([xs + x0, ys + y0], 1)); (cx2, cz2), (w2, h2), a2 = cv2.minAreaRect(P2)
+            if min(w2, h2) <= 9: crects.append([round(X0 + cx2 * ST, 3), round(Z0 + cz2 * ST, 3), round((w2 + 1) * ST, 3), round((h2 + 1) * ST, 3), round(a2, 2), int(FUd[int(cz2), int(cx2)] == 0)])
+    # (e) pockets: a notch in a room with neither floor nor ceiling (a bay, a recess the slabs missed) - small, open to the room
+    prects = []
+    Fk = F.copy()
+    for c in D['L']:
+        if c[0] == 5 and c[6] < Y + 1.5 and c[7] > Y - 4.5: fill(Fk, c)
+    BB = cv2.dilate((B | BV).astype(np.uint8), np.ones((3, 3), np.uint8))
+    pk = ((1 - BB) & (1 - Fk) & (1 - C)).astype(np.uint8)
+    m6, lab6, st6, cen6 = cv2.connectedComponentsWithStats(pk, connectivity=4)
+    room = ((1 - B) & F & C).astype(np.uint8)
+    for i in range(1, m6):
+        if st6[i, 4] < 12 or st6[i, 4] > 20 / (ST * ST): continue
+        x0, y0, w, h = st6[i, 0], st6[i, 1], st6[i, 2], st6[i, 3]; pad = 3
+        if x0 < pad or y0 < pad or x0 + w + pad >= NX or y0 + h + pad >= NZ: continue
+        sub = (lab6[y0 - pad:y0 + h + pad, x0 - pad:x0 + w + pad] == i).astype(np.uint8); ring = cv2.dilate(sub, np.ones((3, 3), np.uint8)) & (1 - sub)
+        nb_ = ring & (1 - BB[y0 - pad:y0 + h + pad, x0 - pad:x0 + w + pad]); rr = room[y0 - pad:y0 + h + pad, x0 - pad:x0 + w + pad][nb_ > 0]
+        if rr.size == 0: continue
+        if rr.mean() < 0.3: continue
+        ys, xs = np.nonzero(sub); stack = [np.float32(np.stack([xs + x0 - pad, ys + y0 - pad], 1))]
+        while stack:
+            P2 = stack.pop(); (cx2, cz2), (w2, h2), a2 = cv2.minAreaRect(P2); area = (w2 + 1) * (h2 + 1)
+            if len(P2) >= 0.6 * area or max(w2, h2) < 6:
+                if len(P2) >= 4: prects.append([round(X0 + cx2 * ST, 3), round(Z0 + cz2 * ST, 3), round((w2 + 1) * ST, 3), round((h2 + 1) * ST, 3), round(a2, 2), int(FUd[min(NZ - 1, int(cz2)), min(NX - 1, int(cx2))] == 0)])
+                continue
+            t = math.radians(a2 if w2 >= h2 else a2 + 90); u = (P2[:, 0] - cx2) * math.cos(t) + (P2[:, 1] - cz2) * math.sin(t)
+            for half in (P2[u < 0], P2[u >= 0]):
+                if len(half) >= 4: stack.append(half)
+    # (f) wide strips: up to 1.25 m between a floor's edge and a full-height wall or glazing, with nothing under foot (and often open
+    #  sky over it) - the slabs stopping short of a facade
+    wrects = []
+    G2 = Fk.copy()
+    for it in range(25): G2 = cv2.dilate(G2, np.ones((3, 3), np.uint8)) & (1 - B) & (1 - BV)
+    Gs = (G2 & (1 - Fk)).astype(np.uint8)
+    m7, lab7, st7, cen7 = cv2.connectedComponentsWithStats(Gs, connectivity=8)
+    for i in range(1, m7):
+        if st7[i, 4] < 30 or st7[i, 4] > 25 / (ST * ST): continue
+        x0, y0, w, h = st7[i, 0], st7[i, 1], st7[i, 2], st7[i, 3]; pad = 3
+        if x0 < pad or y0 < pad or x0 + w + pad >= NX or y0 + h + pad >= NZ: continue
+        sub = (lab7[y0 - pad:y0 + h + pad, x0 - pad:x0 + w + pad] == i).astype(np.uint8); ring = cv2.dilate(sub, np.ones((3, 3), np.uint8)) & (1 - sub)
+        bvr = BV[y0 - pad:y0 + h + pad, x0 - pad:x0 + w + pad][ring > 0].mean(); fr = Fk[y0 - pad:y0 + h + pad, x0 - pad:x0 + w + pad][ring > 0].mean()
+        rl = (B & (1 - BV))[y0 - pad:y0 + h + pad, x0 - pad:x0 + w + pad][ring > 0].mean()
+        if bvr < 0.12 or fr < 0.12 or rl > 0.05: continue
+        ys, xs = np.nonzero(sub); P0 = np.float32(np.stack([xs + x0 - pad, ys + y0 - pad], 1)); (cxa, cza), (wa, ha), aa = cv2.minAreaRect(P0)
+        if min(wa, ha) > 26: continue
+        stack = [P0]
+        while stack:
+            P2 = stack.pop(); (cx2, cz2), (w2, h2), a2 = cv2.minAreaRect(P2); area = (w2 + 1) * (h2 + 1)
+            if len(P2) >= 0.6 * area or max(w2, h2) < 6:
+                if len(P2) >= 4:
+                    cov = C[np.clip(P2[:, 1].astype(int), 0, NZ - 1), np.clip(P2[:, 0].astype(int), 0, NX - 1)].mean()
+                    wrects.append([round(X0 + cx2 * ST, 3), round(Z0 + cz2 * ST, 3), round((w2 + 1) * ST, 3), round((h2 + 1) * ST, 3), round(a2, 2), round(float(cov), 2)])
+                continue
+            t = math.radians(a2 if w2 >= h2 else a2 + 90); u = (P2[:, 0] - cx2) * math.cos(t) + (P2[:, 1] - cz2) * math.sin(t)
+            for half in (P2[u < 0], P2[u >= 0]):
+                if len(half) >= 4: stack.append(half)
+    res[str(Y)] = {'wrects': wrects, 'prects': prects, 'crects': crects, 'leakcells': int(leak.sum()), 'leaks': leaks, 'slits': slits, 'fgaps': fgaps, 'frects': frects}
     print(Y, 'interior', int(I.sum()), 'leak cells', int(leak.sum()), 'entries', len(leaks), 'slits', len(slits), 'floor gaps', len(fgaps))
     vis = np.dstack([I * 60 + B * 120, flood * 90 + F * 40, leak * 255]).astype(np.uint8)
     for s in slits: cv2.circle(vis, (int((s[0] - X0) / ST), int((s[1] - Z0) / ST)), 4, (0, 255, 255), 1)

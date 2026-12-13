@@ -1,9 +1,10 @@
 {
- "version": "glitch-v273",
+ "version": "glitch-v274",
  "date": "2026-12-13",
  "notes": [
-  "🗡️ Weapons remodelled: every weapon is now built to real size for your hand, instead of a giant glowing slab. The Debug Blade is a short sword with a wrapped grip, cross-guard and a steel blade with a glowing line down it; the blaster is a compact pistol, and the scanner, launcher, hammer and cannon are rebuilt the same way. In third person the sword and hammer are carried low at your side. In first person each weapon sits small in the bottom right of the view, so it never blocks what you're looking at.",
-  "🧱 A full pass for gaps, on every floor: the game's own walls and floors were checked storey by storey. 71 gaps between walls, and between walls and glazing, are now closed, and 591 strips where a floor stopped short of its wall are filled.",
-  "🚪 x −37.95 z −84.93: the corner by the dining hall corridor, where the building turns, was a heap of little stepped wall pieces and loose glass. It's now rebuilt as the drawings show: a slanted glazed wall and a glazed screen square to the block."
+  "🚪 Ways outside without a door, closed: the game now traces a walk out of every room and finds where you could leave the building without going through a door.",
+  "🚪 The visitor entrance's double doors were missing (left out because no frame was found round them), so it was an open hole. They're back, with a frame. Every other doorway in the same situation now gets its door and a frame instead of being left open.",
+  "🚪 Also closed: the stage lobby's exit now has a real door, 2.3 m of curtain wall west of the foyer is put back, a gap between two panes at the Manufacture facade corner is filled, and the glazed screen at the dining-hall corridor corner is glazed shut (its doors would have opened straight onto the top of the outside steps).",
+  "🏗️ Ceilings and slabs: where the floor above stopped short of the outside wall, leaving a strip of open sky inside a room, the slab now reaches the wall (73 strips). Under a roof it has the roof's finish on top and a ceiling underneath. Small notches with neither floor nor ceiling, at the north-east block's facade, are filled too."
  ]
 }

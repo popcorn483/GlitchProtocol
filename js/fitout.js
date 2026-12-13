@@ -403,8 +403,8 @@
         var ux0 = Math.cos(fit.a), uz0 = -Math.sin(fit.a), e0 = fit.len / 2 + 0.12;
         var jA = !!hitWall(fit.x + ux0 * e0, fit.z + uz0 * e0, y), jB = !!hitWall(fit.x - ux0 * e0, fit.z - uz0 * e0, y), head = headAt(fit.x, fit.z, y);
         if (!jA && !jB || (!head && (!jA || !jB))) {
-          if (!st) { stats.unsupported = (stats.unsupported || 0) + 1; (BC.__unsupported = BC.__unsupported || []).push([+fit.x.toFixed(2), +fit.z.toFixed(2), y]); return; }
-          var FR = hex('#e9e6df');   // the store door's frame: a head panel to the ceiling line, and a post where a jamb is missing
+          if (!st) { stats.unsupported = (stats.unsupported || 0) + 1; (BC.__unsupported = BC.__unsupported || []).push([+fit.x.toFixed(2), +fit.z.toFixed(2), y]); }   // (v274: kept all the same, with a frame of its own - left out, a doorway in an outside wall was a hole straight outside: the visitor entrance's doors among them)
+          var FR = hex('#e9e6df');   // the door's frame: a head panel to the ceiling line, and a post where a jamb is missing
           FB.add(PRIMS.topSides, M4.trs(fit.x, y + 2.45, fit.z, fit.a, fit.len + 0.24, 0.7, 0.12), FR, MT.plaster); cols.add(fit.x, fit.z, fit.len / 2 + 0.12, 0.06, fit.a, y + 2.1, y + 2.8, 1);
           [[jA, 1], [jB, -1]].forEach(function (j) { if (j[0]) return; var px = fit.x + ux0 * j[1] * (fit.len / 2 + 0.06), pz = fit.z + uz0 * j[1] * (fit.len / 2 + 0.06);
             FB.add(PRIMS.topSides, M4.trs(px, y + 1.4, pz, fit.a, 0.12, 2.8, 0.12), FR, MT.plaster); cols.add(px, pz, 0.06, 0.06, fit.a, y, y + 2.8, 1); });

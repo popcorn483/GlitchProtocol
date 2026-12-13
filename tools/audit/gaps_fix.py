@@ -21,8 +21,19 @@ for ys, R in A.items():
         seals.append([Y, 4.15, round(x, 3), round(z, 3), round(L + 0.06, 3), round(max(T, 0.08) + 0.02, 3), round(-th, 4), int(gl), int(q[7]) if len(q) > 7 else 0, TAG])
     for q in R.get('frects', []):
         x, z, w, h, ang = q; patches.append([Y, round(x, 3), round(z, 3), round(w + 0.04, 3), round(h + 0.04, 3), round(-math.radians(ang), 4), int(timber(x, z))])
+    for q in R.get('prects', []):
+        x, z, w, h, ang, rf = q; patches.append([Y, round(x, 3), round(z, 3), round(w + 0.06, 3), round(h + 0.06, 3), round(-math.radians(ang), 4), int(timber(x, z))])
+        if Y < 2: patches.append([round(Y + 4.15, 2), round(x, 3), round(z, 3), round(w + 0.06, 3), round(h + 0.06, 3), round(-math.radians(ang), 4), 2 if rf else int(timber(x, z))])
+    for q in R.get('crects', []):
+        x, z, w, h, ang, rf = q; patches.append([round(Y + 4.15, 2), round(x, 3), round(z, 3), round(w + 0.06, 3), round(h + 0.06, 3), round(-math.radians(ang), 4), 2 if rf else int(timber(x, z))])
 p = '/home/claude/glitchprotocol/data/seal.js'; s = open(p).read(); i = s.index('BC.SEAL = ') + 10; j = s.index('];', i) + 1; SE = json.loads(s[i:j])
 SE = [e for e in SE if not (len(e) > 9 and e[9] == TAG)] + seals
 open(p, 'w').write(s[:i] + json.dumps(SE, separators=(',', ':')) + s[j:])
+import re
+OLD = []
+try:
+    t = open('/home/claude/glitchprotocol/data/patch.js').read(); OLD = json.loads(t[t.index('BC.PATCH = ') + 11:t.index('; })')])
+except Exception: pass
+if '--append' in sys.argv: patches = OLD + patches
 open('/home/claude/glitchprotocol/data/patch.js', 'w').write('/* v273: the floor patches - strips left open between a floor\'s edge and its walls, found storey by storey on the game\'s own colliders\n   (tools: the gap audit). [storey y, x, z, length, width, angle, timber] */\n(function (BC) { BC.PATCH = ' + json.dumps(patches, separators=(',', ':')) + '; })(window.BC = window.BC || {});\n')
 print('seals', len(seals), 'patches', len(patches), 'patch area', round(sum(q[3] * q[4] for q in patches), 2))
