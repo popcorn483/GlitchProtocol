@@ -1,0 +1,142 @@
+/* 📱 Messages (v272): your phone in the game. The story texts you - Mr Butler, the School Office (every morning, at lunch and at home
+   time), the Cadet Squad by name, PIXEL, ADA's broken night-time broadcasts, NullSec's taunts and "K" - set off by the jobs you
+   finish, the time of day and the choices you make. Some messages ask you to reply: what you choose can start a story (js/chronicle.js
+   "The Insider"), earn XP or change what happens later. A new message pops up at the top and the 📱 button shows how many are unread.
+   The phone also lets you wait: till the evening, or the next morning (js/day.js). Everything is saved with your game. */
+(function (BC) {
+  'use strict';
+  var S = BC.Story || {}, DEFS = S.MSGS || [], C = S.CONTACTS || {}, BYID = {}, T = 0, chkT = 0, Q = [], lastAt = -99, EL = null, BTN = null, open = null, busyOn = false, inited = false;
+  DEFS.forEach(function (d) { BYID[d.id] = d; });
+  var TRIG = ['q', 'qs', 'at', 'dark', 'after', 'flag', 'boss'];
+  function G() { return BC.game && BC.game.state && BC.game.state(); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function st() { var g = G(); if (!g) return null; g.flags = g.flags || {}; return g.flags.msg || (g.flags.msg = { log: [], fired: {}, unread: 0 }); }
+  function done(id) { var g = G(); return !!(g && g.q && g.q[id] && g.q[id].done); }
+  function started(id) { var g = G(); return !!(g && g.q && g.q[id] && g.q[id].started); }
+  function flagOK(c) { var g = G(); if (!c || !g) return true; var v = g.flags[c.f]; return c.v === undefined ? !!v : v === c.v; }
+  function now() { return BC.day ? BC.day.now() : { d: 0, m: 600, day: 'Mon', hm: '10:00' }; }
+  function chapter() { var g = G(), ch = 0; if (!g || !g.q) return 0; Object.keys(S.Q || {}).forEach(function (k) { var q = S.Q[k]; if (q.main && done(k) && q.ch > ch) ch = q.ch; }); return ch; }
+  function cname(c) {
+    var m = /^c(\d+)$/.exec(c); if (m) return BC.cadet ? BC.cadet(+m[1]) : 'Cadet';
+    if (c === 'k') { var g = G(), q = g && g.q && g.q.x_insider; if (q && (q.done || q.s > 0)) return 'Kai R. (“K”)'; }
+    return (C[c] || [c])[0]; }
+  function cicon(c) { var m = /^c(\d+)$/.exec(c); if (m) { var r = BC.cadetRole ? BC.cadetRole(BC.cadet(+m[1])) : null; return r ? r.ic : '🚩'; } return (C[c] || [0, '💬'])[1]; }
+  function isCad(c) { return /^c\d+$/.test(c) || c === 'squad'; }
+  function txt(t) { t = BC.cadetText ? BC.cadetText(t) : t; t = t.replace(/\{role(\d+)\}/g, function (m, i) { var r = BC.cadetRole ? BC.cadetRole(BC.cadet(+i)) : null; return r ? r.r : 'cyber security'; }); return t; }
+  function html(t) { return esc(txt(t)).replace(/\n/g, '<br>'); }
+
+  // ---------------- when a message is due ----------------
+  function ready(M, ms) {
+    if (!TRIG.some(function (k) { return M[k] !== undefined; })) return false;   // (sent only as a follow-on)
+    if (M.after && !done(M.after)) return false; if (M.before && done(M.before)) return false;
+    if (M.q && !done(M.q)) return false; if (M.qs && !started(M.qs)) return false; if (M.notStarted && started(M.notStarted)) return false;
+    if (M.flag && !flagOK(M.flag)) return false; var g = G(); if (M.ifNot && g.flags[M.ifNot]) return false;
+    var n = now();
+    if (M.at) { var a = M.at[0], b = M.at[1]; if (!(a <= b ? n.m >= a && n.m < b : n.m >= a || n.m < b)) return false; }
+    if (M.dark && !(BC.day && BC.day.dark())) return false;
+    if (M.boss) { var B = BC.game.boss && BC.game.boss(); if (!B || !(B.hp > 0) || done('f_boss')) return false; }
+    if (M.nextDay) { var fd = ms.fired[M.nextDay + '#d']; if (fd === undefined || fd >= n.d) return false; }
+    return true;
+  }
+  function keyOf(M) { return M.daily ? M.id + '@' + now().d : M.id; }
+  function init() {   // (a game saved before the phone: what has already happened is not texted all at once)
+    var ms = st(); if (!ms || ms.init) return; ms.init = 1;
+    DEFS.forEach(function (M) { if ((M.q && done(M.q)) || (M.qs && started(M.qs) && done(M.qs))) ms.fired[M.id] = 1; });
+    if (done('p_arrive')) { ms.fired.firstbell = 1; }
+  }
+  function check() {
+    var ms = st(); if (!ms) return; if (!inited) { inited = true; init(); }
+    var n = now();
+    Object.keys(ms.fired).forEach(function (k) { var at = k.indexOf('@'); if (at > 0 && +k.slice(at + 1) < n.d - 1) delete ms.fired[k]; });   // (yesterday's daily ones forgotten)
+    DEFS.forEach(function (M) { var k = keyOf(M); if (ms.fired[k] || !ready(M, ms)) return; ms.fired[k] = 1; ms.fired[M.id + '#d'] = n.d; queue(M, M.delay || 2); });
+  }
+  function queue(M, delay) { Q.push({ M: M, at: T + (delay || 2) }); }
+  function deliver(M) {
+    var ms = st(); if (!ms) return; var n = now(), x = typeof M.x === 'function' ? M.x({ day: n.d, ch: chapter() }) : M.x;
+    var e = { k: M.id, c: M.from, x: x, t: [n.d, Math.floor(n.m)] }; if (M.opts) e.o = M.opts.map(function (o) { return o.t; });
+    ms.log.push(e); if (ms.log.length > 220) ms.log.splice(0, ms.log.length - 220); ms.unread = (ms.unread || 0) + (open === M.from ? 0 : 1);
+    if (M.fx) effect(M.fx);
+    if (M.then && !M.opts) M.then.forEach(function (id, i) { if (BYID[id]) queue(BYID[id], (BYID[id].delay || 3) + i * 2); });
+    var pre = txt(x).replace(/\n/g, ' '); if (pre.length > 90) pre = pre.slice(0, 88) + '…';
+    if (BC.game && BC.game.toast) BC.game.toast('📱 <b>' + esc(cname(M.from)) + '</b><small>' + esc(pre) + '</small>', 4200);
+    ping(); badge(); if (EL && !EL.hidden) render();
+    if (BC.game.save) BC.game.save();
+  }
+  function effect(fx) {
+    var m = /^boss:([\d.]+)$/.exec(fx); if (!m) return; var B = BC.game.boss && BC.game.boss(); if (!B || !(B.hp > 0)) return;
+    B.hp = Math.max(1, Math.round(B.hp - B.max * (1 - +m[1]))); }
+  var AC = null;
+  function ping() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); var c = AC, t0 = c.currentTime + 0.01;
+    [[1318, 0], [1760, 0.09]].forEach(function (f) { var o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f[0]; g.gain.setValueAtTime(0, t0 + f[1]); g.gain.linearRampToValueAtTime(0.06, t0 + f[1] + 0.01); g.gain.exponentialRampToValueAtTime(0.0005, t0 + f[1] + 0.35); o.connect(g); g.connect(c.destination); o.start(t0 + f[1]); o.stop(t0 + f[1] + 0.4); }); } catch (e) { } }
+  function answer(e, i) {
+    var ms = st(), M = BYID[e.k]; if (!ms || !M || !M.opts || e.a !== undefined) return; var o = M.opts[i]; if (!o) return; e.a = i; var n = now();
+    ms.log.push({ k: e.k, c: e.c, x: o.t, me: true, t: [n.d, Math.floor(n.m)] });
+    var g = G(); if (o.set) Object.keys(o.set).forEach(function (k) { g.flags[k] = o.set[k]; });
+    if (o.start && S.Q[o.start]) startQuest(o.start);
+    if (o.right && o.xp && BC.game.reward) BC.game.reward(o.xp, Math.round(o.xp / 3));
+    if (o.right && BC.game.sfx) BC.game.sfx('good');
+    (o.then || []).forEach(function (id, k) { if (BYID[id]) queue(BYID[id], (BYID[id].delay || 3) + k * 2); });
+    if (BC.game.save) BC.game.save(); render();
+  }
+  function startQuest(id) {   // (a quest taken on from a text: started, with its banner)
+    var g = G(), q = g.q[id] || (g.q[id] = { s: 0, done: false, started: false }); if (q.started || q.done) return; q.started = true;
+    if (BC.game.toast) BC.game.toast('📜 <b>New side quest</b><small>' + esc(S.Q[id].title) + '</small>', 3600); if (BC.game.sfx) BC.game.sfx('quest'); }
+
+  // ---------------- the phone ----------------
+  function css() { if (document.getElementById('gMsgCss')) return; var s = document.createElement('style'); s.id = 'gMsgCss'; s.textContent =
+    '#gMsg{position:fixed;inset:0;z-index:23;display:grid;place-items:center;background:rgba(6,10,16,.55)}#gMsg[hidden]{display:none}' +
+    '#gMsg .ph{width:min(420px,94vw);height:min(680px,88vh);display:flex;flex-direction:column;background:#0e1520;border:1px solid rgba(255,255,255,.12);border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden;color:#e8f0f8;font:14px/1.4 system-ui,"Segoe UI",Arial,sans-serif}' +
+    '#gMsg .hd{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#16202e;border-bottom:1px solid rgba(255,255,255,.08)}#gMsg .hd b{flex:1;font-size:16px}#gMsg button{font:inherit;color:#fff;background:#243246;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:6px 10px;cursor:pointer}' +
+    '#gMsg .ck{padding:8px 14px;background:#121b27;color:#9fb3c8;font-size:12.5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}#gMsg .ck span{flex:1 1 100%}#gMsg .ck button{font-size:12px;padding:5px 9px}' +
+    '#gMsg .ls{flex:1;overflow:auto}#gMsg .th{display:flex;gap:10px;align-items:center;padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer}#gMsg .th:hover{background:#162131}' +
+    '#gMsg .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#1d2a3b;font-size:19px;flex:none}#gMsg .av.cad{background:#0f3324;box-shadow:0 0 0 2px #39ff9e inset}' +
+    '#gMsg .th .nm{font-weight:700}#gMsg .th .nm.cad{color:#39ff9e}#gMsg .th .pv{color:#9fb3c8;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:250px}#gMsg .th .tm{margin-left:auto;color:#6f8399;font-size:11px;text-align:right}' +
+    '#gMsg .th .un{display:inline-block;background:#ff4757;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-top:3px}' +
+    '#gMsg .cv{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}#gMsg .bb{max-width:82%;padding:8px 11px;border-radius:14px;background:#1f2c3e;align-self:flex-start}#gMsg .bb.me{background:#2b6cb0;align-self:flex-end}' +
+    '#gMsg .bb small{display:block;color:#8aa0b6;font-size:10.5px;margin-top:3px}#gMsg .bb.me small{color:#cfe3ff}#gMsg .bb.ada{font-family:ui-monospace,Consolas,monospace;background:#1b2238;color:#b6c8ff}#gMsg .bb.ns{background:#2a0f17;color:#ffb3c1}' +
+    '#gMsg .rp{padding:10px 12px;border-top:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:7px;background:#121b27}#gMsg .rp button{text-align:left;background:#1d3a5f}' +
+    '#gMsg .none{padding:30px 18px;color:#9fb3c8;text-align:center}#gMsgBtn .bd{background:#ff4757;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px}'; document.head.appendChild(s); }
+  function threads() { var ms = st(); if (!ms) return []; var by = {}; ms.log.forEach(function (e, i) { var t = by[e.c] || (by[e.c] = { c: e.c, last: null, n: 0, i: 0 }); t.last = e; t.i = i; }); return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.i - a.i; }); }
+  function when(t) { var n = now(); var d = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][t[0] % 5]; return (t[0] === n.d ? '' : d + ' ') + (BC.day ? BC.day.hm(t[1]) : ''); }
+  function render() {
+    if (!EL) return; var ms = st(); if (!ms) return; var n = now(), dm = BC.day && BC.day.mode && BC.day.mode() === 'day';
+    var top = '<div class="hd"><b>' + (open ? '<button data-bk>‹</button> ' + '<span class="' + (isCad(open) ? 'cadn' : '') + '" style="' + (isCad(open) ? 'color:#39ff9e' : '') + '">' + esc(cicon(open) + ' ' + cname(open)) + '</span>' : '📱 Messages') + '</b><button data-x>Close</button></div>';
+    var ck = '<div class="ck"><span>🕘 ' + esc(n.day + ' ' + n.hm + ' · ' + n.seg) + '</span>' + (dm || n.m >= 1110 || n.m < 400 ? '' : '<button data-w="1170">🌆 Wait till evening</button>') + (n.m >= 400 && n.m < 495 ? '' : '<button data-w="495">🌅 Wait till morning</button>') + '</div>';
+    var body = '';
+    if (!open) { var TH = threads();
+      body = '<div class="ls">' + (TH.length ? TH.map(function (t) { var un = ms.log.filter(function (e, i) { return e.c === t.c && !e.me && !e.seen; }).length, cad = isCad(t.c);
+        return '<div class="th" data-c="' + esc(t.c) + '"><div class="av' + (cad ? ' cad' : '') + '">' + cicon(t.c) + '</div><div style="min-width:0"><div class="nm' + (cad ? ' cad' : '') + '">' + esc(cname(t.c)) + '</div><div class="pv">' + (t.last.me ? 'You: ' : '') + esc(txt(t.last.x).replace(/\n/g, ' ')) + '</div></div><div class="tm">' + when(t.last.t) + (un ? '<br><span class="un">' + un + '</span>' : '') + '</div></div>'; }).join('')
+        : '<div class="none">No messages yet. Keep playing - people will text you as the story goes on.</div>') + '</div>';
+    } else {
+      var L = ms.log.filter(function (e) { return e.c === open; }); L.forEach(function (e) { if (!e.me) e.seen = 1; });
+      body = '<div class="cv">' + L.map(function (e) { return '<div class="bb' + (e.me ? ' me' : e.c === 'ada' ? ' ada' : e.c === 'nullsec' ? ' ns' : '') + '">' + html(e.x) + '<small>' + when(e.t) + '</small></div>'; }).join('') + '</div>';
+      var last = L.filter(function (e) { return !e.me; }).pop(); if (last && last.o && last.a === undefined) body += '<div class="rp">' + last.o.map(function (o, i) { return '<button data-o="' + i + '">' + esc(o) + '</button>'; }).join('') + '</div>';
+    }
+    ms.unread = ms.log.filter(function (e) { return !e.me && !e.seen; }).length; badge();
+    EL.firstChild.innerHTML = top + ck + body;
+    var cv = EL.querySelector('.cv'); if (cv) cv.scrollTop = cv.scrollHeight;
+    EL.querySelector('[data-x]').onclick = close; var bk = EL.querySelector('[data-bk]'); if (bk) bk.onclick = function () { open = null; render(); };
+    EL.querySelectorAll('.th').forEach(function (d) { d.onclick = function () { open = d.getAttribute('data-c'); render(); }; });
+    EL.querySelectorAll('[data-w]').forEach(function (b) { b.onclick = function () { var w = +b.getAttribute('data-w'); close(); if (BC.day) BC.day.waitTo(w, w > 900 ? 'You wait for the evening' : 'You sleep till morning'); }; });
+    if (open) { var L2 = ms.log.filter(function (e) { return e.c === open && !e.me; }), lst = L2[L2.length - 1]; EL.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { answer(lst, +b.getAttribute('data-o')); }; }); }
+  }
+  function show() { css(); if (!EL) { EL = document.createElement('div'); EL.id = 'gMsg'; EL.hidden = true; EL.innerHTML = '<div class="ph"></div>'; document.body.appendChild(EL); EL.addEventListener('click', function (e) { if (e.target === EL) close(); }); }
+    if (!st()) return; render(); EL.hidden = false; if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
+    if (!busyOn && BC.game && BC.game.busy) { BC.game.busy(1); busyOn = true; } }
+  function close() { if (EL) EL.hidden = true; open = null; if (busyOn && BC.game && BC.game.busy) { BC.game.busy(-1); busyOn = false; } }
+  function badge() { if (!BTN) return; var ms = st(), u = ms ? ms.log.filter(function (e) { return !e.me && !e.seen; }).length : 0; var b = BTN.querySelector('.bd'); if (u) { if (!b) { b = document.createElement('span'); b.className = 'bd'; BTN.appendChild(b); } b.textContent = u; } else if (b) b.remove(); }
+  function addBtn() { var col = document.getElementById('gBtns'); if (!col) return false; if (document.getElementById('gMsgBtn')) { BTN = document.getElementById('gMsgBtn'); return true; } css();
+    BTN = document.createElement('button'); BTN.id = 'gMsgBtn'; BTN.textContent = '📱 Messages'; BTN.title = 'Messages (N)'; BTN.onclick = function () { show(); };
+    var set = document.getElementById('gSetBtn'); if (set && set.nextSibling) col.insertBefore(BTN, set.nextSibling); else col.appendChild(BTN); badge(); return true; }
+  window.addEventListener('keydown', function (e) { var tg = e.target && e.target.tagName; if (/INPUT|TEXTAREA|SELECT/.test(tg || '')) return; if (e.code === 'KeyN' && !e.repeat && BC.gameOn && G()) { if (EL && !EL.hidden) close(); else if (!(BC.uiBusy && BC.uiBusy())) show(); } });
+
+  function update(m, dt, t) {
+    T = t; if (!BC.gameOn || !G()) { inited = false; return; }
+    if (!BTN || !BTN.isConnected) addBtn();
+    if ((chkT -= dt) <= 0) { chkT = 1; check(); }
+    var calm = (BC.cine && BC.cine.on) || (BC.uiBusy && BC.uiBusy() && !(EL && !EL.hidden));
+    if (!calm && Q.length && T - lastAt > 7) { Q.sort(function (a, b) { return a.at - b.at; }); if (Q[0].at <= T) { var q = Q.shift(); lastAt = T; deliver(q.M); } }
+  }
+  BC.messages = { open: show, close: close, send: function (id) { if (BYID[id]) queue(BYID[id], 1); }, list: function () { var ms = st(); return ms ? ms.log : []; }, __q: function () { return Q; }, __flush: function () { while (Q.length) deliver(Q.shift().M); }, __dbg: function () { return { T: T, lastAt: lastAt, chkT: chkT, inited: inited, busy: BC.uiBusy && BC.uiBusy(), cine: !!(BC.cine && BC.cine.on), ms: !!st() }; } };
+  BC.hooks = BC.hooks || []; BC.hooks.push({ update: update });
+})(window.BC = window.BC || {});

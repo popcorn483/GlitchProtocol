@@ -316,7 +316,8 @@
     if (!(games._bt > t - 0.25)) { games._bt = t; scoreBug(); }
     GAMES.forEach(function (G) {
       var ALL = G.ref ? G.P.concat([G.ref]) : G.P;
-      if (G.kind === 'hockey' && G.on !== hk) { G.on = hk; ALL.forEach(function (p) { p.hide = !hk; }); if (hk && BC.game && BC.game.toast && !G.told) { G.told = 1; BC.game.toast('🏑 The hockey pitch is clear - a game is on!'); } }
+      var dOn = !BC.day || BC.day.sportOn(), want = (G.kind === 'hockey' ? hk : true) && dOn;   // (v272: the games are on from 9 till 6.30 - js/day.js)
+      if (G.on !== want) { G.on = want; ALL.forEach(function (p) { p.hide = !want; }); (G.SP || []).forEach(function (p) { p.hide = !want; }); if (want && G.kind === 'hockey' && BC.game && BC.game.toast && !G.told) { G.told = 1; BC.game.toast('🏑 The hockey pitch is clear - a game is on!'); } }
       var far = G.P.length && Math.hypot(G.P[0].x - me.x, G.P[0].z - me.z) > 170;
       if (G.kind !== 'tennis' && G.F) { if (G.on && !far) { if (!breakStep(G, dt)) { (G.kind === 'rugby' ? rugbyStep : teamStep)(G, dt); clockTick(G, dt); } }
         ALL.forEach(function (p) { place(G, p); });
@@ -426,7 +427,7 @@
       NEAR.forEach(function (q) { q.near = q.sit || q.gym ? null : NEAR.filter(function (o) { return o !== q && Math.abs(o.x - q.x) < 3 && Math.abs(o.z - q.z) < 3; }); }); }
     games(dt, t);
     LIFE.forEach(function (p) {
-      if (p.sport) return;   // (v269: the games move their own players)
+      if (p.sport || p.hide) return;   // (v269: the games move their own players) (v272: and nobody who is not about just now - js/day.js)
       if (p.chat > t && !p.sit) { var ty0 = Math.atan2(me.x - p.x, me.z - p.z); p.ry += (((ty0 - p.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 6); p.walk = Math.max(0, p.walk - dt * 4); return; }   // (chatting to you: they stop and face you)
       if (p.conv && !p.sit && !p.gym && p.queue === undefined) { var cv = p.conv, fo = cv.a === p ? cv.b : cv.a;   // (v262: talking to a friend - js/lore.js: they stop and face each other)
         if (fo && cv.on) { var ty1 = Math.atan2(fo.x - p.x, fo.z - p.z); p.ry += (((ty1 - p.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 5); p.walk = Math.max(0, p.walk - dt * 4); p.tgt = null; return; } }
@@ -483,6 +484,22 @@
       dr('cyl', h[0], h[1], h[2], ry, 0.025, 0.16, 0.025, CH, 25, 0, Math.PI / 2); [-1, 1].forEach(function (e) { dr('cyl', h[0] + ax2 * e * 0.1, h[1], h[2] + az2 * e * 0.1, ry, 0.1, 0.05, 0.1, PL, 0, 0, Math.PI / 2); }); });
   }
   BC.gymHeld = function (p, pose) { if (!R && BC.replica) R = BC.replica.R; held(p, pose); };   // (the gym's robots - js/play.js - hold their bars too)
+  // (v272) lamp columns down the drive, every 30 m on alternate sides - their lanterns lit after dark (js/day.js)
+  var LAMPS = null, LPM = null, LBM = null;
+  function lampsInit() { LAMPS = []; if (!RL) routeInit(); var sd = 1;
+    for (var s = 14; s < RLEN - 8; s += 30) { var a = pt(s), b = pt(s + 2), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+      var px = a[0] + dz * 5.4 * sd, pz = a[1] - dx * 5.4 * sd, ax = -dz * sd, az = dx * sd; sd = -sd;
+      if (W.inFoot && W.inFoot(px, pz)) continue; LAMPS.push([px, W.groundAt(px, pz), pz, ax, az, Math.atan2(-az, ax)]); } }
+  function drawLamps(e, sh) {
+    if (!LAMPS) lampsInit(); if (!LPM) { LPM = R.prim('lp_pole', BC.P.cyl(8)); LBM = R.prim('lp_box', BC.P.box()); }
+    var nt = R.env.night || 0, on = nt > 0.25 || (BC.day && BC.day.dark && BC.day.dark());
+    LAMPS.forEach(function (L) { if (Math.hypot(L[0] - e[0], L[2] - e[2]) > (sh ? 60 : 200) || !R.inView(L[0], L[1] + 3, L[2], 5)) return; var x = L[0], y = L[1], z = L[2];
+      R.draw(LPM, M4.trs(x, y + 0.35, z, 0, 0.3, 0.7, 0.3), [0.17, 0.18, 0.2, 1], 0, 0);
+      R.draw(LPM, M4.trs(x, y + 3.2, z, 0, 0.14, 6.1, 0.14), [0.22, 0.24, 0.26, 1], 0, 0);
+      R.draw(LBM, M4.trs(x + L[3] * 0.5, y + 6.18, z + L[4] * 0.5, L[5], 1.0, 0.07, 0.08), [0.22, 0.24, 0.26, 1], 0, 0);
+      R.draw(LBM, M4.trs(x + L[3] * 1.0, y + 6.12, z + L[4] * 1.0, L[5], 0.6, 0.12, 0.24), [0.25, 0.27, 0.3, 1], 0, 0);
+      if (!sh) R.draw(LBM, M4.trs(x + L[3] * 1.0, y + 6.05, z + L[4] * 1.0, L[5], 0.5, 0.03, 0.19), on ? [1.0, 0.86, 0.62, 1] : [0.78, 0.8, 0.82, 1], on ? 2.4 : 0, 0); });
+  }
   function draw(R2, c, t, sh) {
     if (!built || !playing()) return; var e = R.camEye || [me.x, me.y, me.z];
     // (v240: the nearest few only - a class in every room seen down a glazed corridor cost thousands of draws a frame; the pupils in a
@@ -503,6 +520,7 @@
       BC.Char.draw(R, p.look, pose, p.x, p.y + (p.yOff || 0), p.z, p.ry);
       if (!sh) held(p, pose); });
     if (!sh) drawGames(e);
+    drawLamps(e, sh);
     CARS.forEach(function (cr) { var q = pt(cr.s); if (Math.hypot(q[0] - e[0], q[1] - e[2]) > 220) return; var hd = cr.dir > 0 ? q[2] : q[2] + Math.PI, gy = W.groundAt(q[0], q[1]);
       if (!R.inView(q[0], gy + 1, q[1], 4)) return;
       // (v269) the car sits on the road as it lies: each wheel on the ground under it - the body pitched to the slope between its axles

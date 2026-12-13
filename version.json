@@ -1,14 +1,13 @@
 {
- "version": "glitch-v271",
+ "version": "glitch-v272",
  "date": "2026-12-13",
  "notes": [
-  "⚽ Full matches: every game now has a clock and two halves - half time with each side in a huddle, the teams changing ends, full time with the handshakes down the line, then the next match. The score and the clock show on screen while you're by a pitch, and the referee's whistle blows for kick-offs, fouls, goals, half time and full time.",
-  "⚽ Football: corners when a defender puts it behind, free kicks for fouls - a wall, and a shot over it from close range - headers in the box, the keeper diving; players run with real strides, turn smoothly, don't run through each other, and the scorer gets mobbed. A crowd of pupils watches from behind the west goal and cheers every goal.",
-  "🏉 Rugby: tries and conversions, penalty goals, line-outs when the ball goes into touch (lifted jumpers), tackles that get broken, rucks and scrums, and a crowd along the touchline.",
-  "🪜 The curved stair in the hub: a piece of wall stood on its treads and spare glass ran along its second flight - both gone. The north-east stair now has a door from its head into the 2D Classroom, so it leads somewhere.",
-  "🧱 The Level 01 corridor by Geography: the slanted wall across the cupboard (and its gaps) is a straight wall. The roof parapet by the General Office has no gap.",
-  "🌿 The light well by the sports hall goes down to the lower ground floor, as on the roof plan: no floor across it at ground level, paving at the bottom, walls round it and a bed of shrubs. The courtyard's grass terraces are laid twice as finely, and the brick wall at their foot is one smooth run.",
-  "🎨 The design classroom at the west end of the east Manufacture Room is furnished (it was empty), its glazing one clean line. Systems and Design has its curved computer benches back, and the display plinths and pots no longer stand in the way in the hub or the music corridor - whose floor and ceiling are a corridor's again, not the hall's.",
-  "🌳 The steps up the bank south of the school join the paths at both ends (no stepping off onto the grass) with shrubs down each side. The grey area beside them is the hard-standing the landscape plan draws there."
+  "🕘 A real school day: the game now keeps time, Monday to Friday. Pupils arrive from 8.15, then registration, six periods, break at 10.45, lunch at 12.45 and home time at 3.10, with clubs and fixtures after school. The bell rings at every change, and the corridors fill for a few minutes. The time and what's on show at the top left.",
+  "👥 Who's about follows the timetable: a class in every classroom during lessons and quiet corridors, the dining hall and courtyard full at break and lunch, the gym busy after school, and the school empty at night. The football and rugby matches are on from 9 till 6.30.",
+  "🌅 Day and night: the sun moves across the sky, there's a golden evening, then a moonlit night with stars, lit windows and lamp columns glowing down the drive. NullSec's malware is busiest after dark. You can choose 'Always daytime' in Settings → Look.",
+  "📱 Messages: your phone in the game. Mr Butler, the School Office (morning announcements, lunch, home time), the Cadet Squad, PIXEL, ADA's broken night-time broadcasts, NullSec's taunts and a mysterious 'K' text you as the story goes on. Some messages ask you to reply, and your answer matters. You can also wait till evening or the next morning. Press N or tap 📱 Messages.",
+  "🚩 The Cadet Squad: the pupils named from Mr Butler's CTF are now part of the story. Mr Butler introduces them by name, and each has a CTF speciality (cryptography, forensics, OSINT, networking and more), a tip and a squad challenge for you. They text you as you go, and they're at the castle for the finale. Their names sit above their heads in a fixed green 🚩 tag, and they wear green CTF lanyards.",
+  "🚣 New story, 'The Insider': after the network chapter, someone called 'K' texts you to meet at the Boat Club after dark. Your choices decide how it goes: tell Mr Butler, keep a secret, or read the router logs first. What you chose comes back in the next morning's announcement, in NullSec's texts, and as help in the final battle.",
+  "💬 Conversations can now branch: some characters give you choices that change what happens next, or a question you need to get right. When two jobs need the same person, you choose which one to talk about. The staff have new lines for late at night."
  ]
 }

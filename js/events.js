@@ -55,7 +55,7 @@
       win: function () { reward(20, 5); return 'Out in good time - everyone accounted for. +20 XP'; } },
     lost: { out: false, title: '🎧 Lost property', len: 180,
       can: function () { return inside(me.x, me.z) && BC.life && BC.life.list().some(function (p) { return p.R && inside(p.hx, p.hz); }); },
-      start: function (E) { var L = BC.life.list().filter(function (p) { return p.R && !p.sit && inside(p.hx, p.hz) && Math.hypot(p.hx - me.x, p.hz - me.z) > 14 && Math.hypot(p.hx - me.x, p.hz - me.z) < 70; }); if (!L.length) return false;
+      start: function (E) { var L = BC.life.list().filter(function (p) { return p.R && !p.sit && !p.hide && inside(p.hx, p.hz) && Math.hypot(p.hx - me.x, p.hz - me.z) > 14 && Math.hypot(p.hx - me.x, p.hz - me.z) < 70; }); if (!L.length) return false;
         var h = pick(L), a = Math.random() * 6.283, x = h.hx + Math.sin(a) * rnd(1, 4), z = h.hz + Math.cos(a) * rnd(1, 4), y = RP.floorUnder(x, z, h.y + 0.6, 0.15); if (Math.abs(y - h.y) > 0.4) { x = h.hx; z = h.hz; y = h.y; }
         var owner = BC.lifeName ? BC.lifeName(h, BC.life.list().indexOf(h)) : 'A pupil', thing = pick(['AirPods', 'calculator', 'lunch card', 'USB stick', 'PE bag', 'pencil case', 'phone', 'library book']);
         var zn = BC.zoneAt ? BC.zoneAt(x, y + 0.1, z) : null, where = zn && zn.dept ? 'near ' + zn.dept.name : 'in one of the corridors';
@@ -65,11 +65,13 @@
   };
   // ---------------- the director ----------------
   function startOne() {
-    var out = !inside(me.x, me.z), list = Object.keys(KINDS).filter(function (k) { var K = KINDS[k]; return K.out === out && K.can(); });
+    var out = !inside(me.x, me.z), D = BC.day, sch = !D || D.school(), nt = D && D.night(), list = Object.keys(KINDS).filter(function (k) { var K = KINDS[k];
+      if ((k === 'drill' || k === 'lost') && !sch) return false; if (k === 'ball' && D && !D.sportOn()) return false; return K.out === out && K.can(); });   // (v272: the school's own events in school hours)
+    if (nt && list.indexOf('outbreak') >= 0 && Math.random() < 0.7) list = ['outbreak'];   // (NullSec's malware is busiest at night)
     if (!list.length) return; var k = pick(list), K = KINDS[k], E = { k: k, K: K, t0: T, info: '' };
     if (!K.start(E)) return; EV = E; done++;
     toast('<b>' + K.title + '</b><small>' + E.sub + '</small>', 6000); try { if (BC.Audio && BC.Audio.play) BC.Audio.play('good'); } catch (e) {} }
-  function finish(ok) { var E = EV; EV = null; nextAt = playT + rnd(200, 330);
+  function finish(ok) { var E = EV; EV = null; nextAt = playT + rnd(200, 330) * (BC.day && BC.day.night() ? 0.55 : 1);
     if (ok) { toast('✅ <b>' + E.K.title.replace(/^\S+\s/, '') + '</b><small>' + E.K.win(E) + '</small>', 4200); try { if (BC.Audio && BC.Audio.play) BC.Audio.play('win'); } catch (e) {} }
     else toast('⌛ <b>' + E.K.title.replace(/^\S+\s/, '') + '</b><small>Missed this time - there will be another.</small>', 2600); }
   function update(m, dt, t) {

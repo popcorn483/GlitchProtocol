@@ -417,10 +417,10 @@
     if (look.lanyard && detail && look.tie !== 'grand') {   // (v199) a member of staff: a tie in their colour if they wear one, the school lanyard and an ID badge
       var sy3 = chestY + (bodyType === 'cube' ? -0.02 : 0.08), sz3 = front + 0.014;
       if (look.tieCol) { add('rbox', M4.trs(0, sy3 + 0.2, sz3 + 0.008, 0, 0.07, 0.05, 0.025), hex(look.tieCol), 0, 0); add('rbox', M4.trs(0, sy3 + 0.02, sz3 + 0.006, 0, 0.06, 0.32, 0.016), hex(look.tieCol), 0, 0); }
-      [-1, 1].forEach(function (sd) { add('box', M4.trs(sd * 0.075, sy3 + 0.12, sz3 + 0.014, 0, 0.022, 0.3, 0.006, 0, sd * 0.42), hex('#c8202f'), 0.15); });
+      [-1, 1].forEach(function (sd) { add('box', M4.trs(sd * 0.075, sy3 + 0.12, sz3 + 0.014, 0, 0.022, 0.3, 0.006, 0, sd * 0.42), hex(look.lanyardCol || '#c8202f'), look.lanyardCol ? 0.5 : 0.15); });
       var bsw = Math.sin(t * 1.7 + (pose.seed || 0)) * 0.05;
       add('rbox', M4.trs(0, sy3 - 0.1, sz3 + 0.03, 0, 0.13, 0.17, 0.012, 0, bsw), [0.97, 0.97, 0.96, 1], 0.2);
-      add('box', M4.trs(0, sy3 - 0.05, sz3 + 0.038, 0, 0.11, 0.035, 0.004, 0, bsw), hex('#1b2142'), 0.1); add('box', M4.trs(0, sy3 - 0.12, sz3 + 0.038, 0, 0.05, 0.06, 0.004, 0, bsw), hex('#9aa4b4'), 0.1);
+      add('box', M4.trs(0, sy3 - 0.05, sz3 + 0.038, 0, 0.11, 0.035, 0.004, 0, bsw), hex(look.badgeCol || '#1b2142'), 0.1); add('box', M4.trs(0, sy3 - 0.12, sz3 + 0.038, 0, 0.05, 0.06, 0.004, 0, bsw), hex('#9aa4b4'), 0.1);
     }
 
     // ---------- face: glowing eyes on the glass, each with a soft halo and a catch-light; a mouth that lights as it talks ----------

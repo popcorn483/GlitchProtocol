@@ -61,7 +61,7 @@
     '.jn ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}.jn li{background:#16213a;border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.4}.jn li.done{opacity:.6}.jn li small{color:#9fb3c8;display:block}' +
     '.jn .sp{display:grid;grid-template-columns:1fr 120px 52px;gap:8px;align-items:center;font-size:14px;margin:5px 0}.jn .sp .gh-bar{margin:0}' +
     '#gLabels{position:fixed;inset:0;pointer-events:none;z-index:4}#gLabels div{position:absolute;transform:translate(-50%,-100%);background:rgba(14,20,30,.72);color:#fff;font:600 12px system-ui;padding:3px 8px;border-radius:8px;white-space:nowrap}' +
-    '#gLabels div small{color:#9fb3c8;font-weight:500;margin-left:5px}#gLabels div.bad{background:rgba(80,10,25,.8)}#gLabels div.kit{background:rgba(19,41,75,.88);border-bottom:2px solid #c8202f;font-size:13px}#gLabels div.kit small{color:#ffd9dc}#gLabels div.pup{background:rgba(14,20,30,.6);font-size:11px}' +
+    '#gLabels div small{color:#9fb3c8;font-weight:500;margin-left:5px}#gLabels div.bad{background:rgba(80,10,25,.8)}#gLabels div.kit{background:rgba(19,41,75,.88);border-bottom:2px solid #c8202f;font-size:13px}#gLabels div.kit small{color:#ffd9dc}#gLabels div.pup{background:rgba(14,20,30,.6);font-size:11px}#gLabels div.ctf{background:rgba(6,34,22,.86);color:#39ff9e;border:1px solid rgba(57,255,158,.75);box-shadow:0 0 10px rgba(57,255,158,.3);font-size:12.5px;z-index:2}#gLabels div.ctf small{color:#b9ffd9}' +
     '#gTouch{position:fixed;right:16px;bottom:40px;z-index:5;display:none;flex-direction:column;gap:10px}#gTouch button{width:62px;height:62px;font-size:20px;border-radius:50%}' +
     '@media (hover:none){body.game:not(.fly) #gTouch{display:flex}}#gCrash{position:fixed;inset:0;z-index:26;display:grid;place-items:center;background:rgba(60,0,15,.55);color:#fff;font:700 26px system-ui;text-align:center}#gCrash[hidden]{display:none}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -411,7 +411,9 @@
   BC.properName = properName;
   function applyNames(list) {
     var names = shuffle((list || []).map(function (x) { return properName(String(x).replace(/[<>&"]/g, '').trim().slice(0, 24)); }).filter(Boolean));
-    PUPILS.forEach(function (p, i) { if (names[i]) { p.name = names[i]; p.named = true; } });
+    PUPILS.forEach(function (p, i) { if (names[i]) { p.name = names[i]; p.named = true; var rl = BC.cadetRole ? BC.cadetRole(p.name) : null;   // (v272: the Cadet Squad - js/chronicle.js)
+      if (rl) { p.role = 'Cadet Squad · ' + rl.r; p.cadet = rl; } if (p.look) { p.look.lanyard = true; p.look.lanyardCol = '#39ff9e'; p.look.badgeCol = '#0f3324'; } } });
+    BC.CTF_SET = {}; names.forEach(function (nm) { BC.CTF_SET[nm] = 1; });
     BC.PUPIL_NAMES = names; BC.PUPIL_NAMED = PUPILS.length;   // (v240: the rest name the pupils about the school - js/interact.js)
   }
   // ---- the 1st XV and the Medallions, named from ERGS Live: the public scoreboard (live/state) keeps each match's team sheet; the
@@ -795,7 +797,7 @@
     var names = []; fresh.forEach(function (Q) { var n = npc(giverOf(Q)); if (n && names.indexOf(n.name) < 0) names.push(n.name); });
     setTimeout(function () { toast('❗ <b>' + (fresh.length > 1 ? fresh.length + ' new jobs' : 'A new job') + ' on offer</b><small>' + esc(names.slice(0, 3).join(', ')) + (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '') + ' - look for the ❗ over their heads</small>', 6000); }, 3200); save(); }
   function advanceQ(Q) {
-    var st = qs(Q.id); st.s++;
+    var st = qs(Q.id); st.s++; while (st.s < Q.steps.length && !stepOK(Q.steps[st.s])) st.s++;   // (v272: the steps of a story that went another way)
     if (st.s >= Q.steps.length) completeQuest(Q); else { sfx('good'); hudT = 0; }
     save();
   }
@@ -868,6 +870,7 @@
     if (s.kind === 'race') return RACE ? 'Run! Hoop ' + (RACE.i + 1) + ' of ' + RACE.rings.length + '.' : s.hint;
     if (s.kind === 'puzzle') return s.hint;
     var n = s.npc ? npc(s.npc) : null;
+    if (s.kind === 'talk' && s.hintOwn) return s.hint;
     if (s.kind === 'talk') return 'Talk to ' + (n ? n.name : s.npc) + (n ? ' in ' + whereOf(n) : '') + '.';
     if (s.kind === 'game') return here(s.hint).replace(/\s*\(.*\)\s*$/, '') + (n ? ' · ' + n.name + ', ' + whereOf(n) : '');
     if (s.kind === 'reach') return s.spot === 'academy' ? 'Go in through the glazed visitor entrance to reception.' : s.spot === 'towerTop' ? 'Go down to Portora Castle by the water and climb the scaffolding inside it to the top.' : 'Go to the marked place.';
@@ -919,9 +922,10 @@
   function setGuide(id) { if (!G) return; G.guide = id || null; save(); GW = null; hudT = 0; var D = guideDept();
     if (D) toast('🧭 Guiding you to <b>' + esc(D.name) + '</b><small>Follow the arrow at the top - it keeps to the corridors and the stairs.</small>', 3400); }
   function target() { if (!G) return null; if (RACE) { var rg = RACE.rings[RACE.i]; if (rg) return [rg.x, rg.gy, rg.z]; } if (G.guide) { var gw = guideStep(); if (gw) return [gw.x, gw.y, gw.z]; } var tz = trackedZone(); if (tz) return [tz.cx, W.groundAt(tz.cx, tz.cz), tz.cz]; return targetOf(tracked()); }
+  function pendingAll(id) { if (!G) return []; return activeQuests().filter(function (Q) { var s = stepOf(Q); return s && s.npc === id; }); }
   function pendingFor(id) { if (!G) return null; var list = activeQuests(); for (var i = 0; i < list.length; i++) { var s = stepOf(list[i]); if (s && s.npc === id) return list[i]; } return null; }
   function npcVisible(n) { if (n.kind === 'pupil' && !n.named) return false;   // (only pupils named from the CTF's list)
-    if (!G) return true; if (n.id === 'glitch') return !done('f_boss') && done('f_climb'); if (n.id === 'ada') return done('f_boss'); if (n.id === 'bandit' || n.id === 'proxy') return done('c_cipher'); return true; }
+    if (!G) return true; if (n.id === 'glitch') return !done('f_boss') && done('f_climb'); if (n.id === 'ada') return done('f_boss'); if (n.id === 'bandit' || n.id === 'proxy') return done('c_cipher'); if (n.vis) return !!n.vis({ G: G, done: done, qs: qs, day: BC.day }); return true; }
   function npc(id) { return NPCS.filter(function (n) { return n.id === id; })[0]; }
 
   // ---------------- sounds (the mini-games' tiny synth) ----------------
@@ -962,7 +966,7 @@
   var HERE = [
     [/Hub-Bot in the middle of the STEAM Block runs our network\./, 'Hub-Bot runs our network from the ICT Hub - a cupboard of server cabinets on the ground floor.'],
     [/from the server racks by the STEAM Block/, 'from the server cabinets in an ICT Hub']];
-  function here(t) { HERE.forEach(function (h) { t = t.replace(h[0], h[1]); }); return t; }
+  function here(t) { HERE.forEach(function (h) { t = t.replace(h[0], h[1]); }); return BC.cadetText ? BC.cadetText(t) : t; }
   async function dialog(lines, choices) {
     var r = 0, shown = lines.filter(function (l) { return l[0] !== 'fx'; }).length, k = 0;
     for (var i = 0; i < lines.length; i++) { var L0 = lines[i];
@@ -970,6 +974,20 @@
       k++; r = await talkBox(speaker(L0[0]), here(L0[1]), k === shown ? choices : null); }
     return r;
   }
+  // (v272) a quest's talk: lines can depend on what you chose before ([who, text, {f: flag, v: value or [values], not: true}]); a talk can
+  //  end in a choice (remembered in s.flag, with s.reply[i] said after choice i), or in a question to get right (s.quiz: the right
+  //  choice; s.wrong: said when it is not - and the step is not done)
+  function sayOK(L) { var c = L[2]; if (!c || typeof c !== 'object' || Array.isArray(c)) return true; var v = G.flags[c.f], ok = Array.isArray(c.v) ? c.v.indexOf(v) >= 0 : c.v === undefined ? !!v : v === c.v; return c.not ? !ok : ok; }
+  function sayOf(a) { return (a || []).filter(sayOK).map(function (L) { return [L[0], L[1]]; }); }
+  async function talkStep(Q, s) {
+    var r = await dialog(sayOf(s.say), s.choices || null);
+    if (s.quiz !== undefined) { if (r !== s.quiz) { sfx('bad'); await dialog(sayOf(s.wrong || [[s.npc, 'Not quite. Think it through and talk to me again.']])); return false; } sfx('good'); }
+    if (s.set) Object.keys(s.set).forEach(function (k) { G.flags[k] = s.set[k]; });
+    if (s.flag) { G.flags[s.flag] = r; if (s.reply && s.reply[r]) await dialog(sayOf(s.reply[r])); }
+    else if (s.quiz !== undefined && s.right) await dialog(sayOf(s.right));
+    advanceQ(Q); return true;
+  }
+  function stepOK(st) { var c = st && st.when; if (!c) return true; return sayOK([0, 0, c]); }
   function gameIntro(g) {
     return ({ binary: 'Ready to relabel the containers?', hex: 'Here are the manifests - ready?', ascii: 'Shall we decode the signal?', bitmap: 'Ready to restore the paintings?', sound: 'Let’s fix that sound. Ready?', compress: 'Ready to squeeze some files?', boss: 'This is it, Cadet. Ready?' })[g] || 'Ready to give it a go?';
   }
@@ -1176,7 +1194,7 @@
       if (v.echo) { G.flags['echo_' + v.echoKey] = 1; save(); toast('💾 <b>ADA memory fragment ' + v.echo.n + ' of 6</b><small>“' + esc(v.echo.title) + '” - saved to your Journal (J → Story)</small>', 5200);
         await dialog([['mrb', 'Hold on. What’s this, caught in the code… a fragment of ADA’s memory. Listen.']].concat(v.echo.say)); }
       if (v.tx) await dialog([['fx', 'flicker'], ['pix', '⚠ Incoming transmission…']].concat(v.tx));
-      if (v.quest) { var Q = S.Q[v.quest], s = Q && stepOf(Q); if (Q && s && s.kind === 'talk' && s.npc === 'mrb' && available(Q) && !done(Q.id)) { await dialog(s.say); advanceQ(Q); } }
+      if (v.quest) { var Q = S.Q[v.quest], s = Q && stepOf(Q); if (Q && s && s.kind === 'talk' && s.npc === 'mrb' && available(Q) && !done(Q.id)) await talkStep(Q, s); }
     } finally { VIS.running = false; VIS.endT = T; visitAt = T + 0.7; hudT = 0; }
   }
   function visitTick() {
@@ -1196,7 +1214,7 @@
     if (c !== 0) { toast('❗ ' + esc(n.name) + ' will keep the job for you.', 3000); return false; }
     qs(Q.id).started = true; offersReset(); sfx('quest'); banner('New side quest', esc(Q.title)); save(); hudT = 0;
     var s = stepOf(Q);
-    if (s && s.npc === n.id && s.kind === 'talk') { await dialog(s.say); advanceQ(Q); }
+    if (s && s.npc === n.id && s.kind === 'talk') await talkStep(Q, s);
     else if (s && s.npc === n.id && s.kind === 'race') await startRace(n, Q, s);
     else if (s && s.npc === n.id && s.kind === 'game') { var ok = await playGame(s.game); if (ok) advanceQ(Q); }
     else toast('📜 <b>' + esc(Q.title) + '</b><small>' + esc(hintOf(Q)) + '</small>', 6000);
@@ -1232,9 +1250,10 @@
     COL = {}; COURSES = {};
     var info = function (id) { return (S.NPCS || []).filter(function (x) { return x.id === id; })[0]; };
     function put(id, x0, z0, R, where, o) { var d = info(id); if (!d) return; var p = groundSpot(x0, z0, R, o || {}); if (!p) return; take(p);
-      NPCS.push({ id: id, kind: 'story', name: d.name, role: d.role, look: d.look || {}, idle: d.idle || [], duck: !!d.duck, x: p[0], y: p[1], z: p[2], ry: 0, ry0: Math.atan2(-p[0], -p[2]), seed: Math.random() * 10, room: where, inside: false, grounds: true }); }
+      NPCS.push({ id: id, kind: 'story', name: d.name, role: d.role, look: d.look || {}, idle: d.idle || [], duck: !!d.duck, vis: d.vis || null, x: p[0], y: p[1], z: p[2], ry: 0, ry0: Math.atan2(-p[0], -p[2]), seed: Math.random() * 10, room: where, inside: false, grounds: true }); }
     put('gr8', -22, 24, 14, 'grounds, on the front lawns'); put('scrum', -68, -466, 12, 'grounds by the rugby pavilion'); put('cox', 128, 47, 14, 'Boat Club yard');
     put('quack', 122, 98, 30, 'reeds on the lough shore, north of the Boat Club', { wmin: 0.8, wmax: 4.5, pad: 0.6 }); put('proxy', -37, 171, 12, 'grounds by the main gates');
+    (S.PLACES || []).forEach(function (pl) { put(pl[0], pl[1], pl[2], pl[3], pl[4], pl[5]); });   // (v272: the story's newer characters - js/chronicle.js)
     // the jobs' things, out in the grounds (the same places every time)
     scatter('mowers', 6, -10, 50, 26, { sep: 7 }, 1201); scatter('balls', 6, -98, -452, 46, { sep: 9 }, 1303); scatter('oars', 6, 134, 58, 55, { wmin: 0.6, wmax: 5, pad: 0.6, sep: 8 }, 1409); scatter('ducks', 6, 118, 40, 70, { wmin: 0.5, wmax: 4, pad: 0.5, sep: 9 }, 1511);
     // the four dead drops
@@ -1370,10 +1389,13 @@
   async function talkTo(n) {
     n.talking = true; var who = { name: n.name, role: n.role, id: n.id };
     try {
-      var Q = pendingFor(n.id);
+      var PQ = pendingAll(n.id), Q = PQ[0] || null;
+      if (PQ.length > 1) {   // (v272: two jobs need the same person - you choose which to talk about)
+        var pc = await dialog([[n.id, 'Two things on the go, Cadet - which one?']], PQ.map(function (q) { return (stepOf(q).kind === 'game' ? '🎮 ' : '💬 ') + q.title; }).concat(['Never mind']));
+        Q = PQ[pc] || null; if (!Q) return; }
       if (Q) {
         var s = stepOf(Q);
-        if (s.kind === 'talk') { await dialog(s.say); advanceQ(Q); return; }
+        if (s.kind === 'talk') { await talkStep(Q, s); return; }
         if (s.kind === 'race') { await startRace(n, Q, s); return; }
         if (s.kind === 'game') {
           var go = await dialog([[n.id, gameIntro(s.game)]], ['Let’s do it!', 'Not right now']); if (go !== 0) return;
@@ -1401,7 +1423,7 @@
       if (st && !G.assign[n.id]) { choices.push('📘 Assignment: ' + bank().topics[st.topics[G.level]]); acts.push('assign'); }
       if (st) { choices.push('❓ Ask me a revision question'); acts.push('rev'); }
       choices.push('Bye'); acts.push('bye');
-      var idle = (n.idle && n.idle.length ? n.idle : st ? st.talk : null) || ['Hello, Cadet!']; if (n.kind === 'staff' && Math.random() < 0.3) idle = STAFF_QUIPS;   // (v206: now and then, a dry aside)
+      var idle = (n.idle && n.idle.length ? n.idle : st ? st.talk : null) || ['Hello, Cadet!']; if (n.kind === 'staff' && Math.random() < 0.3) idle = STAFF_QUIPS; if (n.kind === 'staff' && BC.day && BC.day.dark() && S.NIGHT_QUIPS && Math.random() < 0.6) idle = S.NIGHT_QUIPS;   // (v206: now and then, a dry aside)
       var ch1 = await dialog([[n.id, esc(idle[Math.floor(Math.random() * idle.length)])]], choices), act = acts[ch1];
       if (act === 'link') {
         var seen = G.flags['link_' + n.id];
@@ -1419,7 +1441,26 @@
       } else if (act === 'rev') { var ok2 = await card(pick(st.topics[G.level]), { title: 'Quick question · ' + st.subj }); if (ok2) reward(8, 2); }
     } finally { n.talking = false; save(); }
   }
-  async function pupilQ(n) {   // a pupil with a question (Byte City's citizens)
+  // (v272) the Cadet Squad: what they say as the story goes on, a tip from their CTF speciality, and a challenge of their own
+  function storyCh() { if (done('f_boss')) return 8; if (done('k_test') || (G.q.f_climb && G.q.f_climb.started)) return 7; var c = 0; Object.keys(S.Q).forEach(function (k) { var q = S.Q[k]; if (q.main && done(k) && q.ch > c) c = q.ch; }); return c; }
+  async function cadetTalk(n) {
+    var rl = n.cadet, who = { name: '🚩 ' + n.name, role: n.role }, L = S.CADET_LINES || [], pool = L[Math.min(L.length - 1, storyCh())] || ['Hi!'];
+    var line = pool[Math.floor(Math.random() * pool.length)].replace('{role}', rl.r), opts = [], acts = [];
+    if (!G.flags['cadx_' + n.id]) { opts.push('🚩 Squad challenge · ' + rl.r + ' (+30 XP)'); acts.push('chal'); }
+    opts.push(rl.ic + ' A tip from a ' + rl.r.toLowerCase() + ' specialist'); acts.push('tip');
+    if (!G.citizens[n.id]) { opts.push('❓ Answer their revision question'); acts.push('q'); }
+    opts.push('Bye'); acts.push('bye');
+    var a = acts[await talkBox(who, esc(BC.cadetText ? BC.cadetText(line) : line), opts)];
+    if (a === 'chal') { var q = rl.q, ord = shuffle([0, 1, 2, 3].slice(0, q[1].length)), r = await talkBox(who, esc(q[0]), ord.map(function (i) { return q[1][i]; }));
+      if (ord[r] === 0) { G.flags['cadx_' + n.id] = 1; reward(30, 20); sfx('good'); var k = PUPILS.filter(function (p) { return p.named && G.flags['cadx_' + p.id]; }).length, tot = PUPILS.filter(function (p) { return p.named; }).length;
+        await say(who, ['Flag captured! 🚩 ' + q[2]]); toast('🚩 <b>Squad challenge complete</b><small>' + k + ' of ' + tot + ' cadets · +30 XP +20 bits</small>', 3400);
+        if (k === tot && tot > 2 && !G.flags.squadAll) { G.flags.squadAll = 1; reward(150, 100); banner('The whole Cadet Squad', 'Every squad challenge captured · +150 XP +100 bits'); } checkPassive(); save(); }
+      else { sfx('bad'); await say(who, ['Not quite! Have another think and come back to me.']); } return; }
+    if (a === 'tip') { await say(who, [rl.tip]); return; }
+    if (a === 'q') return pupilQ(n, true);
+  }
+  async function pupilQ(n, asked) {   // a pupil with a question (Byte City's citizens)
+    if (n.cadet && !asked) return cadetTalk(n);
     if (G.citizens[n.id]) { await say({ name: n.name, role: 'Pupil' }, [n.lines[0]]); return; }
     var ch = await talkBox({ name: n.name, role: 'Pupil' }, 'Hello! I’ve been wondering about something - can you help me with a question?', ['Sure, ask away', 'Maybe later']);
     if (ch !== 0) return;
@@ -1569,7 +1610,7 @@
     var best = null, bd = 1e9, HY = me.fly ? 3.5 : 0, fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw);
     function S(x, z, d) { var dx = x - me.x, dz = z - me.z, L = Math.hypot(dx, dz); if (L < 0.35) return d; return d + 1.5 * (1 - (dx * fx + dz * fz) / L); }
     NPCS.forEach(function (n) { if (!npcVisible(n)) return; var d = Math.hypot(n.x - me.x, n.z - me.z); var sN = S(n.x, n.z, d); if (d < 3.4 && Math.abs(n.y - me.y) < 1.5 + HY && sN < bd) { bd = sN; var q = pendingFor(n.id);
-      best = { k: 'npc', o: n, label: (n.object ? 'Use the ' : 'Talk to ') + n.name + (q ? ' · ' + (stepOf(q).kind === 'game' ? '🎮 ' : '💬 ') + q.title : n.kind === 'pupil' && !G.citizens[n.id] ? ' · ❓ a question' : '') }; } });
+      best = { k: 'npc', o: n, label: (n.object ? 'Use the ' : 'Talk to ') + n.name + (q ? ' · ' + (stepOf(q).kind === 'game' ? '🎮 ' : '💬 ') + q.title : n.cadet && !G.flags['cadx_' + n.id] ? ' · 🚩 squad challenge' : n.kind === 'pupil' && !G.citizens[n.id] ? ' · ❓ a question' : n.cadet ? ' · 🚩 Cadet Squad' : '') }; } });
     SCAFS.forEach(function (q) { if (G.flags['scaf_' + q.id]) return; var d = Math.hypot(q.x - me.x, q.z - me.z); var sQ = S(q.x, q.z, d); if (d < 2.2 && Math.abs(q.y - me.y) < 1.4 && sQ < bd) { bd = sQ; best = { k: 'cache', o: q, label: '📦 Open the data cache · ' + q.name + ' scaffold climb' }; } });
     (BC.BOARDS || []).forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z); var sB = S(o.x, o.z, d) + 0.3; if (d < 2.3 && Math.abs(o.y - me.y) < 1.5 + HY && sB < bd) { bd = sB; var k = boardKey(o);
       var sj = o._sj || (o._sj = boardSubject(o)); best = { k: 'board', o: o, label: '🖥️ Use the interactive board · ' + (sj === 'dt' || !BC.BoardGames ? 'a ' + bank().name + ' lesson' : BC.BoardGames.title(sj)) + (G.boards && G.boards[k] ? ' ✅' : '') }; } });
@@ -1985,15 +2026,22 @@
     var cam = R.camEye; if (!cam) return; var shown = 0, cand = [], placed = [], small = Math.min(innerWidth, innerHeight) < 540, maxN = small ? 3 : 7;
     ['gHud', 'gBtns', 'top', 'gTouch', 'gCbt', 'gArrow', 'gPrompt'].forEach(function (id) { var e = document.getElementById(id); if (!e || e.hidden) return; var r = e.getBoundingClientRect(); if (r.width > 1) placed.push([r.left, r.top, r.right, r.bottom]); });   // (never under the HUD's own cards and buttons)
     // (nearest first; a label that would sit on top of a nearer one is left out, so names never pile up in a heap - on a phone, three at most)
-    function put(x, y, z, html, cls, dist, len) { cand.push([dist, x, y, z, html, cls, len]); }
+    function put(x, y, z, html, cls, dist, len, ctf) { cand.push([dist, x, y, z, html, cls, len, 0, ctf]); }
     function place(c) { if (shown >= maxN) return; var p = R.project(c[1], c[2], c[3]); if (!p || p[0] < -50 || p[0] > innerWidth + 50 || p[1] < 0) return;
       var w = Math.max(56, c[6] * (small ? 6 : 7.2)) + 18, h = small ? 18 : 24, bx = [p[0] - w / 2, p[1] - h, p[0] + w / 2, p[1]];
       if (placed.some(function (q) { return bx[0] < q[2] + 4 && bx[2] > q[0] - 4 && bx[1] < q[3] + 3 && bx[3] > q[1] - 3; })) return; placed.push(bx);
-      var d = labelPool[shown] || (labelPool[shown] = el('div', null, '', UI.labels)); d.style.display = ''; d.className = c[5] || ''; if (d._h !== c[4]) { d.innerHTML = c[4]; d._h = c[4]; } d.style.left = p[0] + 'px'; d.style.top = p[1] + 'px'; shown++; }
-    NPCS.forEach(function (n) { if (!npcVisible(n)) return; var d = Math.hypot(n.x - me.x, n.z - me.z); if (d < 11 && Math.abs(n.y - me.y) < 2.5 && seen(n.x, n.y + 1, n.z)) put(n.x, n.y + 2.05, n.z, esc(n.name) + '<small>' + (offersFor(n.id).length ? '❗ Has a job for you' : esc(n.role.split(' · ')[0])) + '</small>', '', d, Math.max(n.name.length, small ? 0 : n.role.split(' · ')[0].length)); });
+      var d = labelPool[shown] || (labelPool[shown] = el('div', null, '', UI.labels)); d.style.display = ''; d.className = c[5] || ''; if (c[8]) d.className = 'ctf'; if (d._h !== c[4]) { d.innerHTML = c[4]; d._h = c[4]; } d.style.left = p[0] + 'px'; d.style.top = p[1] + 'px'; shown++; }
+    // (v272: the Cadet Squad - the pupils named from Mr Butler's CTF - wear a green 🚩 tag that stays above their heads, out to 30 m,
+    //  placed before anyone else's so it never flickers out)
+    NPCS.forEach(function (n) { if (n.kind !== 'pupil' || !n.named || !npcVisible(n)) return; var d = Math.hypot(n.x - me.x, n.z - me.z); if (d > 30 || Math.abs(n.y - me.y) > 3) return;
+      if (!(n._svT > T - 0.3 && n._svT <= T)) { n._svT = T; n._sv = seen(n.x, n.y + 1.2, n.z); } if (!n._sv) return; var sp = n.cadet ? n.cadet.ic + ' ' + n.cadet.r : 'Cadet Squad';
+      var p = R.project(n.x, n.y + 2.0, n.z); if (!p || p[0] < -50 || p[0] > innerWidth + 50 || p[1] < 0) return; var dv = labelPool[shown] || (labelPool[shown] = el('div', null, '', UI.labels));
+      var hh = '🚩 ' + esc(n.name) + '<small>' + esc(sp) + (G && !G.flags['cadx_' + n.id] ? ' · ❗' : '') + '</small>'; dv.style.display = ''; dv.className = 'ctf'; if (dv._h !== hh) { dv.innerHTML = hh; dv._h = hh; }
+      dv.style.left = p[0] + 'px'; dv.style.top = p[1] + 'px'; var ww = (n.name.length + sp.length) * (small ? 6 : 7) + 40; placed.push([p[0] - ww / 2, p[1] - 24, p[0] + ww / 2, p[1]]); shown++; maxN++; });
+    NPCS.forEach(function (n) { if (n.kind === 'pupil' && n.named) return; if (!npcVisible(n)) return; var d = Math.hypot(n.x - me.x, n.z - me.z); if (d < 11 && Math.abs(n.y - me.y) < 2.5 && seen(n.x, n.y + 1, n.z)) put(n.x, n.y + 2.05, n.z, esc(n.name) + '<small>' + (offersFor(n.id).length ? '❗ Has a job for you' : esc(n.role.split(' · ')[0])) + '</small>', '', d, Math.max(n.name.length, small ? 0 : n.role.split(' · ')[0].length)); });
     BOTS.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - me.x, b.z - me.z); if (d < 9 && Math.abs(b.y - me.y) < 2.5 && seen(b.x, b.y + 1, b.z)) put(b.x, b.y + 1.7, b.z, esc(b.name) + '<small>Glitch bot · ' + esc(jobOf(b)) + '</small>', 'bad', d, Math.max(10, jobOf(b).length * 0.75)); });
     // (v240: the squads' and the crew's names are clear from the touchline - out to 38 m, with room of their own on screen)
-    var nScn = 0; SCN.forEach(function (q) { var d = Math.hypot(q[0] - me.x, q[2] - me.z); if (d < 38 && Math.abs(q[1] - me.y) < 6) { nScn++; put(q[0], q[1] + 2.0, q[2], esc(q[3]) + '<small>' + esc(q[4]) + '</small>', 'kit', d + 0.01, Math.max(q[3].length, q[4].length * 0.8)); } });
+    var nScn = 0; SCN.forEach(function (q) { var d = Math.hypot(q[0] - me.x, q[2] - me.z); if (d < 38 && Math.abs(q[1] - me.y) < 6) { nScn++; var cf = !!(BC.CTF_SET && BC.CTF_SET[q[3]]); put(q[0], q[1] + 2.0, q[2], (cf ? '🚩 ' : '') + esc(q[3]) + '<small>' + esc(q[4]) + '</small>', 'kit', d + 0.01, Math.max(q[3].length, q[4].length * 0.8) + (cf ? 3 : 0), cf); } });
     maxN += Math.min(nScn, small ? 4 : 12);
     cand.sort(function (a, b) { return a[0] - b[0]; }); cand.forEach(place);
     // (and the pupils about the school - every one of them named, with their year, out to 13 m: v262. Only those drawn this moment, nearest
