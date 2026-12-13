@@ -1,10 +1,7 @@
 {
- "version": "glitch-v274",
+ "version": "glitch-v275",
  "date": "2026-12-13",
  "notes": [
-  "🚪 Ways outside without a door, closed: the game now traces a walk out of every room and finds where you could leave the building without going through a door.",
-  "🚪 The visitor entrance's double doors were missing (left out because no frame was found round them), so it was an open hole. They're back, with a frame. Every other doorway in the same situation now gets its door and a frame instead of being left open.",
-  "🚪 Also closed: the stage lobby's exit now has a real door, 2.3 m of curtain wall west of the foyer is put back, a gap between two panes at the Manufacture facade corner is filled, and the glazed screen at the dining-hall corridor corner is glazed shut (its doors would have opened straight onto the top of the outside steps).",
-  "🏗️ Ceilings and slabs: where the floor above stopped short of the outside wall, leaving a strip of open sky inside a room, the slab now reaches the wall (73 strips). Under a roof it has the roof's finish on top and a ceiling underneath. Small notches with neither floor nor ceiling, at the north-east block's facade, are filled too."
+  "🏗️ The last two ways out found by the walk-out check are closed. Along the north-east block's facades (x 41–44 z −93.7 and x 34.8 z −128.5), a metre-deep bay inside the glazing had neither floor nor roof. Each now has both, with a ceiling underneath. Every room on every floor now passes the check: you can't get outside without going through a door."
  ]
 }
