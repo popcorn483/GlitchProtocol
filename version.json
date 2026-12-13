@@ -1,15 +1,14 @@
 {
- "version": "glitch-v270",
+ "version": "glitch-v271",
  "date": "2026-12-13",
  "notes": [
-  "📐 Furniture square to the walls: rooms in the angled wing (the Chemistry, Biology and Physics labs, the ICT room, the technicians' rooms) had their furniture laid out on the main grid, skewed to the walls - each room now takes its angle from a vote of the walls round it, so every desk, bench and unit lines up with its own walls; the teacher's desk keeps well clear of the doorways.",
-  "🧪 Science labs: uniform double benches in straight rows, all facing the front, two stools each, a sink and swan-neck tap let into every bench with gas taps either side; worktops and sinks round the walls where the plans draw them; the teacher's demonstration bench at the front. The Head of Science's office is an office again.",
-  "🛠️ The technicians' rooms: Aidan in the Technician's Room off the ground-floor ICT room and Niall in the ICT Resource room upstairs, each at a repair bench with a PC opened up on an anti-static mat, screwdrivers, a cracked laptop and boxes of parts; racks of broken towers, monitors and laptops waiting their turn, a desk of their own. Talk to them.",
-  "🏢 The General Office: four proper executive desks - walnut tops, drawer pedestals, monitor, phone and paperwork - with executive chairs. The drinks machines rebuilt: lit glass fronts with rows of cans and bottles, a keypad, card reader and a pick-up flap.",
-  "🚩 Mr B's CTF terminal and the other PCs to find stand against the walls in line with the room's desks, square to the wall and clear of doorways and furniture - never loose in the middle of a room.",
-  "🚪 Doors: the small store upstairs by Home Economics has no door into the classroom and its double doors stay locked; the extra door from the lobby into the Level 01 ICT room is gone; the stage lobby's door out to the yard is a proper 1 m door through the whole wall (it had opened into the wall).",
-  "🧱 Walls: the Ensemble room's diagonal wall is one straight wall; the Manufacture Room's south face is one straight curtain wall (no stacked panes, no gaps); the cross of walls standing in the east Manufacture Room (the plan's mark for an overhead unit) is gone; the Languages block's east face is clean piers and windows, with no pane sticking out into the grounds.",
-  "⚽ Real matches: football on the MUGA played end to end between its goals - red and white kits, keepers in their own colours, a referee - dribbling, passing to the free man, shots, saves and goals with the kick-off after; hockey on the pitch the same once it's cleared; and two rugby matches on the Castle Lane field: forwards and backs, the ball passed back down the line, tackles, rucks, scrums, tries and the restart.",
-  "🖼️ The posters on the classroom boards no longer flicker against each other."
+  "⚽ Full matches: every game now has a clock and two halves - half time with each side in a huddle, the teams changing ends, full time with the handshakes down the line, then the next match. The score and the clock show on screen while you're by a pitch, and the referee's whistle blows for kick-offs, fouls, goals, half time and full time.",
+  "⚽ Football: corners when a defender puts it behind, free kicks for fouls - a wall, and a shot over it from close range - headers in the box, the keeper diving; players run with real strides, turn smoothly, don't run through each other, and the scorer gets mobbed. A crowd of pupils watches from behind the west goal and cheers every goal.",
+  "🏉 Rugby: tries and conversions, penalty goals, line-outs when the ball goes into touch (lifted jumpers), tackles that get broken, rucks and scrums, and a crowd along the touchline.",
+  "🪜 The curved stair in the hub: a piece of wall stood on its treads and spare glass ran along its second flight - both gone. The north-east stair now has a door from its head into the 2D Classroom, so it leads somewhere.",
+  "🧱 The Level 01 corridor by Geography: the slanted wall across the cupboard (and its gaps) is a straight wall. The roof parapet by the General Office has no gap.",
+  "🌿 The light well by the sports hall goes down to the lower ground floor, as on the roof plan: no floor across it at ground level, paving at the bottom, walls round it and a bed of shrubs. The courtyard's grass terraces are laid twice as finely, and the brick wall at their foot is one smooth run.",
+  "🎨 The design classroom at the west end of the east Manufacture Room is furnished (it was empty), its glazing one clean line. Systems and Design has its curved computer benches back, and the display plinths and pots no longer stand in the way in the hub or the music corridor - whose floor and ceiling are a corridor's again, not the hall's.",
+  "🌳 The steps up the bank south of the school join the paths at both ends (no stepping off onto the grass) with shrubs down each side. The grey area beside them is the hard-standing the landscape plan draws there."
  ]
 }

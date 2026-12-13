@@ -69,6 +69,7 @@
   function inLane(x, z) { if (!LTR0) return false; var P = LTR0, ins = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins; return ins; }
   function clsAt(x, z) { if (EG.length && inEG(x, z)) return 0;
  if (z < -330 && inLane(x, z)) return 0; var f = fineAt(x, z); if (f >= 0) return F2O[f]; var i = Math.floor(x - GR.x0), j = Math.floor(z - GR.z0); if (i < 0 || j < 0 || i >= GR.w || j >= GR.h) return 0; return CLS[j * GR.w + i]; }
+  BC.clsAt = function (x, z) { return clsAt(x, z); };   // (v270: the site plan's surface here - js/estate.js joins steps to the paving)
   function waterDist(x, z) {
     // (the river under Portora's sluice deck: the aerial's concrete deck had been read as a bar of land right across the Erne)
     if (x > 84 && x < 143 && z > -609 && z < -585) return -4;
@@ -478,7 +479,7 @@
           ALLD.push({ part: part, y: y, r: d, c: W(cx, cz), qa: W(cx + n[0] * o, cz + n[1] * o), qb: W(cx - n[0] * o, cz - n[1] * o), ang: ang });
           if (okA !== okB) {   // a doorway from a floor out over a drop (a door to something not built - a balcony, a fire stair): glazed, no leaf
             var q = okA ? [cx - n[0] * o, cz - n[1] * o] : [cx + n[0] * o, cz + n[1] * o], wq = W(q[0], q[1]);
-            if (groundAt(wq[0], wq[1]) < y - 1.0) DROPS.push({ part: part, y: y, r: d, c: W(cx, cz), q: wq, ang: ang });
+            if (groundAt(wq[0], wq[1]) < y - 1.0 || (y > -0.1 && inLWell(wq[0], wq[1]))) DROPS.push({ part: part, y: y, r: d, c: W(cx, cz), q: wq, ang: ang });   // (v270: the light well's doors at the ground floor look down into it)
           }
           if (!okA && !okB) DEAD.push({ y: y, c: W(cx, cz), qa: W(cx + n[0] * o, cz + n[1] * o), qb: W(cx - n[0] * o, cz - n[1] * o) });
           if (!okA || !okB) return;
@@ -1509,14 +1510,24 @@
     });
     // ---- (v238) the light well: paved, open to the sky, a parapet round its top on the three single-storey sides (the sports hall's
     //      wall rises past it on the fourth); a gully along the middle
-    (function () { var A = LWELL, y = -0.004, PV = hex('#b4b0a7'), tri = { p: [], n: [] };
+    //      (v270: down at the lower ground floor - the well lights the storey below: no floor across it at the ground floor, its paving at
+    //      Level B1 with rendered walls up to the ground floor's slab round it, a planted bed along its west side)
+    (function () { var A = LWELL, y = -4.15 - 0.004, PV = hex('#b4b0a7'), tri = { p: [], n: [] };
       function V(q) { return [q[0], y, q[1]]; }
       [[0, 1, 2], [0, 2, 3]].forEach(function (t) { var a = A[t[0]], b = A[t[1]], c = A[t[2]], up = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) > 0;
         (up ? [a, b, c] : [a, c, b]).forEach(function (q) { tri.p.push(V(q)); tri.n.push([0, 1, 0]); }); });
       B.add(tri, M4.trs(0, 0, 0, 0, 1, 1, 1), PV, MT.paving);
       for (var z = -102.6; z < -92.9; z += 0.5) { var xs = []; for (var x = -42.6; x < -34.8; x += 0.05) if (inPoly(x, z + 0.25, A)) xs.push(x);
-        if (xs.length) { var xa = xs[0] - 0.15, xb = xs[xs.length - 1] + 0.15; cols.add((xa + xb) / 2, z + 0.25, (xb - xa) / 2, 0.27, 0, -0.25, 0, 3); } }
-      B.add(P.box(), M4.trs(-39.6, 0.002, -97.4, -0.15, 0.18, 0.012, 7.2), hex('#6e6c68'), MT.metal);   // (the gully grating down its middle)
+        if (xs.length) { var xa = xs[0] - 0.15, xb = xs[xs.length - 1] + 0.15; cols.add((xa + xb) / 2, z + 0.25, (xb - xa) / 2, 0.27, 0, y - 0.25, y + 0.004, 3); } }
+      B.add(P.box(), M4.trs(-39.6, y + 0.006, -97.4, -0.15, 0.18, 0.012, 7.2), hex('#6e6c68'), MT.metal);   // (the gully grating down its middle)
+      [[0, 1], [1, 2], [2, 3], [3, 0]].forEach(function (e) { var a = A[e[0]], b = A[e[1]], ux = b[0] - a[0], uz = b[1] - a[1], L = Math.hypot(ux, uz), cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2, ry = Math.atan2(-uz, ux);
+        var ix = -uz / L, iz = ux / L; if (!inPoly(cx + ix * 0.4, cz + iz * 0.4, A)) { ix = -ix; iz = -iz; }   // (the walls round the well, inside its edge, up to the slab)
+        var wx = cx + ix * 0.12, wz = cz + iz * 0.12; B.add(PRIMS.topSides, M4.trs(wx, (y - 0.3 - 0.02) / 2, wz, ry, L, -0.02 - (y - 0.3), 0.24), hex('#cfc9bd'), MT.render || MT.plaster);
+        cols.add(wx, wz, L / 2, 0.12, ry, y - 0.3, -0.02, 1); });
+      [[-41.6, -96.0], [-41.6, -98.6], [-41.4, -101.0]].forEach(function (q, k) {   // (a raised bed of evergreen shrubs along the sports hall's wall)
+        B.add(PRIMS.topSides, M4.trs(q[0], y + 0.22, q[1], 0, 0.9, 0.45, 2.2), hex('#6f6a63'), MT.concrete);
+        for (var j = 0; j < 3; j++) B.add(BC.P.sphere ? BC.P.sphere(8) : P.box(), M4.trs(q[0] + (j % 2 ? 0.1 : -0.1), y + 0.75 + (j === 1 ? 0.15 : 0), q[1] - 0.65 + j * 0.65, k + j, 0.55, 0.5, 0.6), hex(['#3f7a3a', '#4c8a43', '#356b31'][(j + k) % 3]), MT.leaf || MT.paint);
+        cols.add(q[0], q[1], 0.45, 1.1, 0, y, y + 0.45, 7); });
       [[0, 1], [1, 2], [2, 3]].forEach(function (e) { var a = A[e[0]], b = A[e[1]], ux = b[0] - a[0], uz = b[1] - a[1], L = Math.hypot(ux, uz), cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2, ry = Math.atan2(-uz, ux);
         var y0 = 4.15, y1 = 5.2, pf = nbFacade(cx, cz, y0, y1)[0];
         B.add(PRIMS.topSides, M4.trs(cx, (y0 + y1) / 2, cz, ry, L + 0.36, y1 - y0, 0.36), pf[2], pf[3]);
@@ -1527,21 +1538,33 @@
     //      second curve on the Level 00 sheet, the wide terrace of steps to sit on and climb (west) and the raised rock garden in
     //      its curved dark brick wall (east); on the upper courtyard, two lawns and the covered walkways ----
     (function () {
-      var G0 = 0.25, rows = {}, STONE = [hex('#bdb6a8'), hex('#b3ab9c')], BRICK = hex('#2f2d2e'), TURF = hex('#5e8a45'), NT = 10, RISE = (CY_UP - CY_LO) / NT;
+      // (v270: in eighth-metre cells - the quarter-metre ones stepped round the curve in plain sight - and the brick cheek wall along the
+      //  courtyard's edge laid as one smooth run of wall, below, not as a staircase of cells)
+      var G0 = 0.125, rows = {}, STONE = [hex('#bdb6a8'), hex('#b3ab9c')], BRICK = hex('#2f2d2e'), TURF = hex('#5e8a45'), NT = 10, RISE = (CY_UP - CY_LO) / NT;
       for (var z = -110; z < -76.2; z += G0) for (var x = -36; x < 7.4; x += G0) { var cx = x + G0 / 2, cz = z + G0 / 2;
         var dIn = polyDist(cx, cz, CY_LOW); if (dIn <= 0) continue; var dOut = -polyDist(cx, cz, CY_OUT); if (dOut < -2.9) continue;
         if (inFoot(cx, cz)) continue;   // (not inside the buildings round it)
         var f = dOut <= 0 ? 1 : dIn / (dIn + dOut), top, kind, col, mat, lq = nbl(cx, cz);
         if (dOut <= 0) { top = CY_UP - 0.004; kind = 3; col = hex('#bdb2a0'); mat = MT.paving; }   // (the paved strip along their top, over the ground's step - v235: 4 mm under a floor that reaches over it, not in its plane)
         else if (lq[0] < ST_X1) continue;   // (the steps: built below in the wing's frame)
-        else if (dIn < 0.4) { top = CY_LO + 1.25; kind = 1; col = BRICK; mat = MT.brick; }
+        else if (dIn < 0.4) continue;
         else { top = CY_LO + 1.25 + Math.round(Math.pow(f, 0.8) * (CY_UP - CY_LO - 1.25) / 0.2) * 0.2; kind = 5; col = TURF; mat = MT.grass; }
-        var key = z.toFixed(2); (rows[key] = rows[key] || []).push([x, top, kind, col, mat]); }
+        var key = z.toFixed(3); (rows[key] = rows[key] || []).push([x, top, kind, col, mat]); }
       Object.keys(rows).forEach(function (kz) { var R = rows[kz], z = +kz, i = 0;
         while (i < R.length) { var j = i; while (j + 1 < R.length && Math.abs(R[j + 1][0] - R[j][0] - G0) < 1e-6 && R[j + 1][1] === R[i][1] && R[j + 1][2] === R[i][2]) j++;
           var x0 = R[i][0], x1 = R[j][0] + G0, top = R[i][1];
           B.add(PRIMS.topSides, M4.trs((x0 + x1) / 2, (CY_LO - 0.3 + top) / 2, z + G0 / 2, 0, x1 - x0, top - CY_LO + 0.3, G0), R[i][3], R[i][4]);
           cols.add((x0 + x1) / 2, z + G0 / 2, (x1 - x0) / 2, G0 / 2, 0, CY_LO - 0.3, top, R[i][2]); i = j + 1; } });
+      // the cheek wall: along every edge of the lower courtyard with the bank behind it, 0.4 m thick, 1.25 m high, in short straight runs
+      for (var ei = 0; ei < CY_LOW.length; ei++) { var ea = CY_LOW[ei], eb = CY_LOW[(ei + 1) % CY_LOW.length], ex = eb[0] - ea[0], ez = eb[1] - ea[1], EL = Math.hypot(ex, ez); if (EL < 0.05) continue;
+        var nx = ez / EL, nz = -ex / EL, m0 = [(ea[0] + eb[0]) / 2, (ea[1] + eb[1]) / 2]; if (polyDist(m0[0] + nx * 0.3, m0[1] + nz * 0.3, CY_LOW) <= 0) { nx = -nx; nz = -nz; }
+        var nS = Math.max(1, Math.ceil(EL / 1.0));
+        for (var si = 0; si < nS; si++) { var t0 = si / nS, t1 = (si + 1) / nS, pa = [ea[0] + ex * t0, ea[1] + ez * t0], pb = [ea[0] + ex * t1, ea[1] + ez * t1], pm = [(pa[0] + pb[0]) / 2 + nx * 0.2, (pa[1] + pb[1]) / 2 + nz * 0.2];
+          var dOm = -polyDist(pm[0], pm[1], CY_OUT); if (dOm <= 0 || dOm < -2.9 || inFoot(pm[0], pm[1]) || pm[0] < -36 || pm[0] > 7.4 || pm[1] < -110 || pm[1] > -76.2 || nbl(pm[0], pm[1])[0] < ST_X1) continue;
+          var aW = Math.atan2(-ez, ex), segL = EL / nS + 0.04;
+          B.add(PRIMS.topSides, M4.trs(pm[0], (CY_LO - 0.3 + CY_LO + 1.25) / 2, pm[1], aW, segL, 1.55, 0.4), BRICK, MT.brick);
+          B.add(P.box(), M4.trs(pm[0], CY_LO + 1.27, pm[1], aW, segL, 0.04, 0.46), hex('#8d8a84'), MT.concrete);   // (its coping)
+          cols.add(pm[0], pm[1], segL / 2, 0.2, aW, CY_LO - 0.3, CY_LO + 1.25, 1); } }
       // the steps (Level 00 sheet; the walkthrough): ten broad seating treads between the circulation core and the stair, the stair
       //  of 24 risers beside them, and the rock garden's pale cheek wall rising with it - boxes square to the wing
       function stepBox(xa, xb, za, zb, top, col, kind) { var c = nbw((xa + xb) / 2, (za + zb) / 2);

@@ -187,6 +187,10 @@
     }
     // ---- room by room ----
     var LAB = S.labels.slice(), done = [];
+    // (v270: tags the sheets garbled past reading, named here: the design classroom at the west end of the east Manufacture Room -
+    //  its desks and worktops drawn, the tag read as 'R 45')
+    var RENAME = [[38.43, -100.57, 0, 'Design Classroom']];
+    LAB = LAB.map(function (l) { var r = RENAME.filter(function (q) { return Math.abs(q[2] - l[2]) < 0.5 && Math.hypot(q[0] - l[0], q[1] - l[1]) < 0.5; })[0]; return r ? [l[0], l[1], l[2], l[3], r[3], l[5]] : l; });
     // (rooms the schedule names but whose tag on the sheet was not read - the technology rooms - furnished from the schedule's own point)
     (S.rooms || []).forEach(function (r) { if (!kindOf(r[3])) return;   // (v269: every room in the schedule the sheets' own labels missed - it was left empty - not only the workshops)
       if (LAB.some(function (l) { return Math.abs(l[2] - r[2]) < 0.5 && Math.hypot(l[0] - r[0], l[1] - r[1]) < 3 && kindOf(l[4]); })) return;
@@ -273,7 +277,7 @@
       //  is already down (clr: room to stand in front of it) - drawn by draw(centre, its turn, the way it faces, u, v)
       function fitsW(u, v, w, d) { for (var i = 0; i <= 4; i++) for (var j = 0; j <= 4; j++) { var p = at(o, u + (i / 4 - 0.5) * (d + 0.02), v + (j / 4 - 0.5) * (w + 0.02));
           if (solid(p[0], p[1], y, true) || doorZone(p[0], p[1], y) || (info.inGP && info.inGP(p[0], p[1], y))) return false; } return true; }
-      function alongWall(draw, w, d, h, sides, u0, clr) { clr = clr || 0; var T = [], q, t, k;
+      function alongWall(draw, w, d, h, sides, u0, clr, okF) { clr = clr || 0; var T = [], q, t, k;   // (v270 okF(centre, facing): a further test of the spot)
         if (sides.indexOf('b') >= 0) for (var vv = 0; vv < Wd / 2; vv += 0.3) [vv, -vv].forEach(function (qv, kk) { if (kk && !vv) return; T.push({ u: Lr - d / 2 - 0.02, v: qv, fw: w, fd: d, out: [-1, 0] }); });
         if (sides.indexOf('s') >= 0) [-1, 1].forEach(function (sd) { for (var uu = (u0 || 1.2) + w / 2; uu < Lr - w / 2 - 0.05; uu += 0.3) T.push({ u: uu, v: sd * (Wd / 2 - d / 2 - 0.02), fw: d, fd: w, out: [0, -sd] }); });
         if (sides.indexOf('s') < sides.indexOf('b') && sides.indexOf('s') >= 0) T.sort(function (a, b) { return Math.abs(a.out[1]) > Math.abs(b.out[1]) ? -1 : 1; });
@@ -281,6 +285,7 @@
           for (k = 0; k < 6; k++) { if (fitsW(uu2 + q.out[0] * clr / 2, vv2 + q.out[1] * clr / 2, q.fw + Math.abs(q.out[1]) * clr, q.fd + Math.abs(q.out[0]) * clr)) break; uu2 += q.out[0] * 0.05; vv2 += q.out[1] * 0.05; }
           if (k === 6) continue;
           var c = at(o, uu2, vv2), F = [o.f[0] * q.out[0] + o.s[0] * q.out[1], o.f[1] * q.out[0] + o.s[1] * q.out[1]];
+          if (okF && !okF(c, F)) continue;
           draw(c, Math.atan2(-F[1], F[0]), F, uu2, vv2); cols.add(c[0], c[1], q.fw / 2, q.fd / 2, o.a, y, y + h, 7); return c; }
         return null; }
       function workstation(c, F) {   // a desk against the wall: its monitor at the back, the keyboard before it, a task chair pulled up
@@ -322,7 +327,7 @@
       RMlog.cand = ptab.length;
       // (every room the drawing furnishes takes exactly what it draws - a teaching room needs two or more tables for it, so a lone
       //  teacher's desk does not empty it; the offices, staff room, kitchens, workshops and the rest any one piece)
-      var TEACH = /^(class|ict|music|group|lab|art|food|library|ensemble)$/.test(kind), OTHER = /^(office|staff|chill|board|kitchen|sysdesign)$/.test(kind);   // (v269: not the General Office - its four executive desks are laid out below)   // (v269: not the workshops - their benches and machines are laid out below)
+      var TEACH = /^(class|ict|music|group|lab|art|food|library|ensemble)$/.test(kind), OTHER = /^(office|staff|chill|board|kitchen)$/.test(kind);   // (v269: not the General Office - its four executive desks are laid out below)   // (v269: not the workshops - their benches and machines are laid out below)
       // (v267: not the ICT rooms - the drawing's banks of tables filled their middles; they get computers round the walls, below)
       if (kind !== 'ict' && kind !== 'lab' && ((TEACH && ptab.length >= 2) || (OTHER && ptab.length + punit.length >= 1))) {   // (v270: not the labs - uniform double benches, below)
         var TF = ptab.map(function (t) { var sd = [Math.cos(t[5]), Math.sin(t[5])], fd = [-sd[1], sd[0]]; return { t: t, x: t[1], z: t[2], L: t[3], S: t[4], s: sd, f: fd, a: Math.atan2(-sd[1], sd[0]) }; });
@@ -1066,8 +1071,12 @@
         if (/gymnasium/i.test(rmName + name)) alongWall(function (c, fa) { putM(MD.wallBars(4), c[0], c[1], y, fa); }, 3.6, 0.12, 2.6, 'b', 1.0, 0.6);
         alongWall(function (c, fa) { for (var j = 0; j < 8; j++) FB.add(MD.rbox(1.8, 0.045, 0.9, 0.02, 1), M4.trs(c[0], y + j * 0.047, c[1], fa + Math.PI / 2, 1, 1, 1), hex(j % 2 ? '#2f5d9a' : '#28518a'), MT.fabric); }, 1.85, 0.95, 0.4, 'b', 1.0, 0.5);
       } else if (kind === 'foyer') {   // the foyer and display: pupils' work on white plinths round the walls, a plant or two
-        for (var k17 = 0; k17 < 6; k17++) if (!alongWall(function (c, fa) { putM(MD.plinth(k17 % 3), c[0], c[1], y, fa + k17); }, 0.55, 0.55, 1.3, 'bs', 0.8, 0.8)) break;
-        for (var k18 = 0; k18 < 2; k18++) alongWall(function (c) { plantAt(c[0], c[1], y, k18 * 5 + 1); }, 0.5, 0.5, 1.4, 'bs', 0.8, 0.6);
+        // (v270: only where the floor opens out in front - never in a corridor's width, nor by a doorway: they had stood in the music
+        //  corridor's way)
+        var opaque = function (x, z) { return cols.near(x, z).some(function (k) { if (k.kind !== 1 || k.y0 > y + 1.2 || k.y1 < y + 1.2) return false; var l = cols.local(k, x, z); return Math.abs(l[0]) <= k.hw + 0.05 && Math.abs(l[1]) <= k.hd + 0.05; }); };
+        var roomy = function (c, F) { return opaque(c[0] - F[0] * 0.45, c[1] - F[1] * 0.45) && ray(c[0] + F[0] * 0.3, c[1] + F[1] * 0.3, y, F[0], F[1]) > 3.0 && !doorZone(c[0] + F[0] * 0.9, c[1] + F[1] * 0.9, y) && [-1, 1].every(function (e) { return ray(c[0] + F[0] * 0.5, c[1] + F[1] * 0.5, y, -F[1] * e, F[0] * e) > 1.2; }); };
+        for (var k17 = 0; k17 < 6; k17++) if (!alongWall(function (c, fa) { putM(MD.plinth(k17 % 3), c[0], c[1], y, fa + k17); }, 0.55, 0.55, 1.3, 'bs', 0.8, 0.8, roomy)) break;
+        for (var k18 = 0; k18 < 2; k18++) alongWall(function (c) { plantAt(c[0], c[1], y, k18 * 5 + 1); }, 0.5, 0.5, 1.4, 'bs', 0.8, 0.6, roomy);
       }
       if (kind === 'reception') {   // the reception counter behind the hatch: a desk along the screen, monitor and chair
         (S.parts || []).forEach(function (part) { var W = info.parts[part.id].W; part.levels.forEach(function (L) { if (Math.abs(L.y - y) > 0.3) return;
@@ -1086,8 +1095,8 @@
       }
       // ---- cosy cartoon touches (as in Pokemon Let's Go's rooms): a leafy plant in each back corner, a low bookcase of bright books
       //      on the back wall, a round rug in the offices and staff room ----
-      if (/^(class|ict|lab|art|music|staff|hekitchen|workshop|sysdesign|library)$/.test(kind)) alongWall(function (c, fa) { putM(MD.recycleBins(), c[0], c[1], y, fa); }, 1.06, 0.44, 0.84, 'sb', 0.9, 0.6);   // (v269: the room's general waste, paper and cans bins)
-      if (/^(class|ict|office|staff|library|board|group|music|lab|art|chill|sysdesign)$/.test(kind)) {
+      if (/^(class|ict|lab|art|music|staff|hekitchen|workshop|library)$/.test(kind)) alongWall(function (c, fa) { putM(MD.recycleBins(), c[0], c[1], y, fa); }, 1.06, 0.44, 0.84, 'sb', 0.9, 0.6);   // (v269: the room's general waste, paper and cans bins)
+      if (/^(class|ict|office|staff|library|board|group|music|lab|art|chill)$/.test(kind)) {   // (v270: not Systems and Design - an open studio in the hub, its 'corners' out in the hub's way)
         var POTS = ['#e2725b', '#f2c14e', '#4aa3df', '#ffffff', '#ff9ff3'].map(hex), GRN = ['#4caf50', '#66bb6a', '#2e9e5b'].map(hex);
         [[Lr - 0.45, Wd / 2 - 0.45], [Lr - 0.45, -(Wd / 2 - 0.45)], [0.55, Wd / 2 - 0.45]].forEach(function (q, qi) { if (qi === 2 && Lr < 8) return; if (!fits(q[0], q[1], 0.5, 0.5, 0.02)) return;
           var c = at(o, q[0], q[1]), pc = POTS[(ci + qi) % 5];

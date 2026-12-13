@@ -322,6 +322,18 @@
     BC.BOAT_STEPS = { line: BLINE, width: 1.5 };   // (for the trees: none on the flight - js/trees.js)
     // (v269) steps up the grass bank south of the school, from the lower field to the level ground by the courts
     flight([[-23.4, -163.2], [-16.4, -163.2]], 2.0);
+    // (v270) and from each end of it a paved path on to the nearest hard surface the landscape plan lays - no stepping off onto the
+    //  grass - and a bed of shrubs down each side of the flight
+    (function () { var CA = BC.clsAt; if (!CA) return; var PAVE = hex('#bdb2a0'), Fi = function (x, z) { return [x, z]; };
+      var hard = function (x, z) { var c = CA(x, z); return c === 6 || c === 10 || c === 3 || c === 4 || c === 5 || c === 9; };
+      [[[-16.4, -163.2], [1, 0]], [[-23.4, -163.2], [-1, 0]]].forEach(function (e) { var p0 = e[0], d = e[1], L = 0;
+        for (var s = 0.25; s < 32; s += 0.25) { var hx = p0[0] + d[0] * s, hz = p0[1] + d[1] * s; if (hard(hx, hz) && hard(hx + d[0] * 0.5, hz + d[1] * 0.5)) { L = s; break; } }
+        if (!L) return;
+        for (var s2 = 0; s2 < L + 0.4; s2 += 0.5) { var x = p0[0] + d[0] * (s2 + 0.25), z = p0[1] + d[1] * (s2 + 0.25), g = Math.max(ground(x, z), ground(x, z + 1.0), ground(x, z - 1.0));
+          box(Fi, 0, x, z, 0.52, 2.2, g - 0.35, g + 0.04, PAVE, MT.paving, 3); B.add(P.box(), M4.trs(x, g + 0.03, z + 1.16, 0, 0.52, 0.1, 0.1), hex('#8f8a80'), MT.concrete); B.add(P.box(), M4.trs(x, g + 0.03, z - 1.16, 0, 0.52, 0.1, 0.1), hex('#8f8a80'), MT.concrete); } });
+      var SH = ['#3f7a3a', '#4c8a43', '#356b31', '#5a8f3f'];
+      for (var sx = -23.0, k = 0; sx <= -16.8; sx += 1.1, k++) [-1, 1].forEach(function (sd) { var z = -163.2 + sd * (1.0 + 0.75 + (k % 2) * 0.25), g = ground(sx, z), r = 0.45 + ((k * 7 + (sd > 0 ? 3 : 0)) % 5) * 0.06;
+        B.add(P.sphere ? P.sphere(8) : P.box(), M4.trs(sx, g + r * 0.75, z, k * 0.7, r * 1.3, r * 1.1, r * 1.2), hex(SH[(k + (sd > 0 ? 1 : 0)) % 4]), MT.leaf || MT.paint); cols.add(sx, z, r * 0.9, r * 0.9, 0, g, g + r * 1.4, 7); }); })();
 
     // ---------- the boat compound (v202): where the old swimming pool stood, inside Portora Gates - the Old Swimming Pool car park runs
     //  on into a steel-fenced compound where the club keeps its boats (OpenStreetMap: parking way 255709086 'Old Swimming Pool car park',
