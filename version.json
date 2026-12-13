@@ -1,11 +1,10 @@
 {
- "version": "v286",
+ "version": "v287",
  "date": "2026-12-13",
  "notes": [
-  "Every door walk-tested both ways: the few that led nowhere are now shut and locked instead of glazed over – Portora House's basement door against the bank, its ground-floor door over the area, the Level 01 corridor door over the porch roof",
-  "Portora House first floor: a landing outside the store/workroom door (you no longer step out over the stairwell), with a balustrade by the top flight, and its door jamb trimmed to the drawn width",
-  "Portora House: the bogus door at the top of the round stair is the window the drawings show (WB210)",
-  "Steele Hall: the door into the hall at gallery height, where there is no gallery, is walled up",
-  "A stray pane of glass outside Portora House's basement stair door removed"
+  "A sweep for gaps at every storey, Portora House included: no room can be left without going through a door (checked at a player's width with every door shut)",
+  "Portora House's round stair: the top-floor gap onto the extension's roof is closed – its window WB210 now sits on the stair's wall, centred as drawn, with a sill and wall over",
+  "Cracks you could see through filled: the cavity between the extension's two east walls, and small slits at the north entrance, the east wing and Portora House's first floor",
+  "Floor strips left open along walls after the facade rebuilds patched (Level 01's east and north wings, the west block, the top of Portora House's east stair)"
  ]
 }
