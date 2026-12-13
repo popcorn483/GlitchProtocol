@@ -321,16 +321,11 @@
     ['dining', 'pe', 'sixth', 'dt', 'science'].forEach(function (id) { if (VM.length >= 4) return; var D = BC.deptById(id); if (!D) return;
       wallSpots(1.0, 2.9, 30, VM, function (f, p) { return zoneAtP(f, p) === D.i; }, 1); });
     VM.forEach(function (o, i) { var ry = ryOf(o.u), q = function (d) { return out([o.x, o.z], o.n, d); }, BODY = hex(['#c8102e', '#1d4ed8', '#111827', '#0f766e'][i % 4]);
-      var c = q(0.41); box(c[0], o.y + 0.93, c[1], ry, 0.96, 1.86, 0.8, BODY, GM, true);
-      var g = q(0.815); quad(FB, along(g, o.n, -0.12), o.n[1], -o.n[0], 0.6, 1.2, o.y + 0.55, hex('#0b1016'), MT.glass, o.n[0], o.n[1]);
-      var CAN = ['#e11d48', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#f97316'];
-      for (var r = 0; r < 5; r++) for (var k = 0; k < 5; k++) { var cp = along(out(g, o.n, 0.003), o.n, -0.12 - 0.24 + k * 0.12); quad(FB, cp, o.n[1], -o.n[0], 0.07, 0.13, o.y + 0.62 + r * 0.22, hex(CAN[(r * 2 + k + i) % 6], 0.35), PM, o.n[0], o.n[1]); }
-      quad(FB, along(out(g, o.n, 0.001), o.n, 0.34), o.n[1], -o.n[0], 0.2, 0.5, o.y + 1.0, hex('#1f2937'), PM, o.n[0], o.n[1]);
-      quad(FB, along(out(g, o.n, 0.002), o.n, 0.34), o.n[1], -o.n[0], 0.14, 0.08, o.y + 1.36, hex('#22d3ee', 0.8), PM, o.n[0], o.n[1]);
-      for (var kk = 0; kk < 9; kk++) quad(FB, along(out(g, o.n, 0.002), o.n, 0.3 + (kk % 3) * 0.04), o.n[1], -o.n[0], 0.03, 0.03, o.y + 1.08 + Math.floor(kk / 3) * 0.05, hex('#d1d5db'), PM, o.n[0], o.n[1]);
-      quad(FB, along(out(g, o.n, 0.001), o.n, -0.12), o.n[1], -o.n[0], 0.5, 0.16, o.y + 0.2, hex('#05070a'), PM, o.n[0], o.n[1]);
-      quad(FB, out(g, o.n, 0.006), o.n[1], -o.n[0], 0.9, 0.2, o.y + 1.62, hex('#ffffff', 0.5), PM, o.n[0], o.n[1]);
-      text(FB, 'COOL DRINKS', out(g, o.n, 0.008), o.n, o.y + 1.67, 0.08, BODY, { res: 34 });
+      // (v269) a glass-front drinks machine modelled as one is: an open, lit display of real cans and bottles on five shelves behind its
+      //  frame, the lit header, the control column with its display, keypad, card reader and coin slot, the delivery hopper and its flap
+      var c = q(0.41), g = q(0.815), BCOL = ['#c8102e', '#1d4ed8', '#111827', '#0f766e'][i % 4];
+      if (BC.MODELS && BC.MODELS.vending) BC.MODELS.place(FB, hex, MT, BC.MODELS.vending(), c[0], o.y, c[1], Math.atan2(-o.n[1], o.n[0]), { body: BCOL });
+      text(FB, 'COOL DRINKS', out(g, o.n, 0.0), o.n, o.y + 1.67, 0.07, BODY, { res: 34 });
       cols.add(c[0], c[1], 0.48, 0.4, ry, o.y, o.y + 1.86, 7); stat.vending = (stat.vending || 0) + 1; });
     // the trophy cabinet and the school bell, by reception
     var TR = BC.TROPHY = [];

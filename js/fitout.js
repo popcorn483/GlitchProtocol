@@ -111,8 +111,13 @@
       if (/tank|boiler|plant|switch|elect|kiln|dark ?r|meter|comms|sprinkler|gas/.test(nm)) return;   // (plant rooms: no desk, no display - js/furnish.js puts in the plant)
       // the room's own frame: the rotated wing or the main grid (whichever the nearest wall follows)
       var ang = 0, nr = null;
-      for (var d = 0.5; d < 8 && !nr; d += 0.5) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (v) { if (!nr) nr = hitWall(x + v[0] * d, z + v[1] * d, y); });
-      if (nr && Math.abs(Math.abs(nr.ang) - 0.314) < 0.05) ang = nr.ang;
+      // (v270: by a vote of the first wall each way, weighted by its length - not the nearest stub - and a wall square to the turned wing
+      //  counts for it too)
+      var vote = [0, 0];
+      [[1, 0], [-1, 0], [0, 1], [0, -1], [0.707, 0.707], [-0.707, 0.707], [0.707, -0.707], [-0.707, -0.707]].forEach(function (v) {
+        for (var d = 0.5; d < 9; d += 0.4) { var hw = hitWall(x + v[0] * d, z + v[1] * d, y); if (!hw) continue; var a0 = Math.abs(Math.atan2(hw.sa, hw.ca)), ln = Math.max(hw.hw, hw.hd);
+          var tn = [0.314, Math.PI / 2 - 0.314, Math.PI / 2 + 0.314, Math.PI - 0.314].some(function (q) { return Math.abs(a0 - q) < 0.06; }); if (ln > 0.4) vote[tn ? 1 : 0] += Math.min(ln, 6); break; } });
+      if (vote[1] > vote[0]) ang = -0.3141592653589793;
       var wings = (S.parts || []).filter(function (p) { if (p.kind !== 'nb') return false; var a = p.ang || 0, c0 = Math.cos(a), s0 = Math.sin(a), lx = x * c0 - z * s0, lz = x * s0 + z * c0;   // (the wing whose floor the label stands on decides, where only one wing's does)
         return p.levels.some(function (M) { return Math.abs(M.y - y) < 0.3 && M.floor.some(function (f) { return lx > f[0] + 0.3 && lx < f[2] - 0.3 && lz > f[1] + 0.3 && lz < f[3] - 0.3; }); }); });
       if (wings.length === 1) ang = wings[0].ang || 0;
@@ -208,7 +213,7 @@
         var dp = null, da = Math.atan2(sx, sz);
         // (every classroom has one: the first try keeps a metre from any doorway; if nowhere at the front allows that, 0.6 m, then a
         //  little further into the room)
-        [[1.0, 1.35, 3.4], [0.6, 1.35, 3.0], [0.6, 2.2, 3.0]].some(function (P2) { return [0.26, -0.26, 0.12, -0.12, 0.34, -0.34, 0].some(function (k) {
+        [[1.7, 1.35, 3.4], [1.3, 1.35, 3.4], [1.0, 1.35, 3.4], [0.6, 1.35, 3.0], [0.6, 2.2, 3.0]].some(function (P2) { return [0.26, -0.26, 0.34, -0.34, 0.12, -0.12, 0.4, -0.4, 0].some(function (k) {   // (v270: well clear of the doorways first - it had stood in the ICT room's way in)
           var q = [fr[0] + inn[0] * P2[1] + sx * wid * k, fr[1] + inn[1] * P2[1] + sz * wid * k], pts = [q, [q[0] - inn[0] * 0.75, q[1] - inn[1] * 0.75]];
           [-1, 1].forEach(function (e) { [-1, 1].forEach(function (f) { pts.push([q[0] + sx * e * 0.85 + inn[0] * f * 0.45, q[1] + sz * e * 0.85 + inn[1] * f * 0.45]); }); });
           if (info.inGP && pts.some(function (p) { return info.inGP(p[0], p[1], y); })) return false;
@@ -359,6 +364,8 @@
       [-61.09, -65.03, 0, 'Desk Store', -61.0, -63.0], [-57.69, -75.85, 0, 'Chair Store', -58.0, -74.8],   // (and the Chair Store's bi-fold pair off the Dining Room)
       //  the art department (Level 01): the Kiln Room, the Clay Store and the 3D Store off the 3D Classroom's ceramics area - locked, as
       //  every other store is (the drawing gives them no extent, so the rule above could not find them)
+      //  (v270) the small store off the Level 01 corridor by the Home Economics rooms: its double doors to the corridor locked like the rest
+      [-2.8, -125.73, 4.15, 'Small Store', -2.45, -125.05],
       [40.67, -120.86, 4.15, 'Kiln Room', 39.08, -121.68], [39.99, -118.78, 4.15, 'Clay Store', 38.2, -119.31], [39.23, -116.44, 4.15, '3D Store', 37.35, -116.84],
       //  and the two riser cupboards in the corridor wall south of the 2D Classroom's stores (the sheet's pair of double cupboard doors)
       [32.54, -116.6, 4.15, 'Riser', 32.43, -116.93], [33.58, -116.0, 4.15, 'Riser', 33.4, -116.57],
@@ -370,7 +377,7 @@
     //  the corridor (the General Store's measured extent had leaked into the classroom), the Head of Art's Office (it shares its room
     //  with the art General Store, behind an open divider), the west staircore on B1 (the Furniture Store's extent leaked onto the
     //  stair's landing), the Cleaners' Office (an office, not a cupboard)
-    var NEVER = [[1.87, -126.58, 4.15], [41.63, -111.26, 4.15], [-77.97, -81.02, -4.15], [26.29, -124.32, 0], [-57.63, -47.39, 0]];   // (v269: the hall's side exit, past the stage steps - an exit, not the chair store's)
+    var NEVER = [[1.87, -126.58, 4.15], [41.63, -111.26, 4.15], [-77.97, -81.02, -4.15], [26.29, -124.32, 0], [-57.63, -47.39, 0], [-57.63, -47.19, 0]];   // (v269: the hall's side exit, past the stage steps - an exit, not the chair store's)
     function neverStore(x, z, y) { for (var i = 0; i < NEVER.length; i++) { var f = NEVER[i]; if (Math.abs(f[2] - y) < 0.4 && Math.hypot(x - f[0], z - f[1]) < 0.6) return true; } return false; }
     BC.neverStore = neverStore;
     function forcedStore(fit, y) { for (var i = 0; i < FORCED.length; i++) { var f = FORCED[i]; if (Math.abs(f[2] - y) < 0.3 && Math.hypot(fit.x - f[0], fit.z - f[1]) < 0.7) return { name: f[3], side: sideToward(fit, f[4], f[5]), busy: !!f[6], music: f[6] === 'music' }; } return null; }

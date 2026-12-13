@@ -49,6 +49,8 @@
       if (/clay st|special materials|3d store|general store|small store|learning support store|set store|^store$|equipment store|prot\.? ?fl|resource store/.test(lo)) return 'store';
       if (/\bst\.?\b|store|stor|\bst$|eq\.|equip|wc|toilet|plant|circulation|lift|stair|riser|shower|lobby|void|duct|bin|server|switch|boiler|tank|elect|maint|dark|kiln|prot|hyg|dis\.|cl\.|cld\./.test(lo)) return null;
       if (/hub|foyer|disp|hall|stage|gymnasium|annexe?$/.test(lo) && !/annex/.test(lo)) return null;
+      if (/technician|^ictresource$/.test(n)) return 'tech';   // (v270: the technicians' rooms - a repair bench, broken computers waiting their turn)
+      if (/office/.test(n) && /head|hod/.test(n)) return 'office';   // (v270: the Head of Science's office is an office, not a lab)
       if (/iology|hysics|hemistry|science/.test(n)) return 'lab';
       if (/manufacture/.test(n)) return 'workshop';
       if (/computergraphics/.test(n)) return null;   // (the Mac room: built from the sheet itself, below)
@@ -199,9 +201,22 @@
       if (done.some(function (d) { return Math.hypot(d[0] - x, d[1] - z) < 2.5 && Math.abs(d[2] - y) < 0.5; })) return; done.push([x, z, y]);
       // the room's frame: the wing its walls follow (the nearest wall's angle), its extent by rays from the label
       var ang = 0;
-      for (var dd = 0.5, nr = null; dd < 8 && !nr; dd += 0.5) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (v) { if (nr) return;
-        var L = cols.near(x + v[0] * dd, z + v[1] * dd); for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.kind !== 1 && c.kind !== 2) continue; var l = cols.local(c, x + v[0] * dd, z + v[1] * dd); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd) { nr = c; break; } } });
-      if (nr) { var a0 = Math.atan2(nr.sa, nr.ca); if (Math.abs(Math.abs(a0) - 0.314) < 0.06 || Math.abs(Math.abs(a0) - (Math.PI / 2 - 0.314)) < 0.06 || Math.abs(Math.abs(a0) - (Math.PI / 2 + 0.314)) < 0.06) ang = -0.3141592653589793; }
+      // (v270: a tag sitting on the room's edge - in a doorway, on the wall it shares - is moved to the middle of the room the schedule
+      //  boxes it in, so the rays and the wall vote below start inside the room)
+      var sbx = (S.rooms || []).filter(function (r) { return r[4] && Math.abs(r[2] - y) < 0.5 && Math.hypot(r[0] - x, r[1] - z) < 0.6; })[0];
+      if (sbx) { var bx0 = sbx[4], mx = (bx0[0] + bx0[2]) / 2, mz = (bx0[1] + bx0[3]) / 2;
+        var onEdge = [[0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]].some(function (e) { return solid(x + e[0], z + e[1], y, false); }) || (info.doors && info.doors.list || []).some(function (d) { return Math.abs(d.y - y) < 0.6 && Math.hypot(d.x - x, d.z - z) < 1.2; });
+        if (onEdge && Math.hypot(mx - x, mz - z) > 2 && (bx0[2] - bx0[0]) * (bx0[3] - bx0[1]) < (+sbx[5] || 0) * 1.8 && !solid(mx, mz, y, true)) { x = mx; z = mz; } }
+      // (v270: the wing by a vote of the walls round the tag, weighted by their length - not the nearest stub, which may be a square jamb
+      //  or seal piece in a turned room - so the furniture is square to the room's own walls)
+      var vote = [0, 0];
+      [[1, 0], [-1, 0], [0, 1], [0, -1], [0.707, 0.707], [-0.707, 0.707], [0.707, -0.707], [-0.707, -0.707]].forEach(function (v) {
+        for (var dd = 0.5; dd < 9; dd += 0.4) { var L = cols.near(x + v[0] * dd, z + v[1] * dd), hit = null;
+          for (var i = 0; i < L.length; i++) { var c = L[i]; if ((c.kind !== 1 && c.kind !== 2) || c.y0 > y + 1.5 || c.y1 < y + 0.5) continue; var l = cols.local(c, x + v[0] * dd, z + v[1] * dd); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd) { hit = c; break; } }
+          if (!hit) continue; var a0 = Math.atan2(hit.sa, hit.ca), ln = Math.max(hit.hw, hit.hd);
+          var turned = Math.abs(Math.abs(a0) - 0.314) < 0.06 || Math.abs(Math.abs(a0) - (Math.PI / 2 - 0.314)) < 0.06 || Math.abs(Math.abs(a0) - (Math.PI / 2 + 0.314)) < 0.06 || Math.abs(Math.abs(a0) - (Math.PI - 0.314)) < 0.06;
+          if (ln > 0.4) vote[turned ? 1 : 0] += Math.min(ln, 6); break; } });
+      if (vote[1] > vote[0]) ang = -0.3141592653589793;
       // (better, the wing whose floor the label stands on, where only one wing's does: the rooms of the turned wing are square to it)
       var wings = (S.parts || []).filter(function (p) { if (p.kind !== 'nb') return false; var a = p.ang || 0, ca = Math.cos(a), sa = Math.sin(a), lx = x * ca - z * sa, lz = x * sa + z * ca;
         return p.levels.some(function (M) { return Math.abs(M.y - y) < 0.3 && M.floor.some(function (f) { return lx > f[0] + 0.3 && lx < f[2] - 0.3 && lz > f[1] + 0.3 && lz < f[3] - 0.3; }); }); });
@@ -246,7 +261,7 @@
       var RM = (info.rooms || []).filter(function (r) { return Math.abs(r.y - y) < 0.5 && Math.hypot(r.x - cx, r.z - cz) < 1.5; })[0];
       var longX = wX >= wZ, Ax = longX ? ex : ez, Bx = longX ? ez : ex, Lr = longX ? wX : wZ, Wd = longX ? wZ : wX;
       var f = [Ax[0], Ax[1]], front = [cx - Ax[0] * Lr / 2, cz - Ax[1] * Lr / 2];
-      if (RM && RM.front) { f = RM.inn; Lr = Math.abs(RM.inn[0] * ex[0] + RM.inn[1] * ex[1]) > 0.7 ? wX : wZ; Wd = Lr === wX ? wZ : wX; front = [cx - f[0] * Lr / 2, cz - f[1] * Lr / 2]; }
+      if (RM && RM.front) { f = [ex, [-ex[0], -ex[1]], ez, [-ez[0], -ez[1]]].sort(function (a, b) { return (b[0] * RM.inn[0] + b[1] * RM.inn[1]) - (a[0] * RM.inn[0] + a[1] * RM.inn[1]); })[0]; Lr = Math.abs(f[0] * ex[0] + f[1] * ex[1]) > 0.7 ? wX : wZ; Wd = Lr === wX ? wZ : wX; front = [cx - f[0] * Lr / 2, cz - f[1] * Lr / 2]; }   // (v270: the fit-out's front, squared to this room's own walls)
       var s = [-f[1], f[0]], o = { x: front[0], z: front[1], f: f, s: s, a: Math.atan2(-s[1], s[0]), L: Lr, W: Wd, lx: x, lz: z };
       // a piece fits where its whole footprint (and a margin round it) is clear of walls, doorways and the pieces already put down
       function fits(u, v, w, d, m) { m = m === undefined ? 0.12 : m;
@@ -307,9 +322,9 @@
       RMlog.cand = ptab.length;
       // (every room the drawing furnishes takes exactly what it draws - a teaching room needs two or more tables for it, so a lone
       //  teacher's desk does not empty it; the offices, staff room, kitchens, workshops and the rest any one piece)
-      var TEACH = /^(class|ict|music|group|lab|art|food|library|ensemble)$/.test(kind), OTHER = /^(office|reception|staff|chill|board|kitchen|sysdesign)$/.test(kind);   // (v269: not the workshops - their benches and machines are laid out below)
+      var TEACH = /^(class|ict|music|group|lab|art|food|library|ensemble)$/.test(kind), OTHER = /^(office|staff|chill|board|kitchen|sysdesign)$/.test(kind);   // (v269: not the General Office - its four executive desks are laid out below)   // (v269: not the workshops - their benches and machines are laid out below)
       // (v267: not the ICT rooms - the drawing's banks of tables filled their middles; they get computers round the walls, below)
-      if (kind !== 'ict' && ((TEACH && ptab.length >= 2) || (OTHER && ptab.length + punit.length >= 1))) {
+      if (kind !== 'ict' && kind !== 'lab' && ((TEACH && ptab.length >= 2) || (OTHER && ptab.length + punit.length >= 1))) {   // (v270: not the labs - uniform double benches, below)
         var TF = ptab.map(function (t) { var sd = [Math.cos(t[5]), Math.sin(t[5])], fd = [-sd[1], sd[0]]; return { t: t, x: t[1], z: t[2], L: t[3], S: t[4], s: sd, f: fd, a: Math.atan2(-sd[1], sd[0]) }; });
         function inTab(px, pz, q, m) { var dx = px - q.x, dz = pz - q.z; return Math.abs(dx * q.s[0] + dz * q.s[1]) < q.L / 2 + m && Math.abs(dx * q.f[0] + dz * q.f[1]) < q.S / 2 + m; }
         function clearAt(px, pz) { return !solid(px, pz, y, true) && !doorZone(px, pz, y) && !(info.inGP && info.inGP(px, pz, y)); }
@@ -405,21 +420,36 @@
       } else if (kind === 'group') {
         if (fits(Lr / 2, 0, 1.6, 0.8 + 1.0, 0.05)) { table(o, Lr / 2, 0, 1.6, 0.8, y, 0.72); [-0.4, 0.4].forEach(function (vv) { chair(o, Lr / 2 + 0.6, vv, y, 1, ci++); chair(o, Lr / 2 - 0.6, vv, y, -1, ci++); }); }
       } else if (kind === 'lab') {
-        // the teacher's demonstration island across the front (a long bench, sink and gas tap, stools behind it), then the pupils'
-        //  benches - fewer of them - with the worktop along the back wall
+        // (v270) a science lab as the owner has it: the teacher's demonstration bench across the front, then the pupils' DOUBLE benches -
+        //  every one the same, two places each, in straight rows all facing the front - each with a small sink and swan-neck tap let into
+        //  the middle of its front edge and a gas tap either side of it; the worktops the drawing shows round the walls, their sinks in them
+        var LTOP = hex('#2f3337'), LBODY = hex('#dcdad3');
+        punit.forEach(function (t) {
+          var sd = [Math.cos(t[5]), Math.sin(t[5])], fd = [-sd[1], sd[0]], ok = true;
+          for (var i = 0; i <= 2; i++) { var px = t[1] + sd[0] * (i - 1) * t[3] / 2, pz = t[2] + sd[1] * (i - 1) * t[3] / 2; if (solid(px, pz, y, true) || doorZone(px, pz, y)) ok = false; }
+          if (!ok) return; cabinet({ x: t[1], z: t[2], f: fd, s: sd, a: Math.atan2(-sd[1], sd[0]) }, 0, 0, t[3], Math.min(0.7, t[4]), y, 0.9, LBODY, LTOP); });
+        psink.forEach(function (t) { if (!inU(t, punit)) return; var sa2 = Math.atan2(-Math.sin(t[5]), Math.cos(t[5])); putM(MD.kitchenSink(), t[1], t[2], y + 0.9, sa2); });
+        if (!punit.length && fits(Lr - 0.35, 0, Math.min(Wd - 1.2, 6), 0.6, 0.02)) cabinet(o, Lr - 0.35, 0, Math.min(Wd - 1.2, 6), 0.6, y, 0.9, LBODY, LTOP);   // (no worktops drawn: one along the back wall)
         var iw = Math.min(Wd - 2.4, 3.6);
-        if (iw > 1.6 && fits(1.55, 0, iw, 0.9, 0.05)) { cabinet(o, 1.55, 0, iw, 0.9, y, 0.95, hex('#d9d6cf'), hex('#2f3337'));
-          var sk = at(o, 1.55, iw / 2 - 0.45); bx(sk[0], sk[1], y + 0.94, y + 0.96, o.a, 0.4, 0.35, STEEL, MT.metal); bx(sk[0], sk[1], y + 0.95, y + 1.25, o.a, 0.03, 0.03, STEEL, MT.metal);
-          var gt = at(o, 1.55, -iw / 2 + 0.4); bx(gt[0], gt[1], y + 0.95, y + 1.18, o.a, 0.04, 0.04, STEEL, MT.metal);
+        if (iw > 1.6 && fits(1.55, 0, iw, 0.9, 0.05)) { cabinet(o, 1.55, 0, iw, 0.9, y, 0.95, LBODY, LTOP);
+          var sk = at(o, 1.55, iw / 2 - 0.45); putM(MD.labSink(), sk[0], sk[1], y + 0.95, Math.atan2(o.s[1], -o.s[0]));
+          var gt = at(o, 1.55, -iw / 2 + 0.4); putM(MD.gasTap(), gt[0], gt[1], y + 0.95, Math.atan2(-o.f[1], o.f[0]));
           var lt = at(o, 1.4, 0); bx(lt[0], lt[1], y + 0.95, y + 1.0, o.a, 0.36, 0.26, DARK, MT.paint);   // (a laptop on it)
           stool(o, 1.0, 0.5, y, 0.75); }
-        rows(2.4, 1.0, 1.6, 2.7, 3.6, Lr - 1.4, function (u, v) {
-          cabinet(o, u, v, 2.4, 1.0, y, 0.9, WHITE, GREYT);
-          var g = at(o, u, v); bx(g[0], g[1], y + 0.9, y + 1.15, o.a, 0.04, 0.04, STEEL, MT.metal);   // gas tap
-          (BC.PROPS = BC.PROPS || []).push({ k: 'gas', x: g[0], z: g[1], y: y + 0.9, room: rmName });
-          [-0.8, 0, 0.8].forEach(function (vv) { stool(o, u + 0.75, v + vv, y, 0.65); });
-        });
-        if (fits(Lr - 0.35, 0, Math.min(Wd - 1.2, 6), 0.6, 0.02)) cabinet(o, Lr - 0.35, 0, Math.min(Wd - 1.2, 6), 0.6, y, 0.9, WHITE, GREYT);   // the worktop along the back wall
+        var BW = 1.4, BD = 0.7, BH = 0.9, AIS = 0.95, sideM = punit.length ? 0.8 : 0.35, nB = Math.max(1, Math.floor((Wd - 2 * sideM + AIS) / (BW + AIS))), totB = nB * BW + (nB - 1) * AIS, nBench = 0;
+        for (var uB = 3.35; uB <= Lr - 1.35; uB += 1.95) {
+          // (a whole row or none: every bench in it the same, so the rows stay straight and uniform)
+          var vs = [], cB; for (cB = 0; cB < nB; cB++) vs.push(-totB / 2 + BW / 2 + cB * (BW + AIS));
+          var okR = vs.filter(function (v) { return fits(uB + 0.3, v, BW, BD + 0.75, 0.04); });
+          if (okR.length < Math.max(1, nB - 1)) continue;
+          okR.forEach(function (v) { var c = at(o, uB, v);
+            placeDesk(c[0], c[1], y, o.a, BW, BD, BH, LTOP, null, 0); cols.add(c[0], c[1], BW / 2 - 0.05, BD / 2 - 0.05, o.a, y, y + BH, 7); nBench++;
+            var sk2 = at(o, uB, v); putM(MD.labSink(), sk2[0], sk2[1], y + BH, Math.atan2(o.f[1], -o.f[0]));   // (the bowl in the middle, its tap at the front edge)
+            [-1, 1].forEach(function (e) { var g2 = at(o, uB - BD / 2 + 0.09, v + e * 0.42); putM(MD.gasTap(), g2[0], g2[1], y + BH, Math.atan2(-o.f[1], o.f[0]));
+              (BC.PROPS = BC.PROPS || []).push({ k: 'gas', x: g2[0], z: g2[1], y: y + BH, room: rmName });
+              stool(o, uB + BD / 2 + 0.32, v + e * 0.38, y, 0.65); var sc3 = at(o, uB + BD / 2 + 0.32, v + e * 0.38); (BC.CSEATS = BC.CSEATS || []).push([sc3[0], sc3[1], y + 0.2, Math.atan2(-o.f[0], -o.f[1]), CURROOM, undefined, 'stool']); }); });
+        }
+        RMlog.benches = nBench;
       } else if (kind === 'hekitchen') {
         // a teaching kitchen: fitted units round the walls - the back wall and both sides (the front keeps its board and the teacher's
         //  desk) - in bays of a sink, a worktop, a hob over an oven and a worktop, 0.6 m modules 0.9 m high; in a big room an island
@@ -538,7 +568,22 @@
         // (v269) an office as one is: the desks round its walls, each with its monitor, keyboard and task chair; filing cabinets, a
         //  bookcase and the printer on the free walls - the middle left clear. A resource room: shelving and bookcases round the
         //  walls, a table and chairs in the middle
-        if (/resource|resour/i.test(rmName + ' ' + name) && !/learning support (office|class)/i.test(rmName)) {
+        if (kind === 'reception') {
+          // (v269) the General Office: four people work here - four executive desks, each facing into the room with its sitter's back
+          //  to the wall: a walnut top on panel ends with a modesty panel and a drawer pedestal, a slim monitor, keyboard and phone, the
+          //  day's paperwork, a high-backed chair behind it and a bin beside; filing cabinets, the copier and a bookcase on the free walls
+          for (var kx = 0; kx < 4; kx++) alongWall(function (c, fa, F, uu, vv) { var dc = [c[0] + F[0] * 0.45, c[1] + F[1] * 0.45], Sd = [-F[1], F[0]], fwd = Math.atan2(-F[1], F[0]), back = fwd + Math.PI;
+              putM(MD.execDesk(1.8, 0.9), dc[0], dc[1], y, fwd);
+              placeMonitor(dc[0] + F[0] * 0.12 - Sd[0] * 0.15, dc[1] + F[1] * 0.12 - Sd[1] * 0.15, y + 0.74, back); placeKeyboard(dc[0] - F[0] * 0.2 - Sd[0] * 0.15, dc[1] - F[1] * 0.2 - Sd[1] * 0.15, y + 0.74, back);
+              putM(MD.deskPhone(), dc[0] - F[0] * 0.05 + Sd[0] * 0.42, dc[1] - F[1] * 0.05 + Sd[1] * 0.42, y + 0.74, back);
+              putM(MD.deskClutter((kx * 3 + 1) % 9), dc[0] + F[0] * 0.05 - Sd[0] * 0.62, dc[1] + F[1] * 0.05 - Sd[1] * 0.62, y + 0.74, back);
+              placeExec(c[0] - F[0] * 0.4, c[1] - F[1] * 0.4, y, fwd); putM(MD.wasteBin(), c[0] - F[0] * 0.35 + Sd[0] * 1.05, c[1] - F[1] * 0.35 + Sd[1] * 1.05, y, 0);
+              cols.add(dc[0], dc[1], 0.9, 0.45, Math.atan2(-Sd[1], Sd[0]), y, y + 0.76, 7); }, 2.0, 1.85, 0.76, 'sb', 0.6, 0.6);
+          alongWall(function (c, fa) { putM(MD.filing(4), c[0], c[1], y, fa); }, 0.47, 0.62, 1.36, 'sb', 0.6, 0.6);
+          alongWall(function (c, fa) { putM(MD.filing(4), c[0], c[1], y, fa); }, 0.47, 0.62, 1.36, 'sb', 0.6, 0.6);
+          alongWall(function (c, fa) { putM(MD.copier(), c[0], c[1], y, fa); }, 0.62, 0.68, 1.15, 'sb', 0.6, 0.6);
+          alongWall(function (c, fa) { putM(MD.bookcase(0.9, 1.9, 0.34, 21), c[0], c[1], y, fa); }, 0.9, 0.34, 1.9, 'sb', 0.6, 0.5);
+        } else if (/resource|resour/i.test(rmName + ' ' + name) && !/learning support (office|class)/i.test(rmName)) {
           var nSh = 0; for (var k5 = 0; k5 < 6; k5++) if (alongWall(function (c, fa) { putM(k5 % 2 ? MD.shelving(1.0, 1.95, 0.42, 5, k5 + Math.round(c[0])) : MD.bookcase(0.9, 1.95, 0.34, k5 + Math.round(c[1])), c[0], c[1], y, fa); }, 1.0, 0.42, 1.95, 'bs')) nSh++;
           if (Lr * Wd > 9 && fits(Lr / 2, 0, 1.6, 0.8 + 1.1, 0.05)) { table(o, Lr / 2, 0, 1.6, 0.8, y, 0.72); [-0.4, 0.4].forEach(function (vv) { chair(o, Lr / 2 + 0.62, vv, y, 1, ci++); chair(o, Lr / 2 - 0.62, vv, y, -1, ci++); }); }
           seat(o, Lr / 2 - 1.0, 0.6, y, name, kind);
@@ -920,6 +965,36 @@
       } else if (kind === 'kitchen') {
         [-1, 1].forEach(function (e) { var vv = e * (Wd / 2 - 0.5), len = Math.min(Lr - 1.4, 8); if (fits(Lr / 2, vv, 0.7, len, 0.02)) cabinet(o, Lr / 2, vv, 0.7, len, y, 0.9, STEEL, STEEL); });
         if (Wd > 4.2 && fits(Lr / 2, 0, 1.2, Math.min(Lr - 3, 4), 0.05)) cabinet(o, Lr / 2, 0, 1.2, Math.min(Lr - 3, 4), y, 0.9, STEEL, STEEL);
+      } else if (kind === 'tech') {   // (v270) a technician's room: the repair bench where he works on a machine opened up, his own desk, racks
+        //  of broken computers waiting their turn, towers along the floor tagged for repair, a table stacked with laptops
+        var techAt = null;
+        alongWall(function (c, fa, F) { var Sd = [-F[1], F[0]], ty = y + 0.9;
+          placeDesk(c[0], c[1], y, fa, 0.8, 2.0, 0.9, hex('#5d6369'), STEEL); stats.items++;
+          putM(MD.antiStatic(), c[0] + F[0] * 0.02 - Sd[0] * 0.3, c[1] + F[1] * 0.02 - Sd[1] * 0.3, ty, fa);
+          putM(MD.pcTower(true, 1), c[0] - F[0] * 0.05 - Sd[0] * 0.5, c[1] - F[1] * 0.05 - Sd[1] * 0.5, ty + 0.004, Math.atan2(F[0], F[1]));
+          putM(MD.screwKit(), c[0] + F[0] * 0.18 - Sd[0] * 0.05, c[1] + F[1] * 0.18 - Sd[1] * 0.05, ty + 0.004, fa);
+          putM(MD.laptop(1), c[0] + F[0] * 0.05 + Sd[0] * 0.45, c[1] + F[1] * 0.05 + Sd[1] * 0.45, ty, fa);
+          putM(MD.flatMon(false), c[0] - F[0] * 0.28 + Sd[0] * 0.05, c[1] - F[1] * 0.28 + Sd[1] * 0.05, ty, fa);
+          putM(MD.partsBox(0), c[0] - F[0] * 0.1 + Sd[0] * 0.82, c[1] - F[1] * 0.1 + Sd[1] * 0.82, ty, fa + 0.2);
+          putM(MD.partsBox(2), c[0] + Sd[0] * 0.75, c[1] + Sd[1] * 0.75, y, fa - 0.3);
+          placeTask(c[0] + F[0] * 0.75 + Sd[0] * 0.6, c[1] + F[1] * 0.75 + Sd[1] * 0.6, y, fa + Math.PI + 0.5);
+          techAt = [c[0] + F[0] * 0.72 - Sd[0] * 0.3, y, c[1] + F[1] * 0.72 - Sd[1] * 0.3, Math.atan2(-F[0], -F[1])]; }, 2.0, 0.8, 0.9, 'bs', 0.6, 1.2);
+        alongWall(function (c, fa, F) { workstation(c, F); }, 1.4, 0.7, 0.74, 'bs', 0.6, 1.0);
+        for (var kR = 0; kR < 3; kR++) if (!alongWall(function (c, fa, F) { var Sd = [-F[1], F[0]]; putM(MD.shelving(1.2, 1.8, 0.45, 4, 300 + kR, 'none'), c[0], c[1], y, fa);
+            [0.08, 0.64, 1.2].forEach(function (sy, si) { for (var t = 0; t < 4; t++) { var zz = -0.42 + t * 0.28, kk = kR * 7 + si * 3 + t;
+              if (si === 2 && t > 1) { putM(MD.flatMon(kk % 2 === 0), c[0] + F[0] * 0.05 + Sd[0] * (zz + 0.1), c[1] + F[1] * 0.05 + Sd[1] * (zz + 0.1), y + sy, fa); t++; continue; }
+              putM(MD.pcTower(kk % 4 === 1, kk), c[0] + Sd[0] * zz, c[1] + Sd[1] * zz, y + sy, fa); } });
+            for (var lp = 0; lp < 4; lp++) putM(MD.laptop(2), c[0] + Sd[0] * (-0.3), c[1] + Sd[1] * (-0.3), y + 1.76 + lp * 0.025, fa + (lp % 2) * 0.08);
+            putM(MD.partsBox(kR + 1), c[0] + Sd[0] * 0.3, c[1] + Sd[1] * 0.3, y + 1.76, fa); }, 1.2, 0.45, 1.8, 'bs', 0.5, 0.8)) break;
+        alongWall(function (c, fa, F) { var Sd = [-F[1], F[0]]; for (var t = 0; t < 5; t++) putM(MD.pcTower(t % 3 === 1, t + 5), c[0] + Sd[0] * (-0.6 + t * 0.3), c[1] + Sd[1] * (-0.6 + t * 0.3), y, fa); }, 1.5, 0.46, 0.45, 'bs', 0.5, 0.6);
+        alongWall(function (c, fa, F) { var Sd = [-F[1], F[0]]; placeDesk(c[0], c[1], y, fa, 0.6, 1.2, 0.74); stats.items++;
+          for (var lp = 0; lp < 5; lp++) putM(MD.laptop(lp === 4 ? 1 : 2), c[0] + Sd[0] * 0.25, c[1] + Sd[1] * 0.25, y + 0.74 + lp * 0.025, fa + (lp % 2) * 0.1);
+          putM(MD.flatMon(true), c[0] - F[0] * 0.05 - Sd[0] * 0.3, c[1] - F[1] * 0.05 - Sd[1] * 0.3, y + 0.74, fa); }, 1.2, 0.6, 0.74, 'bs', 0.5, 0.8);
+        if (Lr > 4.5 && Wd > 4 && fits(Lr / 2, 0, 1.8, 0.9, 0.5)) { var tcx = at(o, Lr / 2, 0), tSd = o.f;   // (a big room: a work table down the middle, machines opened up on it)
+          putM(MD.steelTable(1.8, 0.9), tcx[0], tcx[1], y, o.a + Math.PI / 2); cols.add(tcx[0], tcx[1], 0.9, 0.45, o.a + Math.PI / 2, y, y + 0.9, 7);
+          putM(MD.pcTower(true, 0), tcx[0] - tSd[0] * 0.55, tcx[1] - tSd[1] * 0.55, y + 0.9, o.a); putM(MD.laptop(1), tcx[0] + tSd[0] * 0.1, tcx[1] + tSd[1] * 0.1, y + 0.9, o.a + Math.PI);
+          putM(MD.partsBox(1), tcx[0] + tSd[0] * 0.6, tcx[1] + tSd[1] * 0.6, y + 0.9, o.a + 0.3); putM(MD.screwKit(), tcx[0] - tSd[0] * 0.05 + o.s[0] * 0.25, tcx[1] - tSd[1] * 0.05 + o.s[1] * 0.25, y + 0.9, o.a); }
+        if (techAt) (BC.__techSpots = BC.__techSpots || []).push({ x: techAt[0], y: techAt[1], z: techAt[2], ry: techAt[3], room: rmName });
       } else if (kind === 'prep') {   // (v269) the science prep room: benches round the walls with dark resin tops, sinks let into them, a fume cupboard,
         //  tall shelving of reagent bottles, the lab fridge, trolleys of glassware ready for lessons, a bench island down the middle
         var DTOP = hex('#2f3337'), BODY2 = hex('#e6e4de'), nSk = 0;

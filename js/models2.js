@@ -485,11 +485,103 @@
   function recycleBins() { if (cache.rbins) return cache.rbins; var Bk = new Prim(), Bl = new Prim(), Yl = new Prim(), Ld = new Prim(), Sl = new Prim();   // a recycling point: general waste, paper, cans and plastic (front +x)
     [[-0.34, Bk], [0, Bl], [0.34, Yl]].forEach(function (q) { bx(q[1], 0, 0, q[0], 0.4, 0.78, 0.32, 0.025); bx(Ld, 0, 0.78, q[0], 0.42, 0.05, 0.34, 0.02); bx(Sl, 0.21, 0.66, q[0], 0.004, 0.05, 0.18, 0.002); });
     return (cache.rbins = M([[Bk, '#2a2d31', 'plastic'], [Bl, '#2f6fb3', 'plastic'], [Yl, '#e3b51c', 'plastic'], [Ld, '#3a3d42', 'plastic'], [Sl, '#0d0e0f', 'plastic']])); }
+  function execDesk(w, d) { var k = ['xd', w, d].join('_'); if (cache[k]) return cache[k]; var T = new Prim(), Pn = new Prim(), Ped = new Prim(), H = new Prim(), G = new Prim(), h = 0.74;   // an executive desk: the visitor's side +x, the sitter's -x
+    bx(T, 0, h - 0.04, 0, d, 0.04, w, 0.006);                                                        // a 40 mm walnut top
+    [-1, 1].forEach(function (e) { bx(Pn, -0.01, 0, e * (w / 2 - 0.025), d - 0.06, h - 0.04, 0.05, 0.004); });   // panel ends
+    bx(Pn, d / 2 - 0.12, 0.12, 0, 0.025, h - 0.16, w - 0.1, 0.003);                                   // the modesty panel on the visitor's side
+    bx(Ped, -0.05, 0.02, w / 2 - 0.27, d - 0.2, h - 0.06, 0.42, 0.004);                              // the drawer pedestal, opening to the sitter
+    [0.2, 0.42].forEach(function (y) { cube(G, -d / 2 + 0.049, y, w / 2 - 0.47, -d / 2 + 0.051, y + 0.004, w / 2 - 0.07); });   // its drawer lines
+    [0.13, 0.33, 0.56].forEach(function (y) { tube(H, [-d / 2 + 0.03, y, w / 2 - 0.33], [-d / 2 + 0.03, y, w / 2 - 0.21], 0.006, 6, true); });   // the handles
+    put(G, L([[0, h + 0.0005], [0.03, h + 0.0005], [0.03, h + 0.001], [0, h + 0.001]], 12), -0.25, 0, -w / 2 + 0.2);   // the cable grommet
+    return (cache[k] = M([[T, '#5a3b26', 'veneer'], [Pn, '#4d321f', 'veneer'], [Ped, '#4d321f', 'veneer'], [H, '#c9ccd0', 'steel'], [G, '#1d1f22', 'plastic']])); }
+  function deskPhone() { if (cache.phone) return cache.phone; var B = new Prim(), K = new Prim(), S = new Prim();   // a desk phone (its keypad toward +x... the user on -x)
+    var base = remap(rbox(0.19, 0.05, 0.21, 0.01, 1), function (v) { var c = Math.cos(0.2), s2 = Math.sin(0.2); return [v[0] * c - v[1] * s2, v[0] * s2 + v[1] * c, v[2]]; }); put(B, base, 0, 0.01, 0);
+    bx(B, 0.02, 0.06, 0.06, 0.05, 0.03, 0.2, 0.012); for (var r = 0; r < 4; r++) for (var c2 = 0; c2 < 3; c2++) cube(K, -0.06 + r * 0.025, 0.05 + r * 0.004, -0.06 + c2 * 0.025, -0.045 + r * 0.025, 0.056 + r * 0.004, -0.045 + c2 * 0.025);
+    bx(S, -0.03, 0.052, 0.04, 0.05, 0.004, 0.07, 0.002);
+    return (cache.phone = M([[B, '#1d1f22', 'plastic'], [K, '#6a6f75', 'plastic'], [S, '#4dbfff', 'paint', 'glow']])); }
+  // ---- (v270) the technicians' rooms: computers in pieces, waiting their turn ----
+  function pcTower(open, k) { k = k || 0; var key = 'pct' + (open ? 1 : 0) + '_' + (k % 3); if (cache[key]) return cache[key];   // a desktop tower: its front +x, its open side +z
+    var B = new Prim(), G = new Prim(), R = new Prim(), Cf = new Prim(), Gp = new Prim(), Ps = new Prim(), Ld = new Prim(), Cb = new Prim(), Fn = new Prim();
+    var D = 0.44, H = 0.43, W = 0.2;
+    bx(B, 0, 0, -W / 2 + 0.005, D, H, 0.01, 0.003); bx(B, 0, H - 0.01, 0, D, 0.01, W, 0.003); bx(B, 0, 0, 0, D, 0.012, W, 0.003);
+    bx(B, -D / 2 + 0.005, 0.01, 0, 0.01, H - 0.02, W - 0.01, 0.002); bx(B, D / 2 - 0.008, 0, 0, 0.016, H, W, 0.004);   // the back, the front bezel
+    [-0.06, 0.06].forEach(function (z) { bx(B, -0.06, -0.004, z, 0.05, 0.006, 0.025, 0.002); bx(B, 0.16, -0.004, z, 0.05, 0.006, 0.025, 0.002); });   // the feet
+    for (var i = 0; i < 3; i++) cube(Cb, D / 2 + 0.0005, 0.3 + i * 0.03, -0.08, D / 2 + 0.002, 0.302 + i * 0.03, 0.08);   // the bezel's vent lines
+    cube(Ld, D / 2 + 0.0005, 0.37, 0.05, D / 2 + 0.002, 0.38, 0.06);
+    if (!open) bx(B, 0, 0, W / 2 - 0.005, D, H, 0.01, 0.003);
+    else {
+      bx(G, -0.02, 0.1, -W / 2 + 0.014, 0.3, 0.29, 0.004, 0.001);                                                   // the motherboard on the far side
+      for (var r = 0; r < 4; r++) bx(R, 0.06 + r * 0.013, 0.25, -W / 2 + 0.03, 0.004, 0.12, 0.03, 0.001);         // memory sticks
+      bx(Cf, -0.04, 0.26, -W / 2 + 0.05, 0.09, 0.09, 0.06, 0.006); for (var f = 0; f < 5; f++) cube(Fn, -0.084, 0.27 + f * 0.016, -W / 2 + 0.081, 0.004, 0.276 + f * 0.016, -W / 2 + 0.083);   // the cooler, its fins
+      if (k % 3 !== 2) bx(Gp, -0.02, 0.15, -W / 2 + 0.05, 0.27, 0.035, 0.07, 0.003);                               // a graphics card (missing from one)
+      bx(Ps, -0.13, 0.012, 0, 0.15, 0.09, W - 0.03, 0.003);                                                        // the power supply
+      tube(Cb, [-0.06, 0.1, 0.0], [0.02, 0.2, -0.04], 0.006, 6, true); tube(Cb, [-0.08, 0.1, 0.03], [0.1, 0.17, -0.05], 0.005, 6, true);   // cables
+      if (k % 3 === 1) bx(B, -0.02, 0, W / 2 + 0.12, D, 0.008, H, 0.003);                                          // its side panel off, lying beside it
+    }
+    return (cache[key] = M([[B, ['#1f2226', '#d9dadc', '#2a2d33'][k % 3], 'plastic'], [G, '#1d5e36', 'paint'], [R, '#24262a', 'plastic'], [Cf, '#aab0b6', 'steel'], [Fn, '#7d848b', 'steel'], [Gp, '#3a3d42', 'plastic'], [Ps, '#55595e', 'steel'], [Cb, '#30343a', 'plastic'], [Ld, open ? '#ff4040' : '#3cff7a', 'paint', 'glow']])); }
+  function laptop(state) { var key = 'lap' + state; if (cache[key]) return cache[key];   // a laptop: its hinge on -x, the user on +x; state 0 working, 1 cracked, 2 closed
+    var B = new Prim(), K = new Prim(), Ld = new Prim(), Sc = new Prim(), Cr = new Prim();
+    bx(B, 0, 0, 0, 0.24, 0.018, 0.33, 0.006); cube(K, -0.1, 0.0185, -0.14, 0.02, 0.019, 0.14); cube(K, 0.04, 0.0185, -0.04, 0.1, 0.019, 0.04);
+    if (state === 2) bx(B, 0, 0.018, 0, 0.24, 0.006, 0.33, 0.004);
+    else { var tilt = 0.32, lid = remap(rbox(0.008, 0.22, 0.33, 0.003, 1), function (v) { var c = Math.cos(tilt), s2 = Math.sin(tilt); return [v[0] * c - v[1] * s2 - 0.12, v[0] * s2 + v[1] * c + 0.018, v[2]]; }); put(Ld, lid, 0, 0, 0);
+      var sc = remap(rbox(0.002, 0.18, 0.29, 0.001, 1), function (v) { var c = Math.cos(tilt), s2 = Math.sin(tilt), x = v[0] + 0.006, y = v[1] + 0.02; return [x * c - y * s2 - 0.12, x * s2 + y * c + 0.018, v[2]]; }); put(Sc, sc, 0, 0, 0);
+      if (state === 1) [[0.06, 0.03, 0.2, -0.1], [0.1, -0.04, 0.05, 0.12], [0.13, 0.0, 0.17, 0.08], [0.08, -0.02, 0.03, -0.13]].forEach(function (q) {   // the cracks across a broken screen
+        var len = Math.hypot(q[2] - q[0], q[3] - q[1]), a = Math.atan2(q[3] - q[1], q[2] - q[0]), mx = (q[0] + q[2]) / 2, mz = (q[1] + q[3]) / 2;
+        var crk = remap(rbox(0.003, len, 0.003, 0.0005, 1), function (v) { var ca = Math.cos(a), sa = Math.sin(a), y = v[1] - len / 2, z = v[2]; var yy = y * ca - z * sa + mx, zz = y * sa + z * ca + mz;
+          var c = Math.cos(tilt), s2 = Math.sin(tilt), x = v[0] + 0.0085; return [x * c - yy * s2 - 0.12, x * s2 + yy * c + 0.018, zz]; }); put(Cr, crk, 0, 0, 0); }); }
+    return (cache[key] = M([[B, '#9aa1a8', 'steel'], [K, '#1e2124', 'plastic'], [Ld, '#8e959c', 'steel'], [Sc, state === 0 ? '#2f7fd8' : '#101215', 'gloss', state === 0 ? 'glow' : undefined], [Cr, '#cfd6dc', 'gloss']])); }
+  function flatMon(broken) { var key = 'fmon' + (broken ? 1 : 0); if (cache[key]) return cache[key];   // a flat monitor on its stand: its screen faces +x
+    var B = new Prim(), Sc = new Prim(), Cr = new Prim();
+    bx(B, 0, 0, 0, 0.18, 0.012, 0.22, 0.004); bx(B, -0.04, 0.01, 0, 0.03, 0.2, 0.05, 0.005); bx(B, -0.02, 0.12, 0, 0.035, 0.33, 0.54, 0.008);
+    cube(Sc, -0.0015, 0.135, -0.255, 0.0, 0.435, 0.255);
+    if (broken) [[0.18, -0.1, 0.43, 0.2], [0.3, 0.05, 0.16, 0.22], [0.25, -0.2, 0.4, -0.05]].forEach(function (q) { var y0 = q[0], z0 = q[1], y1 = q[2], z1 = q[3], len = Math.hypot(y1 - y0, z1 - z0), a = Math.atan2(z1 - z0, y1 - y0);
+      put(Cr, remap(rbox(0.002, len, 0.003, 0.0005, 1), function (v) { var y = v[1] - len / 2, ca = Math.cos(a), sa = Math.sin(a); return [v[0] + 0.0005, y * ca - v[2] * sa + (y0 + y1) / 2, y * sa + v[2] * ca + (z0 + z1) / 2]; }), 0, 0, 0); });
+    return (cache[key] = M([[B, '#1d1f22', 'plastic'], [Sc, '#0d0f12', 'gloss'], [Cr, '#c9d1d8', 'gloss']])); }
+  function partsBox(k) { var key = 'pbox' + (k % 3); if (cache[key]) return cache[key];   // an open box of parts: cables, memory, a drive or two
+    var B = new Prim(), Cb = [new Prim(), new Prim(), new Prim()], P = new Prim(), G = new Prim(), w = 0.42, d = 0.3, h = 0.2;
+    bx(B, 0, 0, 0, w, 0.006, d, 0.001); bx(B, 0, 0, d / 2 - 0.003, w, h, 0.006, 0.001); bx(B, 0, 0, -d / 2 + 0.003, w, h, 0.006, 0.001); bx(B, w / 2 - 0.003, 0, 0, 0.006, h, d, 0.001); bx(B, -w / 2 + 0.003, 0, 0, 0.006, h, d, 0.001);
+    put(B, remap(rbox(w, 0.004, 0.14, 0.001, 1), function (v) { var a = 1.1, y = v[1], z = v[2] + 0.07; return [v[0], y * Math.cos(a) + z * Math.sin(a) + h, -y * Math.sin(a) + z * Math.cos(a) + d / 2]; }), 0, 0, 0);   // a flap open
+    for (var i = 0; i < 6; i++) { var a0 = i * 1.1 + k, r0 = 0.05 + (i % 3) * 0.02; tube(Cb[i % 3], [Math.cos(a0) * r0, 0.08 + i * 0.012, Math.sin(a0) * r0 * 0.7], [Math.cos(a0 + 2) * r0 * 1.3, 0.21 + (i % 2) * 0.03, Math.sin(a0 + 2) * r0], 0.006, 6, true); }
+    bx(P, -0.1, 0.1, -0.05, 0.1, 0.025, 0.07, 0.003); bx(P, 0.11, 0.12, 0.06, 0.1, 0.025, 0.07, 0.003);              // drives
+    for (var j = 0; j < 3; j++) bx(G, 0.05 + j * 0.03, 0.15, -0.06, 0.004, 0.03, 0.13, 0.001);                        // memory sticks
+    return (cache[key] = M([[B, '#b48a58', 'paint'], [Cb[0], '#1c1e21', 'plastic'], [Cb[1], '#2d6fd6', 'plastic'], [Cb[2], '#e8e8e8', 'plastic'], [P, '#8c9399', 'steel'], [G, '#1d5e36', 'paint']])); }
+  function antiStatic() { if (cache.esd) return cache.esd; var B = new Prim(), S = new Prim();   // an anti-static mat on the bench, its wrist strap
+    bx(B, 0, 0, 0, 0.6, 0.004, 0.9, 0.003); tube(S, [0.25, 0.005, -0.4], [0.18, 0.006, -0.2], 0.004, 6, true); bx(S, 0.17, 0.003, -0.18, 0.05, 0.012, 0.03, 0.004);
+    return (cache.esd = M([[B, '#2f7fa6', 'plastic'], [S, '#24272b', 'plastic']])); }
+  function screwKit() { if (cache.skit) return cache.skit; var H = new Prim(), S = new Prim(), C = new Prim();   // screwdrivers by the work, a small parts tray
+    [[0, 0, 0.3], [0.04, 0.05, -0.2], [-0.03, 0.09, 0.6]].forEach(function (q) { var a = q[2], c = Math.cos(a), s2 = Math.sin(a);
+      tube(H, [q[0], 0.012, q[1]], [q[0] + c * 0.09, 0.012, q[1] + s2 * 0.09], 0.011, 8, true); tube(S, [q[0] + c * 0.09, 0.012, q[1] + s2 * 0.09], [q[0] + c * 0.2, 0.012, q[1] + s2 * 0.2], 0.003, 6, true); });
+    bx(C, -0.15, 0, 0.05, 0.12, 0.02, 0.08, 0.004);
+    return (cache.skit = M([[H, '#d1342f', 'plastic'], [S, '#c3c7cb', 'steel'], [C, '#2b2e33', 'plastic']])); }
+  function vending() { if (cache.vend) return cache.vend; var Bd = new Prim(), In = new Prim(), Sh = new Prim(), Lt = new Prim(), Pn = new Prim(), Kp = new Prim(), Ds = new Prim(), Hd = new Prim(), Hp = new Prim(), Gl = new Prim();
+    var CANC = ['#e11d48', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#f97316'], CN = CANC.map(function () { return new Prim(); });   // a glass-front drinks machine (its front +x)
+    var can = L([[0, 0], [0.027, 0], [0.032, 0.008], [0.032, 0.112], [0.026, 0.12], [0.026, 0.122], [0, 0.122]], 10), btl = L([[0, 0], [0.03, 0], [0.032, 0.01], [0.032, 0.13], [0.018, 0.17], [0.013, 0.2], [0.014, 0.215], [0, 0.215]], 10);
+    bx(Bd, 0, 0, -0.46, 0.8, 1.86, 0.04, 0.008); bx(Bd, 0, 0, 0.34, 0.8, 1.86, 0.28, 0.012);              // the left side, the control column
+    bx(Bd, 0, 1.55, -0.12, 0.8, 0.31, 0.64, 0.01); bx(Bd, 0, 0, -0.12, 0.8, 0.42, 0.64, 0.006);         // the head, the base
+    bx(In, -0.27, 0.42, -0.12, 0.02, 1.13, 0.64, 0.002); [-0.44, 0.2].forEach(function (z) { bx(In, -0.02, 0.42, z + (z < 0 ? 0.004 : -0.004), 0.5, 1.13, 0.008, 0.001); });   // the cabinet's dark inside
+    for (var r = 0; r < 5; r++) { var y = 0.46 + r * 0.22; cube(Sh, -0.26, y - 0.012, -0.435, 0.33, y, 0.195);   // the shelves - drinks two deep, the front row at the glass
+      for (var k = 0; k < 5; k++) [0.24, 0.1].forEach(function (x, dd) { var z = -0.39 + k * 0.12, ci = (r * 2 + k) % 6; put(CN[ci], r === 4 ? btl : can, x, y, z); }); }
+    cube(Lt, -0.25, 1.5, -0.43, 0.3, 1.52, 0.19);                                                       // the light along the top of the display
+    cube(Gl, 0.395, 0.42, -0.44, 0.4, 0.44, 0.2); cube(Gl, 0.395, 1.53, -0.44, 0.4, 1.55, 0.2);           // the glass's frame
+    cube(Gl, 0.395, 0.44, 0.175, 0.4, 1.53, 0.2); cube(Gl, 0.395, 0.44, -0.44, 0.4, 1.53, -0.415);
+    bx(Hd, 0.401, 1.6, -0.03, 0.004, 0.2, 0.86, 0.004);                                                  // the lit header
+    bx(Pn, 0.402, 0.62, 0.34, 0.004, 0.86, 0.22, 0.004);                                                 // the control panel
+    bx(Ds, 0.405, 1.36, 0.34, 0.004, 0.08, 0.16, 0.002);                                                 // its display
+    for (var kr = 0; kr < 4; kr++) for (var kc = 0; kc < 3; kc++) cube(Kp, 0.404, 1.06 + kr * 0.06, 0.29 + kc * 0.05, 0.412, 1.1 + kr * 0.06, 0.33 + kc * 0.05);   // the keypad
+    bx(Kp, 0.405, 0.86, 0.34, 0.03, 0.1, 0.12, 0.008); cube(Ds, 0.42, 0.94, 0.37, 0.422, 0.95, 0.38);   // the card reader and its light
+    cube(Kp, 0.403, 0.78, 0.32, 0.408, 0.8, 0.36);                                                       // the coin slot
+    bx(Hp, 0.402, 0.1, -0.12, 0.004, 0.24, 0.56, 0.006); var flap = remap(rbox(0.01, 0.2, 0.52, 0.004, 1), function (v) { var c = Math.cos(-0.35), s2 = Math.sin(-0.35); return [v[0] * c - v[1] * s2, v[0] * s2 + v[1] * c, v[2]]; }); put(Hp, flap, 0.41, 0.11, -0.12);   // the delivery hopper and its flap
+    bx(Pn, 0.395, 0, -0.03, 0.02, 0.07, 0.9, 0.004);                                                     // the kick plate
+    var parts = [[Bd, '#c8102e', 'gloss', 'body'], [In, '#15181c', 'paint'], [Sh, '#9aa0a6', 'steel'], [Lt, '#eef6ff', 'paint', 'glow'], [Gl, '#c9ccd0', 'steel'], [Hd, '#ffffff', 'paint', 'head'],
+      [Pn, '#1f2329', 'plastic'], [Kp, '#c9ccd0', 'steel'], [Ds, '#22d3ee', 'paint', 'glow'], [Hp, '#0b0d10', 'plastic']];
+    CN.forEach(function (P, i) { parts.push([P, CANC[i], 'gloss']); });
+    return (cache.vend = M(parts)); }
   // set a model down: each part in its colour (a role's colour from opts), with its material
   function place(FB, hex, MT, m, x, y, z, a, opts, s) { opts = opts || {}; s = s || 1;
     m.parts.forEach(function (pt) { if (!pt[0].p.length) return; var col = (pt[3] && opts[pt[3]]) || pt[1] || '#888888';
-      FB.add(pt[0], BC.M4.trs(x, y, z, a || 0, s, s, s), typeof col === 'string' ? hex(col, pt[3] === 'glow' ? 0.9 : undefined) : col, MT[pt[2]] !== undefined ? MT[pt[2]] : MT.paint); }); }
+      FB.add(pt[0], BC.M4.trs(x, y, z, a || 0, s, s, s), typeof col === 'string' ? hex(col, pt[3] === 'glow' ? 0.9 : pt[3] === 'head' ? 0.55 : undefined) : col, MT[pt[2]] !== undefined ? MT[pt[2]] : MT.paint); }); }
   MD.put = put; MD.lathe = lathe; MD.blade = blade; MD.rot = rot; MD.place = place; MD.bx = bx;
   MD.plant = plant; MD.pot = pot; MD.rock = rock; MD.hobTop = hobTop; MD.ovenFront = ovenFront; MD.workbench = workbench; MD.pillarDrill = pillarDrill; MD.bandsaw = bandsaw;
-  MD.centreLathe = lathe3; MD.sander = sander; MD.kitchenSink = kitchenSink; MD.toolBoard = toolBoard; MD.copier = copier; MD.frustum = frustum; MD.gymBench = gymBench; MD.vaultBox = vaultBox; MD.ballCage = ballCage; MD.cleanTrolley = cleanTrolley; MD.mopBucket = mopBucket; MD.kiln = kiln; MD.enlarger = enlarger; MD.rack = rack; MD.euroBin = euroBin; MD.shower = shower; MD.mixingDesk = mixingDesk; MD.speaker = speaker; MD.micStand = micStand; MD.piano = piano; MD.plinth = plinth; MD.range = range; MD.steelTable = steelTable; MD.fridge = fridge; MD.chairDolly = chairDolly; MD.wallBars = wallBars; MD.imac = imac; MD.gasTap = gasTap; MD.changingBench = changingBench; MD.digiPiano = digiPiano; MD.musicStand = musicStand; MD.amp = amp; MD.guitar = guitarM; MD.fumeCupboard = fumeCupboard; MD.labware = labware; MD.labSink = labSink; MD.deskClutter = deskClutter; MD.wasteBin = wasteBin; MD.recycleBins = recycleBins; MD.laser = laser; MD.filing = filing; MD.bookcase = bookcase; MD.execSeat = execSeat; MD.shelving = shelving; MD.wcPan = wcPan; MD.basin = basin;
+  MD.pcTower = pcTower; MD.laptop = laptop; MD.flatMon = flatMon; MD.partsBox = partsBox; MD.antiStatic = antiStatic; MD.screwKit = screwKit;
+  MD.centreLathe = lathe3; MD.sander = sander; MD.kitchenSink = kitchenSink; MD.toolBoard = toolBoard; MD.copier = copier; MD.frustum = frustum; MD.gymBench = gymBench; MD.vaultBox = vaultBox; MD.ballCage = ballCage; MD.cleanTrolley = cleanTrolley; MD.mopBucket = mopBucket; MD.kiln = kiln; MD.enlarger = enlarger; MD.rack = rack; MD.euroBin = euroBin; MD.shower = shower; MD.mixingDesk = mixingDesk; MD.speaker = speaker; MD.micStand = micStand; MD.piano = piano; MD.plinth = plinth; MD.range = range; MD.steelTable = steelTable; MD.fridge = fridge; MD.chairDolly = chairDolly; MD.wallBars = wallBars; MD.imac = imac; MD.gasTap = gasTap; MD.changingBench = changingBench; MD.digiPiano = digiPiano; MD.musicStand = musicStand; MD.amp = amp; MD.guitar = guitarM; MD.fumeCupboard = fumeCupboard; MD.labware = labware; MD.labSink = labSink; MD.deskClutter = deskClutter; MD.wasteBin = wasteBin; MD.recycleBins = recycleBins; MD.execDesk = execDesk; MD.deskPhone = deskPhone; MD.vending = vending; MD.laser = laser; MD.filing = filing; MD.bookcase = bookcase; MD.execSeat = execSeat; MD.shelving = shelving; MD.wcPan = wcPan; MD.basin = basin;
 })(window.BC = window.BC || {});

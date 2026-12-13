@@ -309,6 +309,22 @@
     var p = room.replace(/['’]s Office$/i, '').replace(/ Office$/i, '').trim();
     return /head|principal|bursar|senco|careers|pastoral|year|manager|nurse|deputy|vice/i.test(p) ? p : p + ' teacher';
   }
+  // ---------------- (v270) the school's two IT technicians, each at the repair bench in his own room, fixing computers ----------------
+  var TECH_LINES = {
+    Aidan: ['Another laptop with a cracked screen. Someone used it as a tray for their lunch.', 'Most faults are a loose cable. The rest are a loose user.',
+      'If your PC is slow, restart it before you call me. Please. I beg you.', 'That tower on the shelf? A Year 8 tried to install a game on it. It did not survive.',
+      'Anti-static mat, wrist strap on. Static electricity can kill a memory stick before you ever feel a spark.', 'RAM, drives, power supplies - this box has spares of everything. Mostly.'],
+    Niall: ['Welcome to the ICT Resource room. Every broken computer on this floor comes through that door sooner or later.', 'Back up your work. I can fix a laptop. I cannot always fix a lost file.',
+      'This one has a dead power supply. Swap it out, test it, label it, back to the ICT room.', 'Never pour a drink anywhere near a keyboard. I have seen things. Sticky things.',
+      'Thermal paste, a clean fan, and suddenly this PC runs like new. Dust is the enemy.', 'If a pop-up says your computer has a virus and asks you to call a number - it is the pop-up that is the virus.'] };
+  function placeTechs() {
+    (BC.__techSpots || []).forEach(function (q, i) {
+      var nm = q.y > 2 ? 'Niall' : 'Aidan'; if (NPCS.some(function (n) { return n.id === 'tech' + nm; })) return;
+      var lk = staffLook(i + 11); if (!lk) return; lk.lanyard = true; lk.tieCol = undefined;
+      var p = [q.x, floorAt(q.x, q.z, q.y + 0.3), q.z]; take(p);
+      NPCS.push({ id: 'tech' + nm, kind: 'office', name: nm, role: 'IT Technician · ' + q.room, look: lk, x: p[0], y: p[1], z: p[2], ry: q.ry, ry0: q.ry, seed: 40 + i * 3.1, room: q.room, inside: true, lines: TECH_LINES[nm] });
+    });
+  }
   function placeOffices() {
     return;   // (no member of staff without a name: the offices' named teachers are where the story puts them - js/play.js PLACE)
     (BC.__seats || []).forEach(function (q, i) {
@@ -1028,16 +1044,25 @@
     Object.keys(EXTRA).forEach(function (id) { var e = EXTRA[id]; USED_ROOM = {}; add(id, roomSpot(e[0], e[1], null, e[2])); });
     // (the foyer's notice board, kiosk and wardrobe mirror stand back to its walls - a solid stretch, clear of doorways and openings -
     //  facing into the foyer, the nearest first)
-    function wallSpotNear(cx, cz, y, room, R) { var DL = (W.doors && W.doors.list) || [], best = null;
-      for (var k = 0; k < 48; k++) { var t = k * Math.PI / 24, n = [Math.sin(t), Math.cos(t)], tg = [n[1], -n[0]], f = -1;
+    function wallC(x, z, yh) { var L2 = RP.nearAll(x, z, 0.05); for (var k = 0; k < L2.length; k++) { var c = L2[k]; if ((c.kind !== 1 && c.kind !== 2) || yh < c.y0 || yh > c.y1) continue; var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + 0.02 && Math.abs(l[1]) <= c.hd + 0.02) return c; } return null; }
+    function wallSpotNear(cx, cz, y, room, R) { var DL = (W.doors && W.doors.list) || [], best = null, cx0 = cx, cz0 = cz;
+      for (var k = 0; k < 48; k++) { cx = cx0; cz = cz0; var t = k * Math.PI / 24, n = [Math.sin(t), Math.cos(t)], tg = [n[1], -n[0]], f = -1;
         for (var q = 0.8; q < R; q += 0.05) if (solidAt(cx + n[0] * q, cz + n[1] * q, y + 1.0)) { f = q; break; }
-        if (f < 0) continue;
+        if (f < 0) continue; var fd = f;
+        // (v270: squared to the wall it meets - its face's own normal, not the ray's - so it stands in line with the room's desks and
+        //  units round the walls, not skewed across a corner)
+        var wc = wallC(cx + n[0] * f, cz + n[1] * f, y + 1.0); if (wc) { var wn = wc.hw >= wc.hd ? [wc.sa, wc.ca] : [wc.ca, -wc.sa]; if (wn[0] * n[0] + wn[1] * n[1] < 0) wn = [-wn[0], -wn[1]];
+          if (wn[0] * n[0] + wn[1] * n[1] > 0.6) { var hx = cx + n[0] * f, hz = cz + n[1] * f; n = wn; tg = [n[1], -n[0]]; f = 0; for (var q2 = -0.6; q2 < 0.6; q2 += 0.02) if (solidAt(hx - n[0] * q2, hz - n[1] * q2, y + 1.0)) f = q2; cx = hx - n[0] * (f + 0.02); cz = hz - n[1] * (f + 0.02); f = 0; } }
         var px = cx + n[0] * (f - 0.33), pz = cz + n[1] * (f - 0.33);
-        if ([-0.8, -0.4, 0, 0.4, 0.8].some(function (o) { return !solidAt(px + n[0] * 0.5 + tg[0] * o, pz + n[1] * 0.5 + tg[1] * o, y + 1.0); })) continue;
+        if ([-0.8, -0.4, 0, 0.4, 0.8].some(function (o) { return !solidAt(px + n[0] * 0.5 + tg[0] * o, pz + n[1] * 0.5 + tg[1] * o, y + 1.0); })) { cx = cx0; cz = cz0; continue; }
+        // (its desk's footprint and the floor in front of it clear of the room's own furniture)
+        if ([-0.55, 0, 0.55].some(function (o) { return [0, 0.3, 0.75].some(function (dp) { var qx = px + tg[0] * o - n[0] * dp, qz = pz + tg[1] * o - n[1] * dp;
+            return RP.nearAll(qx, qz, 0.05).some(function (c) { if (c.kind !== 7 || c.game || c.y1 <= y + 0.1 || c.y0 >= y + 1.8) return false; var l = W.cols.local(c, qx, qz); return Math.abs(l[0]) <= c.hw + 0.05 && Math.abs(l[1]) <= c.hd + 0.05; }); }); })) { cx = cx0; cz = cz0; continue; }
         if (DL.some(function (d) { return Math.abs(d.y - y) < 1 && Math.hypot(d.x - px, d.z - pz) < 1.6 + d.len / 2; }) || openingNear(px, pz, y, n, tg)) continue;
         if (TAKEN.some(function (o) { return Math.abs(o[1] - y) < 1 && Math.hypot(o[0] - px, o[2] - pz) < 1.8; })) continue;
         if (!standOK(px, pz, y, room, 0.35)) continue;
-        if (!best || f < best.f) best = { f: f, p: [px, floorAt(px, pz, y + 0.3), pz], ry: Math.atan2(-n[0], -n[1]) }; }
+        if (!best || fd < best.f) best = { f: fd, p: [px, floorAt(px, pz, y + 0.3), pz], ry: Math.atan2(-n[0], -n[1]) }; }
+      cx = cx0; cz = cz0;
       return best; }
     // (v181: the foyer's one solid wall is its north wall - the two stores' south wall, z -42.74, x -52.2 to -42.8, no doors (Level 00
     //  plan): the notice boards hang on it, the wardrobe mirror and the kiosk stand against it at either end)
@@ -1097,6 +1122,8 @@
       else if (e[2] === '@rugby') { var rg = RELAYS.filter(function (r) { return r.id === 'rugby'; })[0]; if (rg) at = outside(rg.x - 4, rg.z + 3); }
       else { var rr0 = roomsNamed(e[2], e[3] || null)[0];   // (indoors: on a little stand back against a solid stretch of the room's wall, not floating in the middle of it)
         if (rr0) { var rm0 = BC.roomAt ? BC.roomAt(rr0[0], rr0[2], rr0[1]) : null, ws = wallSpotNear(rr0[0], rr0[1], rr0[2], rm0, 9); if (ws) at = { p: take(ws.p), ry: ws.ry, room: e[2], inside: true }; }
+        if (!at) { var rf = roomByName(e[2]).filter(function (q) { return e[3] == null || Math.abs(q.y - e[3]) < 0.5; })[0];   // (v270: else against the fitted room's own walls, as the stations are - never loose in the middle)
+          if (rf) { var rmf = BC.roomAt ? BC.roomAt(rf.x, rf.y, rf.z) : null, cp = cabinetSpot(rf, rmf); if (cp) at = { p: take([cp[0], cp[1], cp[2]]), ry: cp[3] != null ? cp[3] : Math.atan2(rf.x - cp[0], rf.z - cp[2]), room: e[2], inside: true }; } }
         if (!at) { USED_ROOM = {}; at = roomSpot(e[2], e[3], null, 1.3 + EGGS.length); } }
       if (at) EGGS.push({ id: e[0], name: e[1], url: e[4], btn: e[5], lines: e[6], x: at.p[0], y: at.p[1], z: at.p[2], ry: at.ry || 0, kind: EGGKIND[e[0]] || 'shelf', inside: !!at.inside });
     });
@@ -2311,7 +2338,7 @@
     RP = rp; W = rp.W; R = rp.R; me = rp.me;
     if (BC.Char) BC.Char.init(R);
     BUTLER0 = null;
-    placeRacks(); placeStaff(); placeExtras();   // (no un-named office staff: only the story's named teachers)
+    placeRacks(); placeStaff(); placeTechs(); placeExtras();   // (no un-named office staff: only the story's named teachers)
     placeBots(); placePupils(); placeShards(); placeTrials(); placeRelays(); buildCastle(); buildScaffolds(); placeStory(); placeSaga(); settle(); pillarsOffRoad();
     // (the school's people and robots a little smaller than life: the rooms read as roomy, not full)
     NPCS.concat(BOTS).forEach(function (n) { if (!n.look || n.id === 'glitch' || n.kind === 'boss') return; n.look = Object.assign({}, n.look, { scale: (n.look.scale || 1) * 0.69 }); });   // (about three quarters of a door's height)

@@ -68,7 +68,7 @@
     function Board(base, nx, nz, w, h, y0) {
       var ux = nz, uz = -nx;   // (along the board, left to right as you face it from the room)
       this.w = w; this.h = h; this.layer = 4;
-      this.rect = function (x0, y0b, x1, y1b, col, layer) { var lf = 0.01 + 0.004 * (layer == null ? this.layer : layer), cx = (x0 + x1) / 2 - w / 2;
+      this.rect = function (x0, y0b, x1, y1b, col, layer) { var lf = 0.012 + 0.008 * (layer == null ? this.layer : layer), cx = (x0 + x1) / 2 - w / 2;
         quad([base[0] + ux * cx + nx * lf, base[1] + uz * cx + nz * lf], ux, uz, nx, nz, x1 - x0, y1b - y0b, y0 + y0b, typeof col === 'string' ? hex(col) : col, MT.paint); };
       this.text = function (str, cx, yb, px, col) { str = String(str).toUpperCase(); var cw = 4 * px, x0 = cx - (str.length * cw - px) / 2, me = this;
         if (typeof document !== 'undefined' && str.trim()) {   // (v193) set in a real typeface, built as strips row by row, in the block letters' space
