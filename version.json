@@ -1,15 +1,9 @@
 {
- "version": "v281",
+ "version": "v282",
  "date": "2026-12-13",
  "notes": [
-  "Reception: the receptionist's desk no longer blocks the way, so you can walk into the General Office again.",
-  "Voices: the chatter is back as the default, and now each person babbles in a voice of their own (deeper, higher, quicker, slower). Device voices are still an option in Settings > Sound.",
-  "Bells at the school's real times: 9:00 start of day, 10:45 Break A, 11:00 Break B, 12:25 Lunch A, 1:05 Lunch B, 3:25 end of day.",
-  "Pupils only play on a pitch once the malware near it has been cleared, so there are no games going on among the bots.",
-  "The medical room is now a sick bay: a treatment couch behind a privacy screen, a first-aid cabinet, a hand basin and a desk with no computer.",
-  "The north side has its two entrances back, with glazed double doors as the architect drew them.",
-  "Portora House: closed the gap under its west wing where you could walk in under the house.",
-  "Castle Lane: no more gap where the road narrowed to a point and stopped.",
-  "Passing thoughts now show as a small line in the bottom corner, and less often. Other pop-ups sit higher, out of the middle of the view."
+  "The Male WC by the ICT Hub can be walked into again: its entrance lobby had been closed off at the far end.",
+  "On the lower ground floor, the corridor by the gym opens onto the light well again: its doorway had been walled up behind.",
+  "Added a check that tries to walk into every room before each update, so rooms that get shut off like this are caught early."
  ]
 }

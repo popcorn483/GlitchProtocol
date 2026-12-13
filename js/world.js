@@ -1557,8 +1557,16 @@
       B.add(P.box(), M4.trs(-39.6, y + 0.006, -97.4, -0.15, 0.18, 0.012, 7.2), hex('#6e6c68'), MT.metal);   // (the gully grating down its middle)
       [[0, 1], [1, 2], [2, 3], [3, 0]].forEach(function (e) { var a = A[e[0]], b = A[e[1]], ux = b[0] - a[0], uz = b[1] - a[1], L = Math.hypot(ux, uz), cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2, ry = Math.atan2(-uz, ux);
         var ix = -uz / L, iz = ux / L; if (!inPoly(cx + ix * 0.4, cz + iz * 0.4, A)) { ix = -ix; iz = -iz; }   // (the walls round the well, inside its edge, up to the slab)
-        var wx = cx + ix * 0.12, wz = cz + iz * 0.12; B.add(PRIMS.topSides, M4.trs(wx, (y - 0.3 - 0.02) / 2, wz, ry, L, -0.02 - (y - 0.3), 0.24), hex('#cfc9bd'), MT.render || MT.plaster);
-        cols.add(wx, wz, L / 2, 0.12, ry, y - 0.3, -0.02, 1); });
+        // (v281) with a gap at each doorway onto the well - the Circulation's door at its north-west corner was walled up behind
+        var ux1 = ux / L, uz1 = uz / L, gaps = ALLD.filter(function (dd) { if (Math.abs(dd.y + 4.15) > 0.3) return false; var dx = dd.c[0] - (cx + ix * 0.12), dz = dd.c[1] - (cz + iz * 0.12);
+          return Math.abs(dx * ix + dz * iz) < 0.7 && Math.abs(dx * ux1 + dz * uz1) < L / 2 + 0.5; }).map(function (dd) { var t = (dd.c[0] - a[0]) * ux1 + (dd.c[1] - a[1]) * uz1, hl = Math.max(Math.abs(dd.r[2] - dd.r[0]), Math.abs(dd.r[3] - dd.r[1])) / 2 + 0.05; return [t - hl, t + hl]; }).sort(function (p1, p2) { return p1[0] - p2[0]; });
+        var runs = [], t0 = 0; gaps.forEach(function (g) { if (g[0] > t0 + 0.02) runs.push([t0, Math.min(L, g[0])]); t0 = Math.max(t0, g[1]); }); if (t0 < L - 0.02) runs.push([t0, L]);
+        runs.forEach(function (rn) { var m = (rn[0] + rn[1]) / 2, Lr = rn[1] - rn[0], wx = a[0] + ux1 * m + ix * 0.12, wz = a[1] + uz1 * m + iz * 0.12;
+          B.add(PRIMS.topSides, M4.trs(wx, (y - 0.3 - 0.02) / 2, wz, ry, Lr, -0.02 - (y - 0.3), 0.24), hex('#cfc9bd'), MT.render || MT.plaster);
+          cols.add(wx, wz, Lr / 2, 0.12, ry, y - 0.3, -0.02, 1); });
+        gaps.forEach(function (g) { var m = (Math.max(0, g[0]) + Math.min(L, g[1])) / 2, Lg = Math.min(L, g[1]) - Math.max(0, g[0]); if (Lg <= 0) return; var wx = a[0] + ux1 * m + ix * 0.12, wz = a[1] + uz1 * m + iz * 0.12;
+          B.add(PRIMS.topSides, M4.trs(wx, (y + 2.2 + -0.02) / 2, wz, ry, Lg, -0.02 - (y + 2.2), 0.24), hex('#cfc9bd'), MT.render || MT.plaster);   // (the wall over the doorway)
+          cols.add(wx, wz, Lg / 2, 0.12, ry, y + 2.2, -0.02, 1); }); });
       [[-41.6, -96.0], [-41.6, -98.6], [-41.4, -101.0]].forEach(function (q, k) {   // (a raised bed of evergreen shrubs along the sports hall's wall)
         B.add(PRIMS.topSides, M4.trs(q[0], y + 0.22, q[1], 0, 0.9, 0.45, 2.2), hex('#6f6a63'), MT.concrete);
         for (var j = 0; j < 3; j++) B.add(BC.P.sphere ? BC.P.sphere(8) : P.box(), M4.trs(q[0] + (j % 2 ? 0.1 : -0.1), y + 0.75 + (j === 1 ? 0.15 : 0), q[1] - 0.65 + j * 0.65, k + j, 0.55, 0.5, 0.6), hex(['#3f7a3a', '#4c8a43', '#356b31'][(j + k) % 3]), MT.leaf || MT.paint);
