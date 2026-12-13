@@ -1,7 +1,8 @@
 {
- "version": "glitch-v277",
+ "version": "glitch-v278",
  "date": "2026-12-13",
  "notes": [
-  "🧱 Windows now sit in the same brickwork as the walls around them. The brick under a ground-floor window's cill was being drawn in the dark lower-ground brick; it's now the pale facing brick of the wall it's in. The pieces of wall closing gaps in the outside walls now take the facing of their wall too: the new build's pale brick or cladding, or the old houses' stone, instead of a plain dark brown."
+  "🪟 Windows matched exactly to the architects' elevations, starting with the north elevation (Elevation C: the classrooms and workshops block). Every window is read off the 1:200 drawing for its position, width, cill, dark panel, glass and louvre band, and placed on the facade in the game. The upper floor is now the mix of double and single windows the elevation shows (it was an even row taken from the older floor plans), and the single-storey workshops front and the ground floor follow it too. The other elevations come next.",
+  "🚪 Stores, cupboards and cleaners' cupboards stay shut, including the desk store and the grounds maintenance store, which were still opening. Their doors are now painted the walls' own off-white with muted plates and a small, quiet name plate, so they blend into the wall instead of standing out in green."
  ]
 }

@@ -485,9 +485,9 @@
       var p = [d.x + nx * 0.03, d.z + nz * 0.03], nm = storeName(d.store.name).toUpperCase(), lines = wrap(nm, 13);
       var maxw = Math.min(d.len - 0.12, 0.82), longest = Math.max.apply(null, lines.map(function (l) { return l.length; })), px = Math.min(0.024, maxw / (4 * longest)), lh = 7 * px;
       var pw = longest * 4 * px + 0.08, ph = lines.length * lh + 0.06, yb = d.y + 1.38;
-      quad(FB, p, ux, uz, pw, ph, yb, hex('#f4f1e6'), MT.paint, nx, nz);
-      quad(FB, [p[0] - nx * 0.004, p[1] - nz * 0.004], ux, uz, pw + 0.03, ph + 0.03, yb - 0.015, hex('#2b2b2b'), MT.paint, nx, nz);
-      lines.forEach(function (ln, k) { text(FB, ln, [p[0] + nx * 0.004, p[1] + nz * 0.004], ux, uz, nx, nz, yb + ph - 0.03 - (k + 1) * lh + px, px, hex('#1b2a38'), MT); }); });
+      quad(FB, p, ux, uz, pw, ph, yb, hex('#efede7'), MT.paint, nx, nz);
+      quad(FB, [p[0] - nx * 0.004, p[1] - nz * 0.004], ux, uz, pw + 0.02, ph + 0.02, yb - 0.01, hex('#cfcbc2'), MT.paint, nx, nz);
+      lines.forEach(function (ln, k) { text(FB, ln, [p[0] + nx * 0.004, p[1] + nz * 0.004], ux, uz, nx, nz, yb + ph - 0.03 - (k + 1) * lh + px, px, hex('#8d8a83'), MT); }); });
     // signs: each fitted room's name by its nearest doorway, on the corridor side
     ROOMS.forEach(function (r) {
       var best = null, bd = 1e9;
@@ -578,12 +578,12 @@
       [-1, 1].forEach(function (s) { b.add(PRIMS.topSides, M4.trs(0.9, 0.48, s * 1.6, 0, 0.1, 0.012, 1.2), hex('#c9ccd0'), MT.steel); });
       return R.upload(b);
     }
-    function storeMesh() {   // a painted steel store door: kick plate, push plate, no vision panel - (v261) a deep green, set apart at a
-      //  glance from the wooden doors into rooms: a green door is a store or a cupboard, and it stays shut
+    function storeMesh() {   // a flush store door: no vision panel, kick plate and push plate - (v278) painted the walls' own off-white,
+      //  so a store, a cupboard or a cleaner's cupboard sits quietly in the wall (it stays shut)
       var b = new BC.Builder();
-      b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 1, 1, 1), hex('#2f5a45'), MT.paint);
-      [-1, 1].forEach(function (s) { b.add(PRIMS.topSides, M4.trs(0.5, 0.06, s * 0.55, 0, 0.94, 0.1, 0.1), hex('#a9b0b6'), MT.metal);
-        b.add(PRIMS.topSides, M4.trs(0.88, 0.47, s * 0.6, 0, 0.06, 0.08, 0.2), hex('#2a2f33'), MT.metal); });
+      b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 1, 1, 1), hex('#e8e6df'), MT.paint);
+      [-1, 1].forEach(function (s) { b.add(PRIMS.topSides, M4.trs(0.5, 0.06, s * 0.55, 0, 0.94, 0.1, 0.1), hex('#d6d2c9'), MT.paint);
+        b.add(PRIMS.topSides, M4.trs(0.88, 0.47, s * 0.6, 0, 0.06, 0.08, 0.2), hex('#c9c5bc'), MT.metal); });
       return R.upload(b);
     }
     var MESH = { wood: leafMesh(false), glass: leafMesh(true), store: storeMesh() };
@@ -1038,6 +1038,14 @@
       if (/stair|lift|circ|corridor|lobby|chang/i.test(nm) || side(d, sd, 8).other) return;
       d.store = { name: nm, side: sd, late: true }; d.glass = false; d.t = 0; W.cols.add(d.x, d.z, d.len / 2, 0.05, d.a, d.y, d.y + 2.1, 1); ns++; });
     if (window.console) console.log('fit-out: small rooms shut', ns);
+    // (v278) and any door into a room named as a store, a cupboard, a cleaner's cupboard, a plant room or a riser, whatever its size -
+    //  not a prep room, a resource room or an office (people work in those)
+    var SHUTNM = /\b(stores?|storage|cupboards?|cpd|clnr|cleaners?'?s?|maintenance|plant|riser|switch room|boiler|comms)\b/i, WORKNM = /office|classroom|resource|prep|kitchen|studio|lab/i, nn = 0;
+    DL.forEach(function (d) { if (d.store || d.slide || (BC.neverStore && BC.neverStore(d.x, d.z, d.y))) return; var nx = Math.sin(d.a), nz = Math.cos(d.a);
+      var A = BC.roomAt(d.x + nx * 0.9, d.y + 0.3, d.z + nz * 0.9) || '', Bn = BC.roomAt(d.x - nx * 0.9, d.y + 0.3, d.z - nz * 0.9) || '';
+      var sa = SHUTNM.test(A) && !WORKNM.test(A), sb = SHUTNM.test(Bn) && !WORKNM.test(Bn); if (sa === sb) return;
+      d.store = { name: sa ? A : Bn, side: sa ? 1 : -1, late: true }; d.glass = false; d.t = 0; W.cols.add(d.x, d.z, d.len / 2, 0.05, d.a, d.y, d.y + 2.1, 1); nn++; });
+    if (window.console) console.log('fit-out: named stores shut', nn);
     // (v261) the stores and cupboards the passes above missed. Every door's two sides are flooded (to 30 m2): a side whose space holds
     //  only stores' names on the plans - Level 00/01 and Portora House's own room schedule - is a store, its door shut whatever else
     //  opens into it (the kitchen's cold store and equipment store, Portora House's music store, switch room, plant rooms, cleaners'
