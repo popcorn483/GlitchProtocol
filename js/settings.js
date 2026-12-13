@@ -52,8 +52,8 @@
       '<label><input type="checkbox" data-fps ' + (S.fps ? 'checked' : '') + '> Show the frame rate (bottom left)</label>' +
       '<h3>Look</h3>' + seg('Style', [[9, '📸 Realistic'], [8, 'Natural daylight'], [2, 'Animated film'], [7, 'Painterly']], look, 'look') +
         seg('Time of day', [['live', '🕘 School day & night'], ['day', '☀️ Always daytime']], BC.day ? BC.day.mode() : 'live', 'tod') +
-      '<h3>Sound</h3>' + seg('Voices', [['real', '🗣 Real voices'], ['cartoon', '🐹 Cartoon chatter'], ['off', '🔇 Off']], BC.Babble && BC.Babble.style ? BC.Babble.style() : 'real', 'voices') +
-        '<small>' + (BC.Babble && BC.Babble.count ? (BC.Babble.count() ? 'People speak their lines in this device’s ' + BC.Babble.count() + ' English voice' + (BC.Babble.count() > 1 ? 's' : '') + ', each with a pitch and pace of their own.' : 'This device has no English speech voices, so people chatter instead.') : '') + '</small>' +
+      '<h3>Sound</h3>' + seg('Voices', [['cartoon', '🗨 Chatter'], ['real', '🗣 Device voices'], ['off', '🔇 Off']], BC.Babble && BC.Babble.style ? BC.Babble.style() : 'cartoon', 'voices') +
+        '<small>Chatter: everyone babbles in a voice of their own. Device voices: lines read out by this device’s speech voices' + (BC.Babble && BC.Babble.count ? ' (' + BC.Babble.count() + ' here)' : '') + '.</small>' +
       '<h3>On screen</h3>' + HUD.map(function (h) { return '<label><input type="checkbox" data-hud="' + h[0] + '" ' + (S.hud[h[0]] ? 'checked' : '') + '> ' + h[1] + '</label>'; }).join('') +
       '<h3>Quick actions</h3><div class="row act">' + [['run', '🏃 Run on/off (Shift)'], ['view', '👁 First / third person (V)'], ['mode', '🚁 Drone (F)'], ['mapBtn', '🗺 Map (M)'], ['gJBtn', '📜 Journal (J)'], ['fs', '⛶ Full screen'], ['gMenu', '🎮 Main menu']].filter(function (a) { var e = document.getElementById(a[0]); return e && !(a[0] === 'fs' && e.hasAttribute('hidden')); }).map(function (a) { return '<button data-act="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' +
       '<small style="margin-top:10px">Open this panel any time with O.</small></div>';
@@ -61,7 +61,7 @@
     EL.querySelectorAll('.seg').forEach(function (g) { var fn = g.getAttribute('data-seg'); g.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-v');
       if (fn === 'cap') { S.cap = +v; if (BC.setCap) BC.setCap(S.cap); } else if (fn === 'q') { S.q = v; if (BC.setQuality) BC.setQuality(v); } else if (fn === 'far') { if (BC.setFar) BC.setFar(v); }
       else if (fn === 'tod') { if (BC.day) BC.day.setMode(v); }
-      else if (fn === 'voices') { if (BC.Babble) { BC.Babble.set(v); if (v !== 'off') BC.Babble.speak(v === 'real' ? 'Hello! This is how people sound now.' : 'Hello! This is how people sound now.', { id: 'sample', name: 'Mrs Sample', role: 'Teacher' }); } }
+      else if (fn === 'voices') { if (BC.Babble) { BC.Babble.set(v); if (v !== 'off') BC.Babble.speak('Hello! This is how people sound now.', { id: 'sample', name: 'Mrs Sample', role: 'Teacher' }); } }
       else if (fn === 'look') { if (R && R.setStyle) R.setStyle(+v); try { localStorage.setItem('mbctf-look', v); } catch (e) { } }
       save(); g.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; }); });
     EL.querySelector('[data-fps]').onchange = function (e) { S.fps = e.target.checked ? 1 : 0; FP.hidden = !S.fps; save(); };

@@ -2,6 +2,8 @@
    of high, bright syllables in time with the line, each character with a pitch of their own. Every syllable is a buzzing note
    through two vowel filters (the vowels of the line's own words, so it rises and falls like the sentence), with a tick of noise for
    its consonant; a pause at each comma and full stop, a lift at a question. Robots chirp in square-wave steps; PIXEL beeps.
+   v281: the chatter is the default again (with a wider cast of voices: each person their own register, pace and vowel colour);
+   the device's speech voices below are an option in Settings.
    v280: real voices. People now say their lines out loud in the device's own speech voices - every English one it has, the
    natural/online ones first, British and Irish ones most of all - each person given a voice of their own (from their name, so
    the same every time) and a pitch and pace of their own on top, so even a device with three voices gives a whole school of
@@ -21,7 +23,13 @@
   var VOW = { a: [800, 1250], e: [520, 1950], i: [330, 2450], o: [520, 920], u: [360, 820], y: [330, 2300] };
   function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
   // a character's voice from who they are: { f: pitch, rate: syllables a second, fm: formant lift, wave, robot, wob }
-  function voice(who) {
+  function voice(who) { var V = voice0(who); if (V.robot || !who) return V;
+    // (v281) a whole cast, not one squeak: from the name, each person's own register (low and gravelly to high and bright), pace
+    //  and vowel colour - the same every time they speak
+    var key = String(who.id || who.name || '') + '|' + String(who.name || ''), a = hash(key + '#a'), b = hash(key + '#b'), c = hash(key + '#c');
+    V.f *= 0.78 + a * 0.5; V.rate *= 0.85 + b * 0.3; V.fm *= 0.86 + c * 0.24; V.wob *= 0.7 + b * 0.8;
+    if (a < 0.18) V.wave = 'triangle'; else if (a > 0.86) V.wave = 'square'; return V; }
+  function voice0(who) {
     who = who || {}; var name = String(who.name || ''), id = String(who.id || name), h = hash(id + '|' + name), k = who.kind || '';
     if (id === 'pix' || /^PIXEL$/.test(name)) return { f: 880, rate: 15, fm: 1.6, wave: 'square', robot: true, wob: 0, vol: 0.05 };
     if (id === 'me' || name === 'You') return { f: 430, rate: 13, fm: 1.35, wave: 'sawtooth', robot: false, wob: 0.06, vol: 0.075 };
@@ -76,7 +84,7 @@
   var SS = window.speechSynthesis || null, POOL = null, CAST = {}, tok = 0, sayUntil = 0;
   var FEMN = /\b(sonia|libby|maisie|emily|hollie|abbi|bella|olivia|ethel|aria|ana|ava|emma|jenny|michelle|natasha|clara|neerja|molly|leah|luna|zira|hazel|susan|karen|moira|tessa|samantha|fiona|kate|serena|martha|victoria|allison|catherine|heera|nora|amy|ellie|isla|veena|yasmin|rosa|elsa|imani|ezinne|jane|nancy|sara|ashley|cora|elizabeth|monica|amber|anna|joanna|kendra|kimberly|salli|ivy|niamh|orla|aoife|siobhan|grace|female|woman)\b/i;
   var MALN = /\b(ryan|thomas|connor|conor|alfie|elliot|ethan|noah|oliver|guy|davis|tony|jason|brian|christopher|eric|roger|steffan|william|mitchell|liam|prabhat|luke|wayne|james|abeo|chilemba|elimu|david|george|mark|daniel|arthur|rishi|aaron|fred|alex|tom|gordon|lee|andrew|matthew|joey|justin|kevin|russell|brandon|ravi|sean|declan|patrick|kai|male|man)\b/i;
-  function style() { try { var v = localStorage.getItem('mbctf-voices'); return v === '0' ? 'off' : v === 'cartoon' ? 'cartoon' : 'real'; } catch (e) { return 'real'; } }
+  function style() { try { var v = localStorage.getItem('mbctf-voices'); return v === '0' ? 'off' : v === 'real' ? 'real' : 'cartoon'; } catch (e) { return 'cartoon'; } }   // (v281: the chatter by default - the device voices are there to choose)
   function loadPool() {
     if (!SS) return null; var vs = []; try { vs = SS.getVoices() || []; } catch (e) {} if (!vs.length) return null;
     var P = { f: [], m: [], kid: [], any: [] };

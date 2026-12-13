@@ -55,10 +55,11 @@
       if (/manufacture/.test(n)) return 'workshop';
       if (/computergraphics/.test(n)) return null;   // (the Mac room: built from the sheet itself, below)
       if (/systemsanddesign/.test(n)) return 'sysdesign';
-      if (/ictresource|resource|office|hod|reprograph|medic|introom|refroom|recrm|resour|ofic/.test(n)) return /generaloffice/.test(n) ? 'reception' : 'office';
+      if (/medic|sickroom|sickbay|firstaid/.test(n)) return 'medical';   // (v281: the sick bay - a couch and first aid, not computers)
+      if (/ictresource|resource|office|hod|reprograph|introom|refroom|recrm|resour|ofic/.test(n)) return /generaloffice/.test(n) ? 'reception' : 'office';
       if (/staffroom/.test(n)) return 'staff';
       // (Portora House, PD25-PD27)
-      if (/principal|secretary|sickroom|bedroom/.test(n)) return 'office';
+      if (/principal|secretary|bedroom/.test(n)) return 'office';
       if (/commonroom|prefect/.test(n)) return 'chill';
       if (/boardroom|sealeroom|meetingroom/.test(n)) return 'board';
       if (/library/.test(n)) return 'library';
@@ -569,6 +570,32 @@
           return true; });
         alongWall(function (c, fa) { putM(MD.filing(4), c[0], c[1], y, fa); }, 0.47, 0.62, 1.36, 'sb', 0.6, 0.5);   // (v269: a filing cabinet and a bookcase on the free walls)
         alongWall(function (c, fa) { putM(MD.bookcase(0.9, 1.9, 0.34, Math.round(c[0] * 3)), c[0], c[1], y, fa); }, 0.9, 0.34, 1.9, 'sb', 0.6, 0.5);
+      } else if (kind === 'medical') {
+        // (v281) the sick bay: a treatment couch with its paper roll and pillow, a privacy screen, the green first-aid cabinet on the
+        //  wall, a hand basin, a yellow clinical-waste bin, and the first aider's small desk and chair - no computers
+        var VIN = hex('#3d8c8a'), CHR = hex('#c9ced3'), PAPER = hex('#f4f3ef'), WHT = hex('#eeeeea'), FAG = hex('#1e8a4c'), SCR = hex('#b9d6e6');
+        alongWall(function (c, fa, F) { var Sd = [-F[1], F[0]];
+          [[-0.85, -0.24], [-0.85, 0.24], [0.85, -0.24], [0.85, 0.24]].forEach(function (e) { bx(c[0] + Sd[0] * e[0] + F[0] * e[1], c[1] + Sd[1] * e[0] + F[1] * e[1], y, y + 0.52, fa, 0.05, 0.05, CHR, MT.metal); });
+          bx(c[0], c[1], y + 0.5, y + 0.57, fa, 0.64, 1.88, CHR, MT.metal);
+          bx(c[0] - Sd[0] * 0.18, c[1] - Sd[1] * 0.18, y + 0.57, y + 0.67, fa, 0.62, 1.5, VIN, MT.fabric);
+          bx(c[0] + Sd[0] * 0.72, c[1] + Sd[1] * 0.72, y + 0.57, y + 0.76, fa, 0.62, 0.42, VIN, MT.fabric);   // (the raised head end)
+          bx(c[0] - Sd[0] * 0.15, c[1] - Sd[1] * 0.15, y + 0.67, y + 0.675, fa, 0.5, 1.4, PAPER, MT.paint);   // (the couch roll)
+          bx(c[0] + Sd[0] * 0.74, c[1] + Sd[1] * 0.74, y + 0.76, y + 0.83, fa, 0.42, 0.3, WHT, MT.fabric);   // (a pillow)
+          // the privacy screen along its open side: three panels on chrome posts
+          var sc = [c[0] + F[0] * 0.95, c[1] + F[1] * 0.95]; bx(sc[0], sc[1], y + 0.25, y + 1.75, fa, 0.02, 1.9, SCR, MT.fabric);
+          [-0.95, -0.32, 0.32, 0.95].forEach(function (e) { bx(sc[0] + Sd[0] * e, sc[1] + Sd[1] * e, y, y + 1.8, fa, 0.04, 0.04, CHR, MT.metal); });
+          cols.add(sc[0], sc[1], 0.05, 0.98, Math.atan2(-Sd[1], Sd[0]) + Math.PI / 2, y, y + 1.8, 7);
+          seat(o, 0, 0, y, name, kind); }, 1.95, 0.7, 0.8, 'sb', 0.9, 0.4);
+        alongWall(function (c, fa, F) { var Sd = [-F[1], F[0]];   // the first-aid cabinet: white, a green door with a white cross
+          bx(c[0], c[1], y + 1.2, y + 1.85, fa, 0.24, 0.6, WHT, MT.paint); bx(c[0] + F[0] * 0.125, c[1] + F[1] * 0.125, y + 1.24, y + 1.81, fa, 0.012, 0.54, FAG, MT.paint);
+          bx(c[0] + F[0] * 0.133, c[1] + F[1] * 0.133, y + 1.37, y + 1.68, fa, 0.008, 0.08, WHT, MT.paint); bx(c[0] + F[0] * 0.133, c[1] + F[1] * 0.133, y + 1.49, y + 1.56, fa, 0.008, 0.31, WHT, MT.paint); }, 0.6, 0.25, 1.9, 'sb', 0.6, 0.3);
+        alongWall(function (c, fa, F) { putM(MD.basin(), c[0], c[1], y + 0.8, fa); bx(c[0] - F[0] * 0.05, c[1] - F[1] * 0.05, y, y + 0.8, fa, 0.45, 0.6, WHT, MT.paint);
+          var Sd2 = [-F[1], F[0]]; bx(c[0] - F[0] * 0.17, c[1] - F[1] * 0.17, y + 1.15, y + 1.55, fa, 0.12, 0.3, WHT, MT.plastic);   // (a paper-towel dispenser over it)
+          bx(c[0] - F[0] * 0.2 + Sd2[0] * 0.3, c[1] - F[1] * 0.2 + Sd2[1] * 0.3, y + 1.05, y + 1.3, fa, 0.08, 0.1, hex('#dfe7ec'), MT.plastic); }, 0.6, 0.5, 0.9, 'sb', 0.6, 0.4);   // (a hand basin, the soap beside)
+        alongWall(function (c, fa, F) { var Sd = [-F[1], F[0]]; placeDesk(c[0], c[1], y, fa, 0.6, 1.0, 0.74);
+          putM(MD.deskClutter(4), c[0] + Sd[0] * 0.2, c[1] + Sd[1] * 0.2, y + 0.74, fa); placeTask(c[0] + F[0] * 0.6, c[1] + F[1] * 0.6, y, fa + Math.PI);
+          chairAt(c[0] + F[0] * 0.55 + Sd[0] * 0.75, c[1] + F[1] * 0.55 + Sd[1] * 0.75, y, fa + Math.PI / 2);   // (a chair for whoever is waiting)
+          bx(c[0] - Sd[0] * 0.75, c[1] - Sd[1] * 0.75, y, y + 0.45, 0, 0.32, 0.32, hex('#f2c230'), MT.plastic); }, 1.0, 0.6, 0.74, 'sb', 0.6, 0.6);   // (and the yellow clinical-waste bin)
       } else if (kind === 'office' || kind === 'reception') {
         // (v269) an office as one is: the desks round its walls, each with its monitor, keyboard and task chair; filing cabinets, a
         //  bookcase and the printer on the free walls - the middle left clear. A resource room: shelving and bookcases round the
@@ -1084,9 +1111,14 @@
             var hv = (h[3] - h[1]) > (h[2] - h[0]), pa = part.ang || 0, nx = Math.cos(hv ? pa : pa - Math.PI / 2), nz = -Math.sin(hv ? pa : pa - Math.PI / 2);
             if ((cx - c[0]) * nx + (cz - c[1]) * nz < 0) { nx = -nx; nz = -nz; }   // into the office
             var q = { x: c[0], z: c[1], f: [nx, nz], s: [-nz, nx] }; q.a = Math.atan2(-q.s[1], q.s[0]);
-            var hl = hv ? h[3] - h[1] : h[2] - h[0];   // (the receptionist's desk behind the counter, its whole length, a monitor and chair at each end)
-            cabinet(q, 0.75, 0, Math.max(1.2, hl - 0.4), 0.7, y, 0.75, WHITE, WOOD);
-            (hl > 2.6 ? [-hl / 4, hl / 4] : [0]).forEach(function (vv, i) { monitor(q, 0.8, vv, y, 1); chair(q, 1.45, vv, y, 1, i); }); }); }); });
+            var hl = hv ? h[3] - h[1] : h[2] - h[0];   // (the receptionist's desk behind the counter, a monitor and chair at each end)
+            // (v281) short of the end nearest the office's door by 1.4 m: run the counter's whole length, it met the desks by the door
+            //  and shut the office off - you could get in at the door and no further
+            var dEnd = 0, best = 1e9; (L.doors || []).forEach(function (d) { var dc = W((d[0] + d[2]) / 2, (d[1] + d[3]) / 2); [-1, 1].forEach(function (sg) {
+              var ex = c[0] + q.s[0] * sg * hl / 2, ez = c[1] + q.s[1] * sg * hl / 2, dd = Math.hypot(dc[0] - ex, dc[1] - ez); if (dd < best && dd < 3) { best = dd; dEnd = sg; } }); });
+            var dl = Math.max(1.2, hl - (dEnd ? 1.6 : 0.4)), dv = dEnd ? -dEnd * (hl - dl) / 2 + dEnd * 0.2 : 0;
+            cabinet(q, 0.75, dv, dl, 0.7, y, 0.75, WHITE, WOOD);
+            (dl > 2.2 ? [dv - dl / 4, dv + dl / 4] : [dv]).forEach(function (vv, i) { monitor(q, 0.8, vv, y, 1); chair(q, 1.45, vv, y, 1, i); }); }); }); });
       }
       if (stats.items === n0 && kind !== 'cloaks' && kind !== 'changing' && kind !== 'kitchen' && !KITS.test(kind)) {   // (a small room the layout left empty: one desk and a chair)
         var uu = Math.max(0.7, Math.min(Lr / 2, Lr - 0.9));

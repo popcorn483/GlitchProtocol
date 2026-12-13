@@ -1,10 +1,15 @@
 {
- "version": "v280",
+ "version": "v281",
  "date": "2026-12-13",
  "notes": [
-  "Real voices: people now say their lines out loud in your device's own speech voices instead of the cartoon chatter. Everyone has a voice of their own: British and Irish voices first, with a pitch and pace for each person, so pupils sound young and teachers older. Robots and PIXEL still chirp. Settings > Sound > Voices switches between Real voices, Cartoon chatter and Off.",
-  "West block matched to the architect's west elevation: the ground-floor windows, the curtain-walled stair, and bands of aluminium cladding around the windows and the lower-ground doors and roller shutters.",
-  "Sports hall: pale brick up to 4.8 m with the polycarbonate cladding above, as drawn. Its west wall is one clean piece now.",
-  "North and east faces tidied: removed stray bits of old glazing and gap fillers that showed as patches or extra windows."
+  "Reception: the receptionist's desk no longer blocks the way, so you can walk into the General Office again.",
+  "Voices: the chatter is back as the default, and now each person babbles in a voice of their own (deeper, higher, quicker, slower). Device voices are still an option in Settings > Sound.",
+  "Bells at the school's real times: 9:00 start of day, 10:45 Break A, 11:00 Break B, 12:25 Lunch A, 1:05 Lunch B, 3:25 end of day.",
+  "Pupils only play on a pitch once the malware near it has been cleared, so there are no games going on among the bots.",
+  "The medical room is now a sick bay: a treatment couch behind a privacy screen, a first-aid cabinet, a hand basin and a desk with no computer.",
+  "The north side has its two entrances back, with glazed double doors as the architect drew them.",
+  "Portora House: closed the gap under its west wing where you could walk in under the house.",
+  "Castle Lane: no more gap where the road narrowed to a point and stopped.",
+  "Passing thoughts now show as a small line in the bottom corner, and less often. Other pop-ups sit higher, out of the middle of the view."
  ]
 }

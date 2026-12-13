@@ -41,9 +41,10 @@
     '#gMark{position:fixed;z-index:6;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;color:#fff;font:700 12px system-ui;text-shadow:0 1px 3px #000}' +
     '#gMark i{font-style:normal;font-size:26px;color:#3dffa0;line-height:1;filter:drop-shadow(0 0 6px rgba(61,255,160,.8))}#gMark.edge i{color:#ffd166;font-size:30px}#gMark[hidden]{display:none}' +
     '#gArrow i{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffd166;color:#1b1b1b;font-style:normal;font-size:16px}' +
-    '#gToasts{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:12;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(92vw,520px)}' +
+    '#gToasts{position:fixed;left:50%;top:11%;transform:translateX(-50%);z-index:12;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(92vw,520px)}' +
     '.gach{display:flex;gap:10px;align-items:center;border:1px solid #ffd166;background:linear-gradient(135deg,rgba(40,30,8,.95),rgba(14,20,30,.95))!important}.gach .ai{font-size:30px}.gach b{color:#ffd166!important}.gach small{display:block;color:#c9d3dd;font-size:12px}#gRun{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(14,20,30,.85);color:#fff;border:1px solid #39ff9e;border-radius:12px;padding:7px 14px;font:600 15px system-ui;text-align:center;pointer-events:none}#gRun[hidden]{display:none}#gRun span{font:700 20px ui-monospace,monospace;color:#39ff9e;margin-left:8px}#gRun small{display:block;font-weight:500;font-size:12px;color:#9fb3c8}.achl li{display:flex;gap:10px;align-items:center}.achl li .ai{font-size:24px;width:32px;text-align:center}.achl li.no{opacity:.55}.achl li small{display:block}'
     + '.gtoast{background:rgba(14,20,30,.9);color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:gt .3s ease}.gtoast b{color:#39ff9e}.gtoast.gwise{background:rgba(24,24,30,.82);color:#e9e4d8;font-size:13.5px;border-left:3px solid #c8a96a}.gtoast.gwise i{font-style:italic}' +
+      '#gThought{position:fixed;left:14px;bottom:92px;max-width:min(56vw,360px);z-index:11;pointer-events:none;font:italic 12.5px/1.35 system-ui,sans-serif;color:#ece6d6;background:rgba(10,12,16,.42);padding:4px 9px;border-radius:7px;opacity:0;transition:opacity .5s}#gThought.on{opacity:.88}' +
     '.gbanner{background:linear-gradient(90deg,#173a2f,#1d2a3d);border:1px solid #39ff9e;font-size:16px;text-align:center}.gbanner small{display:block;color:#cfe0ef;font-size:13px}' +
     '@keyframes gt{from{opacity:0;transform:translateY(-8px)}}' +
     '#gDlg{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;width:min(94vw,680px);background:rgba(12,18,28,.94);color:#eef3f8;border:1px solid #2c3e57;border-radius:16px;padding:14px 16px}' +
@@ -1984,11 +1985,14 @@
     [/Office|Reception/, ['Reception. The printer here has seen things.']]];
   var WISE_GROUNDS = ['Fresh air. No notifications. Unsettling.', 'Outside. The Wi-Fi gave up three trees ago.'], WISE_DANGER = ['That is a lot of red on the map. I am sure it is fine.', 'Malware ahead. I have read the terms and conditions. Nobody has read the terms and conditions.'];
   var wiseT = -1e9;
-  function wisecrack(z) { if (!z || T - wiseT < 60 || Math.random() > 0.45) return; var L = null;
+  function wisecrack(z) { if (!z || T - wiseT < 180 || Math.random() > 0.3) return; var L = null;
     if (z.danger) L = WISE_DANGER; else { for (var i = 0; i < WISE.length; i++) if (WISE[i][0].test(z.name)) { L = WISE[i][1]; break; } if (!L && /grounds/i.test(z.sub || '') && Math.random() < 0.3) L = WISE_GROUNDS; }
     if (!L) return; wiseT = T; var q = L[Math.floor(Math.random() * L.length)];
-    setTimeout(function () { toast('💭 <i>' + esc(q) + '</i>', 4200, 'gwise'); }, 1400); }
-  BC.wisecrack = function (q) { if (T - wiseT < 25) return; wiseT = T; toast('💭 <i>' + esc(q) + '</i>', 4200, 'gwise'); };
+    setTimeout(function () { thought(q); }, 1400); }
+  // (v281) the player's passing thoughts: a quiet line low in the corner, not a box across the middle of the view - and fewer of them
+  function thought(q) { var e = document.getElementById('gThought'); if (!e) { e = document.createElement('div'); e.id = 'gThought'; document.body.appendChild(e); }
+    e.textContent = q; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove('on'); }, 4500); }
+  BC.wisecrack = function (q) { if (T - wiseT < 90 || Math.random() > 0.5) return; wiseT = T; thought(q); };
   function zoneTick(dt) {
     var z = zoneHere(); ZNOW = z; if (z.name === ZSEEN) { ZT = 0; return; }
     ZT += dt; if (ZT < 1.2) return; ZT = 0; var was = ZSEEN; ZSEEN = z.name;

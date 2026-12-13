@@ -311,12 +311,19 @@
     G.SP = G.SP || []; for (var i = 0; i < n; i++) { var lk = look(820 + seed + i); if (!lk) continue; var q = at(i, n), p = { sport: 'fan', fan: true, G: G, look: lk, seed: rnd() * 20, walk: 0, fx: q[0], fy: q[1], fa: 0, vx: 0, vy: 0, team: 2 }; LIFE.push(p); G.SP.push(p); } }
   function hockeyOn() { var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : []; var z = Z.filter(function (q) { return q.name === 'Eisenhower Fields'; })[0]; return !z || !!z.secured; }
   function place(G, p) { var w = G.F.w(p.fx, p.fy), fw = G.F.w(p.fx + Math.cos(p.fa), p.fy + Math.sin(p.fa)); p.x = w[0]; p.z = w[1]; p.y = W.groundAt(w[0], w[1]) + (G.kind === 'rugby' ? 0.03 : 0.08); p.ry = Math.atan2(fw[0] - w[0], fw[1] - w[1]); }
+  // (v281) a game is played only when every malware zone within 60 m of its pitch has been cleared - no pupils playing on among the bots
+  function clearAt(G, t) {
+    if (G._clrT > t - 1) return G._clr; G._clrT = t;
+    var c = G.F ? G.F.w(0, 0) : G.P.length ? [G.P[0].x, G.P[0].z] : null, Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : [];
+    if (G.kind === 'tennis' && G.cs != null) c = spW(G.cs, G.ct || 0);
+    G._clr = !c || !Z.some(function (z) { return !z.secured && Math.hypot(z.cx - c[0], z.cz - c[1]) - (z.r1 || 0) < 60; });
+    return G._clr; }
   function games(dt, t) {
     if (!GAMES.length) return; var hk = (games._t > t - 1) ? games._hk : (games._hk = hockeyOn(), games._t = t, games._hk);
     if (!(games._bt > t - 0.25)) { games._bt = t; scoreBug(); }
     GAMES.forEach(function (G) {
       var ALL = G.ref ? G.P.concat([G.ref]) : G.P;
-      var dOn = !BC.day || BC.day.sportOn(), want = (G.kind === 'hockey' ? hk : true) && dOn;   // (v272: the games are on from 9 till 6.30 - js/day.js)
+      var dOn = !BC.day || BC.day.sportOn(), want = (G.kind === 'hockey' ? hk : true) && dOn && clearAt(G, t);   // (v272: the games are on from 9 till 6.30 - js/day.js; v281: and only once the malware near the pitch is cleared)
       if (G.on !== want) { G.on = want; ALL.forEach(function (p) { p.hide = !want; }); (G.SP || []).forEach(function (p) { p.hide = !want; }); if (want && G.kind === 'hockey' && BC.game && BC.game.toast && !G.told) { G.told = 1; BC.game.toast('🏑 The hockey pitch is clear - a game is on!'); } }
       var far = G.P.length && Math.hypot(G.P[0].x - me.x, G.P[0].z - me.z) > 170;
       if (G.kind !== 'tennis' && G.F) { if (G.on && !far) { if (!breakStep(G, dt)) { (G.kind === 'rugby' ? rugbyStep : teamStep)(G, dt); clockTick(G, dt); } }

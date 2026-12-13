@@ -224,7 +224,7 @@
       var h0 = pts.map(function (q) { var t0 = terrain0(q[0], q[1]); return r[2] === 'path' ? Math.min(LOUGH + 2.1, Math.max(LOUGH + 1.25, t0)) : Math.max(LOUGH + 1.2, t0); }), h = h0.map(function (v, i) { var t = 0, c = 0; for (var j = Math.max(0, i - 12); j <= Math.min(h0.length - 1, i + 12); j++) { t += h0[j]; c++; } return t / c; });
       for (var it = 0; it < 30; it++) { for (var gi = 1; gi < h.length; gi++) h[gi] = Math.max(h[gi - 1] - 0.2, Math.min(h[gi - 1] + 0.2, h[gi])); for (gi = h.length - 2; gi >= 0; gi--) h[gi] = Math.max(h[gi + 1] - 0.2, Math.min(h[gi + 1] + 0.2, h[gi])); }   // (no grade steeper than 1 in 15)
       if (r[2] === 'lane') for (var li = 0; li < h.length; li++) h[li] += laneLift(pts[li][1]);
-      var runs = [[]], onPlan = function (q) { if (r[2] !== 'lane') return false; for (var a = -2; a <= 2; a += 2) for (var b = -2; b <= 2; b += 2) if (fineAt(q[0] + a, q[1] + b) === 3) return true; return false; };
+      var runs = [[]], onPlan = function (q) { if (r[2] !== 'lane') return false; var n = 0; for (var a = -2; a <= 2; a += 2) for (var b = -2; b <= 2; b += 2) if (fineAt(q[0] + a, q[1] + b) === 3) n++; return n >= 8; };   // (v281: handed to the plan's own road only where the plan's road covers the lane's whole width - where its painted road tapered off to a point, the lane stopped with it and left a gap)
       pts.forEach(function (q, i) { if (onPlan(q)) { if (runs[runs.length - 1].length) runs.push([]); } else runs[runs.length - 1].push(i); });
       runs.filter(function (ix) { return ix.length >= 2; }).forEach(function (ix) { var R = { p: ix.map(function (i) { return pts[i]; }), h: ix.map(function (i) { return h[i]; }), hw: r[1], kind: r[2] }, ri = ROADS.length; ROADS.push(R);
       R.p.forEach(function (q, i) { var gx = Math.floor(q[0] / RG), gz = Math.floor(q[1] / RG);
@@ -747,6 +747,14 @@
             for (var i = 0; i <= nx; i++) { var cl = i < nx ? roomBelow(f[0] + (i + 0.5) * dx, f[1] + (j + 0.5) * dz) : null;
               if (cl !== cls0) { if (cls0 !== null) box(B, f[0] + run * dx, f[1] + j * dz, f[0] + i * dx, f[1] + (j + 1) * dz, cls0 ? fy - 0.25 : fy - 0.247, fy, cls0 ? COL.ceiling : SOFFIT, cls0 ? CEILM : MT.render, false, 0, PRIMS.bottom); run = i; cls0 = cl; } } }   // (v235: the outdoor soffit 3 mm up: where two slabs' pieces overlap, a room's ceiling is seen, not the two flickering)
         }
+        // (v281) the length of an upper outside wall with nothing built under it, where the rest of it has: Portora House's north wall
+        //  runs on west over the open ground beside the house (its west wing's upper floor reaches past the ground floor) - the whole
+        //  wall had stopped at its floor, and you walked in under the house. Each 0.5 m of it is tested; the bare runs get a wall
+        //  from the ground up to the floor
+        function footUnder(w) { var al = (w[2] - w[0]) > (w[3] - w[1]), L0 = al ? w[0] : w[1], L1 = al ? w[2] : w[3], n = Math.max(2, Math.round((L1 - L0) / 0.5)), st = (L1 - L0) / n, run = -1;
+          function piece(a, b) { return al ? [a, w[1], b, w[3]] : [w[0], a, w[2], b]; }
+          for (var i = 0; i <= n; i++) { var bare = i < n && !builtBelow(piece(L0 + i * st + 0.02, L0 + (i + 1) * st - 0.02));
+            if (bare && run < 0) run = i; if (!bare && run >= 0) { var r = piece(L0 + run * st - (run > 0 ? 0.45 : 0), L0 + i * st + (i < n ? 0.45 : 0)), t = tmin(r) - 0.15;   /* (on into the built part by the test's own 0.4 m reach: no slit left at the corner) */ if (t < y - 0.05) box(B, r[0], r[1], r[2], r[3], t, y, EC, EM, true, 1, PRIMS.topSides); run = -1; } } }
         function builtBelow(w) {   // (anything of a lower storey under the wall - at its middle, ends or quarter points: a wall partly over a
           //  stair core or basement must not hang down into it)
           var al = (w[2] - w[0]) > (w[3] - w[1]);
@@ -917,6 +925,7 @@
           zsplit(w0, 0.45).forEach(function (pc) { var w = pc[0], top = pc[1]; if (pc[2]) RAISED.push([w, pc[2]]);
           var f = w[4], yb = (ZN.length && nearZone(w, 0.6)) ? ylow : y;
           if (li === 0 || !builtBelow(w)) yb = Math.min(yb, tmin(w) - 0.15);   // (every wall with nothing built under it stands on the ground)
+          else if (f && Math.max(w[2] - w[0], w[3] - w[1]) > 1.5) footUnder(w);   // (v281: a long outside wall partly over a lower storey - the length of it with nothing under it comes down to the ground too)
           if (w[5] === 'fold') {   /* a folding partition, drawn closed (the hall's east side): its panels, 1.1 m, with a dark joint
             between each, hung from a track at 3.0 m; plaster over the track to the ceiling */
             var fAx = (w[2] - w[0]) >= (w[3] - w[1]), fLen = fAx ? w[2] - w[0] : w[3] - w[1], fN = Math.max(1, Math.round(fLen / 1.1)), fW = fLen / fN, fHd = Math.min(top, y + 3.0), fc = fAx ? (w[1] + w[3]) / 2 : (w[0] + w[2]) / 2;

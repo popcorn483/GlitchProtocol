@@ -16,14 +16,16 @@
   'use strict';
   var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
   // [start minute, name, kind, period]
-  var SEG = [[0, 'Night', 'night'], [390, 'Early morning', 'early'], [495, 'Pupils arriving', 'arrive'], [525, 'Registration', 'reg'],
-    [545, 'Period 1', 'lesson', 1], [595, 'Period 2', 'lesson', 2], [645, 'Break', 'break'], [665, 'Period 3', 'lesson', 3],
-    [715, 'Period 4', 'lesson', 4], [765, 'Lunch', 'lunch'], [810, 'Period 5', 'lesson', 5], [860, 'Period 6', 'lesson', 6],
-    [910, 'Home time', 'home'], [940, 'After school', 'after'], [1050, 'Evening', 'eve'], [1290, 'Night', 'night']];
-  var BELLS = { 525: 'Registration', 545: 'Period 1', 595: 'Period 2', 645: 'Break', 665: 'Period 3', 715: 'Period 4', 765: 'Lunch', 810: 'Period 5', 860: 'Period 6', 910: 'Home time' };
+  // (v281) the school's own bells: 9:00 the start of the day, 10:45 Break A, 11:00 Break B, 12:25 Lunch A, 1:05 Lunch B, 3:25 the end
+  //  of the day. The breaks and lunches are staggered - half the school out while the other half is in class
+  var SEG = [[0, 'Night', 'night'], [390, 'Early morning', 'early'], [495, 'Pupils arriving', 'arrive'], [540, 'Start of day', 'reg'],
+    [555, 'Period 1', 'lesson', 1], [600, 'Period 2', 'lesson', 2], [645, 'Break A', 'break'], [660, 'Break B', 'break'], [675, 'Period 3', 'lesson', 3],
+    [710, 'Period 4', 'lesson', 4], [745, 'Lunch A', 'lunch'], [785, 'Lunch B', 'lunch'], [825, 'Period 5', 'lesson', 5], [875, 'Period 6', 'lesson', 6],
+    [925, 'Home time', 'home'], [955, 'After school', 'after'], [1050, 'Evening', 'eve'], [1290, 'Night', 'night']];
+  var BELLS = { 540: 'Start of day', 645: 'Break A', 660: 'Break B', 745: 'Lunch A', 785: 'Lunch B', 925: 'End of day' };
   // how many of each kind of pupil are about: [the class in a classroom, the dining hall, the gym, the corridors, outside]
   var SHOW = { night: [0, 0, 0, 0, 0], early: [0, 0, 0.15, 0.06, 0.05], arrive: [0, 0.3, 0.2, 0.85, 1], reg: [1, 0.15, 0.2, 0.3, 0.15],
-    lesson: [1, 0.15, 0.6, 0.3, 0.2], move: [0.45, 0.2, 0.4, 1, 0.45], break: [0, 1, 0.3, 1, 1], lunch: [0, 1, 0.5, 1, 1],
+    lesson: [1, 0.15, 0.6, 0.3, 0.2], move: [0.45, 0.2, 0.4, 1, 0.45], break: [0.5, 0.8, 0.3, 0.8, 0.8], lunch: [0.5, 1, 0.5, 0.8, 0.8],
     home: [0, 0.1, 0.3, 1, 1], after: [0, 0.12, 0.85, 0.4, 0.55], eve: [0, 0, 0.35, 0.08, 0.1] };
   var MODE = 'live'; try { MODE = localStorage.getItem('gp-tod') || 'live'; } catch (e) { }
   var CK = { d: 0, m: 512 }, RP = null, R = null, W = null, me = null, T = 0, loaded = false, lastSeg = -1, lastBell = -1, hudT = 0, maskT = 0, saveT = 0, BASE = null, D0 = null;
@@ -141,7 +143,7 @@
   function setMode(v) { MODE = v === 'day' ? 'day' : 'live'; try { localStorage.setItem('gp-tod', MODE); } catch (e) { } if (MODE === 'day' && (CK.m >= 1050 || CK.m < 495)) { CK.m = 495; nextDay(); } }
   BC.day = { now: function () { return { d: CK.d, m: CK.m, day: DAYS[CK.d % 5], long: LONG[CK.d % 5], hm: hm(CK.m), seg: SEG[seg(CK.m)][1], kind: phase(CK.m), period: SEG[seg(CK.m)][3] || 0 }; },
     night: function () { return MODE !== 'day' && night() > 0.5; }, dark: function () { return MODE !== 'day' && (CK.m >= 1170 || CK.m < 400); },
-    sportOn: function () { return CK.m >= 540 && CK.m < 1110; }, school: function () { return CK.m >= 495 && CK.m < 940; },
+    sportOn: function () { return CK.m >= 540 && CK.m < 1110; }, school: function () { return CK.m >= 495 && CK.m < 955; },
     hm: hm, waitTo: waitTo, mode: function () { return MODE; }, setMode: setMode, phase: function () { return phase(CK.m); }, SEG: SEG, bell: function () { bell(1); }, __light: light };
   BC.hooks = BC.hooks || []; BC.hooks.push({ update: update });
 })(window.BC = window.BC || {});

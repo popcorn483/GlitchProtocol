@@ -139,7 +139,7 @@
     { id: 'lunch', from: 'office', at: [766, 800], daily: true, x: rot(LUNCH), after: 'p_arrive' },
     { id: 'home', from: 'office', at: [911, 960], daily: true, x: rot(HOME), after: 'p_arrive' },
     { id: 'firstdark', from: 'pix', dark: true, after: 'p_arrive', x: 'It’s getting dark. The pupils have gone home; the staff are staying late since THE GLITCH. And NullSec’s malware likes the dark - watch yourself out there.' },
-    { id: 'firstbell', from: 'pix', at: [525, 1050], after: 'p_arrive', x: 'Hear that? The bell. Byte City runs on the school day now: lessons, break, lunch, home time. Check the 🕘 at the top left.' },
+    { id: 'firstbell', from: 'pix', at: [540, 1050], after: 'p_arrive', x: 'Hear that? The bell. Byte City runs on the school day now: lessons, break, lunch, home time. Check the 🕘 at the top left.' },
     // the Cadet Squad
     { id: 'sq0', from: 'c0', q: 'p_arrive', delay: 20, x: 'Hey! Mr Butler said you’re the new Cadet. I’m on the squad - {role0}. If you get stuck, find any of us: green 🚩 names. 👋' },
     { id: 'sq1', from: 'c1', q: 'd_ascii', x: 'You decoded the bell tower?? I had it as ASCII but couldn’t work out the offset 😅 Nice one.' },
