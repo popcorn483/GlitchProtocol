@@ -377,7 +377,8 @@
     //  the corridor (the General Store's measured extent had leaked into the classroom), the Head of Art's Office (it shares its room
     //  with the art General Store, behind an open divider), the west staircore on B1 (the Furniture Store's extent leaked onto the
     //  stair's landing), the Cleaners' Office (an office, not a cupboard)
-    var NEVER = [[1.87, -126.58, 4.15], [41.63, -111.26, 4.15], [-77.97, -81.02, -4.15], [26.29, -124.32, 0], [-57.63, -47.39, 0], [-57.63, -47.19, 0]];   // (v269: the hall's side exit, past the stage steps - an exit, not the chair store's)
+    var NEVER = [[1.87, -126.58, 4.15], [41.63, -111.26, 4.15], [-77.97, -81.02, -4.15], [26.29, -124.32, 0], [-57.63, -47.39, 0], [-57.63, -47.19, 0],
+      [7.41, -14.51, 0], [7.49, -12.61, 0], [-28.12, -12.98, 7.58]];   // (v281: Portora House - the music lobby's doors off the basement corridor (DC006, DC007) and the first-floor west stair's door into the library (DA201))   // (v269: the hall's side exit, past the stage steps - an exit, not the chair store's)
     function neverStore(x, z, y) { for (var i = 0; i < NEVER.length; i++) { var f = NEVER[i]; if (Math.abs(f[2] - y) < 0.4 && Math.hypot(x - f[0], z - f[1]) < 0.6) return true; } return false; }
     BC.neverStore = neverStore;
     function forcedStore(fit, y) { for (var i = 0; i < FORCED.length; i++) { var f = FORCED[i]; if (Math.abs(f[2] - y) < 0.3 && Math.hypot(fit.x - f[0], fit.z - f[1]) < 0.7) return { name: f[3], side: sideToward(fit, f[4], f[5]), busy: !!f[6], music: f[6] === 'music' }; } return null; }
@@ -586,7 +587,21 @@
         b.add(PRIMS.topSides, M4.trs(0.88, 0.47, s * 0.6, 0, 0.06, 0.08, 0.2), hex('#c9c5bc'), MT.metal); });
       return R.upload(b);
     }
-    var MESH = { wood: leafMesh(false), glass: leafMesh(true), store: storeMesh() };
+    // (v281) an emergency exit's leaf: painted green, a push bar across it at waist height, a kick plate; and the green FIRE EXIT
+    //  sign over it on the inside (js: the doors out of the building, found once the rooms are known - the hook below)
+    function exitMesh() { var b = new BC.Builder();
+      b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 1, 1, 1), hex('#1f7a3a'), MT.paint);
+      [-1, 1].forEach(function (s) { b.add(PRIMS.topSides, M4.trs(0.5, 0.05, s * 0.53, 0, 0.92, 0.1, 0.06), hex('#c3c7cc'), MT.steel);
+        b.add(PRIMS.topSides, M4.trs(0.5, 0.46, s * 1.9, 0, 0.8, 0.02, 1.4), hex('#d7dade'), MT.steel); });   // (the push bar)
+      return R.upload(b); }
+    function exitSign() { var b = new BC.Builder(), G2 = hex('#14864a'), WH = hex('#ffffff');
+      b.add(PRIMS.topSides, M4.trs(0, 0.13, 0, 0, 0.92, 0.26, 0.025), G2, MT.paint);
+      b.add(PRIMS.topSides, M4.trs(-0.36, 0.13, 0.016, 0, 0.13, 0.19, 0.004), WH, MT.paint);   // (the running man's white panel)
+      b.add(PRIMS.topSides, M4.trs(-0.36, 0.17, 0.019, 0, 0.025, 0.08, 0.004), G2, MT.paint); b.add(PRIMS.topSides, M4.trs(-0.36, 0.215, 0.019, 0, 0.03, 0.03, 0.004), G2, MT.paint);
+      b.add(PRIMS.topSides, M4.trs(-0.385, 0.11, 0.019, 0.5, 0.02, 0.08, 0.004), G2, MT.paint); b.add(PRIMS.topSides, M4.trs(-0.335, 0.11, 0.019, -0.5, 0.02, 0.08, 0.004), G2, MT.paint);
+      if (BC.fontText && typeof document !== 'undefined') BC.fontText(b, 'FIRE EXIT', [0.1, 0.016], 1, 0, 0, 1, 0.075, 0.11, WH, MT, { res: 28, font: 'bold 28px "Trebuchet MS", "Segoe UI", Arial, sans-serif' });
+      return R.upload(b); }
+    var MESH = { wood: leafMesh(false), glass: leafMesh(true), store: storeMesh(), exit: exitMesh(), exitSign: exitSign() };
     // ---- Systems and Design: the Level 00 plan draws it as an open studio in the hub - a stadium of curved PC benches round the
     //      tables, the round-ended pod at its east end, dashed lines closing the gaps. Enclosed here as drawn: a framed glass screen
     //      along that outline (the benches' backs, the dashed lines and the pod's far side), open at three doorways - west to the
@@ -965,7 +980,8 @@
       if (want && !d.t) d.from = across > 0 ? 1 : -1;   // (the side you came from, kept while it is open)
       d.t += (want - d.t) * Math.min(1, dt * (d.slide ? 3 : 6)); if (d.t < 0.01 && !want) d.t = 0;
       if (!R.inView(d.x, d.y + 1, d.z, d.len)) continue;
-      var leaves = d.pair ? 2 : 1, lw = d.len / leaves, mesh = d.store ? M.store : d.glass ? M.glass : M.wood;
+      var leaves = d.pair ? 2 : 1, lw = d.len / leaves, mesh = d.store ? M.store : d.exit ? M.exit : d.glass ? M.glass : M.wood;
+      if (d.exit && M.exitSign) { var es = d.exit.side, nxs = sa * es, nzs = ca * es; R.draw(M.exitSign, M4.trs(d.x + nxs * (d.exit.off || 0.3), d.y + 2.2, d.z + nzs * (d.exit.off || 0.3), d.a + (es > 0 ? 0 : Math.PI), 1, 1, 1)); }   // (v281: FIRE EXIT over it, inside)
       var side = -(d.from || 1);   // (the leaves turn towards the far side)
       for (var k = 0; k < leaves; k++) {
         var s = k === 0 ? -1 : 1, hx = d.x + ca * s * d.len / 2, hz = d.z - sa * s * d.len / 2, m;
@@ -1070,6 +1086,8 @@
     var nst = 0, ncu = 0, STOR2 = /\belect/i;
     DL.forEach(function (d) { if (d.store || d.slide || d.glass || (BC.neverStore && BC.neverStore(d.x, d.z, d.y))) return;
       if (LIFTB.some(function (b) { return d.x > b[0] && d.x < b[2] && d.z > b[1] && d.z < b[3]; })) return;
+      // (v281) a door with a lobby, corridor, stair or WC right behind it is no store's, whatever the flood reaches past it
+      if ([1, -1].some(function (sg) { return NOTSTORE.test(BC.roomAt(d.x + Math.sin(d.a) * sg * 0.9, d.y + 0.3, d.z + Math.cos(d.a) * sg * 0.9) || ''); })) return;
       var near = LBL.filter(function (r) { return Math.abs(r[2] - d.y) < 1.3 && Math.hypot(r[0] - d.x, r[1] - d.z) < 8; });
       [1, -1].some(function (sg) { var f = fill(d, sg, 30, near); if (f.area > 30) return false;
         var nm = '';
@@ -1082,6 +1100,22 @@
         d.store = { name: nm, side: sg, late: true }; d.glass = false; d.t = 0; W.cols.add(d.x, d.z, d.len / 2, 0.05, d.a, d.y, d.y + 2.1, 1);
         (BC.__lateLock = BC.__lateLock || []).push(['v261 ' + nm, +d.x.toFixed(2), +d.z.toFixed(2), d.y]); return true; }); });
     if (window.console) console.log('fit-out: stores', nst, 'cupboards', ncu, 'shut (v261)');
+    // (v281) the emergency exits: a door from inside the new build straight out of it (not the glazed entrances, a store's door, or
+    //  the old houses' own painted doors) - a green leaf with a push bar and the green FIRE EXIT sign over it on the inside
+    var OLDH = [[-37.5, -32.5, 21, -3.5], [-63.5, -38.5, -48.5, -8.5]], nex = 0;
+    DL.forEach(function (d) { if (d.store || d.slide || d.glass) return; if (OLDH.some(function (b) { return d.x > b[0] && d.x < b[2] && d.z > b[1] && d.z < b[3]; })) return;
+      var nx = Math.sin(d.a), nz = Math.cos(d.a);
+      function roofed(x, z) { return rp.nearAll(x, z, 0.05).some(function (c) { if ((c.kind !== 3 && c.kind !== 4) || c.y0 < d.y + 1.8 || c.y0 > d.y + 16) return false; var l = W.cols.local(c, x, z); return Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd; }); }   // (indoors: a slab or a roof over it)
+      var iA = roofed(d.x + nx * 1.3, d.z + nz * 1.3), iB = roofed(d.x - nx * 1.3, d.z - nz * 1.3);
+      if (iA === iB && W.inFoot) { iA = W.inFoot(d.x + nx * 1.3, d.z + nz * 1.3); iB = W.inFoot(d.x - nx * 1.3, d.z - nz * 1.3); }   // (under a canopy: the building's footprint decides)
+      if (iA === iB) return;
+      var ox = d.x - nx * (iA ? 1 : -1) * 1.3, oz = d.z - nz * (iA ? 1 : -1) * 1.3; if (ox > -42.5 && ox < -35 && oz > -102.6 && oz < -92.9) return;   // (into the light well: a courtyard, not a way out)
+      if (W.groundAt && Math.abs(W.groundAt(ox, oz) - d.y) > 0.7) return;   // (out onto the ground, not over a drop or onto a roof)
+      var es = iA ? 1 : -1, off = 0.3;   // (the sign on the wall's inside face: found by stepping out from the door's line until clear of the wall)
+      for (var t = 0.05; t < 0.9; t += 0.02) { var sx = d.x + nx * es * t, sz = d.z + nz * es * t, inW = rp.nearAll(sx, sz, 0.02).some(function (c) { if ((c.kind !== 1 && c.kind !== 2) || c.y0 > d.y + 2.3 || c.y1 < d.y + 2.3) return false; var l = W.cols.local(c, sx, sz); return Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd; });
+        if (!inW) { off = t + 0.015; break; } }
+      d.exit = { side: es, off: off }; nex++; (BC.__exits = BC.__exits || []).push([+d.x.toFixed(2), +d.z.toFixed(2), d.y]); });
+    if (window.console) console.log('fit-out: emergency exits', nex);
 
   } });
 })(window.BC = window.BC || {});

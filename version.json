@@ -1,9 +1,10 @@
 {
- "version": "v282",
+ "version": "v283",
  "date": "2026-12-13",
  "notes": [
-  "The Male WC by the ICT Hub can be walked into again: its entrance lobby had been closed off at the far end.",
-  "On the lower ground floor, the corridor by the gym opens onto the light well again: its doorway had been walled up behind.",
-  "Added a check that tries to walk into every room before each update, so rooms that get shut off like this are caught early."
+  "Emergency exits: every door that leads straight out of the new building is now a green fire door with a push bar and a green FIRE EXIT sign above it on the inside.",
+  "Portora House doors: checked against the house's own floor plans (basement, ground and first floors). Doors now sit in the openings the plans draw them in, doors where the plans have none were removed, and missing ones were added.",
+  "A door check walks through every door in the school (344 of them) to make sure walls, windows and furniture don't block the way. The basement music lobby and the first-floor west stair in Portora House were fixed this way.",
+  "Room check: every room in the new build and in Portora House can be walked into, apart from the stores and cupboards that are kept locked."
  ]
 }

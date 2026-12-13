@@ -12,7 +12,8 @@ async () => {
       var l = W.cols.local(c, x, z), qx = Math.max(-c.hw, Math.min(c.hw, l[0])), qz = Math.max(-c.hd, Math.min(c.hd, l[1])), d = Math.hypot(l[0] - qx, l[1] - qz);
       if (d < (c.kind === 7 ? 0.2 : RAD)) return false; }
     var g = R.floorUnder(x, z, y + 0.5, 0.05); return Math.abs(g - y) < 0.45; }
-  var ys = {}; (S.rooms || []).forEach(function (r) { var y = Math.round(r[2] * 100) / 100; ys[y] = ys[y] || []; ys[y].push(r); });
+  var RL = (S.rooms || []).concat((BC.PH_LABELS || []).map(function (l) { return [l[0], l[1], l[2], l[4], null, 0, 'ph']; }));   // (and Portora House's rooms - no outline: a room is shut off when its piece is small)
+  var ys = {}; RL.forEach(function (r) { var y = Math.round(r[2] * 100) / 100; ys[y] = ys[y] || []; ys[y].push(r); });
   var bad = [], shut = [], nRooms = 0;
   Object.keys(ys).forEach(function (yk) { var y = +yk, RS = ys[yk];
     var x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; RS.forEach(function (r) { var b = r[4] || [r[0] - 3, r[1] - 3, r[0] + 3, r[1] + 3]; x0 = Math.min(x0, b[0] - 6); z0 = Math.min(z0, b[1] - 6); x1 = Math.max(x1, b[2] + 6); z1 = Math.max(z1, b[3] + 6); });
@@ -23,7 +24,12 @@ async () => {
       while (st.length) { var q = st.pop(); n++; var qi = q % nx, qj = (q - qi) / nx;
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (e) { var ii = qi + e[0], jj = qj + e[1]; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) return; var kk = jj * nx + ii; if (F[kk] && !C[kk]) { C[kk] = nc; st.push(kk); } }); }
       sizes.push(n); }
-    RS.forEach(function (r) { nRooms++; var name = r[3], b = r[4]; if (!b) return;
+    RS.forEach(function (r) { nRooms++; var name = r[3], b = r[4];
+      if (!b && r[6] === 'ph') { var ci0 = Math.floor((r[0] - x0) / G), cj0 = Math.floor((r[1] - z0) / G), cp = 0, bd = 1e9;
+        for (var dj0 = -10; dj0 <= 10; dj0++) for (var di0 = -10; di0 <= 10; di0++) { var i0 = ci0 + di0, j0 = cj0 + dj0; if (i0 < 0 || j0 < 0 || i0 >= nx || j0 >= nz) continue; var kk0 = j0 * nx + i0; if (C[kk0] && di0 * di0 + dj0 * dj0 < bd) { bd = di0 * di0 + dj0 * dj0; cp = C[kk0]; } }
+        var ar = cp ? sizes[cp] * G * G : 0, rec0 = { room: 'PH ' + name, y: y, at: [+r[0].toFixed(2), +r[1].toFixed(2)], piece: +ar.toFixed(1) };
+        if (STORE.test(name)) { shut.push(rec0); return; } if (ar < 40) bad.push(rec0); return; }
+      if (!b) return;
       var ci = Math.floor((r[0] - x0) / G), cj = Math.floor((r[1] - z0) / G), comp = 0, best = 1e9;
       for (var dj = -8; dj <= 8; dj++) for (var di = -8; di <= 8; di++) { var ii = ci + di, jj = cj + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue; var kk = jj * nx + ii;
         if (!C[kk]) continue; var x = x0 + (ii + 0.5) * G, z = z0 + (jj + 0.5) * G; if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) continue; var dd = di * di + dj * dj; if (dd < best) { best = dd; comp = C[kk]; } }
