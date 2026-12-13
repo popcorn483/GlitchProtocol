@@ -601,7 +601,14 @@
       b.add(PRIMS.topSides, M4.trs(-0.385, 0.11, 0.019, 0.5, 0.02, 0.08, 0.004), G2, MT.paint); b.add(PRIMS.topSides, M4.trs(-0.335, 0.11, 0.019, -0.5, 0.02, 0.08, 0.004), G2, MT.paint);
       if (BC.fontText && typeof document !== 'undefined') BC.fontText(b, 'FIRE EXIT', [0.1, 0.016], 1, 0, 0, 1, 0.075, 0.11, WH, MT, { res: 28, font: 'bold 28px "Trebuchet MS", "Segoe UI", Arial, sans-serif' });
       return R.upload(b); }
-    var MESH = { wood: leafMesh(false), glass: leafMesh(true), store: storeMesh(), exit: exitMesh(), exitSign: exitSign() };
+    // (v281) Portora House's doors: six-panelled, painted, with a brass knob - as a Georgian house's are, not the new build's flush leaves
+    function phDoorMesh() { var b = new BC.Builder(), BODY = hex('#efece3'), PAN = hex('#e4e0d4'), BR = hex('#c9a24a');
+      b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 1, 1, 1), BODY, MT.gloss || MT.paint);
+      [[0.06, 0.33], [0.39, 0.69], [0.75, 0.94]].forEach(function (r) { [0.27, 0.73].forEach(function (cx) { [-1, 1].forEach(function (sd) {
+        b.add(PRIMS.topSides, M4.trs(cx, (r[0] + r[1]) / 2, sd * 0.52, 0, 0.34, r[1] - r[0], 0.12), PAN, MT.gloss || MT.paint); }); }); });
+      [-1, 1].forEach(function (sd) { b.add(PRIMS.topSides, M4.trs(0.9, 0.48, sd * 0.9, 0, 0.04, 0.025, 1.2), BR, MT.metal); });
+      return R.upload(b); }
+    var MESH = { wood: leafMesh(false), glass: leafMesh(true), store: storeMesh(), exit: exitMesh(), exitSign: exitSign(), ph: phDoorMesh() };
     // ---- Systems and Design: the Level 00 plan draws it as an open studio in the hub - a stadium of curved PC benches round the
     //      tables, the round-ended pod at its east end, dashed lines closing the gaps. Enclosed here as drawn: a framed glass screen
     //      along that outline (the benches' backs, the dashed lines and the pod's far side), open at three doorways - west to the
@@ -671,6 +678,34 @@
           if (inside) { run(c, L + 0.04, ux, uz, nx, nz, s, th / 2 + 0.1, c.y0 - 0.015, 0.03, 0.2, WB, GM); nWb++; }
           else { run(c, L + 0.1, ux, uz, nx, nz, s, th / 2 + 0.07, c.y0 - 0.04, 0.06, 0.14, SS, MT.concrete || MT.paint); nWb++; } }); });
       BC.__trims = [nSk, nWb];
+      // (v281) Portora House's rooms finished as a Georgian house's are: its thick walls get what the new build's thin ones do and
+      //  more - a tall painted skirting, a dado rail, the walls painted a colour of their own room's (sage in the offices, a deep red
+      //  in the boardroom, duck-egg in the common rooms, cream in the halls and corridors), a picture rail and a moulded cornice
+      var PHB = [-37.5, -32.5, 21, -3.5], PHL = [[0, 2.81], [2.81, 4.77], [7.58, 4.6]], PL = (BC.PH_LABELS || []), WH = hex('#f4f1e8'), nPh = 0;
+      var PAL = [[/board/i, '#8a3c3a'], [/principal|vice|office|secretary|careers/i, '#9db39a'], [/common|study|seats|tea|kitchenette/i, '#a8c5c2'], [/library|av|ict/i, '#5d7a63'],
+        [/music|recording|practice/i, '#b4a6c8'], [/stair|lobby|corridor|hall|landing|entrance/i, '#e6d9bd'], [/wc|toilet|shower/i, '#dfe6e3'], [/store|plant|switch/i, '#d9d4c7']];
+      function seen(x0, z0, x1, z1, y) { var d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 0.25);   // (no wall between the wall's foot and the room's label)
+        for (var i = 1; i < n; i++) { var u = i / n, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u;
+          if (cols.near(x, z).some(function (k) { if (k.kind !== 1 || k.y0 > y + 1.2 || k.y1 < y + 1.2) return false; var l = cols.local(k, x, z); return Math.abs(l[0]) <= k.hw && Math.abs(l[1]) <= k.hd; })) return false; }
+        return true; }
+      function phCol(x, z, y) { var C2 = []; PL.forEach(function (l) { if (Math.abs(l[2] - y) > 0.4) return; var d = Math.hypot(l[0] - x, l[1] - z); if (d < 14) C2.push([d, l]); });
+        C2.sort(function (p1, p2) { return p1[0] - p2[0]; }); var b = null; for (var ci = 0; ci < C2.length && ci < 4; ci++) if (seen(x, z, C2[ci][1][0], C2[ci][1][1], y)) { b = C2[ci][1]; break; }
+        var nm = b ? b[4] : ''; for (var i = 0; i < PAL.length; i++) if (PAL[i][0].test(nm)) return hex(PAL[i][1]); return hex('#eadfc8'); }
+      cols.list.forEach(function (c) { if (c.off || c.game || c.dead || c.kind !== 1) return; if (c.cx < PHB[0] || c.cx > PHB[2] || c.cz < PHB[1] || c.cz > PHB[3]) return;
+        var al = c.hw >= c.hd, L = 2 * (al ? c.hw : c.hd), th = 2 * (al ? c.hd : c.hw); if (L < 0.5 || th > 1.3) return;
+        var ux = al ? c.ca : c.sa, uz = al ? -c.sa : c.ca, nx = al ? c.sa : c.ca, nz = al ? c.ca : -c.sa, lv = null, hh = 0;
+        PHL.forEach(function (q) { if (Math.abs(c.y0 - q[0]) < 0.06 && c.y1 - c.y0 > 2) { lv = q[0]; hh = q[1]; } }); if (lv === null) return;
+        var top = Math.min(c.y1, lv + hh) - 0.27;
+        [-1, 1].forEach(function (s) { var px = c.cx + nx * s * (th / 2 + 0.35), pz = c.cz + nz * s * (th / 2 + 0.35); if (!floorBy(px, pz, lv)) return;
+          var pc = phCol(px, pz, lv), o = th / 2;
+          run(c, L, ux, uz, nx, nz, s, o + 0.004, (lv + 0.24 + top - 0.3) / 2, top - 0.3 - lv - 0.24, 0.006, pc, MT.paint);   // the wall's colour
+          run(c, L, ux, uz, nx, nz, s, o + 0.012, lv + 0.12, 0.24, 0.022, WH, GM);                  // skirting
+          run(c, L, ux, uz, nx, nz, s, o + 0.014, lv + 0.95, 0.05, 0.028, WH, GM);                  // dado rail
+          run(c, L, ux, uz, nx, nz, s, o + 0.01, top - 0.32, 0.035, 0.02, WH, GM);                  // picture rail
+          run(c, L, ux, uz, nx, nz, s, o + 0.05, top - 0.09, 0.18, 0.1, WH, MT.plaster);           // cornice
+          run(c, L, ux, uz, nx, nz, s, o + 0.02, top + 0.02, 0.05, 0.04, WH, MT.plaster);
+          nPh++; }); });
+      BC.__phTrims = nPh;
     })();
     info.doors = { list: DOORS, mesh: MESH }; info.rooms = ROOMS;
     if (BC.furnish) BC.furnish(ctx);   // (js/furnish.js: standard furniture in every room)
@@ -980,7 +1015,7 @@
       if (want && !d.t) d.from = across > 0 ? 1 : -1;   // (the side you came from, kept while it is open)
       d.t += (want - d.t) * Math.min(1, dt * (d.slide ? 3 : 6)); if (d.t < 0.01 && !want) d.t = 0;
       if (!R.inView(d.x, d.y + 1, d.z, d.len)) continue;
-      var leaves = d.pair ? 2 : 1, lw = d.len / leaves, mesh = d.store ? M.store : d.exit ? M.exit : d.glass ? M.glass : M.wood;
+      var leaves = d.pair ? 2 : 1, lw = d.len / leaves, mesh = d.store ? M.store : d.exit ? M.exit : d.glass ? M.glass : (d.ph && M.ph) ? M.ph : M.wood;
       if (d.exit && M.exitSign) { var es = d.exit.side, nxs = sa * es, nzs = ca * es; R.draw(M.exitSign, M4.trs(d.x + nxs * (d.exit.off || 0.3), d.y + 2.2, d.z + nzs * (d.exit.off || 0.3), d.a + (es > 0 ? 0 : Math.PI), 1, 1, 1)); }   // (v281: FIRE EXIT over it, inside)
       var side = -(d.from || 1);   // (the leaves turn towards the far side)
       for (var k = 0; k < leaves; k++) {
@@ -1103,6 +1138,7 @@
     // (v281) the emergency exits: a door from inside the new build straight out of it (not the glazed entrances, a store's door, or
     //  the old houses' own painted doors) - a green leaf with a push bar and the green FIRE EXIT sign over it on the inside
     var OLDH = [[-37.5, -32.5, 21, -3.5], [-63.5, -38.5, -48.5, -8.5]], nex = 0;
+    DL.forEach(function (d) { if (d.x > OLDH[0][0] && d.x < OLDH[0][2] && d.z > OLDH[0][1] && d.z < OLDH[0][3] && !(d.x > -17.3 && d.x < -4.9 && d.z > -31 && d.z < -20.1)) d.ph = true; });   // (Portora House's own doors - not its new extension's)
     DL.forEach(function (d) { if (d.store || d.slide || d.glass) return; if (OLDH.some(function (b) { return d.x > b[0] && d.x < b[2] && d.z > b[1] && d.z < b[3]; })) return;
       var nx = Math.sin(d.a), nz = Math.cos(d.a);
       function roofed(x, z) { return rp.nearAll(x, z, 0.05).some(function (c) { if ((c.kind !== 3 && c.kind !== 4) || c.y0 < d.y + 1.8 || c.y0 > d.y + 16) return false; var l = W.cols.local(c, x, z); return Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd; }); }   // (indoors: a slab or a roof over it)

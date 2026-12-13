@@ -1,10 +1,8 @@
 {
- "version": "v283",
+ "version": "v284",
  "date": "2026-12-13",
  "notes": [
-  "Emergency exits: every door that leads straight out of the new building is now a green fire door with a push bar and a green FIRE EXIT sign above it on the inside.",
-  "Portora House doors: checked against the house's own floor plans (basement, ground and first floors). Doors now sit in the openings the plans draw them in, doors where the plans have none were removed, and missing ones were added.",
-  "A door check walks through every door in the school (344 of them) to make sure walls, windows and furniture don't block the way. The basement music lobby and the first-floor west stair in Portora House were fixed this way.",
-  "Room check: every room in the new build and in Portora House can be walked into, apart from the stores and cupboards that are kept locked."
+  "Portora House inside: the rooms now look like a Georgian house's. Each room has its own wall colour (sage offices, a deep red boardroom, duck-egg common rooms, cream halls and corridors), with tall skirting boards, dado and picture rails and a moulded cornice.",
+  "Portora House doors are six-panelled painted doors with brass knobs, in place of the new building's modern flush doors."
  ]
 }
