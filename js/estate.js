@@ -793,7 +793,9 @@
         for (var o2 = 0; o2 < 4; o2++) { var oc = F(la + (lb - la) * (o2 + 0.5) / 4, 0); B.add(P.torus(14, 0.12), M4.trs(oc[0], gy + 3.85, oc[1], a, 0.3, 0.05, 0.62, Math.PI / 2), GILT, MT.metal); }
         cols.add(F((la + lb) / 2, 0)[0], F((la + lb) / 2, 0)[1], Math.abs(lb - la) / 2, 0.08, a, gy - 0.5, gy + 4.5, 1); });
       // a granite-sett apron in front of the gates, out to the road (the photograph)
-      (function () { var ap = F(0, 3.6), ag = ground(ap[0], ap[1]); B.add(P.box(), M4.trs(ap[0], ag + 0.005, ap[1], a, 7.2, 0.03, 6.4), hex('#67645f'), MT.paving); })();
+      // (v281) the gateway's apron: the plan's own drive surface (data/fine.js class 3) laid from the gates out to the road over the whole
+      //  width of the screen - see js/world.js, where the plan's raster is read; the flat slab that stood here stopped short of the road
+
       // the carriage gates: two leaves hung on the inner columns, 2.9 m each (drawn and made solid in js/cine.js)
       BC.PORTORA_GATE = { x: S.x, z: S.z, a: a, gy: gy, hinge: 3.05, leaf: 2.95, open: 0 };
       // the short railing on its low wall from the first pair to the end pier, where the roadside wall takes over (js/boundary.js)

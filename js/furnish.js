@@ -1246,11 +1246,20 @@
       function roomOf(x, z, y) { var best = '', bd = 1e9; (S.rooms || []).forEach(function (r) { if (Math.abs(r[2] - y) > 0.6) return; var b = r[4];
           if (b && (x < b[0] - 0.3 || x > b[2] + 0.3 || z < b[1] - 0.3 || z > b[3] + 0.3)) return; var d = Math.hypot(r[0] - x, r[1] - z); if (d < bd) { bd = d; best = r[3]; } });
         return bd < 9 ? best : ''; }
-      var TOP = hex('#d8cfbd'), DESK = hex('#cdbb98'), SHELF = hex('#8a6d4b'), BOOKS = [hex('#7a3b33'), hex('#2f4f6f'), hex('#4c6b3c'), hex('#8c7a3f')], n0 = stats.items, ci = 0;
+      // (v281) a Georgian house's furniture, not the new build's: dark oak tables and desks on turned wooden legs and pedestals, and
+      //  upholstered timber chairs - a curved top rail, two back posts, a padded seat in the room's green or claret
+      var TOP = hex('#5e3d26'), DESK = hex('#6b4529'), SHELF = hex('#5a3a22'), BOOKS = [hex('#7a3b33'), hex('#2f4f6f'), hex('#4c6b3c'), hex('#8c7a3f')], n0 = stats.items, ci = 0;
+      var LEG = hex('#3d2817'), SEATC = [hex('#2f5d46'), hex('#7a2e34'), hex('#3a4f6e')];
       function legs(x, z, y, h, a, w, d) { [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { var u = e[0] * (w / 2 - 0.06), v = e[1] * (d / 2 - 0.06);
-        FB.add(PRIMS.sides, M4.trs(x + u * Math.cos(a) + v * Math.sin(a), y + (h - 0.04) / 2, z - u * Math.sin(a) + v * Math.cos(a), a, 0.04, h - 0.04, 0.04), LEG, MT.metal); }); }
-      function seat(x, z, y, face) {   // a chair at (x,z) facing the direction 'face' (radians, as M4.trs turns)
-        placeChair(x, z, y, face, CHAIRS[ci++ % 4]); }
+        FB.add(PRIMS.sides, M4.trs(x + u * Math.cos(a) + v * Math.sin(a), y + (h - 0.04) / 2, z - u * Math.sin(a) + v * Math.cos(a), a, 0.05, h - 0.04, 0.05), LEG, MT.wood); }); }
+      function seat(x, z, y, face) {   // a chair at (x,z) facing the direction 'face' (radians, as M4.trs turns): its back behind it
+        var ca = Math.cos(face), sa = -Math.sin(face), sc = SEATC[(ci++) % 3];
+        function at2(u, v) { return [x + ca * u - sa * v, z + sa * u + ca * v]; }   // (u forward, v across)
+        [[0.18, 0.19], [0.18, -0.19], [-0.18, 0.19], [-0.18, -0.19]].forEach(function (q) { var c = at2(q[0], q[1]); bx(c[0], c[1], y, y + 0.44, face, 0.04, 0.04, LEG, MT.wood); });
+        var c0 = at2(0, 0); bx(c0[0], c0[1], y + 0.42, y + 0.47, face, 0.44, 0.44, LEG, MT.wood); bx(c0[0], c0[1], y + 0.47, y + 0.52, face, 0.4, 0.4, sc, MT.fabric || MT.paint);
+        [0.19, -0.19].forEach(function (v) { var c = at2(-0.2, v); bx(c[0], c[1], y + 0.47, y + 0.98, face, 0.04, 0.04, LEG, MT.wood); });
+        var cb = at2(-0.2, 0); bx(cb[0], cb[1], y + 0.9, y + 0.98, face, 0.04, 0.44, LEG, MT.wood); bx(cb[0], cb[1], y + 0.62, y + 0.86, face, 0.03, 0.34, sc, MT.fabric || MT.paint);
+        cols.add(c0[0], c0[1], 0.22, 0.22, face, y, y + 0.55, 7); }
       var placed = [];
       Object.keys(PF).forEach(function (yk) { var Y = +yk;
         var items = PF[yk].slice().sort(function (p, q) { return (p[0] === 'c') - (q[0] === 'c'); });
@@ -1264,8 +1273,8 @@
               FB.add(P.cyl(14, 1, 1, true), M4.trs(x, y + 0.22, z, 0, R2 * 2, 0.44, R2 * 2), SOFA[ci++ % 3], MT.fabric || MT.paint); cols.add(x, z, R2 * 0.7, R2 * 0.7, 0, y, y + 0.44, 7); stats.items++; return; }
             if (blocked(x, z, y, 0.1)) return;
             FB.add(P.cyl(k === 'h' ? 6 : 20, 1, 1, true), M4.trs(x, y + hgt - 0.02, z, k === 'h' ? -it[5] : 0, R2 * 2, 0.04, R2 * 2), TOP, MT.veneer);
-            FB.add(P.cyl(8, 1, 1, false), M4.trs(x, y + (hgt - 0.04) / 2, z, 0, 0.08, hgt - 0.04, 0.08), LEG, MT.metal);
-            FB.add(P.cyl(12, 1, 1, true), M4.trs(x, y + 0.01, z, 0, 0.5, 0.02, 0.5), LEG, MT.metal);
+            FB.add(P.cyl(10, 1, 1, false), M4.trs(x, y + (hgt - 0.04) / 2, z, 0, 0.12, hgt - 0.04, 0.12), LEG, MT.wood);
+            [0, 2.094, 4.189].forEach(function (fa) { FB.add(PRIMS.topSides, M4.trs(x + Math.cos(fa) * 0.18, y + 0.05, z - Math.sin(fa) * 0.18, fa, 0.36, 0.06, 0.07), LEG, MT.wood); });   // (a tripod foot)
             cols.add(x, z, R2 * 0.72, R2 * 0.72, 0, y, y + hgt, 7); stats.items += 3; placed.push([x, z, Y, R2]);
             var nC = k === 'h' ? 6 : (R2 > 0.5 ? 4 : 3);
             for (var q = 0; q < nC; q++) { var t = (k === 'h' ? -it[5] + Math.PI / 6 : 0.4) + q * 2 * Math.PI / nC, d = R2 * (k === 'h' ? 0.866 : 1) + 0.28, sx = x + Math.cos(t) * d, sz = z - Math.sin(t) * d;
@@ -1285,7 +1294,8 @@
             cols.add(x, z, L / 2, D / 2, a, y, y + 1.9, 7); placed.push([x, z, Y, 0]); (BC.PROPS = BC.PROPS || []).push({ k: 'books', x: x, z: z, y: y + 1.0, a: a, L: L, D: D }); return; }
           if (kit) { bx(x, z, y, y + 0.87, a, L, D, WHITE, MT.paint); bx(x, z, y + 0.87, y + 0.9, a, L + 0.02, D + 0.02, GREYT, MT.tile); cols.add(x, z, L / 2, D / 2, a, y, y + 0.9, 7); placed.push([x, z, Y, 0]); return; }
           // a desk or a table
-          var hgt2 = 0.72; placeDesk(x, z, y, a, L, D, hgt2, D < 0.9 && L < 2 ? DESK : TOP);
+          var hgt2 = 0.72; bx(x, z, y + hgt2 - 0.04, y + hgt2, a, L, D, D < 0.9 && L < 2 ? DESK : TOP, MT.veneer); legs(x, z, y, hgt2 - 0.03, a, L, D);   // (v281: timber, on four wooden legs)
+          bx(x, z, y + hgt2 - 0.14, y + hgt2 - 0.04, a, L - 0.1, D - 0.1, LEG, MT.wood);   // (the apron rail under the top)
           cols.add(x, z, Math.max(0.12, L / 2 - 0.05), Math.max(0.12, D / 2 - 0.05), a, y, y + hgt2, 7); placed.push([x, z, Y, Math.min(L, D) / 2]);
           if (ict && L >= 1.4 && D <= 0.9) { var zx = Math.sin(a), zz = Math.cos(a), ws = wallDist(x + zx * 0.6, z + zz * 0.6, y) < wallDist(x - zx * 0.6, z - zz * 0.6, y) ? 1 : -1, fa = ws > 0 ? a + Math.PI / 2 : a - Math.PI / 2;
             for (var m = -L / 2 + 0.45; m <= L / 2 - 0.35; m += 0.85) {   // (computers along a run of desks in an ICT room: screens to the room, the wall behind them)
@@ -1293,6 +1303,43 @@
         });
       });
       stats.phFurn = stats.items - n0;
+    })();
+    // (v285) Portora House's chimneypieces, where its sheets write FIREPLACE (the word sits just off each breast): a white marble
+    //  surround - two pilasters, a frieze, a mantel shelf - round a black cast-iron firebox and grate, a slate hearth, a gilt-framed
+    //  mirror over it. Each finds its wall by stepping back from the word, so it sits flush whatever the wall's thickness.
+    [[-0.47, -13.24, 2.81], [15.76, -14.59, 2.81], [-22.63, -30.34, 7.58], [-2.55, -13.25, 7.58], [-8.78, -12.06, 7.58]].forEach(function (q) {
+      var x = q[0], z0 = q[1] + 0.35, y = q[2], t, hit = false;
+      for (t = 0; t < 2.4; t += 0.02) if (solid(x, z0 - t, y, false)) { hit = true; break; }
+      if (!hit) return;
+      var wz = z0 - t + 0.01, MARB = hex('#ece8df'), VEIN = hex('#d9d3c6'), IRON = hex('#1d1d1f'), SLATE = hex('#3b3d40'), GILT = hex('#b8954a');
+      function bxz(cx, y0, y1, w, d0, d1, col, mat) { bx(cx, wz + (d0 + d1) / 2, y + y0, y + y1, 0, w, d1 - d0, col, mat); }   // (d: out from the wall face)
+      bxz(x, 0, 0.04, 1.9, 0, 0.55, SLATE, MT.tile);   // hearth
+      bxz(x, 0.04, 0.95, 0.95, 0, 0.02, IRON, MT.metal);   // the firebox back
+      bxz(x, 0.04, 0.12, 0.7, 0.02, 0.3, IRON, MT.metal); bxz(x, 0.12, 0.4, 0.62, 0.25, 0.28, IRON, MT.metal);   // the grate and its front bars
+      bxz(x, 0.14, 0.24, 0.5, 0.08, 0.24, hex('#2a2320'), MT.rock);   // (coal in it)
+      [-1, 1].forEach(function (sd) { bxz(x + sd * 0.6, 0.04, 1.12, 0.24, 0, 0.16, MARB, MT.paint); bxz(x + sd * 0.6, 0.04, 0.16, 0.3, 0, 0.2, VEIN, MT.paint); });   // pilasters on plinths
+      bxz(x, 0.95, 1.12, 1.44, 0, 0.14, MARB, MT.paint); bxz(x, 1.0, 1.07, 0.5, 0.14, 0.15, VEIN, MT.paint);   // frieze and its centre tablet
+      bxz(x, 1.12, 1.18, 1.7, 0, 0.22, MARB, MT.paint);   // mantel shelf
+      bxz(x, 1.42, 2.42, 1.15, 0, 0.04, GILT, MT.metal); bxz(x, 1.48, 2.36, 1.03, 0.04, 0.045, hex('#c9d3d6', 0.45), MT.glass);   // over-mantel mirror
+      [-0.55, 0.55].forEach(function (o) { bxz(x + o, 1.18, 1.36, 0.08, 0.06, 0.14, GILT, MT.metal); });   // (candlesticks)
+      bxz(x, 1.18, 1.4, 0.22, 0.05, 0.13, hex('#3a2a1c'), MT.wood);   // (a mantel clock)
+      cols.add(x, wz + 0.11, 0.86, 0.11, 0, y, y + 1.2, 7);
+    });
+    // (v285) and a plaster ceiling rose with a brass pendant in each of its main rooms (not halls, stairs, stores, WCs or kitchens)
+    (function () { var L = BC.PH_LABELS; if (!L) return; var BR = hex('#b8954a'), PL = hex('#f2efe8'), SH = hex('#fbf3dc');
+      L.forEach(function (r) { var x = r[0], z = r[1], y = r[2], nm = String(r[4] || '');
+        if (!(y > 2 && y < 8) || /corridor|lobby|stair|landing|store|wc|toilet|shower|clean|plant|riser|kitchen|tea point|lift|hall|circulation|void|cupboard|duct/i.test(nm)) return;
+        var cl = 1e9; cols.near(x, z).forEach(function (k) { if (k.dead || (k.kind !== 3 && k.kind !== 4) || k.y0 < y + 2.6 || k.y0 > y + 8) return; var l = cols.local(k, x, z); if (Math.abs(l[0]) <= k.hw + 0.02 && Math.abs(l[1]) <= k.hd + 0.02 && k.y0 < cl) cl = k.y0; });
+        if (cl > 1e8 || cl - y < 3.3) return;
+        var c = cl - 0.02;
+        FB.add(P.cyl(16, 1, 1, true), M4.trs(x, c - 0.02, z, 0, 0.36, 0.04, 0.36), PL, MT.plaster); FB.add(P.cyl(12, 1, 1, true), M4.trs(x, c - 0.05, z, 0, 0.16, 0.04, 0.16), PL, MT.plaster);
+        var b = Math.max(y + 2.75, c - 1.0);
+        FB.add(PRIMS.topSides, M4.trs(x, (b + c) / 2, z, 0, 0.015, c - b, 0.015), BR, MT.metal);
+        FB.add(P.cyl(10, 1, 1, true), M4.trs(x, b - 0.04, z, 0, 0.1, 0.12, 0.1), BR, MT.metal);
+        for (var i = 0; i < 5; i++) { var a = i * 1.2566, ax = Math.cos(a), az = Math.sin(a);
+          FB.add(PRIMS.topSides, M4.trs(x + ax * 0.15, b - 0.05, z - az * 0.15, a, 0.3, 0.015, 0.015), BR, MT.metal);
+          FB.add(P.cyl(8, 1, 1, true), M4.trs(x + ax * 0.3, b + 0.03, z - az * 0.3, 0, 0.09, 0.13, 0.09), SH, MT.paint); }
+        stats.items += 3; });
     })();
     // single pieces where the owner asked for them: [x, z, y, what]
     [[-45.04, -33.86, 4.15, 'copier']].forEach(function (q) {

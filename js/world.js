@@ -55,6 +55,13 @@
       var x = FN.x0 + (i + 0.5) * FN.res, z = FN.z0 + (j + 0.5) * FN.res, k = j * FN.w + i, ins = false;
       for (var q = 0, r = P.length - 1; q < P.length; r = q++) if ((P[q][1] > z) !== (P[r][1] > z) && x < (P[r][0] - P[q][0]) * (z - P[q][1]) / (P[r][1] - P[q][1]) + P[q][0]) ins = !ins;
       if (ins) FC[k] = 4; else if (FC[k] === 4 || FC[k] === 2) FC[k] = 0; } })();
+  // (v281) the Portora Gates' apron (js/estate.js SITES.gates): the drive's surface laid from the gate screen out to Lough Shore Road over
+  //  the screen's whole width, both pairs of columns and the pedestrian gates - the plan's raster had grass there, the drive stopping
+  //  short of the road in a wedge
+  if (FC) (function () { var gx = -23.785, gz = 204.85, ga = 0.2975, c = Math.cos(ga), sn = Math.sin(ga);
+    for (var j = Math.floor((gz - 20 - FN.z0) / FN.res); j < Math.ceil((gz + 20 - FN.z0) / FN.res); j++) for (var i = Math.floor((gx - 20 - FN.x0) / FN.res); i < Math.ceil((gx + 20 - FN.x0) / FN.res); i++) {
+      if (i < 0 || j < 0 || i >= FN.w || j >= FN.h) continue; var x = FN.x0 + (i + 0.5) * FN.res, z = FN.z0 + (j + 0.5) * FN.res, dx = x - gx, dz = z - gz, lx = dx * c - dz * sn, lz = dx * sn + dz * c;
+      if (lx > -6.6 && lx < 6.6 && lz > -1.0 && lz < 13.5 + Math.abs(lx) * 0.35) { var k = j * FN.w + i; if (FC[k] !== 255) FC[k] = 3; } } })();
   function fineAt(x, z) { if (!FC) return -1; var i = Math.floor((x - FN.x0) / FN.res), j = Math.floor((z - FN.z0) / FN.res); if (i < 0 || j < 0 || i >= FN.w || j >= FN.h) return -1; var v = FC[j * FN.w + i]; return v === 255 ? -1 : v; }   // (255: beyond the works)
   // (the estate's pitches and the castle's ground are grass whatever the plan's raster says: its line-work read as hard surface)
   var EG = (BC.ESTATE_GRASS || []).map(function (P) { var b = [1e9, 1e9, -1e9, -1e9]; P.forEach(function (p) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); }); return { P: P, b: b }; });
@@ -2158,7 +2165,7 @@
       B.add(BC.P.box(), BC.M4.trs(cx, y + 1.06, cz, a, Lr + 0.04, 0.05, 0.06), COL.rail, MT.metal);
       var np = Math.max(1, Math.round(Lr / 1.2)); for (var i = 0; i <= np; i++) { var f = i / np; B.add(BC.P.box(), BC.M4.trs(q[1] + dx * f, y + 0.55, q[2] + dz * f, a, 0.05, 1.06, 0.05), COL.rail, MT.metal); }
       cols.add(cx, cz, Lr / 2, 0.05, a, y, y + 1.1, 8); });
-    if (BC.estate) BC.estate({ B: B, G: G, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt, letters: function (s, p, ux, uz, nx, nz, y, px, col) { BC.blockText(B, s, p, ux, uz, nx, nz, y, px, col, MT); }, font: function (s, p, ux, uz, nx, nz, y, h, col, opt) { BC.fontText(B, s, p, ux, uz, nx, nz, y, h, col, MT, opt); } });   // (js/estate.js)
+    if (BC.estate) BC.estate({ B: B, G: G, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt, roadNear: roadNear, letters: function (s, p, ux, uz, nx, nz, y, px, col) { BC.blockText(B, s, p, ux, uz, nx, nz, y, px, col, MT); }, font: function (s, p, ux, uz, nx, nz, y, h, col, opt) { BC.fontText(B, s, p, ux, uz, nx, nz, y, h, col, MT, opt); } });   // (js/estate.js)
     if (BC.buildSteele) BC.buildSteele({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS });
     if (BC.buildShutters) BC.buildShutters({ B: B, cols: cols, hex: hex, MT: MT, S: S, info: info, facade: nbFacade });   // (js/steele.js: roller shutters where the sheets draw them)   // (js/steele.js: the Steele Hall's roof of arched braces, gallery, stage)
     if (BC.buildBoundary) BC.buildBoundary({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt });
