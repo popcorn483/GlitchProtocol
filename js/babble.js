@@ -1,7 +1,12 @@
 /* The characters' voices in conversation (v220): squeaky cartoon chatter, as the worms talk in Worms - no real words, a quick run
    of high, bright syllables in time with the line, each character with a pitch of their own. Every syllable is a buzzing note
    through two vowel filters (the vowels of the line's own words, so it rises and falls like the sentence), with a tick of noise for
-   its consonant; a pause at each comma and full stop, a lift at a question. Robots chirp in square-wave steps; PIXEL beeps. */
+   its consonant; a pause at each comma and full stop, a lift at a question. Robots chirp in square-wave steps; PIXEL beeps.
+   v280: real voices. People now say their lines out loud in the device's own speech voices - every English one it has, the
+   natural/online ones first, British and Irish ones most of all - each person given a voice of their own (from their name, so
+   the same every time) and a pitch and pace of their own on top, so even a device with three voices gives a whole school of
+   them: pupils young and quick, teachers older. The robots and PIXEL keep their chirps. Settings > Sound: Real voices /
+   Cartoon chatter / Off. Where the device has no English voice, the chatter stands in. */
 (function (BC) {
   'use strict';
   var ctx = null, bus = null, NOISE = null, live = [], until = 0;
@@ -67,5 +72,63 @@
     });
     until = t; return t - c.currentTime;
   }
-  BC.Babble = { speak: speak, stop: stop, voice: voice, on: on, set: function (v) { try { localStorage.setItem('mbctf-voices', v ? '1' : '0'); } catch (e) {} if (!v) stop(); }, talking: function () { return !!ctx && ctx.currentTime < until; } };
+  // ---------------- v280: real voices ----------------
+  var SS = window.speechSynthesis || null, POOL = null, CAST = {}, tok = 0, sayUntil = 0;
+  var FEMN = /\b(sonia|libby|maisie|emily|hollie|abbi|bella|olivia|ethel|aria|ana|ava|emma|jenny|michelle|natasha|clara|neerja|molly|leah|luna|zira|hazel|susan|karen|moira|tessa|samantha|fiona|kate|serena|martha|victoria|allison|catherine|heera|nora|amy|ellie|isla|veena|yasmin|rosa|elsa|imani|ezinne|jane|nancy|sara|ashley|cora|elizabeth|monica|amber|anna|joanna|kendra|kimberly|salli|ivy|niamh|orla|aoife|siobhan|grace|female|woman)\b/i;
+  var MALN = /\b(ryan|thomas|connor|conor|alfie|elliot|ethan|noah|oliver|guy|davis|tony|jason|brian|christopher|eric|roger|steffan|william|mitchell|liam|prabhat|luke|wayne|james|abeo|chilemba|elimu|david|george|mark|daniel|arthur|rishi|aaron|fred|alex|tom|gordon|lee|andrew|matthew|joey|justin|kevin|russell|brandon|ravi|sean|declan|patrick|kai|male|man)\b/i;
+  function style() { try { var v = localStorage.getItem('mbctf-voices'); return v === '0' ? 'off' : v === 'cartoon' ? 'cartoon' : 'real'; } catch (e) { return 'real'; } }
+  function loadPool() {
+    if (!SS) return null; var vs = []; try { vs = SS.getVoices() || []; } catch (e) {} if (!vs.length) return null;
+    var P = { f: [], m: [], kid: [], any: [] };
+    vs.filter(function (v) { return /^en([-_]|$)/i.test(v.lang || ''); }).forEach(function (v) {
+      var n = v.name || '', nat = /natural|neural|online|premium|enhanced|google|siri/i.test(n), local = /en[-_](gb|ie)/i.test(v.lang) || /united kingdom|ireland|\buk\b/i.test(n);
+      var g = /google us english$/i.test(n) ? 'f' : FEMN.test(n) ? 'f' : MALN.test(n) ? 'm' : '';
+      var e = { v: v, nat: nat, w: local ? 3 : 1 };   // (the local accents weigh three times as much)
+      if (/maisie|\bana\b/i.test(n)) P.kid.push(e);   // (the young voices: for pupils)
+      if (g) P[g].push(e); else { P.f.push(e); P.m.push(e); }
+      P.any.push(e); });
+    ['f', 'm', 'kid', 'any'].forEach(function (k) { var nat = P[k].filter(function (e) { return e.nat; });   // (the natural voices on their own where there are enough of them)
+      if (nat.length >= 3) P[k] = nat; });
+    if (!P.any.length) return null;
+    if (!P.f.length) P.f = P.any; if (!P.m.length) P.m = P.any;
+    return P; }
+  if (SS) { POOL = loadPool(); try { SS.addEventListener('voiceschanged', function () { POOL = loadPool(); CAST = {}; }); } catch (e) {} }
+  function pickW(list, h) { var tot = 0; list.forEach(function (e) { tot += e.w; }); var x = h * tot; for (var i = 0; i < list.length; i++) { x -= list[i].w; if (x < 0) return list[i].v; } return list[list.length - 1].v; }
+  // who they are -> { voice, pitch, rate }: the same for the same person every time
+  function cast(who) {
+    who = who || {}; var name = String(who.name || ''), id = String(who.id || name), key = id + '|' + name; if (CAST[key]) return CAST[key];
+    if (!POOL) POOL = loadPool(); if (!POOL) return null;
+    var h = hash(key), h2 = hash(key + '#p'), h3 = hash(key + '#r'), h4 = hash(key + '#k'), k = who.kind || '';
+    var pupil = k === 'pupil' || /pupil|cadet|squad|year \d|student/i.test(who.role || '') || id === 'me' || name === 'You';
+    var fem = who.fem != null ? who.fem : /^(Mrs|Miss|Ms|Mx)\b/.test(name) ? true : /^(Mr|Sir)\b/.test(name) ? false : h4 < 0.5;
+    var list = fem ? POOL.f : POOL.m, v, pitch, rate;
+    if (pupil) {
+      if (POOL.kid.length && h4 < 0.35) { v = pickW(POOL.kid, h); pitch = 0.95 + h2 * 0.2; }   // (now and then one of the young voices themselves)
+      else { v = pickW(list, h); pitch = fem ? 1.2 + h2 * 0.3 : 1.1 + h2 * 0.3; }
+      rate = 1.02 + h3 * 0.16; }
+    else { v = pickW(list, h); pitch = fem ? 0.92 + h2 * 0.28 : 0.72 + h2 * 0.3; rate = 0.9 + h3 * 0.16; }
+    return (CAST[key] = { v: v, pitch: pitch, rate: rate }); }
+  function clean(text) {
+    return String(text || '').replace(/<br\s*\/?>/gi, '. ').replace(/<[^>]*>/g, ' ').replace(/&mdash;|&ndash;|—|–/g, ', ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, ' and ').replace(/&[a-z#0-9]+;/gi, ' ')
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{25A0}-\u{25FF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, ' ').replace(/[▸▶•·]/g, ' ')
+      .replace(/\bCTF\b/g, 'C T F').replace(/\bICT\b/g, 'I C T').replace(/\s+/g, ' ').trim().slice(0, 320); }
+  function realStop() { tok++; sayUntil = 0; if (SS) try { SS.cancel(); } catch (e) {} }
+  function sayReal(text, who) {
+    var C = cast(who), t = clean(text); if (!C || !t) return -1;
+    var my = ++tok; try { SS.cancel(); } catch (e) {}
+    var u = new SpeechSynthesisUtterance(t); u.voice = C.v; u.lang = C.v.lang; u.pitch = Math.max(0.1, Math.min(2, C.pitch)); u.rate = C.rate;
+    u.volume = who && who.gain ? Math.max(0.12, Math.min(1, who.gain * 1.15)) : 1;
+    u.onend = u.onerror = function () { if (my === tok) sayUntil = 0; };
+    var est = 0.35 + t.length / (14.5 * C.rate); sayUntil = Date.now() + est * 1000;
+    setTimeout(function () { if (my !== tok) return; try { if (SS.paused) SS.resume(); SS.speak(u); } catch (e) {} }, 40);   // (a beat after the cancel: some browsers drop a line spoken straight after one)
+    return est; }
+  function say(text, who) {
+    var st = style(); if (st === 'off') { stop(); realStop(); return 0; }
+    if (st === 'real' && SS && !(voice(who).robot)) { stop(); var d = sayReal(text, who); if (d >= 0) return d; }
+    realStop(); return speak(text, who); }
+  function stopAll() { stop(); realStop(); }
+  BC.Babble = { speak: say, chatter: speak, stop: stopAll, voice: voice, cast: cast, style: style, on: function () { return style() !== 'off'; },
+    set: function (v) { try { localStorage.setItem('mbctf-voices', v === true ? 'real' : v === false ? '0' : v === 'off' ? '0' : String(v)); } catch (e) {} if (v === false || v === 'off') stopAll(); },
+    count: function () { if (!POOL) POOL = loadPool(); return POOL ? POOL.any.length : 0; },
+    talking: function () { return (!!ctx && ctx.currentTime < until) || (!!SS && (SS.speaking || Date.now() < sayUntil)); } };
 })(window.BC = window.BC || {});

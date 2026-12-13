@@ -1,0 +1,11 @@
+{
+ "windows": "tools/elev/none.json",
+ "part": "nb0",
+ "axis": "z",
+ "dir": 1,
+ "map": [-47.09, 4773, 43.3],
+ "ffl": {"0.0": 810, "-4.15": 985},
+ "segs": [[0.0, -113.4, -93.45, -78.03]],
+ "band": 0.3,
+ "note": "elevation B: the sports hall's west wall over the lower ground storey - plain brick to 4.8 m, polycarbonate over, no openings (the drawings' 1.3 m panels and the slits between them made whole)"
+}

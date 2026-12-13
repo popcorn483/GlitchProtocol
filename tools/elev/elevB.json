@@ -1,0 +1,53 @@
+{
+ "windows": "tools/elev/elB_windows.json",
+ "part": "nb0",
+ "axis": "z",
+ "dir": 1,
+ "map": [
+  -47.09,
+  4773,
+  43.3
+ ],
+ "ffl": {
+  "0.0": 810,
+  "-4.15": 985
+ },
+ "segs": [
+  [
+   0.0,
+   -93.45,
+   -47.0,
+   -78.03
+  ]
+ ],
+ "band": 0.3,
+ "dropdoors": [
+  [
+   0.0,
+   [
+    -77.91,
+    -88.88,
+    -77.83,
+    -86.92
+   ]
+  ],
+  [
+   0.0,
+   [
+    -77.91,
+    -83.48,
+    -77.81,
+    -81.64
+   ]
+  ]
+ ],
+ "note": "elevation B (sheet 1, second row): the west block's west face, z = -47.09 + (px - 4773) / 43.3; the lower ground storey's doors and roller shutters already match the sheet",
+ "sealsegs": [
+  [
+   -4.15,
+   -93.45,
+   -47.0,
+   -77.85
+  ]
+ ]
+}

@@ -416,12 +416,26 @@
     // the new build's facing, block by block (elevations 1450/1451 material key; the architects' renders): (1) clay facing brick,
     //  Forum Smoked Branco - a pale smoky grey - on the teaching wings; the lower-ground sports block in a dark grey brick; the sports
     //  hall above it in (2) polycarbonate profiled sheet; the classroom block beside Portora House in charcoal brick
-    var FAC = { light: hex('#bcb6ab'), dark: hex('#4f4d4b'), clad: hex('#e4dfcf') };
+    var FAC = { light: hex('#bcb6ab'), dark: hex('#4f4d4b'), clad: hex('#e4dfcf'), poly: hex('#c9dad3') };
+    // (v280) Prefa aluminium siding (elevation B's item 4) in bands on the west block's west face: round the lower ground storey's
+    //  doors and shutters up to 3 m, and round the ground floor's windows from the cill to the louvres' heads - brick between and over
+    var CLADZ = [{ x0: -79.2, x1: -76.9, z0: -93.45, z1: -46.9, bands: [[-4.3, -1.15], [1.04, 3.65]], not: [[-84.15, -80.2]] }];
+    function cladZone(wx, wz, y0, y1) {
+      for (var i = 0; i < CLADZ.length; i++) { var Z = CLADZ[i];
+        if (wx < Z.x0 || wx > Z.x1 || wz < Z.z0 || wz > Z.z1 || Z.not.some(function (n) { return wz > n[0] && wz < n[1]; })) continue;
+        var out = [], y = y0;
+        Z.bands.forEach(function (b) { if (b[1] <= y || b[0] >= y1) return;
+          if (b[0] > y) out.push([y, b[0], FAC.light, MT.brick]);
+          var t = Math.min(b[1], y1); out.push([Math.max(b[0], y), t, FAC.clad, MT.metal]); y = t; });
+        if (y < y1) out.push([y, y1, FAC.light, MT.brick]);
+        return out; }
+      return null; }
     function nbFacade(wx, wz, y0, y1) {
-      if (wx > -81.5 && wx < -44 && wz > -127.5 && wz < -93.2) {   // the sports hall: cladding above its single-storey surround
-        if (y1 <= 0.35) return [[y0, y1, FAC.dark, MT.brick]];
-        if (y0 >= 0.35) return [[y0, y1, FAC.clad, MT.metal]];
-        return [[y0, 0.35, FAC.dark, MT.brick], [0.35, y1, FAC.clad, MT.metal]]; }
+      var cz = cladZone(wx, wz, y0, y1); if (cz) return cz;
+      if (wx > -84 && wx < -44 && wz > -128.5 && wz < -93.2) {   // the sports hall and its changing block (v280, elevations B and C): pale brick to 4.8 m, the polycarbonate cladding over
+        if (y1 <= 4.8) return [[y0, y1, FAC.light, MT.brick]];
+        if (y0 >= 4.8) return [[y0, y1, FAC.poly, MT.metal]];
+        return [[y0, 4.8, FAC.light, MT.brick], [4.8, y1, FAC.poly, MT.metal]]; }
       if (y1 <= 0.4 && y0 < -0.5) return [[y0, y1, FAC.dark, MT.brick]];          // the lower ground storey (v277: not the brick under a ground floor window's cill - that is the wall round it, pale)
       if (wx > 5.5 && wx < 29 && wz > -57.5 && wz < -34) return [[y0, y1, FAC.dark, MT.brick]];   // the classroom block by Portora House
       // (v235: a wall rising from the lower ground storey through the floors above is dark brick down there too, like the walls of
@@ -2096,6 +2110,22 @@
         cols.add(cx, cz, L / 2, Tw / 2, a, y0, y1, 2); }
       else if (gl) { G.add(BC.P.box(), BC.M4.trs(cx, (y0 + y1) / 2, cz, a, L, y1 - y0, Math.min(T, 0.06)), COL.glass, MT.glass); cols.add(cx, cz, L / 2, Math.max(T, 0.06) / 2, a, y0, y1, 2); }
       else { sealWall(cx, cz, a, L, T, y0, y1, out); cols.add(cx, cz, L / 2, T / 2, a, y0, y1, 1); } });
+    // (v280) things the elevations draw on a facade that no plan has (data/facade.js BC.FACADE): [type, ax, az, bx, bz, y0, y1, nx, nz] -
+    //  along the outside face from a to b, between y0 and y1, standing out along n. 'louvre': a plant room's louvre panel, dark, its
+    //  blades upright; 'fins': composite timber-effect fins, upright, in front of what is behind them
+    if (BC.FACADE) BC.FACADE.forEach(function (q) {
+      var t = q[0], ax = q[1], az = q[2], bx = q[3], bz = q[4], y0 = q[5], y1 = q[6], nx = q[7], nz = q[8], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
+      if (L < 0.05) return; var ux = dx / L, uz = dz / L, a = Math.atan2(-dz, dx), hY = y1 - y0, M4f = BC.M4;
+      function at(s, off) { return [ax + ux * s + nx * off, az + uz * s + nz * off]; }
+      if (t === 'louvre') { var c = at(L / 2, 0.02); B.add(BC.P.box(), M4f.trs(c[0], (y0 + y1) / 2, c[1], a, L, hY, 0.04), WLOUV, MT.metal);
+        [[0, 0.05], [L - 0.05, L]].forEach(function (e) { var c2 = at((e[0] + e[1]) / 2, 0.05); B.add(BC.P.box(), M4f.trs(c2[0], (y0 + y1) / 2, c2[1], a, 0.05, hY, 0.08), COL.frame, MT.metal); });
+        [y0, y1 - 0.05].forEach(function (yy) { var c3 = at(L / 2, 0.05); B.add(BC.P.box(), M4f.trs(c3[0], yy + 0.025, c3[1], a, L, 0.05, 0.08), COL.frame, MT.metal); });
+        for (var s2 = 0.1; s2 < L - 0.06; s2 += 0.09) { var c4 = at(s2, 0.05); B.add(BC.P.box(), M4f.trs(c4[0], (y0 + y1) / 2, c4[1], a, 0.025, hY - 0.1, 0.05), WSLAT, MT.metal); } }
+      else if (t === 'fins') { var TIM = hex('#7d6450');
+        for (var s3 = 0.06; s3 < L - 0.03; s3 += 0.16) { var c5 = at(s3, 0.09); B.add(BC.P.box(), M4f.trs(c5[0], (y0 + y1) / 2, c5[1], a, 0.05, hY, 0.16), TIM, MT.wood);
+          cols.add(c5[0], c5[1], 0.025, 0.08, a, y0, y1, 1); }
+        var c6 = at(L / 2, 0.09); B.add(BC.P.box(), M4f.trs(c6[0], y1 + 0.04, c6[1], a, L, 0.08, 0.2), TIM, MT.wood); }
+    });
     // (v273) the floor patches (data/patch.js): the strips left open between a floor's edge and its walls, found storey by storey on the
     //  game's own colliders - a slab just under the floor, so that where there is floor the floor shows and where there was a gap it is closed
     if (BC.PATCH && !/[?&]patch=0/.test(location.search)) BC.PATCH.forEach(function (q) {
@@ -2113,7 +2143,7 @@
       cols.add(cx, cz, Lr / 2, 0.05, a, y, y + 1.1, 8); });
     if (BC.estate) BC.estate({ B: B, G: G, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt, letters: function (s, p, ux, uz, nx, nz, y, px, col) { BC.blockText(B, s, p, ux, uz, nx, nz, y, px, col, MT); }, font: function (s, p, ux, uz, nx, nz, y, h, col, opt) { BC.fontText(B, s, p, ux, uz, nx, nz, y, h, col, MT, opt); } });   // (js/estate.js)
     if (BC.buildSteele) BC.buildSteele({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS });
-    if (BC.buildShutters) BC.buildShutters({ B: B, cols: cols, hex: hex, MT: MT, S: S, info: info });   // (js/steele.js: roller shutters where the sheets draw them)   // (js/steele.js: the Steele Hall's roof of arched braces, gallery, stage)
+    if (BC.buildShutters) BC.buildShutters({ B: B, cols: cols, hex: hex, MT: MT, S: S, info: info, facade: nbFacade });   // (js/steele.js: roller shutters where the sheets draw them)   // (js/steele.js: the Steele Hall's roof of arched braces, gallery, stage)
     if (BC.buildBoundary) BC.buildBoundary({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt });
     if (BC.buildFields) BC.buildFields({ B: B, cols: cols, hex: hex, MT: MT, groundAt: groundAt, roadNear: roadNear, waterDist: waterDist, inFoot: inFoot });   // (js/fields.js: the hedgerows and the woods' undergrowth)   // (js/boundary.js: the grounds' edge)
     // doorways from a floor out over a drop - unless what is built outside them (a landing, a walkway, the court's steps) gives

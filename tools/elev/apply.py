@@ -24,6 +24,8 @@ for q in W:
     if sp[0] < 0.2 and b - a > 2.4: continue   # (a glazed screen with doors in it: the plans' doors stand)
     win[st].append([round(a, 3), round(b, 3), sp])
 log = []
+for y, r in C.get('dropdoors', []):   # (doorways the elevation does not have - out of the face onto nothing: it draws a window there)
+    L_ = S.lev(part, y); n0 = len(L_['doors']); L_['doors'] = [d for d in L_['doors'] if not all(abs(a - b) < 0.02 for a, b in zip(d[:4], r))]; log.append(['dropped door', y, r, n0 - len(L_['doors'])])
 for y, xa, xb, zc in C['segs']:
     L0_ = S.lev(part, y); L = {k: [SW(w) if isinstance(w, list) and len(w) >= 4 and isinstance(w[0], (int, float)) else w for w in L0_.get(k, [])] for k in ('walls', 'glass', 'doors')}
     def horiz(w): return len(w) >= 4 and isinstance(w[0], (int, float)) and (w[2] - w[0]) >= (w[3] - w[1])
@@ -38,6 +40,14 @@ for y, xa, xb, zc in C['segs']:
     doors = [d for d in L['doors'] if inb(d)]
     nW = len(L['walls']); nG = len(L['glass'])
     L['walls'] = [w for w in L['walls'] if not (horiz(w) and inb(w))]; L['glass'] = [w for w in L['glass'] if not (horiz(w) and inb(w))]
+    # (v280) and the scraps lying across the face inside the new wall's own thickness - the old glazing's mullions and stubs, glass
+    #  or plaster in the face's plane, showed as patches on it
+    def inslab(w):
+        if not (isinstance(w, list) and len(w) >= 4 and isinstance(w[0], (int, float))) or horiz(w): return False
+        m = (w[0] + w[2]) / 2; return xa - 0.05 < m < xb + 0.05 and w[1] >= z0(m) - 0.06 and w[3] <= z0(m) + T + 0.06
+    nS = len(L['walls']) + len(L['glass'])
+    L['walls'] = [w for w in L['walls'] if not inslab(w)]; L['glass'] = [w for w in L['glass'] if not inslab(w)]
+    nS -= len(L['walls']) + len(L['glass'])
     holes = sorted([[d[0], d[2], 'door'] for d in doors] + [[w[0], w[1], w[2]] for w in win[y] if w[0] >= xa - 0.05 and w[1] <= xb + 0.05 and not any(w[0] < d[2] and w[1] > d[0] for d in doors)])
     pos = xa; nw = 0
     for h in holes:
@@ -46,7 +56,7 @@ for y, xa, xb, zc in C['segs']:
         pos = max(pos, h[1])
     if pos < xb - 0.01: L['walls'].append([round(pos, 3), round(z0((pos + xb) / 2), 3), round(xb, 3), round(z0((pos + xb) / 2) + T, 3), 1])
     for k in ('walls', 'glass', 'doors'): L0_[k] = [SW(w) if isinstance(w, list) and len(w) >= 4 and isinstance(w[0], (int, float)) else w for w in L[k]]
-    log.append([y, xa, xb, zc, 'removed walls', nW - len([w for w in L['walls']]), 'glass', nG - len(L['glass']), 'windows', nw, 'doors kept', len(doors), 'T', round(T, 2)])
+    log.append([y, xa, xb, zc, 'removed walls', nW - len([w for w in L['walls']]), 'glass', nG - len(L['glass']), 'windows', nw, 'doors kept', len(doors), 'T', round(T, 2), 'scraps', nS])
 S.save()
 for l in log: print(l)
 print({y: len(v) for y, v in win.items()})

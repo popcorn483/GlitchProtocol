@@ -70,11 +70,13 @@
     var B = ctx.B, cols = ctx.cols, hex = ctx.hex, MT = ctx.MT, S = ctx.S, info = ctx.info, STEEL = hex('#8e979f'), RIB = hex('#79828a'), BOX = hex('#5f666d');
     (S.parts || []).forEach(function (p) { var W = info.parts[p.id] && info.parts[p.id].W; if (!W) return; var ang = p.ang || 0;
       p.levels.forEach(function (L) { (L.shutters || []).forEach(function (r) {
-        var alongZ = (r[3] - r[1]) > (r[2] - r[0]), len = alongZ ? r[3] - r[1] : r[2] - r[0], c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), ry = ang + (alongZ ? Math.PI / 2 : 0), y0 = L.y, H = Math.min(3.6, (L.h || 4.15) - 0.35);
+        var alongZ = (r[3] - r[1]) > (r[2] - r[0]), len = alongZ ? r[3] - r[1] : r[2] - r[0], c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), ry = ang + (alongZ ? Math.PI / 2 : 0), y0 = L.y, H = r[4] || Math.min(3.6, (L.h || 4.15) - 0.35);   // (v280: a height of its own where the elevation gives one)
         B.add(P.box(), M4.trs(c[0], y0 + H / 2, c[1], ry, len, H, 0.06), STEEL, MT.metal);
         for (var k = 0; k < H / 0.12; k++) B.add(P.box(), M4.trs(c[0], y0 + 0.06 + k * 0.12, c[1], ry, len, 0.03, 0.1), RIB, MT.metal);
         B.add(P.box(), M4.trs(c[0], y0 + H + 0.2, c[1], ry, len + 0.2, 0.4, 0.4), BOX, MT.metal);
-        B.add(P.box(), M4.trs(c[0], y0 + ((L.h || 4.15) + H + 0.4) / 2, c[1], ry, len, (L.h || 4.15) - H - 0.4, 0.3), hex('#2b2b2e'), MT.brick);   // (the wall over the opening)
+        var wy0 = y0 + H + 0.4, wy1 = y0 + (L.h || 4.15);   // (the wall over the opening: the facade's own finish there - v280)
+        if (ctx.facade) ctx.facade(c[0], c[1], wy0, wy1).forEach(function (f) { if (f[1] - f[0] > 0.002) B.add(P.box(), M4.trs(c[0], (f[0] + f[1]) / 2, c[1], ry, len, f[1] - f[0], 0.3), f[2], f[3]); });
+        else B.add(P.box(), M4.trs(c[0], (wy0 + wy1) / 2, c[1], ry, len, wy1 - wy0, 0.3), hex('#2b2b2e'), MT.brick);
         cols.add(c[0], c[1], len / 2, 0.08, ry, y0, y0 + (L.h || 4.15), 1); }); }); });
   };
 })(window.BC = window.BC || {});

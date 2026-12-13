@@ -431,7 +431,8 @@
     var L = CV.lines[CV.i], w = CV.who[L[0]] || CV.who.a, text = L[1], dur = Math.max(2.1, Math.min(7, 1.3 + text.length * 0.058)), lt = BC.life && BC.life.now ? BC.life.now() : T;
     if (w.p) w.p.say = lt + dur - 0.3; showSub(w, text, CV.prev); CV.prev = { name: w.name, col: w.col, text: text }; CV.tNext = T + dur + 0.25;
     if (BC.Babble && BC.Babble.speak) { var src = w.p || w.n, ds = src ? Math.hypot(src.x - me.x, src.z - me.z) : d;
-      try { BC.Babble.speak(text, w.teacher ? { id: w.n.id, name: w.n.name, role: w.n.role, gain: Math.max(0.2, Math.min(0.9, 1.05 - ds / 13)) } : { id: w.name, name: w.name, kind: 'pupil', fem: w.fem, gain: Math.max(0.15, Math.min(0.8, 1 - ds / 13)) }); } catch (e) {} } }
+      try { var est = BC.Babble.speak(text, w.teacher ? { id: w.n.id, name: w.n.name, role: w.n.role, gain: Math.max(0.2, Math.min(0.9, 1.05 - ds / 13)) } : { id: w.name, name: w.name, kind: 'pupil', fem: w.fem, gain: Math.max(0.15, Math.min(0.8, 1 - ds / 13)) });
+        if (est > dur) { CV.tNext = T + est + 0.3; if (w.p) w.p.say = lt + est; } } catch (e) {} } }   // (v280: a line spoken out loud is let finish before the next)
   function look(me) {
     if (T < NEXTC || busy() || !BC.life || !BC.life.list) return; NEXTC = T + 0.6;
     // (someone who has just been talking has a rest - so it isn't the same two every time)
