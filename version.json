@@ -1,8 +1,7 @@
 {
- "version": "glitch-v276",
+ "version": "glitch-v277",
  "date": "2026-12-13",
  "notes": [
-  "🪟 Windows checked against the architects' elevations: the new build has punched windows set in the brick and cladding, not floor-to-ceiling glass. Every long run of outside glazing is now a row of windows about 1.9 m wide with 1.3 m of wall between, each with a cill, a dark lower panel, the glass and a louvre band on top. The glass panels that were filling gaps in outside walls now get the same treatment: wall below and above, the window between. Full-height glass is kept only for the screens round entrance doors, as in the drawings.",
-  "🚪 The corridor corner by the dining hall (x −37.95 z −84.93) now has a pair of doors on the west of its screen, opening onto the paved landing outside. The stepped parapet along the drop to the courtyard steps is replaced by a straight glass balustrade with a steel handrail."
+  "🧱 Windows now sit in the same brickwork as the walls around them. The brick under a ground-floor window's cill was being drawn in the dark lower-ground brick; it's now the pale facing brick of the wall it's in. The pieces of wall closing gaps in the outside walls now take the facing of their wall too: the new build's pale brick or cladding, or the old houses' stone, instead of a plain dark brown."
  ]
 }

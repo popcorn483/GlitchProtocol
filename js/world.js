@@ -422,7 +422,7 @@
         if (y1 <= 0.35) return [[y0, y1, FAC.dark, MT.brick]];
         if (y0 >= 0.35) return [[y0, y1, FAC.clad, MT.metal]];
         return [[y0, 0.35, FAC.dark, MT.brick], [0.35, y1, FAC.clad, MT.metal]]; }
-      if (y1 <= 0.4) return [[y0, y1, FAC.dark, MT.brick]];                       // the lower ground storey
+      if (y1 <= 0.4 && y0 < -0.5) return [[y0, y1, FAC.dark, MT.brick]];          // the lower ground storey (v277: not the brick under a ground floor window's cill - that is the wall round it, pale)
       if (wx > 5.5 && wx < 29 && wz > -57.5 && wz < -34) return [[y0, y1, FAC.dark, MT.brick]];   // the classroom block by Portora House
       // (v235: a wall rising from the lower ground storey through the floors above is dark brick down there too, like the walls of
       //  that storey round it - all light, it lay in the same plane as their dark faces where the two overlap and they flickered)
@@ -2074,16 +2074,24 @@
     })();
     // (v191) the gaps left in the walls and glazing, closed (data/seal.js): glazing as glazing, a wall in the outside wall's brick or
     //  an inside wall's plaster - every room shut but for its doors and windows
+    // (v277) a seal in an outside wall in the same facing as the wall round it: the new build's brick (or cladding) as nbFacade has
+    //  it storey by storey; Portora House's and Steele Hall's walls their stone; inside, plaster
+    var OLDH = []; S.parts.forEach(function (q) { if (q.kind === 'nb') return; var b = [1e9, 1e9, -1e9, -1e9]; q.levels.forEach(function (M) { (M.extent || []).forEach(function (r) { b[0] = Math.min(b[0], r[0]); b[1] = Math.min(b[1], r[1]); b[2] = Math.max(b[2], r[2]); b[3] = Math.max(b[3], r[3]); }); }); OLDH.push([b, q.kind]); });
+    function oldHouse(x, z) { for (var i = 0; i < OLDH.length; i++) { var b = OLDH[i][0]; if (x > b[0] - 0.3 && x < b[2] + 0.3 && z > b[1] - 0.3 && z < b[3] + 0.3) return OLDH[i][1]; } return null; }
+    function sealWall(cx, cz, a, L, T, b0, b1, out) {
+      if (!out) { B.add(BC.P.box(), BC.M4.trs(cx, (b0 + b1) / 2, cz, a, L, b1 - b0, T), COL.plaster, MT.plaster); return; }
+      var oh = oldHouse(cx, cz); if (oh) { B.add(BC.P.box(), BC.M4.trs(cx, (b0 + b1) / 2, cz, a, L, b1 - b0, T), oh === 'ph' ? COL.phRender : COL.shRender, MT.ashlar); return; }
+      nbFacade(cx, cz, b0, b1).forEach(function (f) { if (f[1] - f[0] > 0.002) B.add(BC.P.box(), BC.M4.trs(cx, (f[0] + f[1]) / 2, cz, a, L, f[1] - f[0], T), f[2], f[3]); }); }
     if (BC.SEAL && !/[?&]seal=0/.test(location.search)) BC.SEAL.forEach(function (q) {
       var F = q[0], Hh = q[1], cx = q[2], cz = q[3], L = q[4], T = q[5], a = q[6], gl = q[7], out = q[8], y0 = F - 0.02, y1 = F + Hh;
       if (gl && out && Hh > 3) {   // (v276) in an outside wall: a window as the elevations have them - wall to the cill, the glass, a louvre, wall over
         var Tw = Math.max(T, 0.2), M4s = BC.M4; function band(b0, b1, col, mat, th, gls) { (gls ? G : B).add(BC.P.box(), M4s.trs(cx, (b0 + b1) / 2, cz, a, L, b1 - b0, th), col, mat); }
-        var BKC = F > 2 ? COL.buff : COL.brick; band(y0, F + 0.45, BKC, MT.brick, Tw); band(F + 0.4, F + 0.45, COL.frame, MT.metal, Tw + 0.04);
+        sealWall(cx, cz, a, L, Tw, y0, F + 0.45, 1); band(F + 0.4, F + 0.45, COL.frame, MT.metal, Tw + 0.04);
         band(F + 0.45, F + 1.1, WPANEL, MT.metal, 0.06); band(F + 1.1, F + 3.1, COL.glass, MT.glass, 0.04, true); band(F + 3.1, F + 3.75, WLOUV, MT.metal, 0.06);
-        band(F + 3.72, F + 3.78, COL.frame, MT.metal, Tw + 0.02); band(F + 3.75, y1, BKC, MT.brick, Tw);
+        band(F + 3.72, F + 3.78, COL.frame, MT.metal, Tw + 0.02); sealWall(cx, cz, a, L, Tw, F + 3.75, y1, 1);
         cols.add(cx, cz, L / 2, Tw / 2, a, y0, y1, 2); }
       else if (gl) { G.add(BC.P.box(), BC.M4.trs(cx, (y0 + y1) / 2, cz, a, L, y1 - y0, Math.min(T, 0.06)), COL.glass, MT.glass); cols.add(cx, cz, L / 2, Math.max(T, 0.06) / 2, a, y0, y1, 2); }
-      else { B.add(BC.P.box(), BC.M4.trs(cx, (y0 + y1) / 2, cz, a, L, y1 - y0, T), out ? COL.brick : COL.plaster, out ? MT.brick : MT.plaster); cols.add(cx, cz, L / 2, T / 2, a, y0, y1, 1); } });
+      else { sealWall(cx, cz, a, L, T, y0, y1, out); cols.add(cx, cz, L / 2, T / 2, a, y0, y1, 1); } });
     // (v273) the floor patches (data/patch.js): the strips left open between a floor's edge and its walls, found storey by storey on the
     //  game's own colliders - a slab just under the floor, so that where there is floor the floor shows and where there was a gap it is closed
     if (BC.PATCH && !/[?&]patch=0/.test(location.search)) BC.PATCH.forEach(function (q) {
