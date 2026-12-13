@@ -793,82 +793,79 @@
       if (s.ad) { var sw = t * 3 + s.x; ED(box, M4.trs(s.x, s.y, s.z, sw, 0.9, 0.62, 0.06), [0.93, 0.94, 0.97, 1], 0.3); ED(box, M4.trs(s.x, s.y + 0.25, s.z, sw, 0.92, 0.13, 0.08), [0.22, 0.38, 0.9, 1], 0.5); ED(box, M4.trs(s.x + Math.cos(sw) * 0.36, s.y + 0.25, s.z - Math.sin(sw) * 0.36, sw, 0.1, 0.1, 0.1), [1, 0.25, 0.25, 1], 0.8); ED(box, M4.trs(s.x, s.y - 0.06, s.z, sw, 0.7, 0.2, 0.08), [1, 0.85, 0.2, 1], 1); return; }   // (a pop-up window, flying)
       ED(s.from === 'p' ? oct : sph, M4.trs(s.x, s.y, s.z, t * 12, r, r * (s.from === 'p' ? 1.4 : 1), r), [s.col[0], s.col[1], s.col[2], 1], 1); });
   }
-  function drawWeapon(p, g, t) {
-    var R = A.R, M4 = BC.M4, mc = R.meshCache, box = mc.box, cyl = mc.cyl, sph = mc.sphere, tor = mc.torus, rb = mc.rbox || box;
-    var w = WBY[g.wpn], c = hx(w.col), C = [c[0], c[1], c[2], 1], dark = [0.13, 0.15, 0.2, 1], metal = [0.55, 0.6, 0.7, 1];
-    var sc = (G().look.scale || 1), K = 1.5 * sc;
-    var locked = atk.lock > 0 && atk.lockW === w.id, glow = locked ? 0.1 : 1;
-    if (locked) C = [0.4, 0.4, 0.45, 1];
-    if (p.handMW) { inHand(p.handMW, w, C, dark, metal, glow, K, c); return; }
-    var ry = p.ry, fx = Math.sin(ry), fz = Math.cos(ry), rx = Math.cos(ry), rz = -Math.sin(ry);
-    // the weapon sits in the character's right hand (the arm is posed by holdPose)
-    var hx0 = p.x + rx * 0.72 * sc + fx * 0.3 * sc, hz0 = p.z + rz * 0.72 * sc + fz * 0.3 * sc, hy = p.y + 0.95 * sc;
-    if (p.handW) { hx0 = p.handW[0]; hy = p.handW[1]; hz0 = p.handW[2]; }
-    function at(f, u, r) { return [hx0 + fx * f + rx * r, hy + u, hz0 + fz * f + rz * r]; }
-    if (w.kind === 'melee') {
-      var sw = atk.swing > 0 ? 1 - atk.swing / 0.28 : -1;
-      var yaw = ry + (sw >= 0 ? 1.5 - sw * 3.0 : 0.15), pit = sw >= 0 ? 0.15 : 0.85;   // resting: blade up and forward
-      var ux = Math.sin(yaw), uz = Math.cos(yaw), L = 1.25 * K, cp = Math.cos(pit), sp = Math.sin(pit);
-      var mid = [hx0 + ux * cp * L * 0.55, hy + sp * L * 0.55, hz0 + uz * cp * L * 0.55];
-      R.draw(rb, M4.trs(hx0 - ux * cp * 0.12, hy - sp * 0.12, hz0 - uz * cp * 0.12, yaw, 0.12 * K, 0.12 * K, 0.34 * K, -pit), dark, 0, 9);
-      R.draw(rb, M4.trs(hx0 + ux * cp * 0.1, hy + sp * 0.1, hz0 + uz * cp * 0.1, yaw, 0.5 * K, 0.1 * K, 0.12 * K, -pit), metal, 0.1, 9);
-      R.draw(box, M4.trs(mid[0], mid[1], mid[2], yaw, 0.09 * K, 0.035 * K, L, -pit), C, glow);
-      R.draw(box, M4.trs(mid[0], mid[1], mid[2], yaw, 0.16 * K, 0.02 * K, L * 0.98, -pit), [C[0], C[1], C[2], 1], glow * 0.5);
-      if (sw >= 0 && sw < 1) for (var i = 0; i < 5; i++) { var ya = yaw + i * 0.22; A.FX.spawn({ x: hx0 + Math.sin(ya) * L * 0.9, y: hy + 0.1, z: hz0 + Math.cos(ya) * L * 0.9, vx: 0, vy: 0, vz: 0, life: 0.15, size: 0.12, grow: -0.5, a: 0.8, col: c, glow: 1 }); }
-    } else if (w.kind === 'slam') {
-      var s2 = atk.swing > 0 ? 1 - atk.swing / 0.4 : -1, pit2 = s2 >= 0 ? (s2 < 0.45 ? 1.4 : 1.4 - (s2 - 0.45) / 0.55 * 2.2) : 0.9;
-      var cp2 = Math.cos(pit2), sp2 = Math.sin(pit2), HL = 1.1 * K;
-      var top = [hx0 + fx * cp2 * HL, hy + sp2 * HL, hz0 + fz * cp2 * HL];
-      R.draw(cyl, M4.trs((hx0 + top[0]) / 2, (hy + top[1]) / 2, (hz0 + top[2]) / 2, ry, 0.07 * K, HL * 0.5, 0.07 * K, Math.PI / 2 - pit2), [0.5, 0.35, 0.22, 1], 0, 4);
-      R.draw(rb, M4.trs(top[0], top[1], top[2], ry, 0.62 * K, 0.42 * K, 0.42 * K, -pit2), dark, 0, 9);
-      R.draw(box, M4.trs(top[0], top[1], top[2], ry, 0.66 * K, 0.13 * K, 0.46 * K, -pit2), C, glow);
-    } else {
-      var q = at(0.25 * K, 0.1, 0);
-      R.draw(rb, M4.trs(q[0], q[1], q[2], ry, 0.2 * K, 0.24 * K, 0.62 * K), dark, 0, 9);
-      var gr = at(0.05 * K, -0.12 * K, 0); R.draw(rb, M4.trs(gr[0], gr[1], gr[2], ry, 0.12 * K, 0.28 * K, 0.14 * K, 0.25), dark, 0, 9);
-      var st = at(0.2 * K, 0.1 + 0.13 * K, 0); R.draw(box, M4.trs(st[0], st[1], st[2], ry, 0.06 * K, 0.04 * K, 0.5 * K), C, glow);
-      var mz = at(0.62 * K, 0.1, 0);
-      if (w.kind === 'lob') { R.draw(cyl, M4.trs(mz[0], mz[1], mz[2], ry, 0.17 * K, 0.22 * K, 0.17 * K, Math.PI / 2), metal, 0, 9); R.draw(tor, M4.trs(mz[0] + fx * 0.15 * K, mz[1], mz[2] + fz * 0.15 * K, ry, 0.2 * K, 0.2 * K, 0.2 * K, Math.PI / 2), C, glow); }
-      else if (w.kind === 'beam') { R.draw(tor, M4.trs(mz[0], mz[1], mz[2], ry, 0.16 * K, 0.16 * K, 0.16 * K, Math.PI / 2), C, glow); R.draw(sph, M4.trs(mz[0] + fx * 0.08 * K, mz[1], mz[2] + fz * 0.08 * K, 0, 0.1 * K, 0.1 * K, 0.1 * K), C, glow); var dsh = at(0.25 * K, 0.1 + 0.2 * K, 0); R.draw(sph, M4.trs(dsh[0], dsh[1], dsh[2], t * 3, 0.1 * K, 0.06 * K, 0.1 * K), C, glow); }
-      else if (w.kind === 'pierce') { R.draw(cyl, M4.trs(mz[0] + fx * 0.15 * K, mz[1], mz[2] + fz * 0.15 * K, ry, 0.13 * K, 0.4 * K, 0.13 * K, Math.PI / 2), metal, 0, 9); [0, 0.22, 0.44].forEach(function (o) { R.draw(tor, M4.trs(mz[0] + fx * o * K, mz[1], mz[2] + fz * o * K, ry, 0.17 * K, 0.17 * K, 0.17 * K, Math.PI / 2), C, glow); }); }
-      else { R.draw(cyl, M4.trs(mz[0], mz[1], mz[2], ry, 0.07 * K, 0.18 * K, 0.07 * K, Math.PI / 2), metal, 0, 9); R.draw(sph, M4.trs(mz[0] + fx * 0.18 * K, mz[1], mz[2] + fz * 0.18 * K, 0, 0.06 * K, 0.06 * K, 0.06 * K), C, glow); }
+  // ---------------- the weapons (v273: remodelled - real sizes for the avatar's hand, a low carry, and a first-person view model) ----
+  // Each weapon is built in its own frame: z along the blade or the barrel, y its top, x across it; sizes in metres for the avatar
+  // (about 1.2 m tall). In third person it is in the fist (js/char.js gives the hand's frame); in first person it sits low in the
+  // bottom right of the view, small, as in any first-person game - never across the middle of the screen.
+  function nz(v) { var l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function model(w, O, Fw, Up, Sd, k, C, glow, swinging, c) {
+    var R = A.R, mc = R.meshCache, box = mc.box, cyl = mc.cyl, sph = mc.sphere, tor = mc.torus, rb = mc.rbox || box, oct = mc.octa || box;
+    var dark = [0.1, 0.11, 0.13, 1], gun = [0.2, 0.22, 0.26, 1], steel = [0.74, 0.78, 0.84, 1], trim = [0.42, 0.45, 0.5, 1], grip = [0.07, 0.07, 0.08, 1];
+    // a part: centre at O + Fw z + Up y + Sd x; size sx (across), sy (up), sz (along); 'al' stands a cylinder or ring along the length
+    function P(mesh, x, y, z, sx, sy, sz, col, gl, mat, al) { x *= k; y *= k; z *= k; sx *= k; sy *= k; sz *= k;
+      var c0 = [O[0] + Fw[0] * z + Up[0] * y + Sd[0] * x, O[1] + Fw[1] * z + Up[1] * y + Sd[1] * x, O[2] + Fw[2] * z + Up[2] * y + Sd[2] * x];
+      var X = Sd, Y = al ? Fw : Up, Z = al ? Up : Fw, ly = al ? sz : sy, lz = al ? sy : sz;
+      R.draw(mesh, [X[0] * sx, X[1] * sx, X[2] * sx, 0, Y[0] * ly, Y[1] * ly, Y[2] * ly, 0, Z[0] * lz, Z[1] * lz, Z[2] * lz, 0, c0[0], c0[1], c0[2], 1], col, gl || 0, mat); }
+    var G0 = glow, Cg = C;
+    if (w.kind === 'melee') {   // the Debug Blade: a short sword - wrapped grip, pommel, cross-guard, a steel blade with a glowing fuller
+      P(sph, 0, 0, -0.085, 0.042, 0.042, 0.042, trim, 0.1, 9);
+      P(rb, 0, 0, -0.005, 0.03, 0.034, 0.14, grip, 0, 4);
+      [-0.05, -0.017, 0.016, 0.049].forEach(function (z) { P(rb, 0, 0, z, 0.034, 0.038, 0.009, [0.18, 0.19, 0.22, 1], 0, 4); });
+      P(rb, 0, 0, 0.078, 0.032, 0.175, 0.028, trim, 0.15, 9); P(box, 0, 0, 0.078, 0.034, 0.05, 0.03, Cg, G0 * 0.8);
+      P(box, 0, 0, 0.34, 0.011, 0.046, 0.5, steel, 0.05, 9);
+      P(oct, 0, 0, 0.61, 0.011, 0.046, 0.1, steel, 0.05, 9);
+      P(box, 0, 0, 0.32, 0.014, 0.009, 0.42, Cg, G0 * (swinging ? 1.6 : 1));
+      if (swinging) for (var i = 0; i < 3; i++) { var zq = (0.3 + i * 0.13) * k; A.FX.spawn({ x: O[0] + Fw[0] * zq, y: O[1] + Fw[1] * zq, z: O[2] + Fw[2] * zq, vx: 0, vy: 0, vz: 0, life: 0.14, size: 0.07, grow: -0.5, a: 0.7, col: c, glow: 1 }); }
+    } else if (w.kind === 'slam') {   // the Quarantine Hammer: a shaft with a grip, a steel head with a glowing band
+      P(cyl, 0, 0, 0.2, 0.034, 0.034, 0.56, [0.32, 0.23, 0.15, 1], 0, 4, true); P(cyl, 0, 0, -0.03, 0.04, 0.04, 0.14, grip, 0, 4, true);
+      P(rb, 0, 0, 0.5, 0.11, 0.24, 0.11, gun, 0.05, 9); P(box, 0, 0, 0.5, 0.115, 0.05, 0.115, Cg, G0);
+      P(cyl, 0, 0.13, 0.5, 0.1, 0.1, 0.03, trim, 0, 9, false); P(cyl, 0, -0.13, 0.5, 0.1, 0.1, 0.03, trim, 0, 9, false);
+    } else {   // the guns: a grip under the hand, the body over it, the barrel forward
+      P(rb, 0, -0.06, -0.012, 0.032, 0.1, 0.046, grip, 0, 4);
+      P(box, 0, -0.045, 0.035, 0.008, 0.035, 0.04, gun, 0, 9);   // (the trigger guard)
+      if (w.kind === 'shot') {   // Packet Blaster: a compact pistol
+        P(rb, 0, 0.02, 0.06, 0.044, 0.052, 0.21, gun, 0.05, 9); P(box, 0, 0.048, 0.06, 0.012, 0.007, 0.17, Cg, G0);
+        P(cyl, 0, 0.022, 0.185, 0.026, 0.026, 0.05, trim, 0, 9, true); P(tor, 0, 0.022, 0.21, 0.03, 0.03, 0.03, Cg, G0, 0, true);
+        P(box, 0, 0.052, 0.14, 0.008, 0.014, 0.01, dark, 0, 9);
+      } else if (w.kind === 'beam') {   // Antivirus Scanner: a body with an emitter dish and a glowing core
+        P(rb, 0, 0.025, 0.07, 0.05, 0.06, 0.26, [0.88, 0.9, 0.93, 1], 0.05, 9); P(box, 0.026, 0.025, 0.07, 0.004, 0.02, 0.2, Cg, G0);
+        P(tor, 0, 0.025, 0.215, 0.07, 0.07, 0.07, trim, 0.1, 9, true); P(sph, 0, 0.025, 0.215, 0.04, 0.04, 0.04, Cg, G0 * 1.2);
+        P(box, 0, 0.065, 0.04, 0.016, 0.02, 0.07, dark, 0, 9);
+      } else if (w.kind === 'lob') {   // Firewall Launcher: a fat tube over the hand, ringed with orange
+        P(cyl, 0, 0.045, 0.08, 0.075, 0.075, 0.36, gun, 0.05, 9, true); [-0.04, 0.08, 0.2].forEach(function (z) { P(tor, 0, 0.045, z, 0.082, 0.082, 0.082, Cg, G0, 0, true); });
+        P(sph, 0, 0.045, 0.255, 0.05, 0.05, 0.05, Cg, G0 * 1.3); P(rb, 0, 0.1, 0.02, 0.02, 0.03, 0.08, dark, 0, 9);
+      } else if (w.kind === 'pierce') {   // Encryption Cannon: a long barrel with three glowing coils
+        P(rb, 0, 0.03, 0.04, 0.06, 0.07, 0.24, gun, 0.05, 9); P(cyl, 0, 0.03, 0.28, 0.034, 0.034, 0.3, steel, 0.05, 9, true);
+        [0.2, 0.28, 0.36].forEach(function (z) { P(tor, 0, 0.03, z, 0.05, 0.05, 0.05, Cg, G0, 0, true); }); P(box, 0, 0.07, 0.04, 0.012, 0.008, 0.2, Cg, G0);
+      } else { P(rb, 0, 0.02, 0.06, 0.044, 0.052, 0.2, gun, 0.05, 9); P(cyl, 0, 0.022, 0.18, 0.026, 0.026, 0.05, trim, 0, 9, true); }
     }
   }
-  // the weapon in the fist: every part placed in the hand's frame (js/char.js) - G along the grip (the way the thumb points), F out
-  //  along the forearm, S across the knuckles - so it follows the arm through every swing, aim and step
-  function inHand(m, w, C, dark, metal, glow, K, c) {
-    var R = A.R, mc = R.meshCache, box = mc.box, cyl = mc.cyl, sph = mc.sphere, tor = mc.torus, rb = mc.rbox || box;
-    function nz(v) { var l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
-    var S = nz([m[0], m[1], m[2]]), F = nz([-m[4], -m[5], -m[6]]), Gp = nz([m[8], m[9], m[10]]), O = [m[12], m[13], m[14]];
-    // (a part: centre at o + F*f + Gp*g + S*s; its local x along ax, y along ay, z along az, sized sx sy sz)
-    function part(mesh, f, g, s2, ax, ay, az, sx, sy, sz, col, gl, mat) {
-      var P = [O[0] + F[0] * f + Gp[0] * g + S[0] * s2, O[1] + F[1] * f + Gp[1] * g + S[1] * s2, O[2] + F[2] * f + Gp[2] * g + S[2] * s2];
-      R.draw(mesh, [ax[0] * sx, ax[1] * sx, ax[2] * sx, 0, ay[0] * sy, ay[1] * sy, ay[2] * sy, 0, az[0] * sz, az[1] * sz, az[2] * sz, 0, P[0], P[1], P[2], 1], col, gl, mat); }
-    var nF = [-F[0], -F[1], -F[2]];
-    if (w.kind === 'melee') {
-      // the blade rises from the fist along the grip: handle through the hand, a cross-guard across it, then the glowing blade
-      var L = 1.25 * K;
-      part(rb, 0, -0.02, 0, S, F, Gp, 0.1 * K, 0.1 * K, 0.36 * K, dark, 0, 9);
-      part(rb, 0, 0.16 * K, 0, S, Gp, F, 0.12 * K, 0.08 * K, 0.46 * K, metal, 0.1, 9);
-      part(box, 0, 0.2 * K + L / 2, 0, S, F, Gp, 0.035 * K, 0.09 * K, L, C, glow);
-      part(box, 0, 0.2 * K + L / 2, 0, S, F, Gp, 0.02 * K, 0.16 * K, L * 0.98, [C[0], C[1], C[2], 1], glow * 0.5);
-      if (atk.swing > 0) for (var i = 0; i < 4; i++) { var tq = 0.2 * K + L * (0.55 + i * 0.13); A.FX.spawn({ x: O[0] + Gp[0] * tq, y: O[1] + Gp[1] * tq, z: O[2] + Gp[2] * tq, vx: 0, vy: 0, vz: 0, life: 0.15, size: 0.12, grow: -0.5, a: 0.8, col: c, glow: 1 }); }
-    } else if (w.kind === 'slam') {
-      // the hammer: its shaft in the fist, the head at the far end of the grip
-      var HL = 1.1 * K;
-      part(cyl, 0, HL * 0.35, 0, S, Gp, F, 0.07 * K, HL * 0.55, 0.07 * K, [0.5, 0.35, 0.22, 1], 0, 4);
-      part(rb, 0, HL * 0.82, 0, S, F, Gp, 0.62 * K, 0.42 * K, 0.42 * K, dark, 0, 9);
-      part(box, 0, HL * 0.82, 0, S, F, Gp, 0.66 * K, 0.46 * K, 0.13 * K, C, glow);
+  function drawWeapon(p, g, t) {
+    var w = WBY[g.wpn], c = hx(w.col), C = [c[0], c[1], c[2], 1];
+    var locked = atk.lock > 0 && atk.lockW === w.id, glow = locked ? 0.1 : 1; if (locked) C = [0.4, 0.4, 0.45, 1];
+    var swing = w.kind === 'melee' ? (atk.swing > 0 ? 1 - atk.swing / 0.28 : -1) : w.kind === 'slam' ? (atk.swing > 0 ? 1 - atk.swing / 0.4 : -1) : -1;
+    if (p.handMW) {   // in the fist
+      var m = p.handMW, S = nz([m[0], m[1], m[2]]), F = nz([-m[4], -m[5], -m[6]]), Gp = nz([m[8], m[9], m[10]]), O = [m[12], m[13], m[14]];
+      if (w.kind === 'melee' || w.kind === 'slam') {   // (at rest the blade is carried low, angled down and forward - clear of the view)
+        var ry = p.ry || 0, fw = [Math.sin(ry), 0, Math.cos(ry)], rw = [Math.cos(ry), 0, -Math.sin(ry)], Fw, Up, Sd;
+        if (swing >= 0) { Fw = Gp; Up = nz(cross(Fw, S)); Sd = S; }
+        else { var dn = w.kind === 'slam' ? 0.75 : 0.6; Fw = nz([fw[0] * 0.5 + rw[0] * 0.42, -dn, fw[2] * 0.5 + rw[2] * 0.42]); Sd = nz(cross(Fw, [0, 1, 0])); Up = nz(cross(Sd, Fw)); }   // (carried low, out to the side - seen from behind, never in the way)
+        model(w, O, Fw, Up, Sd, 1, C, glow, swing >= 0 && swing < 1, c);
+      } else { var Up2 = Gp; model(w, O, F, Up2, nz(cross(Up2, F)), 1, C, glow, false, c); }
+      return; }
+    // first person: a view model, low in the bottom right
+    var e = A.cam.eye, yaw = p.yaw || 0, pt = p.pitch || 0, cp = Math.cos(pt);
+    var D = [-Math.sin(yaw) * cp, -Math.sin(pt), -Math.cos(yaw) * cp], Rt = [Math.cos(yaw), 0, -Math.sin(yaw)], U = nz(cross(Rt, D));
+    var bob = Math.sin(t * 7) * 0.006 * Math.min(1, (p.speed || 0) / 3);
+    function V(f, r, u) { return [e[0] + D[0] * f + Rt[0] * r + U[0] * u, e[1] + D[1] * f + Rt[1] * r + U[1] * u, e[2] + D[2] * f + Rt[2] * r + U[2] * u]; }
+    if (w.kind === 'melee' || w.kind === 'slam') {
+      var sw = Math.max(0, swing), up0 = swing >= 0 ? 0.55 - sw * 1.1 : 0.3, rt0 = swing >= 0 ? -0.15 - sw * 0.25 : -0.22;   // (rest: up and in; a swing: across and down)
+      var Fv = nz([D[0] * 0.8 + U[0] * up0 + Rt[0] * rt0, D[1] * 0.8 + U[1] * up0 + Rt[1] * rt0, D[2] * 0.8 + U[2] * up0 + Rt[2] * rt0]);
+      var Uv = nz(cross(Fv, Rt)), Sv = nz(cross(Uv, Fv)); model(w, V(0.36, 0.22 - sw * 0.06, -0.27 + bob), Fv, Uv, Sv, 0.5, C, glow, swing >= 0 && swing < 1, c);
     } else {
-      // a blaster: the grip in the fist, the body above it and the barrel out along the forearm
-      part(rb, 0, -0.02, 0, S, Gp, F, 0.12 * K, 0.28 * K, 0.14 * K, dark, 0, 9);
-      part(rb, 0.18 * K, 0.17 * K, 0, S, Gp, F, 0.2 * K, 0.24 * K, 0.62 * K, dark, 0, 9);
-      part(box, 0.13 * K, 0.17 * K + 0.13 * K, 0, S, Gp, F, 0.06 * K, 0.04 * K, 0.5 * K, C, glow);
-      var mf = 0.55 * K, mg = 0.17 * K;
-      if (w.kind === 'lob') { part(cyl, mf, mg, 0, S, F, nF, 0.17 * K, 0.22 * K, 0.17 * K, metal, 0, 9); part(tor, mf + 0.15 * K, mg, 0, S, F, nF, 0.2 * K, 0.2 * K, 0.2 * K, C, glow); }
-      else if (w.kind === 'beam') { part(tor, mf, mg, 0, S, F, nF, 0.16 * K, 0.16 * K, 0.16 * K, C, glow); part(sph, mf + 0.08 * K, mg, 0, S, Gp, F, 0.1 * K, 0.1 * K, 0.1 * K, C, glow); part(sph, 0.18 * K, mg + 0.2 * K, 0, S, Gp, F, 0.07 * K, 0.07 * K, 0.07 * K, C, glow); }
-      else if (w.kind === 'pierce') { part(cyl, mf + 0.15 * K, mg, 0, S, F, nF, 0.13 * K, 0.4 * K, 0.13 * K, metal, 0, 9); [0, 0.22, 0.44].forEach(function (o) { part(tor, mf + o * K, mg, 0, S, F, nF, 0.17 * K, 0.17 * K, 0.17 * K, C, glow); }); }
-      else { part(cyl, mf, mg, 0, S, F, nF, 0.07 * K, 0.18 * K, 0.07 * K, metal, 0, 9); part(sph, mf + 0.18 * K, mg, 0, S, Gp, F, 0.06 * K, 0.06 * K, 0.06 * K, C, glow); }
+      var kick = atk.cd > 0 ? Math.min(1, atk.cd * 4) * 0.02 : 0, Fg = nz([D[0] - Rt[0] * 0.05 + U[0] * 0.02, D[1] - Rt[1] * 0.05 + U[1] * 0.02, D[2] - Rt[2] * 0.05 + U[2] * 0.02]);
+      model(w, V(0.3 - kick, 0.16, -0.17 + bob), Fg, nz(cross(Rt, Fg)), Rt, 0.62, C, glow, false, c);
     }
   }
   function drawAlpha() {
@@ -1040,8 +1037,8 @@
   function holdPose() {
     var g = G(); if (!g || !WBY[g.wpn]) return null;
     var w = WBY[g.wpn];
-    if (w.kind === 'melee') { var s1 = atk.swing > 0 ? 1 - atk.swing / 0.28 : -1; return s1 >= 0 ? [-1.35, 0.9 - s1 * 1.5] : [-0.75, 0.2]; }
-    if (w.kind === 'slam') { var s2 = atk.swing > 0 ? 1 - atk.swing / 0.4 : -1; return s2 >= 0 ? [s2 < 0.45 ? -2.5 : -2.5 + (s2 - 0.45) / 0.55 * 1.6, 0.1] : [-0.85, 0.15]; }
+    if (w.kind === 'melee') { var s1 = atk.swing > 0 ? 1 - atk.swing / 0.28 : -1; return s1 >= 0 ? [-1.35, 0.9 - s1 * 1.5] : [-0.42, 0.22]; }
+    if (w.kind === 'slam') { var s2 = atk.swing > 0 ? 1 - atk.swing / 0.4 : -1; return s2 >= 0 ? [s2 < 0.45 ? -2.5 : -2.5 + (s2 - 0.45) / 0.55 * 1.6, 0.1] : [-0.45, 0.18]; }
     return [-1.45, 0.05];   // blasters: arm straight out in front
   }
   BC.Combat = {

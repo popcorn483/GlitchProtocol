@@ -1,13 +1,9 @@
 {
- "version": "glitch-v272",
+ "version": "glitch-v273",
  "date": "2026-12-13",
  "notes": [
-  "🕘 A real school day: the game now keeps time, Monday to Friday. Pupils arrive from 8.15, then registration, six periods, break at 10.45, lunch at 12.45 and home time at 3.10, with clubs and fixtures after school. The bell rings at every change, and the corridors fill for a few minutes. The time and what's on show at the top left.",
-  "👥 Who's about follows the timetable: a class in every classroom during lessons and quiet corridors, the dining hall and courtyard full at break and lunch, the gym busy after school, and the school empty at night. The football and rugby matches are on from 9 till 6.30.",
-  "🌅 Day and night: the sun moves across the sky, there's a golden evening, then a moonlit night with stars, lit windows and lamp columns glowing down the drive. NullSec's malware is busiest after dark. You can choose 'Always daytime' in Settings → Look.",
-  "📱 Messages: your phone in the game. Mr Butler, the School Office (morning announcements, lunch, home time), the Cadet Squad, PIXEL, ADA's broken night-time broadcasts, NullSec's taunts and a mysterious 'K' text you as the story goes on. Some messages ask you to reply, and your answer matters. You can also wait till evening or the next morning. Press N or tap 📱 Messages.",
-  "🚩 The Cadet Squad: the pupils named from Mr Butler's CTF are now part of the story. Mr Butler introduces them by name, and each has a CTF speciality (cryptography, forensics, OSINT, networking and more), a tip and a squad challenge for you. They text you as you go, and they're at the castle for the finale. Their names sit above their heads in a fixed green 🚩 tag, and they wear green CTF lanyards.",
-  "🚣 New story, 'The Insider': after the network chapter, someone called 'K' texts you to meet at the Boat Club after dark. Your choices decide how it goes: tell Mr Butler, keep a secret, or read the router logs first. What you chose comes back in the next morning's announcement, in NullSec's texts, and as help in the final battle.",
-  "💬 Conversations can now branch: some characters give you choices that change what happens next, or a question you need to get right. When two jobs need the same person, you choose which one to talk about. The staff have new lines for late at night."
+  "🗡️ Weapons remodelled: every weapon is now built to real size for your hand, instead of a giant glowing slab. The Debug Blade is a short sword with a wrapped grip, cross-guard and a steel blade with a glowing line down it; the blaster is a compact pistol, and the scanner, launcher, hammer and cannon are rebuilt the same way. In third person the sword and hammer are carried low at your side. In first person each weapon sits small in the bottom right of the view, so it never blocks what you're looking at.",
+  "🧱 A full pass for gaps, on every floor: the game's own walls and floors were checked storey by storey. 71 gaps between walls, and between walls and glazing, are now closed, and 591 strips where a floor stopped short of its wall are filled.",
+  "🚪 x −37.95 z −84.93: the corner by the dining hall corridor, where the building turns, was a heap of little stepped wall pieces and loose glass. It's now rebuilt as the drawings show: a slanted glazed wall and a glazed screen square to the block."
  ]
 }
