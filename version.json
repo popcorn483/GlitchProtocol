@@ -1,8 +1,7 @@
 {
- "version": "glitch-v278",
+ "version": "v279",
  "date": "2026-12-13",
  "notes": [
-  "🪟 Windows matched exactly to the architects' elevations, starting with the north elevation (Elevation C: the classrooms and workshops block). Every window is read off the 1:200 drawing for its position, width, cill, dark panel, glass and louvre band, and placed on the facade in the game. The upper floor is now the mix of double and single windows the elevation shows (it was an even row taken from the older floor plans), and the single-storey workshops front and the ground floor follow it too. The other elevations come next.",
-  "🚪 Stores, cupboards and cleaners' cupboards stay shut, including the desk store and the grounds maintenance store, which were still opening. Their doors are now painted the walls' own off-white with muted plates and a small, quiet name plate, so they blend into the wall instead of standing out in green."
+  "East wing east face rebuilt window-by-window from the architect's east elevation: punched windows with the right cill, panel, glass and louvre heights on both floors, solid brick between them."
  ]
 }

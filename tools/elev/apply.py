@@ -4,7 +4,8 @@
 import json, sys, math, numpy as np
 sys.path.insert(0, '/home/claude/glitchprotocol/tools/fixes')
 from fixlib import School
-C = json.load(open(sys.argv[1])); W = json.load(open(C['windows'])); S = School(); part = C['part']
+C = json.load(open(sys.argv[1])); W = json.load(open(C['windows'])); S = School(); part = C['part']; AZ = C.get('axis', 'x') == 'z'
+def SW(w): return [w[1], w[0], w[3], w[2]] + list(w[4:]) if AZ else list(w)   # (to along/across, and back: the same swap)
 lx0, px0, k = C['map']; sgn = -1 if C.get('dir', -1) < 0 else 1
 def lx(px): return lx0 + sgn * (px - px0) / k
 FFL = {float(y): v for y, v in C['ffl'].items()}; pxm = C.get('pxm', 43.3)
@@ -24,7 +25,7 @@ for q in W:
     win[st].append([round(a, 3), round(b, 3), sp])
 log = []
 for y, xa, xb, zc in C['segs']:
-    L = S.lev(part, y)
+    L0_ = S.lev(part, y); L = {k: [SW(w) if isinstance(w, list) and len(w) >= 4 and isinstance(w[0], (int, float)) else w for w in L0_.get(k, [])] for k in ('walls', 'glass', 'doors')}
     def horiz(w): return len(w) >= 4 and isinstance(w[0], (int, float)) and (w[2] - w[0]) >= (w[3] - w[1])
     inb = lambda w: abs((w[1] + w[3]) / 2 - zc) <= C.get('band', 0.35) and (w[0] + w[2]) / 2 > xa - 0.01 and (w[0] + w[2]) / 2 < xb + 0.01
     thick = [w for w in L['walls'] + L['glass'] if horiz(w) and inb(w) and 0.28 <= w[3] - w[1] <= 0.6]
@@ -44,6 +45,7 @@ for y, xa, xb, zc in C['segs']:
         if h[2] != 'door': zz = z0((h[0] + h[1]) / 2); L['glass'].append([h[0], round(zz, 3), h[1], round(zz + T, 3), 1, 'el', h[2]]); nw += 1
         pos = max(pos, h[1])
     if pos < xb - 0.01: L['walls'].append([round(pos, 3), round(z0((pos + xb) / 2), 3), round(xb, 3), round(z0((pos + xb) / 2) + T, 3), 1])
+    for k in ('walls', 'glass', 'doors'): L0_[k] = [SW(w) if isinstance(w, list) and len(w) >= 4 and isinstance(w[0], (int, float)) else w for w in L[k]]
     log.append([y, xa, xb, zc, 'removed walls', nW - len([w for w in L['walls']]), 'glass', nG - len(L['glass']), 'windows', nw, 'doors kept', len(doors), 'T', round(T, 2)])
 S.save()
 for l in log: print(l)
