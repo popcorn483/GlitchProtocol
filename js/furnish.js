@@ -1316,7 +1316,7 @@
         var c0 = at2(0, 0); bx(c0[0], c0[1], y + 0.42, y + 0.47, face, 0.44, 0.44, LEG, MT.wood); bx(c0[0], c0[1], y + 0.47, y + 0.52, face, 0.4, 0.4, sc, MT.fabric || MT.paint);
         [0.19, -0.19].forEach(function (v) { var c = at2(-0.2, v); bx(c[0], c[1], y + 0.47, y + 0.98, face, 0.04, 0.04, LEG, MT.wood); });
         var cb = at2(-0.2, 0); bx(cb[0], cb[1], y + 0.9, y + 0.98, face, 0.04, 0.44, LEG, MT.wood); bx(cb[0], cb[1], y + 0.62, y + 0.86, face, 0.03, 0.34, sc, MT.fabric || MT.paint);
-        cols.add(c0[0], c0[1], 0.22, 0.22, face, y, y + 0.55, 7); }
+        }   // (v291: no collider - you pass between the chairs as everywhere else)
       var placed = [];
       Object.keys(PF).forEach(function (yk) { var Y = +yk;
         var items = PF[yk].slice().sort(function (p, q) { return (p[0] === 'c') - (q[0] === 'c'); });

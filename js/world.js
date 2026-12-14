@@ -1070,6 +1070,8 @@
           // (v289) an old house's wall over and under its window: plastered on the room's side, its stone only on the outside face
           var oldSkin = outside && part.kind !== 'nb' ? (function () { var onFl = function (x, z) { return L.floor.some(function (f) { return x > f[0] && x < f[2] && z > f[1] && z < f[3]; }); };
             var mx = (g[0] + g[2]) / 2, mz = (g[1] + g[3]) / 2, a = vert ? !onFl(g[0] - 0.7, mz) : !onFl(mx, g[1] - 0.7), b2 = vert ? !onFl(g[2] + 0.7, mz) : !onFl(mx, g[3] + 0.7);
+            if (a === b2) { onFl = function (x, z) { return part.levels.some(function (M) { return (M.floor || []).some(function (f) { return x > f[0] && x < f[2] && z > f[1] && z < f[3]; }); }); };   // (a hall's upper windows: the hall's own floor below)
+              a = vert ? !onFl(g[0] - 0.7, mz) : !onFl(mx, g[1] - 0.7); b2 = vert ? !onFl(g[2] + 0.7, mz) : !onFl(mx, g[3] + 0.7); }
             return a === b2 ? null : (vert ? (b2 ? [g[2], g[1], g[2] + 0.015, g[3]] : [g[0] - 0.015, g[1], g[0], g[3]]) : (b2 ? [g[0], g[3], g[2], g[3] + 0.015] : [g[0], g[1] - 0.015, g[2], g[1]])); })() : null;
           function wallBit(y0b, y1b) { if (!oldSkin) { box(B, g[0], g[1], g[2], g[3], y0b, y1b, PC, PM, false, 0, PRIMS.topSides); return; }
             box(B, g[0], g[1], g[2], g[3], y0b, y1b, COL.plaster, MT.plaster, false, 0, PRIMS.topSides); box(B, oldSkin[0], oldSkin[1], oldSkin[2], oldSkin[3], y0b, y1b, EC, EM, false, 0, PRIMS.topSides); }
