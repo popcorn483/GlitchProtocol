@@ -1411,10 +1411,13 @@
     // (v285) and a plaster ceiling rose with a brass pendant in each of its main rooms (not halls, stairs, stores, WCs or kitchens)
     (function () { var L = BC.PH_LABELS; if (!L) return; var BR = hex('#b8954a'), PL = hex('#f2efe8'), SH = hex('#fbf3dc');
       L.forEach(function (r) { var x = r[0], z = r[1], y = r[2], nm = String(r[4] || '');
-        if (!(y > 2 && y < 8) || /corridor|lobby|stair|landing|store|wc|toilet|shower|clean|plant|riser|kitchen|tea point|lift|hall|circulation|void|cupboard|duct/i.test(nm)) return;
+        if (!(y > 2 && y < 13) || /corridor|lobby|stair|landing|store|wc|toilet|shower|clean|plant|riser|kitchen|tea point|lift|hall|circulation|void|cupboard|duct/i.test(nm)) return;
         var cl = 1e9; cols.near(x, z).forEach(function (k) { if (k.dead || (k.kind !== 3 && k.kind !== 4) || k.y0 < y + 2.6 || k.y0 > y + 8) return; var l = cols.local(k, x, z); if (Math.abs(l[0]) <= k.hw + 0.02 && Math.abs(l[1]) <= k.hd + 0.02 && k.y0 < cl) cl = k.y0; });
-        if (cl > 1e8 || cl - y < 3.3) return;
+        if (cl > 1e8 || cl - y < 2.4) return;
         var c = cl - 0.02;
+        if (cl - y < 3.3) {   // (v301: under the top storey's lower ceiling, a flush light - a small rose, a brass ring and an opal glass bowl)
+          FB.add(P.cyl(16, 1, 1, true), M4.trs(x, c - 0.015, z, 0, 0.3, 0.03, 0.3), PL, MT.plaster); FB.add(P.cyl(16, 1, 1, true), M4.trs(x, c - 0.05, z, 0, 0.36, 0.03, 0.36), BR, MT.metal);
+          FB.add(P.cyl(16, 1, 1, true), M4.trs(x, c - 0.12, z, 0, 0.32, 0.12, 0.32), SH, MT.paint); stats.items += 3; return; }
         FB.add(P.cyl(16, 1, 1, true), M4.trs(x, c - 0.02, z, 0, 0.36, 0.04, 0.36), PL, MT.plaster); FB.add(P.cyl(12, 1, 1, true), M4.trs(x, c - 0.05, z, 0, 0.16, 0.04, 0.16), PL, MT.plaster);
         var b = Math.max(y + 2.75, c - 1.0);
         FB.add(PRIMS.topSides, M4.trs(x, (b + c) / 2, z, 0, 0.015, c - b, 0.015), BR, MT.metal);
