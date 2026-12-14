@@ -173,7 +173,8 @@
       //  displays hung across doors and standing off the wall in mid-room: v171)
       function spanOK(lat, w) { for (var k = -w / 2; k <= w / 2 + 1e-6; k += 0.2) { var px = fr[0] + sx * (lat + k), pz = fr[1] + sz * (lat + k);
           if (!hitWall(px - inn[0] * 0.1, pz - inn[1] * 0.1, y) && !hitWall(px - inn[0] * 0.25, pz - inn[1] * 0.25, y)) return false;
-          if (nearDoorway(px + inn[0] * 0.3, pz + inn[1] * 0.3, y, 0.3)) return false; } return true; }
+          if (nearDoorway(px + inn[0] * 0.3, pz + inn[1] * 0.3, y, 0.3)) return false;
+          if (hitWall(px + inn[0] * 0.25, pz + inn[1] * 0.25, y) || hitWall(px + inn[0] * 0.5, pz + inn[1] * 0.5, y)) return false; } return true; }   // (v292: nor a column standing in front of it)
       function clearLat(lat, w) { var lim = Math.max(0, wid / 2 - w / 2 - 0.1); for (var o = 0; o <= 2 * lim + 1e-6; o += 0.25) { var c1 = lat + o, c2 = lat - o;
           if (Math.abs(c1) <= lim && spanOK(c1, w)) return c1; if (o && Math.abs(c2) <= lim && spanOK(c2, w)) return c2; } return null; }
       if (isClass) {
