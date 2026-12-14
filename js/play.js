@@ -206,6 +206,7 @@
   // a cabinet's place: back to a solid stretch of wall (never in a doorway or an opening - there is no wall behind those - nor
   //  narrowing one: a metre of wall each side), 1.6 m clear of every door, of the front wall's board, and of the other cabinets;
   //  the back wall first, then the side walls
+  function wallAt(x, z, y) { var L2 = RP.nearAll(x, z, 0.05); for (var k = 0; k < L2.length; k++) { var c = L2[k]; if (c.kind !== 1 || y < c.y0 || y > c.y1) continue; var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + 0.02 && Math.abs(l[1]) <= c.hd + 0.02) return true; } return false; }
   function solidAt(x, z, y) { var L2 = RP.nearAll(x, z, 0.05); for (var k = 0; k < L2.length; k++) { var c = L2[k]; if ((c.kind !== 1 && c.kind !== 2) || y < c.y0 || y > c.y1) continue; var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + 0.02 && Math.abs(l[1]) <= c.hd + 0.02) return true; } return false; }
   // an opening in this wall (a way in with no door leaf - an open doorway, the end of a screen) within 2.4 m along it: walking along the
   //  wall from the spot (stopping at a corner), any place where nothing stands between the room and the far side of the wall line
@@ -1064,22 +1065,24 @@
     // (the foyer's notice board, kiosk and wardrobe mirror stand back to its walls - a solid stretch, clear of doorways and openings -
     //  facing into the foyer, the nearest first)
     function wallC(x, z, yh) { var L2 = RP.nearAll(x, z, 0.05); for (var k = 0; k < L2.length; k++) { var c = L2[k]; if ((c.kind !== 1 && c.kind !== 2) || yh < c.y0 || yh > c.y1) continue; var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + 0.02 && Math.abs(l[1]) <= c.hd + 0.02) return c; } return null; }
-    function wallSpotNear(cx, cz, y, room, R) { var DL = (W.doors && W.doors.list) || [], best = null, cx0 = cx, cz0 = cz;
+    function wallSpotNear(cx, cz, y, room, R, wallOnly, nm) { var SA = wallOnly ? wallAt : solidAt;   // (nm: only a spot in the room of that name)   // (v303 wallOnly: a screen or a noticeboard hangs on a solid wall, never on glass)
+      var DL = (W.doors && W.doors.list) || [], best = null, cx0 = cx, cz0 = cz;
       for (var k = 0; k < 48; k++) { cx = cx0; cz = cz0; var t = k * Math.PI / 24, n = [Math.sin(t), Math.cos(t)], tg = [n[1], -n[0]], f = -1;
         for (var q = 0.8; q < R; q += 0.05) if (solidAt(cx + n[0] * q, cz + n[1] * q, y + 1.0)) { f = q; break; }
-        if (f < 0) continue; var fd = f;
+        if (f < 0 || !SA(cx + n[0] * f, cz + n[1] * f, y + 1.0)) continue; var fd = f;
         // (v270: squared to the wall it meets - its face's own normal, not the ray's - so it stands in line with the room's desks and
         //  units round the walls, not skewed across a corner)
         var wc = wallC(cx + n[0] * f, cz + n[1] * f, y + 1.0); if (wc) { var wn = wc.hw >= wc.hd ? [wc.sa, wc.ca] : [wc.ca, -wc.sa]; if (wn[0] * n[0] + wn[1] * n[1] < 0) wn = [-wn[0], -wn[1]];
-          if (wn[0] * n[0] + wn[1] * n[1] > 0.6) { var hx = cx + n[0] * f, hz = cz + n[1] * f; n = wn; tg = [n[1], -n[0]]; f = 0; for (var q2 = -0.6; q2 < 0.6; q2 += 0.02) if (solidAt(hx - n[0] * q2, hz - n[1] * q2, y + 1.0)) f = q2; cx = hx - n[0] * (f + 0.02); cz = hz - n[1] * (f + 0.02); f = 0; } }
+          if (wn[0] * n[0] + wn[1] * n[1] > 0.6) { var hx = cx + n[0] * f, hz = cz + n[1] * f; n = wn; tg = [n[1], -n[0]]; f = 0; for (var q2 = -0.6; q2 < 0.6; q2 += 0.02) if (SA(hx - n[0] * q2, hz - n[1] * q2, y + 1.0)) f = q2; cx = hx - n[0] * (f + 0.02); cz = hz - n[1] * (f + 0.02); f = 0; } }
         var px = cx + n[0] * (f - 0.33), pz = cz + n[1] * (f - 0.33);
-        if ([-0.8, -0.4, 0, 0.4, 0.8].some(function (o) { return !solidAt(px + n[0] * 0.5 + tg[0] * o, pz + n[1] * 0.5 + tg[1] * o, y + 1.0); })) { cx = cx0; cz = cz0; continue; }
+        if ([-0.8, -0.4, 0, 0.4, 0.8].some(function (o) { return !SA(px + n[0] * 0.5 + tg[0] * o, pz + n[1] * 0.5 + tg[1] * o, y + 1.0); })) { cx = cx0; cz = cz0; continue; }
         // (its desk's footprint and the floor in front of it clear of the room's own furniture)
         if ([-0.55, 0, 0.55].some(function (o) { return [0, 0.3, 0.75].some(function (dp) { var qx = px + tg[0] * o - n[0] * dp, qz = pz + tg[1] * o - n[1] * dp;
             return RP.nearAll(qx, qz, 0.05).some(function (c) { if (c.kind !== 7 || c.game || c.y1 <= y + 0.1 || c.y0 >= y + 1.8) return false; var l = W.cols.local(c, qx, qz); return Math.abs(l[0]) <= c.hw + 0.05 && Math.abs(l[1]) <= c.hd + 0.05; }); }); })) { cx = cx0; cz = cz0; continue; }
         if (DL.some(function (d) { return Math.abs(d.y - y) < 1 && Math.hypot(d.x - px, d.z - pz) < 1.6 + d.len / 2; }) || openingNear(px, pz, y, n, tg)) continue;
         if (TAKEN.some(function (o) { return Math.abs(o[1] - y) < 1 && Math.hypot(o[0] - px, o[2] - pz) < 1.8; })) continue;
         if (!standOK(px, pz, y, room, 0.35)) continue;
+        if (nm && BC.roomAt && BC.roomAt(px, y + 0.3, pz) !== nm) continue;
         if (!best || fd < best.f) best = { f: fd, p: [px, floorAt(px, pz, y + 0.3), pz], ry: Math.atan2(-n[0], -n[1]) }; }
       cx = cx0; cz = cz0;
       return best; }
@@ -1133,6 +1136,31 @@
     //  glint and a few sparkles round it until you have found it (js/play.js drawEgg)
     var EGGKIND = { ergslive: 'tv', ctfpc: 'pc', dtapp: 'pc', byteception: 'pc', newsletter: 'board', mug: 'mug', wilde: 'plaque', medallion: 'kit', rowers: 'oars',
       goldball: 'goldball', duck: 'duck', biscuits: 'tin', printer: 'printer', socks: 'lost', wifi: 'wap' };
+    // (v303) a thing that belongs on a desk goes on a real one in its room: a PC egg is one of the room's own computers, its screen
+    //  showing the app; the printer's note is stuck on the room's own copier; the mug, the duck and the biscuit tin stand on a free
+    //  patch of a real desk, worktop or table, clear of the screens, keyboards and papers already on it and back from its edges.
+    //  Only a room with none of these gets the thing on its own stand by the wall
+    var USEDF = [];
+    function inRoomOf(x, y, z, rr) { if (Math.abs(y - rr[2]) > 0.5) return false; var b = rr[4];
+      if (b && b.length >= 4) return x > Math.min(b[0], b[2]) - 0.3 && x < Math.max(b[0], b[2]) + 0.3 && z > Math.min(b[1], b[3]) - 0.3 && z < Math.max(b[1], b[3]) + 0.3 && (!BC.roomAt || BC.roomAt(x, y + 0.3, z) === rr[3] || BC.roomAt(x, y + 0.3, z) == null);
+      return Math.hypot(x - rr[0], z - rr[1]) < 8 && (!BC.roomAt || BC.roomAt(x, y + 0.3, z) === rr[3]); }
+    function nearestOf(L, rr, h) { var best = null, bd = 1e9; L.forEach(function (m) { if (USEDF.indexOf(m) >= 0 || !inRoomOf(m[0], m[2] - h, m[1], rr)) return; var d = Math.hypot(m[0] - rr[0], m[1] - rr[1]); if (d < bd) { bd = d; best = m; } }); if (best) USEDF.push(best); return best; }
+    function topSpot(rr, rad, hmin) { var best = null, OT = BC.ONTOP || [];
+      (BC.TOPS || []).forEach(function (t) { var h = t[2] - rr[2]; if (h < hmin || h > 1.05 || !inRoomOf(t[0], rr[2], t[1], rr)) return;
+        var ca = Math.cos(t[3]), sa = Math.sin(t[3]), R0 = Math.hypot(t[4], t[5]) + 1, NB = OT.filter(function (q) { return Math.abs(q[2] - t[2]) < 0.06 && Math.hypot(q[0] - t[0], q[1] - t[1]) < R0; });
+        for (var u = -t[4] + rad + 0.03; u <= t[4] - rad - 0.03 + 1e-6; u += 0.04) for (var v = -t[5] + rad + 0.03; v <= t[5] - rad - 0.03 + 1e-6; v += 0.04) {
+          var x = t[0] + u * ca + v * sa, z = t[1] - u * sa + v * ca, cl = 0.4;
+          for (var i = 0; i < NB.length; i++) { var q = NB[i], dx = x - q[0], dz = z - q[1], qc = Math.cos(q[5]), qs = Math.sin(q[5]), lx = Math.abs(dx * qc - dz * qs) - q[3], lz = Math.abs(dx * qs + dz * qc) - q[4];
+            cl = Math.min(cl, Math.hypot(Math.max(lx, 0), Math.max(lz, 0)) + Math.min(Math.max(lx, lz), 0) - rad); }
+          if (cl < 0.015) continue;
+          var sc = cl * 10 - Math.hypot(x - rr[0], z - rr[1]) * 0.02;
+          if (!best || sc > best.sc) best = { sc: sc, p: [x, t[2], z], ry: t[3] }; } });
+      if (best) OT.push([best.p[0], best.p[2], best.p[1], rad, rad, 0]); return best; }
+    function onFurn(K, rr) {
+      if (K === 'pc') { var m = nearestOf(BC.MONS || [], rr, 0.74); if (m) return { p: [m[0], m[2], m[1]], ry: m[3], mon: m[4] }; }
+      if (K === 'printer') { var c = nearestOf(BC.COPIERS || [], rr, 0); if (c) return { p: [c[0], c[2], c[1]], ry: c[3], copier: c[4] || 1.06 }; }
+      if (K === 'mug' || K === 'duck' || K === 'tin' || K === 'pc') { var t = topSpot(rr, K === 'tin' ? 0.12 : K === 'pc' ? 0.34 : 0.08, K === 'tin' ? 0.35 : 0.6); if (t) return { p: t.p, ry: t.ry, top: true }; }
+      return null; }
     EG.forEach(function (e) {
       var at = null;
       if (e[2] === '@castle' && CASTLE) at = outside(CASTLE.x + 4, CASTLE.z + 14);
@@ -1140,14 +1168,15 @@
       else if (e[2] === '@rowers') { var Rw = scenePts().pontoon; if (Rw) at = outside(Rw[0], Rw[1]); }   // (on the hard standing above the pontoon, where the crew pass)
       else if (e[2] === '@rugby') { var rg = RELAYS.filter(function (r) { return r.id === 'rugby'; })[0]; if (rg) at = outside(rg.x - 4, rg.z + 3); }
       else { var rr0 = roomsNamed(e[2], e[3] || null)[0];   // (indoors: on a little stand back against a solid stretch of the room's wall, not floating in the middle of it)
-        if (rr0) { var rm0 = BC.roomAt ? BC.roomAt(rr0[0], rr0[2], rr0[1]) : null, ws = wallSpotNear(rr0[0], rr0[1], rr0[2], rm0, 9); if (ws) at = { p: take(ws.p), ry: ws.ry, room: e[2], inside: true }; }
+        if (rr0) { var of = onFurn(EGGKIND[e[0]], rr0); if (of) { at = { p: take(of.p), ry: of.ry, room: e[2], inside: true }; at.mon = of.mon; at.copier = of.copier; at.top = of.top; } }
+        if (rr0 && !at) { var rm0 = BC.roomAt ? BC.roomAt(rr0[0], rr0[2], rr0[1]) : null, ws = wallSpotNear(rr0[0], rr0[1], rr0[2], rm0, 16, /^(tv|board|wap)$/.test(EGGKIND[e[0]] || ''), e[2]); if (ws) at = { p: take(ws.p), ry: ws.ry, room: e[2], inside: true }; }
         if (!at) { var rf = roomByName(e[2]).filter(function (q) { return e[3] == null || Math.abs(q.y - e[3]) < 0.5; })[0];   // (v270: else against the fitted room's own walls, as the stations are - never loose in the middle)
           if (rf) { var rmf = BC.roomAt ? BC.roomAt(rf.x, rf.y, rf.z) : null, cp = cabinetSpot(rf, rmf); if (cp) at = { p: take([cp[0], cp[1], cp[2]]), ry: cp[3] != null ? cp[3] : Math.atan2(rf.x - cp[0], rf.z - cp[2]), room: e[2], inside: true }; } }
         if (!at) { USED_ROOM = {}; at = roomSpot(e[2], e[3], null, 1.3 + EGGS.length); } }
-      if (at) EGGS.push({ id: e[0], name: e[1], url: e[4], btn: e[5], lines: e[6], x: at.p[0], y: at.p[1], z: at.p[2], ry: at.ry || 0, kind: EGGKIND[e[0]] || 'shelf', inside: !!at.inside });
+      if (at) EGGS.push({ id: e[0], name: e[1], url: e[4], btn: e[5], lines: e[6], x: at.p[0], y: at.p[1], z: at.p[2], ry: at.ry || 0, kind: EGGKIND[e[0]] || 'shelf', inside: !!at.inside, mon: at.mon || null, copier: at.copier || 0, top: !!at.top });
     });
     // (the ones that stand on the floor are solid: the desk, the copier, the box, the plinth)
-    EGGS.forEach(function (o) { var d = { pc: [0.5, 0.3, -0.03, 0.78], printer: [0.31, 0.29, -0.02, 1.03], lost: [0.31, 0.21, -0.08, 0.4], plaque: [0.3, 0.2, 0, 0.9] }[o.kind]; if (!d || !W.cols) return;
+    EGGS.forEach(function (o) { var d = { pc: [0.5, 0.3, -0.03, 0.78], printer: [0.31, 0.29, -0.02, 1.03], lost: [0.31, 0.21, -0.08, 0.4], plaque: [0.3, 0.2, 0, 0.9] }[o.kind]; if (!d || !W.cols || o.mon || o.copier || o.top) return;
       var c = W.cols.add(o.x + Math.sin(o.ry) * d[2], o.z + Math.cos(o.ry) * d[2], d[0], d[1], o.ry, o.y, o.y + d[3], 7); c.game = true; });
   }
 
@@ -2252,6 +2281,17 @@
       B(0, 2.05, -0.3, 1.3, 0.76, 0.05, [0.06, 0.06, 0.07]); B(0, 2.05, -0.272, 1.2, 0.66, 0.01, [0.05, 0.22, 0.12], 0.9);
       B(-0.28, 2.18, -0.265, 0.36, 0.14, 0.004, [1, 1, 1], 1.4); B(0.28, 2.18, -0.265, 0.36, 0.14, 0.004, [1, 0.8, 0.2], 1.4); B(0, 1.92, -0.265, 0.7, 0.1, 0.004, [0.7, 1, 0.8], 1.1);
       hot = [0, 2.05, -0.25]; }
+    else if (k === 'pc' && o.mon) {   // (v303) one of the room's own computers: its screen showing the app (the screen faces local +x)
+      var sc0 = o.id === 'ctfpc' ? [0.05, 0.35, 0.12] : o.id === 'dtapp' ? [0.15, 0.35, 0.8] : [0.5 + 0.5 * Math.sin(T * 3), 0.5 + 0.5 * Math.sin(T * 3 + 2), 0.5 + 0.5 * Math.sin(T * 3 + 4)];
+      if (o.mon === 'cg') { B(0.0185, 0.40, 0, 0.002, 0.33, 0.51, sc0, 1.1); B(0.0195, 0.48, 0, 0.001, 0.04, 0.34, [1, 1, 1], 1.3); hot = [0.05, 0.4, 0]; }
+      else if (o.mon === 'imac') { B(0.0085, 0.38, 0, 0.002, 0.326, 0.52, sc0, 1.1); B(0.0098, 0.46, 0, 0.001, 0.04, 0.34, [1, 1, 1], 1.3); hot = [0.04, 0.38, 0]; }
+      else { B(0.0132, 0.286, 0, 0.002, 0.298, 0.51, sc0, 1.1); B(0.0145, 0.36, 0, 0.001, 0.04, 0.34, [1, 1, 1], 1.3); hot = [0.04, 0.29, 0]; } }
+    else if (k === 'printer' && o.copier) {   // (v303) the room's own copier: the sticky note on its lid (the copier's front is local +x)
+      var ct = o.copier > 0.5 ? o.copier : 1.06; B(0.1, ct + 0.002, 0.08, 0.08, 0.003, 0.08, [1, 0.92, 0.3], 0, 0.3); B(0.1, ct + 0.0045, 0.08, 0.05, 0.001, 0.008, [0.2, 0.2, 0.6], 0, 0.3); hot = [0.1, ct + 0.02, 0.08]; }
+    else if (k === 'pc' && o.top) {   // (v303) a PC set down on a real desk in the room, its screen on
+      B(0, 0.01, -0.1, 0.2, 0.02, 0.16, [0.15, 0.15, 0.17]); B(0, 0.11, -0.12, 0.04, 0.2, 0.03, [0.15, 0.15, 0.17]); B(0, 0.31, -0.12, 0.58, 0.36, 0.03, [0.08, 0.08, 0.09]);
+      var sc1 = o.id === 'ctfpc' ? [0.05, 0.35, 0.12] : o.id === 'dtapp' ? [0.15, 0.35, 0.8] : [0.5 + 0.5 * Math.sin(T * 3), 0.5 + 0.5 * Math.sin(T * 3 + 2), 0.5 + 0.5 * Math.sin(T * 3 + 4)];
+      B(0, 0.31, -0.103, 0.53, 0.31, 0.005, sc1, 1.1); B(0, 0.4, -0.099, 0.36, 0.04, 0.003, [1, 1, 1], 1.3); B(0, 0.008, 0.12, 0.44, 0.015, 0.14, [0.2, 0.2, 0.22]); hot = [0, 0.31, -0.06]; }
     else if (k === 'pc') {   // a PC on a little desk against the wall, its screen on
       desk(); B(0, 0.76, -0.16, 0.2, 0.02, 0.16, [0.15, 0.15, 0.17]); B(0, 0.86, -0.18, 0.04, 0.2, 0.03, [0.15, 0.15, 0.17]);
       B(0, 1.06, -0.18, 0.58, 0.36, 0.03, [0.08, 0.08, 0.09]);
@@ -2263,10 +2303,10 @@
       [[-0.32, 1.66, [1, 1, 0.95]], [0.3, 1.7, [0.95, 0.85, 0.4]], [-0.34, 1.3, [0.6, 0.8, 1]], [0.33, 1.3, [1, 0.7, 0.75]]].forEach(function (q) { B(q[0], q[1], -0.292, 0.28, 0.24, 0.004, q[2]); });
       B(0, 1.5, -0.29, 0.3, 0.4, 0.004, [1, 1, 1], 0.3); B(0, 1.64, -0.288, 0.24, 0.05, 0.002, [0.12, 0.35, 0.75], 0.4); hot = [0, 1.5, -0.27]; }
     else if (k === 'mug' || k === 'duck' || k === 'tin') {   // on a little shelf on the wall
-      shelf(1.12); var y0 = 1.135;
-      if (k === 'mug') { C(0, y0 + 0.055, -0.2, 0.09, 0.11, 0.09, [0.96, 0.96, 0.94]); C(0, y0 + 0.105, -0.2, 0.075, 0.005, 0.075, [0.28, 0.15, 0.08]); B(0.06, y0 + 0.055, -0.2, 0.02, 0.06, 0.02, [0.96, 0.96, 0.94]); B(0, y0 + 0.06, -0.153, 0.05, 0.04, 0.002, [0.8, 0.1, 0.15]); B(-0.08, y0 + 0.02, -0.15, 0.07, 0.07, 0.003, [1, 0.92, 0.3]); hot = [0, y0 + 0.08, -0.2]; }
-      else if (k === 'duck') { S(0, y0 + 0.06, -0.2, 0.15, 0.11, 0.12, [1, 0.86, 0.15]); S(0.04, y0 + 0.15, -0.2, 0.08, 0.08, 0.08, [1, 0.86, 0.15]); B(0.09, y0 + 0.145, -0.2, 0.05, 0.02, 0.035, [1, 0.5, 0.1]); B(0, y0 + 0.07, -0.2, 0.155, 0.04, 0.125, [0.9, 1, 0.2], 0.3); hot = [0, y0 + 0.1, -0.2]; }
-      else { C(0, y0 + 0.07, -0.2, 0.22, 0.14, 0.22, [0.7, 0.12, 0.14]); C(0, y0 + 0.145, -0.2, 0.225, 0.01, 0.225, [0.85, 0.75, 0.3]); B(0, y0 + 0.07, -0.088, 0.12, 0.06, 0.003, [0.95, 0.92, 0.85]); hot = [0, y0 + 0.08, -0.2]; } }
+      var y0 = 1.135, zq = -0.2; if (o.top) { y0 = 0; zq = 0; } else shelf(1.12);   // (v303: on a real desk's top where the room has one)
+      if (k === 'mug') { C(0, y0 + 0.055, zq, 0.09, 0.11, 0.09, [0.96, 0.96, 0.94]); C(0, y0 + 0.105, zq, 0.075, 0.005, 0.075, [0.28, 0.15, 0.08]); B(0.06, y0 + 0.055, zq, 0.02, 0.06, 0.02, [0.96, 0.96, 0.94]); B(0, y0 + 0.06, zq + 0.047, 0.05, 0.04, 0.002, [0.8, 0.1, 0.15]); B(-0.08, y0 + 0.002, zq + 0.07, 0.07, 0.003, 0.07, [1, 0.92, 0.3]); hot = [0, y0 + 0.08, zq]; }
+      else if (k === 'duck') { S(0, y0 + 0.06, zq, 0.15, 0.11, 0.12, [1, 0.86, 0.15]); S(0.04, y0 + 0.15, zq, 0.08, 0.08, 0.08, [1, 0.86, 0.15]); B(0.09, y0 + 0.145, zq, 0.05, 0.02, 0.035, [1, 0.5, 0.1]); B(0, y0 + 0.07, zq, 0.155, 0.04, 0.125, [0.9, 1, 0.2], 0.3); hot = [0, y0 + 0.1, zq]; }
+      else { C(0, y0 + 0.07, zq, 0.22, 0.14, 0.22, [0.7, 0.12, 0.14]); C(0, y0 + 0.145, zq, 0.225, 0.01, 0.225, [0.85, 0.75, 0.3]); B(0, y0 + 0.07, zq + 0.112, 0.12, 0.06, 0.003, [0.95, 0.92, 0.85]); hot = [0, y0 + 0.08, zq]; } }
     else if (k === 'printer') {   // the copier against the wall, a sticky note on its lid
       B(0, 0.5, -0.02, 0.62, 1.0, 0.58, [0.86, 0.87, 0.88]); B(0, 1.01, -0.02, 0.62, 0.03, 0.58, [0.3, 0.32, 0.35]); B(0, 0.7, 0.27, 0.5, 0.06, 0.01, [0.2, 0.2, 0.22]);
       B(0.18, 0.92, 0.272, 0.12, 0.06, 0.004, [0.2, 0.6, 1], 0.8); B(-0.15, 1.03, 0.1, 0.08, 0.004, 0.08, [1, 0.92, 0.3]); B(0.05, 0.3, 0.27, 0.5, 0.1, 0.01, [0.75, 0.76, 0.78]); hot = [0, 1.05, 0.05]; }

@@ -139,7 +139,7 @@
       bx(VS, x - e[0] * 0.012, h + 0.1, z, 0.008, 0.035, 0.11, 0.001); bx(VS, x + e[0] * 0.011, h + 0.1, z, 0.008, 0.035, 0.11, 0.001);
       tube(VS, [x + e[0] * 0.07, h + 0.075, z], [x + e[0] * 0.16, h + 0.075, z], 0.009, 8, true); tube(VS, [x + e[0] * 0.16, h + 0.075, z - 0.11], [x + e[0] * 0.16, h + 0.075, z + 0.11], 0.006, 6, false);
       [-1, 1].forEach(function (s) { put(VS, L([[0, -0.012], [0.012, -0.006], [0.013, 0], [0.012, 0.006], [0, 0.012]], 8), x + e[0] * 0.16, h + 0.075, z + s * 0.115); }); });
-    return (cache[k] = M([[T, '#cfae7e', 'veneer'], [F, '#46596a', 'paint'], [S, '#b49a72', 'veneer'], [V, '#2d4f73', 'paint'], [VS, '#b8bcc0', 'steel']])); }
+    var mo = (cache[k] = M([[T, '#cfae7e', 'veneer'], [F, '#46596a', 'paint'], [S, '#b49a72', 'veneer'], [V, '#2d4f73', 'paint'], [VS, '#b8bcc0', 'steel']])); mo.open = 1; return mo; }
   function pillarDrill() { if (cache.drill) return cache.drill; var B = new Prim(), C = new Prim(), H = new Prim(), S = new Prim(), K = new Prim();
     bx(B, 0.05, 0, 0, 0.5, 0.07, 0.36, 0.01);                                                                        // the base plate
     tube(C, [-0.09, 0.07, 0], [-0.09, 1.62, 0], 0.042, 14, true);                                                   // the column
@@ -277,7 +277,7 @@
   function gymBench(Ln) { var k = 'gb' + Ln.toFixed(1); if (cache[k]) return cache[k]; var T = new Prim(), F = new Prim(), R = new Prim();
     bx(T, 0, 0.29, 0, 0.24, 0.04, Ln, 0.01); bx(F, 0, 0.2, 0, 0.07, 0.07, Ln - 0.3, 0.006);   // the plank, the beam under it
     [-1, 1].forEach(function (e) { var z = e * (Ln / 2 - 0.3); bx(F, 0, 0.02, z, 0.34, 0.27, 0.05, 0.006); bx(R, 0, 0, z, 0.36, 0.02, 0.07, 0.006); });   // the legs, rubber feet
-    return (cache[k] = M([[T, '#d7b98d', 'veneer'], [F, '#b28b5c', 'veneer'], [R, '#222426', 'plastic']])); }
+    var mo = (cache[k] = M([[T, '#d7b98d', 'veneer'], [F, '#b28b5c', 'veneer'], [R, '#222426', 'plastic']])); mo.open = 1; return mo; }
   function vaultBox() { if (cache.vault) return cache.vault; var W = new Prim(), G = new Prim(), Pd = new Prim(), y = 0, bw = 0.62, bd = 1.5;
     for (var k = 0; k < 5; k++) { var h = k ? 0.17 : 0.24, tw = bw - 0.035, td = bd - 0.05; frustum(W, y + 0.004, bw, bd, tw, td, h - 0.008); frustum(G, y, bw - 0.006, bd - 0.01, bw - 0.006, bd - 0.01, 0.006); y += h; bw = tw; bd = td; }
     bx(Pd, 0, y, 0, bd + 0.02, 0.07, bw + 0.02, 0.03);   // the padded top
@@ -375,7 +375,7 @@
   function steelTable(w, d) { var k = ['st', w, d].join('_'); if (cache[k]) return cache[k]; var T = new Prim(), F = new Prim();
     bx(T, 0, 0.86, 0, d, 0.04, w, 0.006); bx(T, 0, 0.2, 0, d - 0.08, 0.02, w - 0.08, 0.004);   // top, undershelf
     [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { tube(F, [e[0] * (d / 2 - 0.05), 0, e[1] * (w / 2 - 0.05)], [e[0] * (d / 2 - 0.05), 0.86, e[1] * (w / 2 - 0.05)], 0.02, 8, true); });
-    return (cache[k] = M([[T, '#c9cdd1', 'steel'], [F, '#b3b8bc', 'steel']])); }
+    var mo = (cache[k] = M([[T, '#c9cdd1', 'steel'], [F, '#b3b8bc', 'steel']])); mo.open = 1; return mo; }
   function fridge() { if (cache.fridge) return cache.fridge; var B = new Prim(), H = new Prim(), D = new Prim();
     bx(B, 0, 0.08, 0, 0.8, 1.95, 0.7, 0.01); bx(B, 0.401, 1.75, 0, 0.004, 0.003, 0.66, 0.001);
     tube(H, [0.44, 0.9, 0.26], [0.44, 1.6, 0.26], 0.012, 8, true); [0.95, 1.55].forEach(function (y) { tube(H, [0.4, y, 0.26], [0.44, y, 0.26], 0.008, 6, false); });
@@ -406,7 +406,7 @@
     bx(Bd, -0.205, 1.2, 0, 0.018, 0.14, Ln, 0.004);                                                              // the hook rail
     for (var hz = -Ln / 2 + 0.15; hz < Ln / 2 - 0.1; hz += 0.3) { tube(H, [-0.195, 1.27, hz], [-0.12, 1.3, hz], 0.007, 6, false); put(H, L([[0, -0.012], [0.012, 0], [0, 0.012]], 6), -0.12, 1.3, hz); }   // coat hooks
     bx(Bd, -0.1, 1.72, 0, 0.24, 0.018, Ln, 0.004);                                                               // the shelf over them
-    return (cache[k] = M([[Sl, '#c99a5b', 'veneer'], [F, '#8c9399', 'paint'], [Bd, '#c99a5b', 'veneer'], [H, '#c9ccd0', 'steel']])); }
+    var mo = (cache[k] = M([[Sl, '#c99a5b', 'veneer'], [F, '#8c9399', 'paint'], [Bd, '#c99a5b', 'veneer'], [H, '#c9ccd0', 'steel']])); mo.open = 1; return mo; }
   function digiPiano() { if (cache.dpiano) return cache.dpiano; var B = new Prim(), Wk = new Prim(), Bk = new Prim(), D = new Prim();   // a digital piano on its own stand (you sit on +x)
     [-1, 1].forEach(function (e) { bx(B, -0.02, 0, e * 0.66, 0.34, 0.72, 0.04, 0.008); });                 // the side panels
     bx(B, -0.15, 0.2, 0, 0.02, 0.5, 1.28, 0.004); bx(B, 0.0, 0.07, 0, 0.26, 0.04, 1.28, 0.004);              // the back panel, the pedal board
@@ -465,18 +465,19 @@
     [-1, 1].forEach(function (e) { tube(T, [0.2, 0.26, 0], [0.2, 0.26, e * 0.07], 0.006, 6, true); bx(T, 0.2, 0.25, e * 0.08, 0.03, 0.02, 0.012, 0.004); });   // the lever handles
     return (cache.lsink = M([[S, '#1f2326', 'tile'], [I, '#26292c', 'tile'], [T, '#d6d9dc', 'steel']])); }
   // ---- (v269) the small things of a working school, reused everywhere: paperwork, bins ----
-  function deskClutter(seed) { var k = 'dc' + seed; if (cache[k]) return cache[k]; var Pp = new Prim(), Tr = new Prim(), B1 = new Prim(), B2 = new Prim(), Mg = new Prim(), Pn = new Prim(), rn = rnd(seed + 17);
-    var nSt = 1 + Math.floor(rn() * 3);   // stacks of A4, each sheet a little askew; a two-tier letter tray; ring binders; a mug; a pot of pens
-    for (var q = 0; q < nSt; q++) { var h = 0.01 + rn() * 0.04, x = -0.05 + rn() * 0.12, z = -0.18 + q * 0.24; put(Pp, rbox(0.21, h, 0.297, 0.001, 1), x, 0, z, (rn() - 0.5) * 0.4);
+  function deskClutter(seed, sm) { var k = 'dc' + seed + (sm ? 's' : ''); if (cache[k]) return cache[k]; var Pp = new Prim(), Tr = new Prim(), B1 = new Prim(), B2 = new Prim(), Mg = new Prim(), Pn = new Prim(), rn = rnd(seed + 17);   // (v303 sm: a smaller lot - one pile of papers, the mug, the pens - for a desk with little room)
+    var nSt = sm ? 1 : 1 + Math.floor(rn() * 3);   // stacks of A4, each sheet a little askew; a two-tier letter tray; ring binders; a mug; a pot of pens
+    for (var q = 0; q < nSt; q++) { var h = 0.01 + rn() * 0.04, x = -0.05 + rn() * 0.12, z = sm ? -0.04 : -0.18 + q * 0.24; if (sm) x = Math.min(x, 0.0); put(Pp, rbox(0.21, h, 0.297, 0.001, 1), x, 0, z, (rn() - 0.5) * 0.4);
       if (rn() < 0.6) put(Pp, rbox(0.21, 0.002, 0.297, 0.0005, 1), x + 0.02, h, z + 0.01, (rn() - 0.5) * 0.9); }
-    if (rn() < 0.7) { bx(Tr, -0.1, 0, 0.28, 0.33, 0.012, 0.25, 0.004); bx(Tr, -0.1, 0.07, 0.28, 0.33, 0.012, 0.25, 0.004); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { cube(Tr, -0.1 + e[0] * 0.155 - 0.004, 0, 0.28 + e[1] * 0.115 - 0.004, -0.1 + e[0] * 0.155 + 0.004, 0.08, 0.28 + e[1] * 0.115 + 0.004); });
+    if (rn() < 0.7 && !sm) { bx(Tr, -0.1, 0, 0.28, 0.33, 0.012, 0.25, 0.004); bx(Tr, -0.1, 0.07, 0.28, 0.33, 0.012, 0.25, 0.004); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { cube(Tr, -0.1 + e[0] * 0.155 - 0.004, 0, 0.28 + e[1] * 0.115 - 0.004, -0.1 + e[0] * 0.155 + 0.004, 0.08, 0.28 + e[1] * 0.115 + 0.004); });
       put(Pp, rbox(0.21, 0.015, 0.297, 0.001, 1), -0.1, 0.012, 0.28, Math.PI / 2); }
-    var nb = Math.floor(rn() * 4); for (q = 0; q < nb; q++) cube(q % 2 ? B1 : B2, -0.2, 0, -0.42 + q * 0.055, 0.08, 0.31, -0.37 + q * 0.055);   // binders standing on end
-    put(Mg, L([[0, 0], [0.04, 0], [0.042, 0.095], [0.038, 0.095], [0.036, 0.008], [0, 0.008]], 14), 0.12, 0, 0.33);   // a mug and its handle
-    var hdl = []; for (q = 0; q <= 6; q++) { var tt = -Math.PI / 2 + q / 6 * Math.PI; hdl.push([0.12 + 0.042 + Math.cos(tt) * 0.026, 0.05 + Math.sin(tt) * 0.026, 0.33]); }
+    var nb = sm ? 0 : Math.floor(rn() * 4); for (q = 0; q < nb; q++) cube(q % 2 ? B1 : B2, -0.2, 0, -0.42 + q * 0.055, 0.08, 0.31, -0.37 + q * 0.055);   // binders standing on end
+    var mz = sm ? 0.19 : 0.33, pz0 = sm ? -0.24 : -0.32;
+    put(Mg, L([[0, 0], [0.04, 0], [0.042, 0.095], [0.038, 0.095], [0.036, 0.008], [0, 0.008]], 14), 0.12, 0, mz);   // a mug and its handle
+    var hdl = []; for (q = 0; q <= 6; q++) { var tt = -Math.PI / 2 + q / 6 * Math.PI; hdl.push([0.12 + 0.042 + Math.cos(tt) * 0.026, 0.05 + Math.sin(tt) * 0.026, mz]); }
     for (q = 0; q < 6; q++) tube(Mg, hdl[q], hdl[q + 1], 0.005, 5, false);
-    put(Tr, L([[0, 0], [0.035, 0], [0.035, 0.1], [0.031, 0.1], [0.031, 0.006], [0, 0.006]], 12), 0.13, 0, -0.32);   // the pen pot
-    [[0.01, 0.0, '#c0262d'], [-0.008, 0.01, '#2f6fb3'], [0.0, -0.012, '#1d1f22']].forEach(function (pq, i) { tube(Pn, [0.13 + pq[0], 0.02, -0.32 + pq[1]], [0.13 + pq[0] * 2.5, 0.16, -0.32 + pq[1] * 2.5], 0.004, 5, true); });
+    put(Tr, L([[0, 0], [0.035, 0], [0.035, 0.1], [0.031, 0.1], [0.031, 0.006], [0, 0.006]], 12), 0.13, 0, pz0);   // the pen pot
+    [[0.01, 0.0, '#c0262d'], [-0.008, 0.01, '#2f6fb3'], [0.0, -0.012, '#1d1f22']].forEach(function (pq, i) { tube(Pn, [0.13 + pq[0], 0.02, pz0 + pq[1]], [0.13 + pq[0] * 2.5, 0.16, pz0 + pq[1] * 2.5], 0.004, 5, true); });
     var cs = ['#2f6fb3', '#c0262d', '#2f7a3d', '#d9a441'], ci2 = Math.floor(rn() * 4);
     return (cache[k] = M([[Pp, '#f4f3ef', 'paint'], [Tr, '#2a2d31', 'plastic'], [B1, cs[ci2], 'plastic'], [B2, cs[(ci2 + 2) % 4], 'plastic'], [Mg, ['#f2efe6', '#c0262d', '#2f5d9a'][seed % 3], 'ceramic'], [Pn, '#3a4f8a', 'plastic']])); }
   function wasteBin() { if (cache.wbin) return cache.wbin; var B = new Prim();
@@ -493,7 +494,7 @@
     [0.2, 0.42].forEach(function (y) { cube(G, -d / 2 + 0.049, y, w / 2 - 0.47, -d / 2 + 0.051, y + 0.004, w / 2 - 0.07); });   // its drawer lines
     [0.13, 0.33, 0.56].forEach(function (y) { tube(H, [-d / 2 + 0.03, y, w / 2 - 0.33], [-d / 2 + 0.03, y, w / 2 - 0.21], 0.006, 6, true); });   // the handles
     put(G, L([[0, h + 0.0005], [0.03, h + 0.0005], [0.03, h + 0.001], [0, h + 0.001]], 12), -0.25, 0, -w / 2 + 0.2);   // the cable grommet
-    return (cache[k] = M([[T, '#5a3b26', 'veneer'], [Pn, '#4d321f', 'veneer'], [Ped, '#4d321f', 'veneer'], [H, '#c9ccd0', 'steel'], [G, '#1d1f22', 'plastic']])); }
+    var mo = (cache[k] = M([[T, '#5a3b26', 'veneer'], [Pn, '#4d321f', 'veneer'], [Ped, '#4d321f', 'veneer'], [H, '#c9ccd0', 'steel'], [G, '#1d1f22', 'plastic']])); mo.open = 1; return mo; }
   function deskPhone() { if (cache.phone) return cache.phone; var B = new Prim(), K = new Prim(), S = new Prim();   // a desk phone (its keypad toward +x... the user on -x)
     var base = remap(rbox(0.19, 0.05, 0.21, 0.01, 1), function (v) { var c = Math.cos(0.2), s2 = Math.sin(0.2); return [v[0] * c - v[1] * s2, v[0] * s2 + v[1] * c, v[2]]; }); put(B, base, 0, 0.01, 0);
     bx(B, 0.02, 0.06, 0.06, 0.05, 0.03, 0.2, 0.012); for (var r = 0; r < 4; r++) for (var c2 = 0; c2 < 3; c2++) cube(K, -0.06 + r * 0.025, 0.05 + r * 0.004, -0.06 + c2 * 0.025, -0.045 + r * 0.025, 0.056 + r * 0.004, -0.045 + c2 * 0.025);

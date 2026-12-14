@@ -11,6 +11,60 @@
     var WOOD = hex('#c9b48e'), WOOD2 = hex('#b9a27c'), LEG = hex('#555a60'), GREYT = hex('#3d4248'), WHITE = hex('#eceae4'), BLACK = hex('#121416'),
       DARK = hex('#2a2d31'), STEEL = hex('#b7bcc1'), CHAIRS = ['#2b4766', '#33373d', '#2b4766', '#3c4147'].map(hex), SOFA = [hex('#3b6e8f'), hex('#8f4a3b'), hex('#4f7a3a')];
     var stats = { rooms: 0, items: 0 };
+    // (v303, tests only - ?furnaudit: every part set down is filed with the piece it belongs to, for tools/audit/clip.js to find the
+    //  pieces that run into one another or into the walls)
+    var AUD = typeof location !== 'undefined' && /furnaudit/.test(location.search), AG = 0, AD = 0, ATAG = '', ALINES = null, AFN = '';
+    if (AUD) { var FB0 = FB, FA = BC.__FA = { r: [], tag: [] };
+      FB = { add: function (prim, m, col, mat) { FB0.add(prim, m, col, mat); var p = prim.p; if (!p || !p.length) return this;
+          if (AD === 0) { var st = (new Error().stack || '').split('\n'), fr = ''; for (var i = 2; i < st.length; i++) { if (/ at (bx|place|Object\.add) /.test(st[i])) continue; fr = st[i]; break; }
+            var ln = ((fr.match(/\/js\/([a-z0-9]+)\.js/) || [])[1] || '') + ':' + ((fr.match(/:(\d+):\d+\)?$/) || [])[1] || '?'), fn = (fr.match(/ at ([^ ]+) /) || [])[1] || '';
+            var sameSpot = FA.r.length && Math.hypot(FA.r[FA.r.length - 9] - m[12], FA.r[FA.r.length - 8] - m[14]) < 0.02;   // (the parts of one thing drawn on one line: one piece)
+            if (!ALINES || (ALINES.has(ln) && !sameSpot) || fn !== AFN) { AG++; ALINES = new Set(); AFN = fn; ATAG = 'L' + ln + '|' + (CURROOM || ''); } ALINES.add(ln); }
+          var e = prim.__e; if (!e) { e = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (var j = 0; j < p.length; j++) for (var k = 0; k < 3; k++) { if (p[j][k] < e[k]) e[k] = p[j][k]; if (p[j][k] > e[k + 3]) e[k + 3] = p[j][k]; } try { prim.__e = e; } catch (er) { } }
+          var cx = (e[0] + e[3]) / 2, cy = (e[1] + e[4]) / 2, cz = (e[2] + e[5]) / 2, hx = (e[3] - e[0]) / 2, hy = (e[4] - e[1]) / 2, hz = (e[5] - e[2]) / 2;
+          var wx = m[0] * cx + m[4] * cy + m[8] * cz + m[12], wy = m[1] * cx + m[5] * cy + m[9] * cz + m[13], wz = m[2] * cx + m[6] * cy + m[10] * cz + m[14];
+          var tilt = Math.abs(m[1]) + Math.abs(m[9]) + Math.abs(m[4]) + Math.abs(m[6]) > 1e-3, X, Z, HX, HZ, HY;
+          if (!tilt) { var lx = Math.hypot(m[0], m[2]) || 1e-9, lz = Math.hypot(m[8], m[10]) || 1e-9; X = [m[0] / lx, m[2] / lx]; HX = hx * lx; HZ = hz * lz; HY = hy * Math.abs(m[5]); }
+          else { X = [1, 0]; HX = hx * Math.abs(m[0]) + hy * Math.abs(m[4]) + hz * Math.abs(m[8]); HY = hx * Math.abs(m[1]) + hy * Math.abs(m[5]) + hz * Math.abs(m[9]); HZ = hx * Math.abs(m[2]) + hy * Math.abs(m[6]) + hz * Math.abs(m[10]); }
+          FA.r.push(wx, wz, X[0], X[1], HX, HZ, wy - HY, wy + HY, AD > 0 ? AG : AG); FA.tag.push(ATAG); return this; } };
+    }
+    function AW(f, nm) { if (!AUD) return f; return function () { if (AD === 0) { AG++; ALINES = null; ATAG = nm + '|' + (CURROOM || ''); } AD++; try { return f.apply(this, arguments); } finally { AD--; if (AD === 0) ALINES = null; } }; }
+    // (v303) what stands on what, for js/play.js (the Easter eggs set down on a real desk, a real screen, the real copier): the desk
+    //  and worktop tops [x, z, top, a, half along local x, half along local z], the screens on them [x, z, y, a, kind], the copiers
+    //  [x, z, y, a], and what already stands on a top [centre x, centre z, y, half along its x, half along its z, a]
+    var TOPS = BC.TOPS = [], TOPG = new Map(), MONS = BC.MONS = [], COPIERS = BC.COPIERS = [], ONTOP = BC.ONTOP = [];
+    function topAdd(x, z, yt, a, w, d) { var t = [x, z, yt, a, w / 2, d / 2], r = Math.hypot(w, d) / 2; TOPS.push(t);
+      for (var gx = Math.floor((x - r) / 4); gx <= Math.floor((x + r) / 4); gx++) for (var gz = Math.floor((z - r) / 4); gz <= Math.floor((z + r) / 4); gz++) { var k = gx * 100003 + gz, L = TOPG.get(k); if (!L) TOPG.set(k, L = []); L.push(t); } }
+    function topAt(x, z, y) { var L = TOPG.get(Math.floor(x / 4) * 100003 + Math.floor(z / 4)); if (!L) return null;
+      for (var i = 0; i < L.length; i++) { var t = L[i]; if (Math.abs(t[2] - y) > 0.03) continue; var dx = x - t[0], dz = z - t[1], ca = Math.cos(t[3]), sa = Math.sin(t[3]);
+        if (Math.abs(dx * ca - dz * sa) <= t[4] + 0.02 && Math.abs(dx * sa + dz * ca) <= t[5] + 0.02) return t; } return null; }
+    function sat(ax, az, ahx, ahz, aa, bx2, bz, bhx, bhz, ba) {   // (two rectangles' least overlap over their four axes - negative: apart)
+      var A0 = [Math.cos(aa), -Math.sin(aa)], A1 = [Math.sin(aa), Math.cos(aa)], B0 = [Math.cos(ba), -Math.sin(ba)], B1 = [Math.sin(ba), Math.cos(ba)], dx = bx2 - ax, dz = bz - az, best = 1e9, N = [A0, A1, B0, B1];
+      for (var i = 0; i < 4; i++) { var n = N[i], o = ahx * Math.abs(A0[0] * n[0] + A0[1] * n[1]) + ahz * Math.abs(A1[0] * n[0] + A1[1] * n[1]) + bhx * Math.abs(B0[0] * n[0] + B0[1] * n[1]) + bhz * Math.abs(B1[0] * n[0] + B1[1] * n[1]) - Math.abs(dx * n[0] + dz * n[1]); if (o < best) best = o; }
+      return best; }
+    function topNear(x, z, y) { var best = null, bd = 0.35; for (var gx = -1; gx <= 1; gx++) for (var gz = -1; gz <= 1; gz++) { var L = TOPG.get((Math.floor(x / 4) + gx) * 100003 + Math.floor(z / 4) + gz); if (!L) continue;
+        for (var i = 0; i < L.length; i++) { var t = L[i]; if (Math.abs(t[2] - y) > 0.03) continue; var dx = x - t[0], dz = z - t[1], ca = Math.cos(t[3]), sa = Math.sin(t[3]), d = Math.max(Math.abs(dx * ca - dz * sa) - t[4], Math.abs(dx * sa + dz * ca) - t[5]); if (d < bd) { bd = d; best = t; } } }
+      return best; }
+    // (v303) a loose thing set down on a top - papers and binders, a phone, a laptop, a parts box - goes where it fits: wholly on the top
+    //  and clear of what already stands on it, moved along the top as little as it takes; where it fits nowhere it is left off
+    function putLoose(m, x, z, y, a0, opts, s, alt) { var t = TOPS.length ? topNear(x, z, y) : null; if (!t) { putM(m, x, z, y, a0, opts, s); return true; }
+      var R0 = Math.hypot(t[4], t[5]) + 1.5, NB = ONTOP.filter(function (q) { return Math.abs(q[2] - y) < 0.05 && Math.hypot(q[0] - t[0], q[1] - t[1]) < R0; }), tc = Math.cos(t[3]), ts = Math.sin(t[3]);
+      if (!putLoose.C) { putLoose.C = []; for (var du = -1.2; du <= 1.2001; du += 0.05) for (var dv = -0.8; dv <= 0.8001; dv += 0.05) putLoose.C.push([du, dv, du * du + dv * dv]); putLoose.C.sort(function (p, q) { return p[2] - q[2]; }); }
+      var C = putLoose.C, MS = [m].concat(alt ? [alt] : []);
+      for (var mi = 0; mi < MS.length; mi++) for (var ri = 0; ri < 2; ri++) { var mm = MS[mi], a = a0 + ri * Math.PI / 2, b = mbb(mm), k = s || 1, mx = (b[0] + b[2]) / 2 * k, mz = (b[1] + b[3]) / 2 * k, hx = (b[2] - b[0]) / 2 * k, hz = (b[3] - b[1]) / 2 * k, ca = Math.cos(a), sa = Math.sin(a);
+        for (var i = 0; i < C.length; i++) { var px = x + C[i][0] * tc + C[i][1] * ts, pz = z - C[i][0] * ts + C[i][1] * tc, cx = px + mx * ca + mz * sa, cz = pz - mx * sa + mz * ca, ok = true;
+          for (var e = 0; e < 4 && ok; e++) { var ex = (e & 1 ? 1 : -1) * hx, ez = (e & 2 ? 1 : -1) * hz, dx = cx + ex * ca + ez * sa - t[0], dz = cz - ex * sa + ez * ca - t[1];
+            if (Math.abs(dx * tc - dz * ts) > t[4] + 0.01 || Math.abs(dx * ts + dz * tc) > t[5] + 0.01) ok = false; }
+          if (!ok) continue;
+          for (var j = 0; j < NB.length && ok; j++) { var q = NB[j]; if (sat(cx, cz, hx, hz, a, q[0], q[1], q[3], q[4], q[5]) > 0.005) ok = false; }
+          if (!ok) continue;
+          putM(mm, px, pz, y, a, opts, s); var LS = BC.__loose = BC.__loose || { ok: 0, moved: 0, left: 0, small: 0 }; if (i || ri) LS.moved++; else LS.ok++; if (mi) LS.small++; return true; } }
+      (BC.__loose = BC.__loose || { ok: 0, moved: 0, left: 0, small: 0 }).left++; return false; }
+    function onTop(x, z, y, hx, hz, a) { if (TOPS.length && topAt(x, z, y)) ONTOP.push([x, z, y, hx, hz, a || 0]); }
+    function mbb(m) { if (m.__bb) return m.__bb; var b = [1e9, 1e9, -1e9, -1e9, 1e9, -1e9]; (m.parts || []).forEach(function (pt) { (pt[0].p || []).forEach(function (v) { if (v[0] < b[0]) b[0] = v[0]; if (v[2] < b[1]) b[1] = v[2]; if (v[0] > b[2]) b[2] = v[0]; if (v[2] > b[3]) b[3] = v[2]; if (v[1] < b[4]) b[4] = v[1]; if (v[1] > b[5]) b[5] = v[1]; }); });
+      if (b[0] > b[2]) b = [0, 0, 0, 0, 0, 0]; try { m.__bb = b; } catch (e) { } return b; }
+    function onTopM(m, x, z, y, a, s) { if (!TOPS.length || !topAt(x, z, y)) return; var b = mbb(m), k = s || 1, mx = (b[0] + b[2]) / 2 * k, mz = (b[1] + b[3]) / 2 * k, ca = Math.cos(a || 0), sa = Math.sin(a || 0);
+      ONTOP.push([x + mx * ca + mz * sa, z - mx * sa + mz * ca, y, (b[2] - b[0]) / 2 * k, (b[3] - b[1]) / 2 * k, a || 0]); }
     function solid(x, z, y, k) {   // a wall or pane (k: also furniture already placed) at this point, at desk height
       var L = cols.near(x, z);
       for (var i = 0; i < L.length; i++) { var c = L[i]; if (!(c.kind === 1 || c.kind === 2 || (k && c.kind === 7))) continue;
@@ -97,7 +151,7 @@
       for (var i = 0; i <= nL; i++) for (var j = 0; j <= nD; j++) { var u = (i / nL - 0.5) * L, v = (j / nD - 0.5) * D; if (doorZone(x + u * ca + v * sa, z - u * sa + v * ca, y)) return true; }
       return false; }
     // ---- the pieces (x, z: centre on the floor; a: the angle that turns the piece's local x onto the room's side axis) ----
-    function bx(x, z, y0, y1, a, w, d, col, mat) { FB.add(PRIMS.topSides, M4.trs(x, (y0 + y1) / 2, z, a, w, y1 - y0, d), col, mat); stats.items++; }
+    function bx(x, z, y0, y1, a, w, d, col, mat) { FB.add(PRIMS.topSides, M4.trs(x, (y0 + y1) / 2, z, a, w, y1 - y0, d), col, mat); stats.items++; onTop(x, z, y0, w / 2, d / 2, a); }
     function at(o, u, v) { return [o.x + o.f[0] * u + o.s[0] * v, o.z + o.f[1] * u + o.s[1] * v]; }   // a room point from (u in from the front, v across)
     // (v267: the pieces modelled as the real thing - js/models.js: a moulded school chair on its steel frame, a lab stool, a desk with
     //  a softened laminate top on a square-tube frame, a slim monitor on its stand with keyboard and mouse)
@@ -105,28 +159,59 @@
     // (v287) a chair in Portora House's own rooms is a timber dining chair - turned legs, a padded seat, a curved top rail - not a
     //  plastic shell on steel: its pad in the house's green, claret or blue
     var PHC_W = hex('#3d2817'), PHC_S = [hex('#2f5d46'), hex('#7a2e34'), hex('#3a4f6e')];
-    function inPH(x, z, y) { return y > 2 && x > -38.5 && x < 21 && z > -37 && z < -3 && !(x > -17.3 && x < -4.9 && z > -31 && z < -20.1); }
+    function inPH(x, z, y) { return y > 2 && Math.abs(y - 4.15) > 0.3 && x > -38.5 && x < 21 && z > -37 && z < -3 && !(x > -17.3 && x < -4.9 && z > -31 && z < -20.1); }
     function periodChair(x, z, y, a) { var fx = Math.cos(a), fz = -Math.sin(a), sx = Math.sin(a), sz = Math.cos(a), pc = PHC_S[Math.abs(Math.round(x * 5 + z * 3)) % 3];
       function P2(u, v) { return [x + fx * u + sx * v, z + fz * u + sz * v]; }
       [[0.18, 0.19], [0.18, -0.19], [-0.18, 0.19], [-0.18, -0.19]].forEach(function (q) { var c = P2(q[0], q[1]); bx(c[0], c[1], y, y + 0.44, a, 0.04, 0.04, PHC_W, MT.wood); });
       bx(x, z, y + 0.42, y + 0.47, a, 0.44, 0.44, PHC_W, MT.wood); bx(x, z, y + 0.47, y + 0.52, a, 0.4, 0.4, pc, MT.fabric || MT.paint);
       [0.19, -0.19].forEach(function (v) { var c = P2(-0.2, v); bx(c[0], c[1], y + 0.47, y + 0.98, a, 0.04, 0.04, PHC_W, MT.wood); });
       var cb = P2(-0.2, 0); bx(cb[0], cb[1], y + 0.9, y + 0.98, a, 0.04, 0.44, PHC_W, MT.wood); bx(cb[0], cb[1], y + 0.62, y + 0.86, a, 0.03, 0.34, pc, MT.fabric || MT.paint); }
-    function placeChair(x, z, y, a, col) { if (CHSTYLE === 'task') { placeTask(x, z, y, a); return; } if (inPH(x, z, y)) { periodChair(x, z, y, a); return; } FB.add(MD.chairShell(), M4.trs(x, y, z, a, 1, 1, 1), col, MT.plastic); FB.add(MD.chairFrame(), M4.trs(x, y, z, a, 1, 1, 1), FRAMEC, MT.metal); stats.items += 2; }
-    function placeStool(x, z, y, h, col) { FB.add(MD.stoolFrame(h), M4.trs(x, y, z, 0, 1, 1, 1), CHROME, MT.metal);
+    var CHP = [];   // (v303: every seat set down, for what comes after to keep clear of)
+    // (v303) the footprints of the pieces stood on the floor [x, z, half x, half z, a, y0, y1, solid]: a desk or table is open under
+    //  its top (a chair can tuck in), a cabinet, unit or bookcase is solid to the floor
+    var FOOT = [], OPENM = [];   // (OPENM: the models open beneath, a table's or desk's - filled as they are made)
+    var FOOTG = new Map(), CHPG = new Map();   // (filed by 2 m and 1 m squares - every chair and piece is measured against its neighbours only)
+    function gk(gx, gz) { return (gx + 5000) * 10000 + gz + 5000; }
+    function footAdd() { for (var ai = 0; ai < arguments.length; ai++) { var q = arguments[ai], r = q[2] + q[3]; FOOT.push(q);
+        for (var gx = Math.floor((q[0] - r) / 2); gx <= Math.floor((q[0] + r) / 2); gx++) for (var gz = Math.floor((q[1] - r) / 2); gz <= Math.floor((q[1] + r) / 2); gz++) { var k = gk(gx, gz), L = FOOTG.get(k); if (!L) FOOTG.set(k, L = []); L.push(q); } } }
+    function freeRect(cx, cz, hx, hz, a, y0, y1, solidOnly) { var r = hx + hz, seen = null;
+      for (var gx = Math.floor((cx - r) / 2); gx <= Math.floor((cx + r) / 2); gx++) for (var gz = Math.floor((cz - r) / 2); gz <= Math.floor((cz + r) / 2); gz++) { var L = FOOTG.get(gk(gx, gz)); if (!L) continue;
+        for (var i = 0; i < L.length; i++) { var q = L[i]; if ((solidOnly && !q[7]) || Math.min(y1, q[6]) - Math.max(y0, q[5]) < 0.02) continue;
+          if (sat(cx, cz, hx, hz, a, q[0], q[1], q[2], q[3], q[4]) > 0.01) return false; } }
+      return true; }
+    function chpAdd(x, z, y) { var q = [x, z, y]; CHP.push(q); var k = gk(Math.floor(x), Math.floor(z)), L = CHPG.get(k); if (!L) CHPG.set(k, L = []); L.push(q); }
+    function chpList(x, z, r) { var out = []; for (var gx = Math.floor(x - r); gx <= Math.floor(x + r); gx++) for (var gz = Math.floor(z - r); gz <= Math.floor(z + r); gz++) { var L = CHPG.get(gk(gx, gz)); if (L) out.push.apply(out, L); } return out; }
+    function chpNear(x, z, y, r, dy) { var L = chpList(x, z, r); for (var i = 0; i < L.length; i++) { var q = L[i]; if (Math.abs(q[2] - y) < (dy || 0.05) && Math.hypot(q[0] - x, q[1] - z) < r) return true; } return false; }
+    function placeChair(x, z, y, a, col) { chpAdd(x, z, y); if (CHSTYLE === 'task') { placeTask(x, z, y, a); return; } if (inPH(x, z, y)) { periodChair(x, z, y, a); return; } FB.add(MD.chairShell(), M4.trs(x, y, z, a, 1, 1, 1), col, MT.plastic); FB.add(MD.chairFrame(), M4.trs(x, y, z, a, 1, 1, 1), FRAMEC, MT.metal); stats.items += 2; }
+    function placeStool(x, z, y, h, col) { chpAdd(x, z, y); FB.add(MD.stoolFrame(h), M4.trs(x, y, z, 0, 1, 1, 1), CHROME, MT.metal);
       FB.add(MD.rbox(0.34, 0.035, 0.34, 0.0165, 1), M4.trs(x, y + h - 0.035, z, 0.4, 1, 1, 1), col || GREYT, MT.plastic); stats.items += 2; }
     function placeMonitor(x, z, y, a) {   // (a: the way its screen faces, M4.trs's sense; y: the desk top)
+      MONS.push([x, z, y, a, 'mon']); ONTOP.push([x - 0.035 * Math.cos(a), z + 0.035 * Math.sin(a), y, 0.085, 0.28, a]);
       FB.add(MD.monitorBody(), M4.trs(x, y, z, a, 1, 1, 1), MONC, MT.plastic); FB.add(MD.monitorFace(), M4.trs(x, y, z, a, 1, 1, 1), SCREENC, MT.glass); stats.items += 2; }
     function placeKeyboard(x, z, y, a) { FB.add(MD.keyboard(), M4.trs(x, y, z, a, 1, 1, 1), hex('#24272b'), MT.plastic); FB.add(MD.keys(), M4.trs(x, y, z, a, 1, 1, 1), hex('#4a4e54'), MT.plastic);
-      var ca = Math.cos(a), sa = Math.sin(a), mx = x + sa * 0.3, mz = z + ca * 0.3; FB.add(MD.mouse(), M4.trs(mx, y, mz, a, 1, 1, 1), hex('#2a2d31'), MT.plastic); stats.items += 3; }
+      var ca = Math.cos(a), sa = Math.sin(a), mx = x + sa * 0.3, mz = z + ca * 0.3; ONTOP.push([x, z, y, 0.075, 0.225, a], [mx, mz, y, 0.065, 0.04, a]); FB.add(MD.mouse(), M4.trs(mx, y, mz, a, 1, 1, 1), hex('#2a2d31'), MT.plastic); stats.items += 3; }
     // (v269) the rest of the modelled pieces (js/models2.js): set down whole, each part in its own colour and material
-    function putM(m, x, z, y, a, opts, s) { MD.place(FB, hex, MT, m, x, y, z, a, opts, s); stats.items++; }
-    function placeTask(x, z, y, a, col) { FB.add(MD.officeSeat(), M4.trs(x, y, z, a, 1, 1, 1), col || hex('#2b2f36'), MT.fabric); FB.add(MD.officeFrame(), M4.trs(x, y, z, a, 1, 1, 1), hex('#1d1f22'), MT.plastic); stats.items += 2; }
-    function placeExec(x, z, y, a) { FB.add(MD.execSeat(), M4.trs(x, y, z, a, 1, 1, 1), hex('#1b1c1f'), MT.fabric); FB.add(MD.officeFrame(), M4.trs(x, y, z, a, 1, 1, 1), hex('#2a2c30'), MT.steel); stats.items += 2; }
+    function putM(m, x, z, y, a, opts, s) { MD.place(FB, hex, MT, m, x, y, z, a, opts, s); stats.items++;
+      var bb = mbb(m), k3 = s || 1; if ((bb[5] - bb[4]) * k3 > 0.6 && !topAt(x, z, y)) { var c3 = Math.cos(a || 0), s3 = Math.sin(a || 0), mx3 = (bb[0] + bb[2]) / 2 * k3, mz3 = (bb[1] + bb[3]) / 2 * k3;   // (v303: what stands on the floor, for FOOT)
+        footAdd([x + mx3 * c3 + mz3 * s3, z - mx3 * s3 + mz3 * c3, (bb[2] - bb[0]) / 2 * k3, (bb[3] - bb[1]) / 2 * k3, a || 0, y + bb[4] * k3, y + bb[5] * k3, m.open || OPENM.indexOf(m) >= 0 ? 0 : 1]); }
+      if (m === MD.copier()) COPIERS.push([x, z, y, a, 1.06]); else if (m === MD.imac()) { MONS.push([x, z, y, a, 'imac']); onTopM(m, x, z, y, a, s); } else onTopM(m, x, z, y, a, s); }
+    function placeTask(x, z, y, a, col) { if (seatInWall(x, z, y, a) || chpNear(x, z, y, 0.66)) return; chpAdd(x, z, y); FB.add(MD.officeSeat(), M4.trs(x, y, z, a, 1, 1, 1), col || hex('#2b2f36'), MT.fabric); FB.add(MD.officeFrame(), M4.trs(x, y, z, a, 1, 1, 1), hex('#1d1f22'), MT.plastic); stats.items += 2; }
+    function placeExec(x, z, y, a) { if (seatInWall(x, z, y, a) || chpNear(x, z, y, 0.66)) return; chpAdd(x, z, y); FB.add(MD.execSeat(), M4.trs(x, y, z, a, 1, 1, 1), hex('#1b1c1f'), MT.fabric); FB.add(MD.officeFrame(), M4.trs(x, y, z, a, 1, 1, 1), hex('#2a2c30'), MT.steel); stats.items += 2; }
     var PLT = ['rubber', 'snake', 'palm'], PSTY = ['cyl', 'taper', 'bowl'], POTC = ['#ece8e0', '#2f3236', '#c8663f', '#9aa3a8', '#f2efe6', '#3f5a4c'];
-    function plantAt(x, z, y, seed) { seed = Math.abs(Math.round(seed)); var t = PLT[seed % 3], st = t === 'palm' ? 'cyl' : PSTY[(seed >> 1) % 3];
-      putM(MD.plant(t, seed % 4, st), x, z, y, seed * 1.37, { pot: st === 'taper' ? '#b8613c' : POTC[seed % 6] }); }
+    function plantAt(x, z, y, seed, tx, tz) { seed = Math.abs(Math.round(seed)); var t0 = PLT[seed % 3], rot = seed * 1.37, ca = Math.cos(rot), sa = Math.sin(rot);
+      // (v303) its leaves clear of the walls and panes round it: the plant asked for where it fits - moved out from the corner towards
+      //  (tx, tz) up to half a metre if that is what it takes - else a smaller one; none where nothing fits. Returns where it stands
+      var types = [t0].concat(['rubber', 'snake'].filter(function (q) { return q !== t0; })), dl = tx === undefined ? 0 : Math.hypot(tx - x, tz - z) || 1;
+      for (var ti = 0; ti < types.length; ti++) { var t = types[ti], st = t === 'palm' ? 'cyl' : PSTY[(seed >> 1) % 3], m = MD.plant(t, seed % 4, st), b = mbb(m);
+        var cn = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(function (q) { return [q[0] * ca + q[1] * sa, -q[0] * sa + q[1] * ca]; });
+        for (var sh = 0; sh <= (dl ? 0.5 : 0); sh += 0.1) { var px = x + (dl ? (tx - x) / dl * sh : 0), pz = z + (dl ? (tz - z) / dl * sh : 0), ok = true;
+          var rx = 0; cn.forEach(function (q) { rx = Math.max(rx, Math.hypot(q[0], q[1])); }); if (chpNear(px, pz, y, Math.min(rx, 0.6) + 0.25, 0.5)) ok = false;
+          for (var k = 0; k < 16 && ok; k++) { var th = k * Math.PI / 8, dx = Math.cos(th), dz = Math.sin(th), ext = 0; cn.forEach(function (q) { ext = Math.max(ext, q[0] * dx + q[1] * dz); });
+            if (ext > 0.12 && ray(px, pz, y + 0.6, dx, dz) < ext + 0.04) ok = false; }
+          if (ok) { putM(m, px, pz, y, rot, { pot: st === 'taper' ? '#b8613c' : POTC[seed % 6] }); return [px, pz]; } } }
+      return null; }
     function placeDesk(x, z, y, a, w, d, h, top, legs, hole) {   // (w along the piece's local x, d along its z; hole: a sink let in at local x = hole)
+      if (hole === undefined) topAdd(x, z, y + h, a, w, d); footAdd([x, z, w / 2, d / 2, a, y, y + h, 0]);
       if (hole !== undefined) { var hr = 0.14, ca2 = Math.cos(a), sa2 = Math.sin(a), T2 = top || WOOD;
         function tp(lx0, lx1, lz0, lz1) { if (lx1 - lx0 < 0.01 || lz1 - lz0 < 0.01) return; var mx = (lx0 + lx1) / 2, mz = (lz0 + lz1) / 2; FB.add(MD.rbox(lx1 - lx0, 0.025, lz1 - lz0, 0.004, 1), M4.trs(x + mx * ca2 + mz * sa2, y + h - 0.025, z - mx * sa2 + mz * ca2, a, 1, 1, 1), T2, MT.veneer); }
         tp(-w / 2, hole - hr, -d / 2, d / 2); tp(hole + hr, w / 2, -d / 2, d / 2); tp(hole - hr, hole + hr, -d / 2, -hr); tp(hole - hr, hole + hr, hr, d / 2); }
@@ -135,20 +220,29 @@
       var c = at(o, u, v); placeDesk(c[0], c[1], y, o.a, w, d, h, top, legs);
       cols.add(c[0], c[1], Math.max(0.12, w / 2 - 0.12), Math.max(0.12, d / 2 - 0.12), o.a, y, y + h, 7);
     }
+    function seatInWall(x, z, y, a) {   // (v303) a seat's footprint - its front 0.21 m ahead of it, its back 0.27 m behind, 0.21 m each side - into a wall or a pane
+      var ca = Math.cos(a || 0), sa = Math.sin(a || 0), b0 = a === undefined ? -0.27 : -0.27, f0 = a === undefined ? 0.27 : 0.21; function P(u, v) { return [x + u * ca + v * sa, z - u * sa + v * ca]; }
+      for (var i = 0; i <= 4; i++) for (var j = 0; j <= 4; j++) { var p = P(b0 + i * (f0 - b0) / 4, -0.21 + j * 0.105); if (solid(p[0], p[1], y, false)) return true; }
+      var c = [P(b0, -0.21), P(f0, -0.21), P(f0, 0.21), P(b0, 0.21)]; for (var k = 0; k < 4; k++) if (across(c[k][0], c[k][1], c[(k + 1) % 4][0], c[(k + 1) % 4][1], y)) return true;
+      return false; }
+    function seatFree(x, z, y, a) { if (seatInWall(x, z, y, a) || chpNear(x, z, y, 0.44)) return false;   // (v303: no chair set into another)
+      var ca = Math.cos(a || 0), sa = Math.sin(a || 0);
+      if (!freeRect(x - 0.03 * ca, z + 0.03 * sa, 0.24, 0.21, a || 0, y + 0.05, y + 0.85, true)) return false;   // (nor into a cabinet or a unit)
+      return freeRect(x - 0.255 * ca, z + 0.255 * sa, 0.012, 0.19, a || 0, y + 0.69, y + 0.85, false); }   // (nor its back through a table's top)
     function chair(o, u, v, y, face, ci) {   // face +1: facing the front (back towards the back of the room)
-      var c = at(o, u, v), col = CHAIRS[ci % 4], b = at(o, u + face * 0.2, v);
+      var c = at(o, u, v), b = at(o, u + face * 0.2, v); if (!seatFree(c[0], c[1], y, Math.atan2(-(c[1] - b[1]), c[0] - b[0]))) return; var col = CHAIRS[ci % 4];
       if (CURROOM) (BC.CSEATS = BC.CSEATS || []).push([c[0], c[1], y, Math.atan2(c[0] - b[0], c[1] - b[1]), CURROOM]);   // (v240: where a pupil sits in a lesson - js/life.js - and where you can sit in on one)
       placeChair(c[0], c[1], y, Math.atan2(-(c[1] - b[1]), c[0] - b[0]), col);
     }
-    function chairAt(x, z, y, a) { var col = CHAIRS[Math.abs(Math.round(x * 3 + z)) % 4], bxk = x - Math.cos(a) * 0.2, bzk = z + Math.sin(a) * 0.2;   // (facing the way a turns local x to)
+    function chairAt(x, z, y, a) { if (!seatFree(x, z, y, a)) return; var col = CHAIRS[Math.abs(Math.round(x * 3 + z)) % 4], bxk = x - Math.cos(a) * 0.2, bzk = z + Math.sin(a) * 0.2;   // (facing the way a turns local x to)
       (BC.CSEATS = BC.CSEATS || []).push([x, z, y, Math.atan2(Math.cos(a), -Math.sin(a)), CURROOM]);   // (v240: a seat for a lesson - its room found where it stands: js/life.js)
       placeChair(x, z, y, a, col); }
-    function stool(o, u, v, y, h) { var c = at(o, u, v); placeStool(c[0], c[1], y, h); }
+    function stool(o, u, v, y, h) { var c = at(o, u, v); if (!freeRect(c[0], c[1], 0.17, 0.17, 0, y, y + h, true) || seatInWall(c[0], c[1], y) || chpNear(c[0], c[1], y, 0.36)) return; placeStool(c[0], c[1], y, h); }
     function monitor(o, u, v, y, face) {   // (whoever uses it sits on its +face side along the room's front-back axis: the screen faces them, the keyboard before it)
       var c = at(o, u - face * 0.12, v), fx = face * o.f[0], fz = face * o.f[1], a = Math.atan2(-fz, fx), k = at(o, u + face * 0.15, v);
       placeMonitor(c[0], c[1], y + 0.72, a); placeKeyboard(k[0], k[1], y + 0.72, a); }
     function cabinet(o, u, v, w, d, y, h, body, top, hole) {   // (v269 hole: a sink's bowl let into the worktop - the carcass stops short under it)   // (v267: a fitted unit - recessed plinth, carcass with softened edges, a worktop proud of it, door fronts with shadow gaps and bar handles on its long faces)
-      var c = at(o, u, v), PL = 0.09, TT = 0.03, A = o.a, ca = Math.cos(A), sa = Math.sin(A), GAP = hex('#26282b');
+      var c = at(o, u, v), PL = 0.09, TT = 0.03, A = o.a, ca = Math.cos(A), sa = Math.sin(A), GAP = hex('#26282b'); if (!hole) topAdd(c[0], c[1], y + h, A, w + 0.02, d + 0.03); footAdd([c[0], c[1], (w + 0.02) / 2, (d + 0.03) / 2, A, y, y + h, 1]);
       function lp(lx, lz) { return [c[0] + lx * ca + lz * sa, c[1] - lx * sa + lz * ca]; }
       FB.add(MD.rbox(Math.max(0.1, w - 0.06), PL, Math.max(0.1, d - 0.12), 0.004, 1), M4.trs(c[0], y, c[1], A, 1, 1, 1), hex('#2b2d31'), MT.paint);
       if (!hole) { FB.add(MD.rbox(w, h - TT - PL, d, 0.006, 1), M4.trs(c[0], y + PL, c[1], A, 1, 1, 1), body, MT.paint);
@@ -207,6 +301,9 @@
     (S.rooms || []).forEach(function (r) { if (!kindOf(r[3])) return;   // (v269: every room in the schedule the sheets' own labels missed - it was left empty - not only the workshops)
       if (LAB.some(function (l) { return Math.abs(l[2] - r[2]) < 0.5 && Math.hypot(l[0] - r[0], l[1] - r[1]) < 3 && kindOf(l[4]); })) return;
       LAB.push([r[0], r[1], r[2], 'SCHED', r[3], r[5]]); });
+    if (AUD) { putM = AW(putM, 'putM'); placeDesk = AW(placeDesk, 'desk'); placeChair = AW(placeChair, 'chair'); placeMonitor = AW(placeMonitor, 'monitor'); placeKeyboard = AW(placeKeyboard, 'keyboard');
+      placeStool = AW(placeStool, 'stool'); placeTask = AW(placeTask, 'task'); placeExec = AW(placeExec, 'exec'); plantAt = AW(plantAt, 'plant'); cabinet = AW(cabinet, 'cabinet'); sofa = AW(sofa, 'sofa');
+      table = AW(table, 'table'); chair = AW(chair, 'chair'); chairAt = AW(chairAt, 'chair'); stool = AW(stool, 'stool'); monitor = AW(monitor, 'monitor'); periodChair = AW(periodChair, 'pchair'); drums = AW(drums, 'drums'); guitar = AW(guitar, 'guitar'); }
     var RMlog = null, seen = [];
     var KITS = /^(prep|store|coldstore|chairstore|hall|deskstore|matstore|gymstore|cleaner|kiln|darkroom|server|grounds|bins|shower|recording|gym|foyer)$/;
     var CURROOM = null, CHSTYLE = null;   // (v269: the offices' chairs are task chairs on castors)
@@ -290,11 +387,15 @@
         if (u - d / 2 < 0.25 || u + d / 2 > Lr - 0.25 || Math.abs(v) + w / 2 > Wd / 2 - 0.2) return false;
         for (var i = 0; i <= 4; i++) for (var j = 0; j <= 4; j++) { var p = at(o, u + (i / 4 - 0.5) * (d + 2 * m), v + (j / 4 - 0.5) * (w + 2 * m));
           if (solid(p[0], p[1], y, true) || (info.inGP && info.inGP(p[0], p[1], y)) || doorZone(p[0], p[1], y)) return false; }
-        return true; }
+        return !thinWall(u, v, w, d); }
       // (v269) a piece set with its back to a wall - the back wall or a side wall, wherever it first fits clear of walls, doors and what
       //  is already down (clr: room to stand in front of it) - drawn by draw(centre, its turn, the way it faces, u, v)
+      function thinWall(u, v, w, d) {   // (v303) a thin wall or pane crossing the footprint between the sample points: along its edges and its two middle lines
+        var c = [at(o, u - d / 2, v - w / 2), at(o, u + d / 2, v - w / 2), at(o, u + d / 2, v + w / 2), at(o, u - d / 2, v + w / 2)], m1 = at(o, u, v - w / 2), m2 = at(o, u, v + w / 2), m3 = at(o, u - d / 2, v), m4 = at(o, u + d / 2, v);
+        for (var k = 0; k < 4; k++) if (across(c[k][0], c[k][1], c[(k + 1) % 4][0], c[(k + 1) % 4][1], y)) return true;
+        return across(m1[0], m1[1], m2[0], m2[1], y) || across(m3[0], m3[1], m4[0], m4[1], y); }
       function fitsW(u, v, w, d) { for (var i = 0; i <= 4; i++) for (var j = 0; j <= 4; j++) { var p = at(o, u + (i / 4 - 0.5) * (d + 0.02), v + (j / 4 - 0.5) * (w + 0.02));
-          if (solid(p[0], p[1], y, true) || doorZone(p[0], p[1], y) || (info.inGP && info.inGP(p[0], p[1], y))) return false; } return true; }
+          if (solid(p[0], p[1], y, true) || doorZone(p[0], p[1], y) || (info.inGP && info.inGP(p[0], p[1], y))) return false; } return !thinWall(u, v, w - 0.02, d - 0.02); }
       function alongWall(draw, w, d, h, sides, u0, clr, okF) { clr = clr || 0; var T = [], q, t, k;   // (v270 okF(centre, facing): a further test of the spot)
         if (sides.indexOf('b') >= 0) for (var vv = 0; vv < Wd / 2; vv += 0.3) [vv, -vv].forEach(function (qv, kk) { if (kk && !vv) return; T.push({ u: Lr - d / 2 - 0.02, v: qv, fw: w, fd: d, out: [-1, 0] }); });
         if (sides.indexOf('s') >= 0) [-1, 1].forEach(function (sd) { for (var uu = (u0 || 1.2) + w / 2; uu < Lr - w / 2 - 0.05; uu += 0.3) T.push({ u: uu, v: sd * (Wd / 2 - d / 2 - 0.02), fw: d, fd: w, out: [0, -sd] }); });
@@ -304,13 +405,15 @@
           if (k === 6) continue;
           var c = at(o, uu2, vv2), F = [o.f[0] * q.out[0] + o.s[0] * q.out[1], o.f[1] * q.out[0] + o.s[1] * q.out[1]];
           if (okF && !okF(c, F)) continue;
-          draw(c, Math.atan2(-F[1], F[0]), F, uu2, vv2); cols.add(c[0], c[1], q.fw / 2, q.fd / 2, o.a, y, y + h, 7); return c; }
+          if (!freeRect(c[0], c[1], q.fw / 2 - 0.01, q.fd / 2 - 0.01, o.a, y, y + h)) continue;   // (v303: nor into a piece already there that has no collider of its own)
+          if (chpList(c[0], c[1], Math.hypot(q.fw, q.fd) / 2 + 0.3).some(function (s9) { if (Math.abs(s9[2] - y) > 0.05) return false; var l9 = [(s9[0] - c[0]) * Math.cos(o.a) - (s9[1] - c[1]) * Math.sin(o.a), (s9[0] - c[0]) * Math.sin(o.a) + (s9[1] - c[1]) * Math.cos(o.a)]; return Math.abs(l9[0]) < q.fw / 2 + 0.2 && Math.abs(l9[1]) < q.fd / 2 + 0.2; })) continue;   // (nor onto a chair)
+          var nF = FOOT.length; draw(c, Math.atan2(-F[1], F[0]), F, uu2, vv2); cols.add(c[0], c[1], q.fw / 2, q.fd / 2, o.a, y, y + h, 7); if (FOOT.length === nF) footAdd([c[0], c[1], q.fw / 2, q.fd / 2, o.a, y, y + h, 1]); return c; }
         return null; }
       function workstation(c, F) {   // a desk against the wall: its monitor at the back, the keyboard before it, a task chair pulled up
         var fa = Math.atan2(-F[1], F[0]); placeDesk(c[0], c[1], y, fa, 0.7, 1.4, 0.74);
         placeMonitor(c[0] - F[0] * 0.17, c[1] - F[1] * 0.17, y + 0.74, fa); placeKeyboard(c[0] + F[0] * 0.12, c[1] + F[1] * 0.12, y + 0.74, fa);
         placeTask(c[0] + F[0] * 0.72, c[1] + F[1] * 0.72, y, fa + Math.PI);
-        var Sd = [-F[1], F[0]], wk = Math.round(Math.abs(c[0] * 7 + c[1] * 3)); putM(MD.deskClutter(wk % 9), c[0] + Sd[0] * 0.42, c[1] + Sd[1] * 0.42, y + 0.74, fa);   // (v269: paperwork, a tray, binders, a mug)
+        var Sd = [-F[1], F[0]], wk = Math.round(Math.abs(c[0] * 7 + c[1] * 3)); putLoose(MD.deskClutter(wk % 9), c[0] + Sd[0] * 0.42, c[1] + Sd[1] * 0.42, y + 0.74, fa, undefined, undefined, MD.deskClutter(wk % 9, true));   // (v269: paperwork, a tray, binders, a mug)
         putM(MD.wasteBin(), c[0] + Sd[0] * 0.5 + F[0] * 0.15, c[1] + Sd[1] * 0.5 + F[1] * 0.15, y, 0); }
       if (kind === 'food' || (/^(class|ict)$/.test(kind) && /home economics (classroom|room)/i.test(schedName(o, y) || name))) kind = 'hekitchen';
       if (/science (resource|prep)/i.test((schedName(o, y) || '') + ' ' + name)) { kind = 'prep'; CHSTYLE = null; }   // (v269: the science department's preparation room, not an office)   // (the food rooms: kitchens, not desks)
@@ -364,22 +467,44 @@
           else table(oq, 0, 0, q.L, q.S, y, th, kind === 'lab' ? hex('#4b5056') : kind === 'art' || kind === 'food' ? hex('#e6e1d6') : null);
           placed.push(q);
           if (kind === 'lab' && q.L >= 1.1) [-1, 1].forEach(function (e) { if (e === sinkE) return; var gq = at(oq, 0, e * q.L / 4); putM(MD.gasTap(), gq[0], gq[1], y + th, q.a + (e > 0 ? 0 : Math.PI)); }); });   // (v269: a dark lab top, a gas tap at each pair of places)
+        mine.filter(function (t) { return t[0] === 'u'; }).forEach(function (t) {   // the wall units and benches: worktop height (v303: before the chairs, so that none is set into one)
+          var sd = [Math.cos(t[5]), Math.sin(t[5])], fd = [-sd[1], sd[0]], ok = true;
+          for (var i = 0; i <= 2; i++) { var px = t[1] + sd[0] * (i - 1) * t[3] / 2, pz = t[2] + sd[1] * (i - 1) * t[3] / 2; if (solid(px, pz, y, true) || doorZone(px, pz, y)) ok = false; }
+          if (!ok) return; var oq = { x: t[1], z: t[2], f: fd, s: sd, a: Math.atan2(-sd[1], sd[0]) };
+          if (!freeRect(t[1], t[2], t[3] / 2, Math.min(0.7, t[4]) / 2, oq.a, y, y + 0.9)) return;   // (v303: not into a table or unit already there)
+          cabinet(oq, 0, 0, t[3], Math.min(0.7, t[4]), y, 0.9, kind === 'lab' ? hex('#dcdad3') : WHITE, kind === 'lab' ? hex('#2f3337') : hex('#9aa0a6')); });
+        mine.filter(function (t) { return t[0] === 'm'; }).forEach(function (t) {   // the machines drawn - copiers, printers: a grey body, a dark lid
+          var sa3 = Math.atan2(-Math.sin(t[5]), Math.cos(t[5])); if (solid(t[1], t[2], y, false) || pieceInDoor(t[1], t[2], y, sa3, Math.max(0.5, t[3]), Math.max(0.5, t[4]))) return;
+          var mw = Math.max(0.5, t[3]) / 2, md = Math.max(0.5, t[4]) / 2, mc = Math.cos(sa3), ms = Math.sin(sa3), mcn = [[-mw, -md], [mw, -md], [mw, md], [-mw, md]].map(function (q) { return [t[1] + q[0] * mc + q[1] * ms, t[2] - q[0] * ms + q[1] * mc]; });   // (v303: its whole footprint clear of the walls and of what is there)
+          for (var mk = 0; mk < 4; mk++) if (across(mcn[mk][0], mcn[mk][1], mcn[(mk + 1) % 4][0], mcn[(mk + 1) % 4][1], y) || across(t[1], t[2], mcn[mk][0], mcn[mk][1], y)) return;
+          if (!freeRect(t[1], t[2], mw, md, sa3, y, y + 1.0)) return; footAdd([t[1], t[2], mw, md, sa3, y, y + 1.0, 1]);
+          bx(t[1], t[2], y, y + 0.95, sa3, Math.max(0.5, t[3]), Math.max(0.5, t[4]), hex('#d9dadc'), MT.paint); bx(t[1], t[2], y + 0.95, y + 1.0, sa3, Math.max(0.5, t[3]) - 0.04, Math.max(0.5, t[4]) - 0.04, DARK, MT.paint);
+          cols.add(t[1], t[2], Math.max(0.25, t[3] / 2), Math.max(0.25, t[4] / 2), sa3, y, y + 1.0, 7); COPIERS.push([t[1], t[2], y, sa3, 1.0]); });
         var dotF = function (q) { return q.f[0] * f[0] + q.f[1] * f[1]; };
         // (the chairs the drawing shows, where it shows them: each turned to the table or worktop it is drawn at - else away from the
         //  wall behind it; where the drawing draws no chairs, they are set at the tables' free sides as below)
         var PCH = pchair.filter(function (t) { return clearAt(t[1], t[2]); });
         if (PCH.length) {
-          var targ = placed.concat(punit.map(function (t) { var sd = [Math.cos(t[5]), Math.sin(t[5])]; return { x: t[1], z: t[2], L: t[3], S: t[4], s: sd, f: [-sd[1], sd[0]] }; }));
+          var targ = placed.concat(punit.map(function (t) { var sd = [Math.cos(t[5]), Math.sin(t[5])]; return { x: t[1], z: t[2], L: t[3], S: t[4], s: sd, f: [-sd[1], sd[0]], u: 1 }; }));
           PCH.forEach(function (t, k) {
-            var best = null, bd = 1.2;
+            var best = null, bd = 1.2, bTarg = null;
             targ.forEach(function (q) { var dx = t[1] - q.x, dz = t[2] - q.z, a1 = dx * q.s[0] + dz * q.s[1], b1 = dx * q.f[0] + dz * q.f[1];
               var ca1 = Math.max(-q.L / 2, Math.min(q.L / 2, a1)), cb1 = Math.max(-q.S / 2, Math.min(q.S / 2, b1)), dd = Math.hypot(a1 - ca1, b1 - cb1);
-              if (dd < bd) { bd = dd; best = [q.x + q.s[0] * ca1 + q.f[0] * cb1, q.z + q.s[1] * ca1 + q.f[1] * cb1]; } });
-            var fx, fz;
+              if (dd < bd) { bd = dd; bTarg = q; best = [q.x + q.s[0] * ca1 + q.f[0] * cb1, q.z + q.s[1] * ca1 + q.f[1] * cb1]; } });
+            var fx, fz, cx0 = t[1], cz0 = t[2];
             if (best && across(best[0], best[1], t[1], t[2], y)) return;   // (v250: a chair drawn through a wall from its table - into the corridor - is left out)
-            if (best) { fx = best[0] - t[1]; fz = best[1] - t[2]; }
+            // (v303) a chair drawn tucked in under its table stands back from it far enough that its back clears the table's top (a
+            //  worktop or unit: its seat clear of the carcass) - straight out from the edge it faces; where there is no room for it there,
+            //  it is left out rather than run into the table
+            if (best && bTarg && kind !== 'lab' && kind !== 'art') { var need = bTarg.u ? 0.24 : 0.3; if (bd < need) { var nx = t[1] - best[0], nz = t[2] - best[1], nl = Math.hypot(nx, nz);
+                if (nl < 1e-3) { var dxq = t[1] - bTarg.x, dzq = t[2] - bTarg.z, aq = dxq * bTarg.s[0] + dzq * bTarg.s[1], bq = dxq * bTarg.f[0] + dzq * bTarg.f[1];
+                  if (bTarg.L / 2 - Math.abs(aq) < bTarg.S / 2 - Math.abs(bq)) { nx = bTarg.s[0] * (aq < 0 ? -1 : 1); nz = bTarg.s[1] * (aq < 0 ? -1 : 1); best = [bTarg.x + bTarg.s[0] * (aq < 0 ? -1 : 1) * bTarg.L / 2 + bTarg.f[0] * bq, bTarg.z + bTarg.s[1] * (aq < 0 ? -1 : 1) * bTarg.L / 2 + bTarg.f[1] * bq]; }
+                  else { nx = bTarg.f[0] * (bq < 0 ? -1 : 1); nz = bTarg.f[1] * (bq < 0 ? -1 : 1); best = [bTarg.x + bTarg.s[0] * aq + bTarg.f[0] * (bq < 0 ? -1 : 1) * bTarg.S / 2, bTarg.z + bTarg.s[1] * aq + bTarg.f[1] * (bq < 0 ? -1 : 1) * bTarg.S / 2]; } nl = 1; }
+                cx0 = best[0] + nx / nl * need; cz0 = best[1] + nz / nl * need;
+                if (!clearAt(cx0, cz0) || across(best[0], best[1], cx0, cz0, y) || placed.some(function (q2) { return q2 !== bTarg && inTab(cx0, cz0, q2, 0.25); })) return; } }
+            if (best) { fx = best[0] - cx0; fz = best[1] - cz0; }
             else { fx = o.x + o.f[0] * Lr / 2 - t[1]; fz = o.z + o.f[1] * Lr / 2 - t[2]; }   // (no table by it: facing the room)
-            var fl = Math.hypot(fx, fz) || 1; if (kind === 'lab' || kind === 'art') { stool({ x: t[1], z: t[2], f: [1, 0], s: [0, 1] }, 0, 0, y, 0.65); (BC.CSEATS = BC.CSEATS || []).push([t[1], t[2], y + 0.2, Math.atan2(fx / fl, fz / fl), CURROOM, undefined, 'stool']); } else chairAt(t[1], t[2], y, Math.atan2(-fz / fl, fx / fl));
+            var fl = Math.hypot(fx, fz) || 1; if (kind === 'lab' || kind === 'art') { stool({ x: cx0, z: cz0, f: [1, 0], s: [0, 1] }, 0, 0, y, 0.65); (BC.CSEATS = BC.CSEATS || []).push([cx0, cz0, y + 0.2, Math.atan2(fx / fl, fz / fl), CURROOM, undefined, 'stool']); } else chairAt(cx0, cz0, y, Math.atan2(-fz / fl, fx / fl));
             if (k === 0 && (kind === 'office' || kind === 'reception')) { var dx0 = t[1] - o.x, dz0 = t[2] - o.z; seat(o, dx0 * f[0] + dz0 * f[1], dx0 * s[0] + dz0 * s[1], y, name, kind); }
           });
           RMlog.chairs = PCH.length;
@@ -397,15 +522,6 @@
             if (kind === 'lab' || kind === 'art') stool(oq, e * (q.S / 2 + 0.32), vv, y, 0.65);
             else { chair(oq, e * (q.S / 2 + 0.26), vv, y, e, ci++); if ((kind === 'ict' && edgeOf(q)) || kind === 'office' || kind === 'reception') monitor(oq, e * (q.S / 2 - 0.22), vv, y, e); } } });
         });
-        mine.filter(function (t) { return t[0] === 'u'; }).forEach(function (t) {   // the wall units and benches: worktop height
-          var sd = [Math.cos(t[5]), Math.sin(t[5])], fd = [-sd[1], sd[0]], ok = true;
-          for (var i = 0; i <= 2; i++) { var px = t[1] + sd[0] * (i - 1) * t[3] / 2, pz = t[2] + sd[1] * (i - 1) * t[3] / 2; if (solid(px, pz, y, true) || doorZone(px, pz, y)) ok = false; }
-          if (!ok) return; var oq = { x: t[1], z: t[2], f: fd, s: sd, a: Math.atan2(-sd[1], sd[0]) };
-          cabinet(oq, 0, 0, t[3], Math.min(0.7, t[4]), y, 0.9, kind === 'lab' ? hex('#dcdad3') : WHITE, kind === 'lab' ? hex('#2f3337') : hex('#9aa0a6')); });
-        mine.filter(function (t) { return t[0] === 'm'; }).forEach(function (t) {   // the machines drawn - copiers, printers: a grey body, a dark lid
-          var sa3 = Math.atan2(-Math.sin(t[5]), Math.cos(t[5])); if (solid(t[1], t[2], y, false) || pieceInDoor(t[1], t[2], y, sa3, Math.max(0.5, t[3]), Math.max(0.5, t[4]))) return;
-          bx(t[1], t[2], y, y + 0.95, sa3, Math.max(0.5, t[3]), Math.max(0.5, t[4]), hex('#d9dadc'), MT.paint); bx(t[1], t[2], y + 0.95, y + 1.0, sa3, Math.max(0.5, t[3]) - 0.04, Math.max(0.5, t[4]) - 0.04, DARK, MT.paint);
-          cols.add(t[1], t[2], Math.max(0.25, t[3] / 2), Math.max(0.25, t[4] / 2), sa3, y, y + 1.0, 7); });
         psink.forEach(function (t) {   // the sinks drawn in the benches and worktops: a steel bowl let into the top, a swan-neck tap behind it
           var onU = punit.some(function (u2) { var sd = [Math.cos(u2[5]), Math.sin(u2[5])], dx = t[1] - u2[1], dz = t[2] - u2[2]; return Math.abs(dx * sd[0] + dz * sd[1]) < u2[3] / 2 && Math.abs(-dx * sd[1] + dz * sd[0]) < u2[4] / 2; });
           var hy = y + (onU ? 0.9 : (kind === 'lab' ? 0.72 : 0.72)), sa2 = Math.atan2(-Math.sin(t[5]), Math.cos(t[5]));
@@ -570,6 +686,7 @@
           //  mouse; the PC tower under the return; a high-backed office chair on its five-star base)
           function rbx(x, z, y0, y1, w, d, col, mat, r) { FB.add(MD.rbox(w, y1 - y0, d, r || 0.004, 1), M4.trs(x, y0, z, o.a, 1, 1, 1), col, mat); stats.items++; }
           rbx(p1[0], p1[1], y + 0.705, y + 0.74, 0.75, L1, TOP, MT.veneer, 0.008); rbx(p2[0], p2[1], y + 0.705, y + 0.74, L2 - 0.75, 0.6, TOP, MT.veneer, 0.008);
+          topAdd(p1[0], p1[1], y + 0.74, o.a, 0.75, L1); topAdd(p2[0], p2[1], y + 0.74, o.a, L2 - 0.75, 0.6); footAdd([p1[0], p1[1], 0.375, L1 / 2, o.a, y, y + 0.74, 0], [p2[0], p2[1], (L2 - 0.75) / 2, 0.3, o.a, y, y + 0.74, 0]);
           var pe = at(o, uK + du * (L1 - 0.25), v1); rbx(pe[0], pe[1], y + 0.02, y + 0.7, 0.7, 0.42, PED, MT.paint, 0.006);                   // drawers at the far end
           [0.2, 0.42].forEach(function (hy) { var sq = at(o, uK + du * (L1 - 0.25), v1 - ev * 0.352); rbx(sq[0], sq[1], y + hy, y + hy + 0.004, 0.006, 0.4, hex('#55595e'), MT.paint, 0.001);
             var hq = at(o, uK + du * (L1 - 0.25), v1 - ev * 0.358); rbx(hq[0], hq[1], y + hy + 0.15, y + hy + 0.162, 0.012, 0.12, CHROME, MT.steel, 0.004); });
@@ -582,7 +699,7 @@
           var kb = at(o, uK + du * 0.75, vK - ev * 0.5); placeKeyboard(kb[0], kb[1], y + 0.74, am);
           var tw = at(o, u2, vK - ev * (L2 - 0.35)); rbx(tw[0], tw[1], y + 0.01, y + 0.46, 0.2, 0.45, hex('#1d1f22'), MT.plastic, 0.01);
           var ch = at(o, uK + du * 0.8, vK - ev * 1.15); placeExec(ch[0], ch[1], y, Math.atan2(-(-Fm[1]), -Fm[0]));
-          var dcq = at(o, uK + du * (L1 - 0.45), v1); putM(MD.deskClutter(Math.round(Math.abs(dcq[0] * 5)) % 9), dcq[0], dcq[1], y + 0.74, am); var wbq = at(o, uK + du * 1.35, vK - ev * 0.5); putM(MD.wasteBin(), wbq[0], wbq[1], y, 0);
+          var dcq = at(o, uK + du * (L1 - 0.45), v1); putLoose(MD.deskClutter(Math.round(Math.abs(dcq[0] * 5)) % 9), dcq[0], dcq[1], y + 0.74, am, undefined, undefined, MD.deskClutter(Math.round(Math.abs(dcq[0] * 5)) % 9, true)); var wbq = at(o, uK + du * 1.35, vK - ev * 0.5); putM(MD.wasteBin(), wbq[0], wbq[1], y, 0);
           seat(o, uK + du * 1.25, vK - ev * 1.55, y, name, kind, Math.atan2(ev * o.s[0], ev * o.s[1]));   // (whoever's office it is stands beside the chair)
           return true; });
         alongWall(function (c, fa) { putM(MD.filing(4), c[0], c[1], y, fa); }, 0.47, 0.62, 1.36, 'sb', 0.6, 0.5);   // (v269: a filing cabinet and a bookcase on the free walls)
@@ -610,7 +727,7 @@
           var Sd2 = [-F[1], F[0]]; bx(c[0] - F[0] * 0.17, c[1] - F[1] * 0.17, y + 1.15, y + 1.55, fa, 0.12, 0.3, WHT, MT.plastic);   // (a paper-towel dispenser over it)
           bx(c[0] - F[0] * 0.2 + Sd2[0] * 0.3, c[1] - F[1] * 0.2 + Sd2[1] * 0.3, y + 1.05, y + 1.3, fa, 0.08, 0.1, hex('#dfe7ec'), MT.plastic); }, 0.6, 0.5, 0.9, 'sb', 0.6, 0.4);   // (a hand basin, the soap beside)
         alongWall(function (c, fa, F) { var Sd = [-F[1], F[0]]; placeDesk(c[0], c[1], y, fa, 0.6, 1.0, 0.74);
-          putM(MD.deskClutter(4), c[0] + Sd[0] * 0.2, c[1] + Sd[1] * 0.2, y + 0.74, fa); placeTask(c[0] + F[0] * 0.6, c[1] + F[1] * 0.6, y, fa + Math.PI);
+          putLoose(MD.deskClutter(4), c[0] + Sd[0] * 0.2, c[1] + Sd[1] * 0.2, y + 0.74, fa, undefined, undefined, MD.deskClutter(4, true)); placeTask(c[0] + F[0] * 0.6, c[1] + F[1] * 0.6, y, fa + Math.PI);
           chairAt(c[0] + F[0] * 0.55 + Sd[0] * 0.75, c[1] + F[1] * 0.55 + Sd[1] * 0.75, y, fa + Math.PI / 2);   // (a chair for whoever is waiting)
           bx(c[0] - Sd[0] * 0.75, c[1] - Sd[1] * 0.75, y, y + 0.45, 0, 0.32, 0.32, hex('#f2c230'), MT.plastic); }, 1.0, 0.6, 0.74, 'sb', 0.6, 0.6);   // (and the yellow clinical-waste bin)
       } else if (kind === 'bedroom') {
@@ -633,7 +750,7 @@
           [-0.06, 0.06].forEach(function (e) { bx(c[0] + F[0] * 0.31 + Sd[0] * e, c[1] + F[1] * 0.31 + Sd[1] * e, y + 1.0, y + 1.16, fa, 0.02, 0.02, hex('#b8954a'), MT.metal); }); }, 1.0, 0.6, 2.05, 'sb', 0.5, 0.6);   // wardrobe
         alongWall(function (c, fa, F) { var Sd = [-F[1], F[0]]; bx(c[0], c[1], y + 0.7, y + 0.74, fa, 0.55, 1.1, BWL, MT.wood);
           [[-0.22, -0.5], [-0.22, 0.5], [0.22, -0.5], [0.22, 0.5]].forEach(function (e) { bx(c[0] + F[0] * e[0] + Sd[0] * e[1], c[1] + F[1] * e[0] + Sd[1] * e[1], y, y + 0.7, fa, 0.04, 0.04, BWD, MT.wood); });
-          putM(MD.deskClutter(2), c[0], c[1], y + 0.74, fa); chairAt(c[0] + F[0] * 0.55, c[1] + F[1] * 0.55, y, fa + Math.PI); }, 1.1, 0.55, 0.74, 'sb', 0.5, 0.7);   // desk and chair
+          putLoose(MD.deskClutter(2), c[0], c[1], y + 0.74, fa, undefined, undefined, MD.deskClutter(2, true)); chairAt(c[0] + F[0] * 0.55, c[1] + F[1] * 0.55, y, fa + Math.PI); }, 1.1, 0.55, 0.74, 'sb', 0.5, 0.7);   // desk and chair
         bx(o.x + o.f[0] * Lr * 0.55, o.z + o.f[1] * Lr * 0.55, y + 0.001, y + 0.008, o.a, Math.min(2.2, Lr * 0.4), Math.min(1.5, Wd * 0.4), hex('#7d3b35'), MT.fabric);   // (a rug)
       } else if (kind === 'office' || kind === 'reception') {
         // (v269) an office as one is: the desks round its walls, each with its monitor, keyboard and task chair; filing cabinets, a
@@ -644,10 +761,10 @@
           //  to the wall: a walnut top on panel ends with a modesty panel and a drawer pedestal, a slim monitor, keyboard and phone, the
           //  day's paperwork, a high-backed chair behind it and a bin beside; filing cabinets, the copier and a bookcase on the free walls
           for (var kx = 0; kx < 4; kx++) alongWall(function (c, fa, F, uu, vv) { var dc = [c[0] + F[0] * 0.45, c[1] + F[1] * 0.45], Sd = [-F[1], F[0]], fwd = Math.atan2(-F[1], F[0]), back = fwd + Math.PI;
-              putM(MD.execDesk(1.8, 0.9), dc[0], dc[1], y, fwd);
+              putM(MD.execDesk(1.8, 0.9), dc[0], dc[1], y, fwd); topAdd(dc[0], dc[1], y + 0.74, fwd, 0.9, 1.8);
               placeMonitor(dc[0] + F[0] * 0.12 - Sd[0] * 0.15, dc[1] + F[1] * 0.12 - Sd[1] * 0.15, y + 0.74, back); placeKeyboard(dc[0] - F[0] * 0.2 - Sd[0] * 0.15, dc[1] - F[1] * 0.2 - Sd[1] * 0.15, y + 0.74, back);
-              putM(MD.deskPhone(), dc[0] - F[0] * 0.05 + Sd[0] * 0.42, dc[1] - F[1] * 0.05 + Sd[1] * 0.42, y + 0.74, back);
-              putM(MD.deskClutter((kx * 3 + 1) % 9), dc[0] + F[0] * 0.05 - Sd[0] * 0.62, dc[1] + F[1] * 0.05 - Sd[1] * 0.62, y + 0.74, back);
+              putLoose(MD.deskPhone(), dc[0] - F[0] * 0.05 + Sd[0] * 0.42, dc[1] - F[1] * 0.05 + Sd[1] * 0.42, y + 0.74, back);
+              putLoose(MD.deskClutter((kx * 3 + 1) % 9), dc[0] + F[0] * 0.05 - Sd[0] * 0.62, dc[1] + F[1] * 0.05 - Sd[1] * 0.62, y + 0.74, back, undefined, undefined, MD.deskClutter((kx * 3 + 1) % 9, true));
               placeExec(c[0] - F[0] * 0.4, c[1] - F[1] * 0.4, y, fwd); putM(MD.wasteBin(), c[0] - F[0] * 0.35 + Sd[0] * 1.05, c[1] - F[1] * 0.35 + Sd[1] * 1.05, y, 0);
               cols.add(dc[0], dc[1], 0.9, 0.45, Math.atan2(-Sd[1], Sd[0]), y, y + 0.76, 7); }, 2.0, 1.85, 0.76, 'sb', 0.6, 0.6);
           alongWall(function (c, fa) { putM(MD.filing(4), c[0], c[1], y, fa); }, 0.47, 0.62, 1.36, 'sb', 0.6, 0.6);
@@ -810,6 +927,7 @@
           for (var ub = uA + 0.4; ub + 0.4 <= uB + 0.01 && nB < 8; ub += 0.8) {
             if (!clearAt(ub, -c * (Wd / 2 - 0.65)) || !clearAt(ub - 0.35, -c * (Wd / 2 - 0.65)) || !clearAt(ub + 0.35, -c * (Wd / 2 - 0.65))) continue;
             var bqd = at(o, ub, vb); if (pieceInDoor(bqd[0], bqd[1], y, o.a, 0.8, 0.56)) continue;   // (never in the door's way)
+            if (solid(bqd[0], bqd[1], y, false) || thinWall(ub, vb, 0.54, 0.78)) continue;   // (v303: nor into a pier or a side wall)
             var bq = at(o, ub, vb); putM(MD.basin(), bq[0], bq[1], y + 0.8, Math.atan2(-c * o.s[1], c * o.s[0]));   // (v269: a modelled basin and its mixer tap)
             b0 = b0 === null ? ub - 0.4 : Math.min(b0, ub - 0.4); b1 = b1 === null ? ub + 0.4 : Math.max(b1, ub + 0.4); nB++;
           }
@@ -876,11 +994,11 @@
               var nx = -uz, nz = ux, mx = (p0[0] + p1[0]) / 2, mz = (p0[1] + p1[1]) / 2; if ((33.4 - mx) * nx + (-112.6 - mz) * nz < 0) { nx = -nx; nz = -nz; }   // (into the studio)
               var an = Math.atan2(-uz, ux);
               function pc(off) { return [mx + nx * off, mz + nz * off]; }
-              var bk = pc(0.1), tp = pc(0.5), sc = pc(0.3);
-              bx(bk[0], bk[1], y, y + 1.1, an, L + 0.02, 0.06, hex('#cfcac0'), MT.paint); cols.add(bk[0], bk[1], L / 2, 0.03, an, y, y + 1.1, 7);
-              bx(tp[0], tp[1], y + 0.72, y + 0.75, an, L + 0.03, 0.75, TOPc, MT.veneer); cols.add(tp[0], tp[1], Math.max(0.12, L / 2 - 0.1), 0.27, an, y, y + 0.75, 7);
-              var ma = Math.atan2(-nz, nx), kq = pc(0.62); placeMonitor(sc[0], sc[1], y + 0.75, ma); placeKeyboard(kq[0], kq[1], y + 0.75, ma);   // (v269: a slim monitor, keyboard and mouse at each place)
-              var cq2 = pc(1.15); placeTask(cq2[0], cq2[1], y, ma + Math.PI); } });
+              var bk = pc(0.14), tp = pc(0.53), sc = pc(0.33);   // (v303: their back panels a little in from the curved screen and short of its turns - they ran through the glass)
+              bx(bk[0], bk[1], y, y + 1.1, an, L - 0.08, 0.06, hex('#cfcac0'), MT.paint); cols.add(bk[0], bk[1], L / 2 - 0.04, 0.03, an, y, y + 1.1, 7);
+              bx(tp[0], tp[1], y + 0.72, y + 0.75, an, L - 0.04, 0.75, TOPc, MT.veneer); cols.add(tp[0], tp[1], Math.max(0.12, L / 2 - 0.1), 0.27, an, y, y + 0.75, 7);
+              var ma = Math.atan2(-nz, nx), kq = pc(0.65); placeMonitor(sc[0], sc[1], y + 0.75, ma); placeKeyboard(kq[0], kq[1], y + 0.75, ma);   // (v269: a slim monitor, keyboard and mouse at each place)
+              var cq2 = pc(1.18); placeTask(cq2[0], cq2[1], y, ma + Math.PI); } });
           var C0 = [-5.0, -117.4], RO = 4.75, RI = 4.0, RM = 4.375;
           if (!SDO) {
           for (var k2 = 0; k2 < 12; k2++) { var t0 = Math.PI / 2 + k2 * Math.PI / 12, t1 = t0 + Math.PI / 12, tm = (t0 + t1) / 2;
@@ -896,8 +1014,12 @@
           [-118.5, -117.5].forEach(function (zr, i) { for (var xs2 = -6.6; xs2 < -3.9; xs2 += 0.8) { wbx(xs2, zr, y + 0.72, y + 0.75, 0.98, 0.78, Math.PI / 2, TOPc, MT.veneer, true); wbx(xs2, zr + (i ? -0.3 : 0.3), y + 0.8, y + 1.15, 0.03, 0.5, Math.PI / 2, BLACK, MT.glass, false); } });
           // the oval island: a 1.1 m high curved counter round (1.05, -117.37), straight sides z -119.5..-115.3, ends of radius 1.58
           var OC = [1.05, -117.37], OR = 1.58, OH = 2.1;
-          [-1, 1].forEach(function (e) { wbx(OC[0] + e * OR, OC[1], y, y + 1.05, 0.2, OH * 2, 0, hex('#e7e2d7'), MT.paint, true); wbx(OC[0] + e * OR, OC[1], y + 1.05, y + 1.09, 0.3, OH * 2, 0, hex('#d8cfc0'), MT.wood, false);
+          // (v303) each length of the island's counter only where it stands clear of the studio's glass and walls
+          function isleOK(lx, lz, w, d, a) { var ca = Math.cos(aw + a), sa = Math.sin(aw + a), p = Wn(lx, lz), cn = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(function (q) { return [p[0] + q[0] * ca + q[1] * sa, p[1] - q[0] * sa + q[1] * ca]; });
+            for (var k = 0; k < 4; k++) if (across(cn[k][0], cn[k][1], cn[(k + 1) % 4][0], cn[(k + 1) % 4][1], y)) return false; return true; }
+          [-1, 1].forEach(function (e) { if (isleOK(OC[0] + e * OR, OC[1], 0.3, OH * 2, 0)) { wbx(OC[0] + e * OR, OC[1], y, y + 1.05, 0.2, OH * 2, 0, hex('#e7e2d7'), MT.paint, true); wbx(OC[0] + e * OR, OC[1], y + 1.05, y + 1.09, 0.3, OH * 2, 0, hex('#d8cfc0'), MT.wood, false); }
             for (var k3 = 0; k3 < 8; k3++) { var ta = k3 * Math.PI / 8, tb = ta + Math.PI / 8, tmm = (ta + tb) / 2, cz2 = OC[1] + e * OH, ra = -(e > 0 ? tmm : -tmm);
+              if (!isleOK(OC[0] + Math.cos(tmm) * OR, cz2 + e * Math.sin(tmm) * OR, 0.3, OR * Math.PI / 8 + 0.06, ra)) continue;
               wbx(OC[0] + Math.cos(tmm) * OR, cz2 + e * Math.sin(tmm) * OR, y, y + 1.05, 0.2, OR * Math.PI / 8 + 0.05, ra, hex('#e7e2d7'), MT.paint, true);
               wbx(OC[0] + Math.cos(tmm) * OR, cz2 + e * Math.sin(tmm) * OR, y + 1.05, y + 1.09, 0.3, OR * Math.PI / 8 + 0.06, ra, hex('#d8cfc0'), MT.veneer, false); } });
         }
@@ -1029,7 +1151,7 @@
         [-1, 1].forEach(function (e) { var vv = e * (Wd / 2 - 0.4), len = Math.min(Lr - 1.2, 6);
           if (fits(Lr / 2, vv, 0.4, len, 0.02)) { var cbq = at(o, Lr / 2, e * (Wd / 2 - 0.23)); putM(MD.changingBench(len), cbq[0], cbq[1], y, Math.atan2(e * o.s[1], -e * o.s[0])); cols.add(cbq[0], cbq[1], 0.2, len / 2, o.a, y, y + 0.45, 7); } });   // (v269: slatted bench on wall frames, coat hooks and a shelf over it)
       } else if (kind === 'kitchen' && Lr * Wd > 40) {   // (v269) the school's kitchen: stainless steel throughout - range cookers under their canopies, upright fridges, sinks, prep tables down the middle
-        for (var k19 = 0; k19 < 4; k19++) if (!alongWall(function (c, fa) { putM(MD.range(), c[0], c[1], y, fa); }, 0.92, 0.9, 0.9, 'b', 1.0, 1.0)) break;
+        for (var k19 = 0; k19 < 4; k19++) if (!alongWall(function (c, fa, F) { putM(MD.range(), c[0] + F[0] * 0.1, c[1] + F[1] * 0.1, y, fa); }, 0.96, 1.16, 2.45, 'b', 1.0, 1.0)) break;   // (v303: its canopy's back to the wall, not through it)
         for (var k20 = 0; k20 < 3; k20++) if (!alongWall(function (c, fa) { putM(MD.fridge(), c[0], c[1], y, fa); }, 0.72, 0.8, 2.03, 's', 1.0, 0.8)) break;
         for (var k21 = 0; k21 < 2; k21++) if (!alongWall(function (c, fa, F, uu, vv) { cabinet(o, uu, vv, 0.64, 0.64, y, 0.9, STEEL, STEEL, 0.2); putM(MD.kitchenSink(), c[0], c[1], y + 0.9, fa); }, 0.66, 0.66, 0.9, 's', 1.0, 0.8)) break;
         rows(1.8, 0.8, 1.4, 2.4, 2.2, Lr - 2.0, function (u, v) { var c = at(o, u, v); putM(MD.steelTable(1.8, 0.8), c[0], c[1], y, Math.atan2(-o.f[1], o.f[0])); cols.add(c[0], c[1], 0.85, 0.35, o.a, y, y + 0.9, 7); });
@@ -1059,12 +1181,12 @@
         var techAt = null;
         alongWall(function (c, fa, F) { var Sd = [-F[1], F[0]], ty = y + 0.9;
           placeDesk(c[0], c[1], y, fa, 0.8, 2.0, 0.9, hex('#5d6369'), STEEL); stats.items++;
-          putM(MD.antiStatic(), c[0] + F[0] * 0.02 - Sd[0] * 0.3, c[1] + F[1] * 0.02 - Sd[1] * 0.3, ty, fa);
-          putM(MD.pcTower(true, 1), c[0] - F[0] * 0.05 - Sd[0] * 0.5, c[1] - F[1] * 0.05 - Sd[1] * 0.5, ty + 0.004, Math.atan2(F[0], F[1]));
-          putM(MD.screwKit(), c[0] + F[0] * 0.18 - Sd[0] * 0.05, c[1] + F[1] * 0.18 - Sd[1] * 0.05, ty + 0.004, fa);
-          putM(MD.laptop(1), c[0] + F[0] * 0.05 + Sd[0] * 0.45, c[1] + F[1] * 0.05 + Sd[1] * 0.45, ty, fa);
-          putM(MD.flatMon(false), c[0] - F[0] * 0.28 + Sd[0] * 0.05, c[1] - F[1] * 0.28 + Sd[1] * 0.05, ty, fa);
-          putM(MD.partsBox(0), c[0] - F[0] * 0.1 + Sd[0] * 0.82, c[1] - F[1] * 0.1 + Sd[1] * 0.82, ty, fa + 0.2);
+          putLoose(MD.antiStatic(), c[0] + F[0] * 0.02 - Sd[0] * 0.3, c[1] + F[1] * 0.02 - Sd[1] * 0.3, ty, fa);
+          putLoose(MD.pcTower(true, 1), c[0] - F[0] * 0.05 - Sd[0] * 0.5, c[1] - F[1] * 0.05 - Sd[1] * 0.5, ty + 0.004, Math.atan2(F[0], F[1]));
+          putLoose(MD.screwKit(), c[0] + F[0] * 0.18 - Sd[0] * 0.05, c[1] + F[1] * 0.18 - Sd[1] * 0.05, ty + 0.004, fa);
+          putLoose(MD.laptop(1), c[0] + F[0] * 0.05 + Sd[0] * 0.45, c[1] + F[1] * 0.05 + Sd[1] * 0.45, ty, fa);
+          putLoose(MD.flatMon(false), c[0] - F[0] * 0.28 + Sd[0] * 0.05, c[1] - F[1] * 0.28 + Sd[1] * 0.05, ty, fa);
+          putLoose(MD.partsBox(0), c[0] - F[0] * 0.1 + Sd[0] * 0.82, c[1] - F[1] * 0.1 + Sd[1] * 0.82, ty, fa + 0.2);
           putM(MD.partsBox(2), c[0] + Sd[0] * 0.75, c[1] + Sd[1] * 0.75, y, fa - 0.3);
           placeTask(c[0] + F[0] * 0.75 + Sd[0] * 0.6, c[1] + F[1] * 0.75 + Sd[1] * 0.6, y, fa + Math.PI + 0.5);
           techAt = [c[0] + F[0] * 0.72 - Sd[0] * 0.3, y, c[1] + F[1] * 0.72 - Sd[1] * 0.3, Math.atan2(-F[0], -F[1])]; }, 2.0, 0.8, 0.9, 'bs', 0.6, 1.2);
@@ -1080,7 +1202,7 @@
           for (var lp = 0; lp < 5; lp++) putM(MD.laptop(lp === 4 ? 1 : 2), c[0] + Sd[0] * 0.25, c[1] + Sd[1] * 0.25, y + 0.74 + lp * 0.025, fa + (lp % 2) * 0.1);
           putM(MD.flatMon(true), c[0] - F[0] * 0.05 - Sd[0] * 0.3, c[1] - F[1] * 0.05 - Sd[1] * 0.3, y + 0.74, fa); }, 1.2, 0.6, 0.74, 'bs', 0.5, 0.8);
         if (Lr > 4.5 && Wd > 4 && fits(Lr / 2, 0, 1.8, 0.9, 0.5)) { var tcx = at(o, Lr / 2, 0), tSd = o.f;   // (a big room: a work table down the middle, machines opened up on it)
-          putM(MD.steelTable(1.8, 0.9), tcx[0], tcx[1], y, o.a + Math.PI / 2); cols.add(tcx[0], tcx[1], 0.9, 0.45, o.a + Math.PI / 2, y, y + 0.9, 7);
+          putM(MD.steelTable(1.8, 0.9), tcx[0], tcx[1], y, o.a + Math.PI / 2); topAdd(tcx[0], tcx[1], y + 0.9, o.a + Math.PI / 2, 0.9, 1.8); cols.add(tcx[0], tcx[1], 0.9, 0.45, o.a + Math.PI / 2, y, y + 0.9, 7);
           putM(MD.pcTower(true, 0), tcx[0] - tSd[0] * 0.55, tcx[1] - tSd[1] * 0.55, y + 0.9, o.a); putM(MD.laptop(1), tcx[0] + tSd[0] * 0.1, tcx[1] + tSd[1] * 0.1, y + 0.9, o.a + Math.PI);
           putM(MD.partsBox(1), tcx[0] + tSd[0] * 0.6, tcx[1] + tSd[1] * 0.6, y + 0.9, o.a + 0.3); putM(MD.screwKit(), tcx[0] - tSd[0] * 0.05 + o.s[0] * 0.25, tcx[1] - tSd[1] * 0.05 + o.s[1] * 0.25, y + 0.9, o.a); }
         if (techAt) (BC.__techSpots = BC.__techSpots || []).push({ x: techAt[0], y: techAt[1], z: techAt[2], ry: techAt[3], room: rmName });
@@ -1192,8 +1314,8 @@
           if (!cols.near(c[0], c[1]).some(function (k2) { if ((k2.kind !== 3 && k2.kind !== 4) || k2.y0 < y + 2 || k2.y0 > y + 9) return false; var l = cols.local(k2, c[0], c[1]); return Math.abs(l[0]) <= k2.hw && Math.abs(l[1]) <= k2.hd; })) return;   // (indoors only - a ceiling over it: a corner the rays put out on a terrace gets no pot)
           var lx0 = o.lx, lz0 = o.lz, dl = Math.hypot(c[0] - lx0, c[1] - lz0); for (var tt = 0.3; tt < dl - 0.3; tt += 0.15) if (solid(lx0 + (c[0] - lx0) * tt / dl, lz0 + (c[1] - lz0) * tt / dl, y, false)) return;   // (nor through a wall or a pane from the room's own label)
           if (ray(c[0], c[1], y, o.f[0], o.f[1]) + ray(c[0], c[1], y, -o.f[0], -o.f[1]) < 2.6 || ray(c[0], c[1], y, o.s[0], o.s[1]) + ray(c[0], c[1], y, -o.s[0], -o.s[1]) < 2.6) return;   // (nor in a passage)
-          plantAt(c[0], c[1], y, ci * 3 + qi + Math.round(Math.abs(c[0] * 7 + c[1] * 3)));   // (v269: a real plant, grown leaf by leaf, in a glazed pot)
-          cols.add(c[0], c[1], 0.24, 0.24, 0, y, y + 1.2, 7); stats.items++; });
+          var pp = plantAt(c[0], c[1], y, ci * 3 + qi + Math.round(Math.abs(c[0] * 7 + c[1] * 3)), o.lx, o.lz);   // (v269: a real plant, grown leaf by leaf, in a glazed pot)
+          if (pp) { cols.add(pp[0], pp[1], 0.24, 0.24, 0, y, y + 1.2, 7); stats.items++; } });
         if (/^(class|library|office|group|staff)$/.test(kind) && Wd > 4) { var bw = Math.min(2.4, Wd * 0.35), bu = Lr - 0.25;
           if (fits(bu, 0, bw, 0.34, 0.02)) { var lb = at(o, bu, 0); putM(MD.bookcase(bw, 0.95, 0.34, ci + Math.round(lb[0] * 3)), lb[0], lb[1], y, Math.atan2(o.f[1], -o.f[0]), { body: '#d8b483' });   // (v269: a real low bookcase, its books every size)
             cols.add(lb[0], lb[1], bw / 2, 0.17, o.a, y, y + 0.95, 7); } }
@@ -1239,8 +1361,10 @@
           var a = Math.atan2(-Math.sin(t[5]), Math.cos(t[5])), ca = Math.cos(t[5]), sa = Math.sin(t[5]), clear = true;
           [-0.45, 0, 0.45].forEach(function (e) { [-0.3, 0.3].forEach(function (g) { var px = t[1] + ca * e * t[3] - sa * g * t[4], pz = t[2] + sa * e * t[3] + ca * g * t[4]; if (solid(px, pz, y, true)) clear = false; }); });
           if (pieceInDoor(t[1], t[2], y, a, t[3], Math.min(0.75, t[4]))) clear = false;   // (never across a doorway)
+          if (clear) { var hw2 = (t[0] === 'm' ? Math.max(0.5, t[3]) : t[3]) / 2 - 0.01, hd2 = (t[0] === 'm' ? Math.max(0.5, t[4]) : Math.min(0.75, t[4])) / 2 - 0.01, pc2 = [[-hw2, -hd2], [hw2, -hd2], [hw2, hd2], [-hw2, hd2]].map(function (q) { return [t[1] + q[0] * ca - q[1] * sa, t[2] + q[0] * sa + q[1] * ca]; });
+            for (var pk = 0; pk < 4 && clear; pk++) if (across(pc2[pk][0], pc2[pk][1], pc2[(pk + 1) % 4][0], pc2[(pk + 1) % 4][1], y)) clear = false; }   // (v303: nor with its ends through a wall or a pane)
           if (!clear) return;
-          if (t[0] === 'm') { bx(t[1], t[2], y, y + 0.95, a, Math.max(0.5, t[3]), Math.max(0.5, t[4]), hex('#d9dadc'), MT.paint); bx(t[1], t[2], y + 0.95, y + 1.0, a, Math.max(0.5, t[3]) - 0.04, Math.max(0.5, t[4]) - 0.04, DARK, MT.paint); cols.add(t[1], t[2], Math.max(0.25, t[3] / 2), Math.max(0.25, t[4] / 2), a, y, y + 1.0, 7); }
+          if (t[0] === 'm') { bx(t[1], t[2], y, y + 0.95, a, Math.max(0.5, t[3]), Math.max(0.5, t[4]), hex('#d9dadc'), MT.paint); bx(t[1], t[2], y + 0.95, y + 1.0, a, Math.max(0.5, t[3]) - 0.04, Math.max(0.5, t[4]) - 0.04, DARK, MT.paint); cols.add(t[1], t[2], Math.max(0.25, t[3] / 2), Math.max(0.25, t[4] / 2), a, y, y + 1.0, 7); COPIERS.push([t[1], t[2], y, a, 1.0]); }
           else { bx(t[1], t[2], y, y + 0.87, a, t[3], Math.min(0.75, t[4]), WHITE, MT.paint); bx(t[1], t[2], y + 0.87, y + 0.9, a, t[3] + 0.02, Math.min(0.75, t[4]) + 0.02, GREYT, MT.tile); cols.add(t[1], t[2], t[3] / 2, Math.min(0.75, t[4]) / 2, a, y, y + 0.9, 7); }
           t.__u = 1; LEFT++; }); });
       (BC.__furn = BC.__furn || []).push({ name: '(plan pieces outside the rooms\' frames)', kind: 'left', x: 0, z: 0, y: 0, n: LEFT, plan: LEFT });
@@ -1251,9 +1375,10 @@
     (function () { var nbP = (S.parts || []).filter(function (p) { return p.id === 'nb1'; })[0], Wn = nbP && info.parts.nb1 && info.parts.nb1.W; if (!Wn) return;
       var y = 4.15, A = nbP.ang || 0, WT = hex('#f2f1ee'), AL = hex('#c9ccd0'), SCR = hex('#1a2433', 0.35), DK = hex('#2a2d31');
       function piece(lx, lz, y0, y1, w, d, col, mat, col7, rot) { var p = Wn(lx, lz); FB.add(PRIMS.topSides, M4.trs(p[0], (y0 + y1) / 2, p[1], A + (rot || 0), w, y1 - y0, d), col, mat); if (col7) cols.add(p[0], p[1], w / 2, d / 2, A + (rot || 0), y0, y1, 7); stats.items++; }
-      function desk(x0, z0, x1, z1) { piece((x0 + x1) / 2, (z0 + z1) / 2, y + 0.71, y + 0.74, x1 - x0, z1 - z0, WT, MT.veneer, true); piece((x0 + x1) / 2, (z0 + z1) / 2, y, y + 0.71, x1 - x0 - 0.1, 0.04, AL, MT.metal); }
+      function desk(x0, z0, x1, z1) { var pc = Wn((x0 + x1) / 2, (z0 + z1) / 2); topAdd(pc[0], pc[1], y + 0.74, A, x1 - x0, z1 - z0); piece((x0 + x1) / 2, (z0 + z1) / 2, y + 0.71, y + 0.74, x1 - x0, z1 - z0, WT, MT.veneer, true); piece((x0 + x1) / 2, (z0 + z1) / 2, y, y + 0.71, x1 - x0 - 0.1, 0.04, AL, MT.metal); }
       function imac(lx, lz, fx, fz) {   // facing (fx,fz) in the wing's frame
-        var rot = fz !== 0 ? 0 : Math.PI / 2, w = 0.56;
+        var rot = fz !== 0 ? 0 : Math.PI / 2, w = 0.56, q0 = Wn(lx, lz), q1 = Wn(lx + fx, lz + fz), fa = Math.atan2(-(q1[1] - q0[1]), q1[0] - q0[0]), ca = Math.cos(fa), sa = Math.sin(fa);
+        MONS.push([q0[0], q0[1], y + 0.74, fa, 'cg']); ONTOP.push([q0[0], q0[1], y + 0.74, 0.1, 0.29, fa], [q0[0] + 0.3 * ca, q0[1] - 0.3 * sa, y + 0.74, 0.075, 0.22, fa]);   // (v303: its screen, for js/play.js)
         piece(lx, lz, y + 0.9, y + 1.33, fz !== 0 ? w : 0.025, fz !== 0 ? 0.025 : w, AL, MT.metal);
         piece(lx + fx * 0.015, lz + fz * 0.015, y + 0.97, y + 1.31, fz !== 0 ? 0.52 : 0.004, fz !== 0 ? 0.004 : 0.52, SCR, MT.paint);
         piece(lx - fx * 0.06, lz - fz * 0.06, y + 0.74, y + 0.9, 0.12, 0.12, AL, MT.metal);
@@ -1268,8 +1393,8 @@
         desk(r[0], -121.85, r[1], -121.15); r[2].forEach(function (x) { imac(x, -121.45, 0, -1); seat(x, -122.25, 0, 1, k++); }); });
       desk(-26.85, -125.95, -26.2, -121.85); [-124.0, -123.1].forEach(function (z) { imac(-26.6, z, 1, 0); seat(-25.8, z, -1, 0, k++); });
       desk(-18.3, -125.25, -17.65, -121.15); [-124.0, -123.1].forEach(function (z) { imac(-17.9, z, -1, 0); seat(-18.7, z, 1, 0, k++); });
-      [[-26.5, -125.2], [-17.95, -121.9]].forEach(function (q) { piece(q[0], q[1], y + 0.74, y + 1.05, 0.45, 0.5, hex('#e6e6e2'), MT.paint); piece(q[0], q[1], y + 1.05, y + 1.08, 0.4, 0.3, DK, MT.paint); });   // (printers)
-      piece(-22.55, -123.8, y + 0.71, y + 0.74, 4.5, 1.0, WT, MT.veneer, true); [-24.6, -22.55, -20.5].forEach(function (x) { piece(x, -123.8, y, y + 0.71, 0.05, 0.8, AL, MT.metal); });
+      [[-26.5, -125.2], [-17.95, -121.9]].forEach(function (q) { var pq = Wn(q[0], q[1]); ONTOP.push([pq[0], pq[1], y + 0.74, 0.25, 0.25, A]); piece(q[0], q[1], y + 0.74, y + 1.05, 0.45, 0.5, hex('#e6e6e2'), MT.paint); piece(q[0], q[1], y + 1.05, y + 1.08, 0.4, 0.3, DK, MT.paint); });   // (printers)
+      var pm = Wn(-22.55, -123.8); topAdd(pm[0], pm[1], y + 0.74, A, 4.5, 1.0); piece(-22.55, -123.8, y + 0.71, y + 0.74, 4.5, 1.0, WT, MT.veneer, true); [-24.6, -22.55, -20.5].forEach(function (x) { piece(x, -123.8, y, y + 0.71, 0.05, 0.8, AL, MT.metal); });
       for (var x = -24.4; x <= -20.55; x += 0.77) { seat(x, -124.6, 0, 1, k++); seat(x, -123.0, 0, -1, k++); }
     })();
     // the Kiln Room (Level 01, art department; north wing's frame), as the sheet draws it: the kiln - a 1.05 x 0.6 m box - standing
@@ -1297,6 +1422,15 @@
       function blocked(x, z, y, r) { var L = cols.near(x, z);
         for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.y1 <= y + 0.1 || c.y0 >= y + 1.2) continue; if (c.kind !== 1 && c.kind !== 2 && c.kind !== 5 && c.kind !== 7) continue;
           var l = cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + r && Math.abs(l[1]) <= c.hd + r) return true; } return false; }
+      // (v303) a piece's whole footprint clear of the walls, panes, stairs and chimney breasts - not just its middle: where it runs
+      //  into one it is moved straight out from it, the least that clears it (up to 0.45 m), or left out
+      function rectHit(x, z, y, a, L, D, h) { var ca = Math.cos(a), sa = Math.sin(a), nL = Math.max(2, Math.ceil(L / 0.05)), nD = Math.max(2, Math.ceil(D / 0.05));
+        for (var i = 0; i <= nL; i++) for (var j = 0; j <= nD; j++) { if (i && j && i < nL && j < nD && (i % 4) && (j % 4)) continue; var u = (i / nL - 0.5) * L, v = (j / nD - 0.5) * D, px = x + u * ca + v * sa, pz = z - u * sa + v * ca, Lc = cols.near(px, pz);
+          for (var k = 0; k < Lc.length; k++) { var c = Lc[k]; if (c.kind !== 1 && c.kind !== 2 && c.kind !== 5) continue; if (c.y1 <= y + 0.1 || c.y0 >= y + (h || 1.2)) continue; var l = cols.local(c, px, pz); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd) return true; } }
+        return false; }
+      function rectSettle(x, z, y, a, L, D, h) { if (!rectHit(x, z, y, a, L, D, h)) return [x, z]; var ca = Math.cos(a), sa = Math.sin(a), dirs = [[ca, -sa], [-ca, sa], [sa, ca], [-sa, -ca]];
+        for (var t = 0.05; t <= 0.451; t += 0.05) for (var q = 0; q < 4; q++) { var nx = x + dirs[q][0] * t, nz = z + dirs[q][1] * t; if (!rectHit(nx, nz, y, a, L, D, h)) return [nx, nz]; }
+        return null; }
       function wallDist(x, z, y) { for (var d = 0.1; d <= 2.6; d += 0.1) for (var q = 0; q < 8; q++) { var a = q * Math.PI / 4, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, L = cols.near(px, pz);
           for (var i = 0; i < L.length; i++) { var c = L[i]; if ((c.kind !== 1 && c.kind !== 2) || c.y0 > y + 1.0 || c.y1 < y + 1.0) continue; var l = cols.local(c, px, pz); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd) return d; } }
         return 9; }
@@ -1313,6 +1447,7 @@
       function legs(x, z, y, h, a, w, d) { [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { var u = e[0] * (w / 2 - 0.06), v = e[1] * (d / 2 - 0.06);
         FB.add(PRIMS.sides, M4.trs(x + u * Math.cos(a) + v * Math.sin(a), y + (h - 0.04) / 2, z - u * Math.sin(a) + v * Math.cos(a), a, 0.05, h - 0.04, 0.05), LEG, MT.wood); }); }
       function seat(x, z, y, face) {   // a chair at (x,z) facing the direction 'face' (radians, as M4.trs turns): its back behind it
+        var sp9 = rectSettle(x, z, y, face, 0.44, 0.44, 0.98); if (!sp9) return; x = sp9[0]; z = sp9[1];   // (v303: never into a wall or a chimney breast)
         var ca = Math.cos(face), sa = -Math.sin(face), sc = SEATC[(ci++) % 3];
         function at2(u, v) { return [x + ca * u - sa * v, z + sa * u + ca * v]; }   // (u forward, v across)
         [[0.18, 0.19], [0.18, -0.19], [-0.18, 0.19], [-0.18, -0.19]].forEach(function (q) { var c = at2(q[0], q[1]); bx(c[0], c[1], y, y + 0.44, face, 0.04, 0.04, LEG, MT.wood); });
@@ -1341,7 +1476,7 @@
             if (wd > (k === 'c' ? 1.7 : half + 0.45)) return; }
           if (k === 'h' || k === 'r') { var R2 = it[3], hgt = 0.72; if (k === 'r' && R2 < 0.33) { if (blocked(x, z, y, 0.05)) return;   // (a stool or a pouffe)
               FB.add(P.cyl(14, 1, 1, true), M4.trs(x, y + 0.22, z, 0, R2 * 2, 0.44, R2 * 2), SOFA[ci++ % 3], MT.fabric || MT.paint); cols.add(x, z, R2 * 0.7, R2 * 0.7, 0, y, y + 0.44, 7); stats.items++; return; }
-            if (blocked(x, z, y, 0.1)) return;
+            if (blocked(x, z, y, 0.1)) return; var sr = rectSettle(x, z, y, 0, R2 * 2, R2 * 2, 0.75); if (!sr) return; x = sr[0]; z = sr[1];
             FB.add(P.cyl(k === 'h' ? 6 : 20, 1, 1, true), M4.trs(x, y + hgt - 0.02, z, k === 'h' ? -it[5] : 0, R2 * 2, 0.04, R2 * 2), TOP, MT.veneer);
             FB.add(P.cyl(10, 1, 1, false), M4.trs(x, y + (hgt - 0.04) / 2, z, 0, 0.12, hgt - 0.04, 0.12), LEG, MT.wood);
             [0, 2.094, 4.189].forEach(function (fa) { FB.add(PRIMS.topSides, M4.trs(x + Math.cos(fa) * 0.18, y + 0.05, z - Math.sin(fa) * 0.18, fa, 0.36, 0.06, 0.07), LEG, MT.wood); });   // (a tripod foot)
@@ -1352,12 +1487,13 @@
             return; }
           var L = it[3], D = it[4], a = -it[5];   // (the sheet's turn: image angle, clockwise; the world's: anticlockwise from +x)
           var a9 = Math.round(a / (Math.PI / 2)) * Math.PI / 2; if (Math.abs(a - a9) < 0.21) a = a9;   // (v267: square to the walls - Portora House stands square to the world)
-          if (k === 'c') { if (blocked(x, z, y, 0.02)) return; var nb = null, nd = 1.3;
+          if (k === 'c') { if (blocked(x, z, y, 0.02)) return; var sc0 = rectSettle(x, z, y, a, 0.44, 0.44, 0.98); if (!sc0) return; x = sc0[0]; z = sc0[1]; var nb = null, nd = 1.3;
               placed.forEach(function (p) { if (p[2] !== Y) return; var dd = Math.hypot(p[0] - x, p[1] - z) - (p[3] || 0); if (dd < nd) { nd = dd; nb = p; } });
               seat(x, z, y, nb ? Math.atan2(-(nb[1] - z), nb[0] - x) : a); return; }
           if (L < 0.3 || D < 0.12) return;
           var lib = /library/i.test(rm), kit = /kitchen|tea point|servery|cafe|dining/i.test(rm), ict = /\bict\b|careers|av\/ict|computer/i.test(rm);
           if (blocked(x, z, y, -0.05)) return;
+          var sp0 = rectSettle(x, z, y, a, L, D, lib && D < 0.6 && L > 0.6 && it[6] !== 'pair' ? 1.9 : 0.9); if (!sp0) return; x = sp0[0]; z = sp0[1];   // (v303)
           if (pieceInDoor(x, z, y, a, L, D)) return;   // (nothing stands in a doorway or across the swing of its door)
           if (lib && D < 0.6 && L > 0.6 && it[6] !== 'pair') {   // a bookcase (v296: the stacks drawn 0.78 m long are bookcases too, not benches)
             bx(x, z, y, y + 1.9, a, L, D, SHELF, MT.wood); for (var sh = 0; sh < 5; sh++) bx(x, z, y + 0.12 + sh * 0.37, y + 0.36 + sh * 0.37, a, L - 0.08, D + 0.02, BOOKS[(sh + ci++) % 4], MT.paint);
