@@ -1,10 +1,8 @@
 {
- "version": "v317",
+ "version": "v318",
  "date": "2026-12-14",
  "notes": [
-  "Journal rebuilt: sections down the side (along the top on phones), your level and XP in the header, the job you're tracking up top, chapters with progress bars, side quests with Track buttons, collections as tiles, tidy codex, specification, fast travel and achievements",
-  "The whole HUD now shares one clean look - dark glass panels, hairline borders, mint highlights - on computer and phone: cards, buttons, directions, prompts, toasts, conversations, questions, health and hotbar, messages",
-  "Location and the integrity line tidied off the level card (the chip at the top shows where you are; integrity shows only while it's down)",
-  "Trees no longer load in coarse and take ages to fill out: the slow first seconds after loading don't pull the detail in, and it recovers quickly"
+  "Trees drawn in batches: the trees near you go to the graphics card as a handful of instanced draws instead of one per tree - along the wooded towpath that was 400-500 draws a frame",
+  "On phones and tablets the full-leaf and leaf-spray tree versions hand over to the lighter ones a little sooner, so the woods stay smooth"
  ]
 }

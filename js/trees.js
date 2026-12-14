@@ -224,7 +224,7 @@
       c.t.push(t); impostor(c.M, t);
       c.x0 = Math.min(c.x0, t.x - t.r); c.x1 = Math.max(c.x1, t.x + t.r); c.z0 = Math.min(c.z0, t.z - t.r); c.z1 = Math.max(c.z1, t.z + t.r); c.y0 = Math.min(c.y0, t.y); c.y1 = Math.max(c.y1, t.y + t.r * 2);
     });
-    this.far = Object.keys(cells).map(function (k) { var c = cells[k]; c.mesh = self.R.upload(c.M); c.M = null;
+    this.far = Object.keys(cells).map(function (k) { var c = cells[k], kk = k.split(','); c.mesh = self.R.upload(c.M); c.M = null; c.gx = (+kk[0] + 0.5) * CS; c.gz = (+kk[1] + 0.5) * CS;
       c.x = (c.x0 + c.x1) / 2; c.z = (c.z0 + c.z1) / 2; c.y = (c.y0 + c.y1) / 2; c.rad = Math.hypot(c.x1 - c.x0, c.z1 - c.z0, c.y1 - c.y0) / 2; return c; });
   };
   var ID = M4.ident(); ID._n3 = M4.normal3(ID);
@@ -233,19 +233,36 @@
   BC.Trees.prototype.setFar = function (m) { this.farM = m; var B = [[0, 45 * m], [45 * m, Math.max(170, 170 * m * 1.3)]];
     if (this.shrubInst) this.shrubInst.forEach(function (pair, i) { pair.forEach(function (o) { if (o) o.I.band = B[i]; }); });
     if (this.shrubMeshes) this.shrubMeshes.forEach(function (me, i) { if (me) me.band = B[i]; }); };
+  // (v318) the trees near you drawn in batches: each frame every tree in reach is sorted into its species shape and level of detail,
+  //  and each of those (eighteen at most) goes to the graphics card as one instanced draw - the shape once, drawn at every place in the
+  //  batch - instead of one draw per tree (in the woods along the towpath that was four or five hundred a frame). On a phone or tablet
+  //  the full-leaf and leaf-spray versions also give way to the lighter ones a little sooner, and the patches of distant impostors start
+  //  a little nearer. Each tree keeps its own turn, size and shade
+  var TOUCHT = !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
+  BC.Trees.prototype.batch = function (v, l, u, list) { var B = this._B[v * 3 + l]; if (!B) B = this._B[v * 3 + l] = { F: new Float32Array(64 * 6), n: 0, t: [], buf: null };
+    if ((B.n + 1) * 6 > B.F.length) { var G = new Float32Array(B.F.length * 2); G.set(B.F); B.F = G; }
+    var o = B.n * 6, tn = u.tint; B.F[o] = u.x; B.F[o + 1] = u.y; B.F[o + 2] = u.z; B.F[o + 3] = u.s; B.F[o + 4] = u.yaw; B.F[o + 5] = tn ? (tn[0] + tn[1] + tn[2]) / 3 : 1; B.t[B.n] = u; B.n++; };
+  BC.Trees.prototype.flush = function (eye) { var R = this.R, gl = R.gl, M = this.meshes;
+    for (var k = 0; k < this._B.length; k++) { var B = this._B[k]; if (!B || !B.n) continue; var v = Math.floor(k / 3), l = k - v * 3;
+      if (!this.noInst) { if (!B.buf) B.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, B.buf); gl.bufferData(gl.ARRAY_BUFFER, B.F.subarray(0, B.n * 6), gl.DYNAMIC_DRAW);
+        if (R.drawInst(M[v][l], { buf: B.buf, tiles: [{ s: 0, n: B.n, x: eye[0], y: eye[1], z: eye[2], r: 1e7, gx: eye[0], gz: eye[2] }] })) { B.n = 0; continue; }
+        this.noInst = true; }
+      for (var j = 0; j < B.n; j++) { var u = B.t[j]; R.draw(M[v][l], u.m, u.tint); } B.n = 0; } };
   BC.Trees.prototype.draw = function (eye, shadow, shadowR) {
-    var fm = this.farM || 1; this.prep(); var R = this.R, gl = R.gl, M = this.meshes, NEAR = 135 * Math.max(1, fm * 0.8); gl.disable(gl.CULL_FACE);
+    var fm = this.farM || 1; this.prep(); var R = this.R, gl = R.gl, M = this.meshes, NEAR = (TOUCHT ? 118 : 135) * Math.max(1, fm * 0.8); gl.disable(gl.CULL_FACE);
+    var inst = !this.noInst && R.instX && R.drawInst, L0 = (TOUCHT ? 20 : 26) * fm, L1 = (TOUCHT ? 62 : 80) * fm; if (inst && !this._B) this._B = [];
     if (this.shrubInst) { for (var si = 0; si < 2; si++) if (!(shadow && si)) this.shrubInst[si].forEach(function (o) { if (o) R.drawInst(o.tpl, o.I); }); }
     else if (this.shrubMeshes) for (var sm = 0; sm < 2; sm++) if (this.shrubMeshes[sm] && !(shadow && sm)) R.draw(this.shrubMeshes[sm], ID);
     for (var c = 0; c < this.far.length; c++) {
-      var C = this.far[c], cx = C.x - eye[0], cz = C.z - eye[2], cd = Math.sqrt(cx * cx + cz * cz), j, u;
-      if (shadow) { if (cd > shadowR + C.rad) continue;   // (shadows: the lighter versions - their outline is all a shadow shows)
-        for (j = 0; j < C.t.length; j++) { u = C.t[j]; var sd = Math.hypot(u.x - eye[0], u.z - eye[2]); if (sd < shadowR + u.r) R.draw(M[u.v][sd < 30 ? 1 : 2], u.m); } continue; }
+      var C = this.far[c], cx = C.gx - eye[0], cz = C.gz - eye[2], cd = Math.sqrt(cx * cx + cz * cz), j, u, lod;
+      if (shadow) { var bx = C.x - eye[0], bz = C.z - eye[2]; if (Math.sqrt(bx * bx + bz * bz) > shadowR + C.rad) continue;   // (shadows: the lighter versions - their outline is all a shadow shows)
+        for (j = 0; j < C.t.length; j++) { u = C.t[j]; var sd = Math.hypot(u.x - eye[0], u.z - eye[2]); if (sd < shadowR + u.r) { lod = sd < 30 ? 1 : 2; if (inst) this.batch(u.v, lod, u); else R.draw(M[u.v][lod], u.m); } } continue; }
       if (cd - C.rad > 1700 || !R.inView(C.x, C.y, C.z, C.rad)) continue;
       if (cd < NEAR) { for (j = 0; j < C.t.length; j++) { u = C.t[j]; var ux = u.x - eye[0], uz = u.z - eye[2], uy = u.cy - eye[1], ud = Math.sqrt(ux * ux + uz * uz + uy * uy);
-          if (!R.inView(u.x, u.cy, u.z, u.r * 1.2)) continue; R.draw(M[u.v][ud < 26 * fm ? 0 : ud < 80 * fm ? 1 : 2], u.m, u.tint); } }
+          if (!R.inView(u.x, u.cy, u.z, u.r * 1.2)) continue; lod = ud < L0 ? 0 : ud < L1 ? 1 : 2; if (inst) this.batch(u.v, lod, u); else R.draw(M[u.v][lod], u.m, u.tint); } }
       else R.draw(C.mesh, ID);
     }
+    if (inst) this.flush(eye);
     gl.enable(gl.CULL_FACE); if (shadow) gl.cullFace(gl.FRONT);
   };
 })(window.BC = window.BC || {});
