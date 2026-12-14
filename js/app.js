@@ -421,7 +421,7 @@
   //  reasons that pass: they no longer pull the detail in (the trees used to come up in their coarse versions and take the best part
   //  of a minute to fill back out). And below the usual distance it comes back out briskly - 25% a second after a second and a half of
   //  calm - and only above it at the gentle 6%
-  var DK = 1, DKH = 0, KSP = 1, DKT = 0, FT0 = 0;
+  var DK = 1, DKH = 0, KSP = 1, DKT = 0, FT0 = 0, TOUCHA = !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
   function farTick(dt) {
     var D = BC.farD; if (!W || !D) return; if (!FT0) FT0 = performance.now();
     var film = BC.stepMode || BC.cineQ, kMax = farChosen() ? 1 : 1.3, kMin = 0.5, warm = performance.now() - FT0 < 9000 || (BC.uiBusy && BC.uiBusy() && performance.now() - FT0 < 30000);
@@ -434,7 +434,7 @@
     if (W.furnFine) W.furnFine.maxD = D.ff * KF; if (W.furn) W.furn.maxD = D.f * K; if (W.propsFine) W.propsFine.maxD = D.pf * KF;
     if (W.meshFine) W.meshFine.maxD = D.mf * KF; if (W.props) W.props.maxD = D.p * K;
     BC.farDyn = DK; BC.farK = K;
-    var tm = (BC.farMul || 1) * Math.max(0.8, K); if (W.forest && W.forest.setFar && Math.abs(tm - DKT) > 0.04 * DKT) { DKT = tm; W.forest.setFar(tm); } }
+    var tm = (BC.farMul || 1) * (TOUCHA ? Math.max(0.6, K) : Math.max(0.8, K)); if (W.forest && W.forest.setFar && Math.abs(tm - DKT) > 0.04 * DKT) { DKT = tm; W.forest.setFar(tm); } }
   function farKey() { return farChosen() || AUTOFAR || 'standard'; }
   function applyFar() { var k = farKey(), m = FARS[k], D = FARD[k]; BC.farMul = m; BC.farD = D; if (!W) return;
     if (W.furnFine) W.furnFine.maxD = D.ff; if (W.furn) W.furn.maxD = D.f; if (W.propsFine) W.propsFine.maxD = D.pf; if (W.meshFine) W.meshFine.maxD = D.mf; if (W.props) W.props.maxD = D.p;

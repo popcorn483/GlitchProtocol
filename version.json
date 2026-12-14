@@ -1,8 +1,8 @@
 {
- "version": "v318",
+ "version": "v319",
  "date": "2026-12-14",
  "notes": [
-  "Trees drawn in batches: the trees near you go to the graphics card as a handful of instanced draws instead of one per tree - along the wooded towpath that was 400-500 draws a frame",
-  "On phones and tablets the full-leaf and leaf-spray tree versions hand over to the lighter ones a little sooner, so the woods stay smooth"
+  "Phones and tablets: the woods (the towpath especially) take about half the work - full-leaf trees only close by, leaf sprays to 46 m, the light version to the far impostors at about 96 m, tree shadows within 30 m, and the bushes' full leaves within 26 m",
+  "When a phone is struggling the trees can step down further, so the frame rate recovers"
  ]
 }

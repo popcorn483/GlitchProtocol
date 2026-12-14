@@ -230,7 +230,7 @@
   var ID = M4.ident(); ID._n3 = M4.normal3(ID);
   // near: full leaves; to 160 m bigger leaf sprays; beyond, the light version
   // (v234: the draw distance - js/app.js - stretches the shrubs' leafy and light bands and the trees' finer versions)
-  BC.Trees.prototype.setFar = function (m) { this.farM = m; var B = [[0, 45 * m], [45 * m, Math.max(170, 170 * m * 1.3)]];
+  BC.Trees.prototype.setFar = function (m) { this.farM = m; var B = TOUCHT ? [[0, 26 * m], [26 * m, Math.max(120, 120 * m * 1.3)]] : [[0, 45 * m], [45 * m, Math.max(170, 170 * m * 1.3)]];
     if (this.shrubInst) this.shrubInst.forEach(function (pair, i) { pair.forEach(function (o) { if (o) o.I.band = B[i]; }); });
     if (this.shrubMeshes) this.shrubMeshes.forEach(function (me, i) { if (me) me.band = B[i]; }); };
   // (v318) the trees near you drawn in batches: each frame every tree in reach is sorted into its species shape and level of detail,
@@ -249,14 +249,16 @@
         this.noInst = true; }
       for (var j = 0; j < B.n; j++) { var u = B.t[j]; R.draw(M[v][l], u.m, u.tint); } B.n = 0; } };
   BC.Trees.prototype.draw = function (eye, shadow, shadowR) {
-    var fm = this.farM || 1; this.prep(); var R = this.R, gl = R.gl, M = this.meshes, NEAR = (TOUCHT ? 118 : 135) * Math.max(1, fm * 0.8); gl.disable(gl.CULL_FACE);
-    var inst = !this.noInst && R.instX && R.drawInst, L0 = (TOUCHT ? 20 : 26) * fm, L1 = (TOUCHT ? 62 : 80) * fm; if (inst && !this._B) this._B = [];
+    // (v319: on a phone or tablet - the woods along the towpath were too much for one - full leaves only close by, the leaf sprays to 46 m,
+    //  the light version to the impostors at about 96 m, and trees' shadows only within 30 m: about half the work there was)
+    var fm = this.farM || 1; this.prep(); var R = this.R, gl = R.gl, M = this.meshes, NEAR = TOUCHT ? 96 * Math.max(0.85, Math.min(1.3, fm)) : 135 * Math.max(1, fm * 0.8); gl.disable(gl.CULL_FACE);
+    var inst = !this.noInst && R.instX && R.drawInst, L0 = (TOUCHT ? 14 : 26) * fm, L1 = (TOUCHT ? 46 : 80) * fm, SHR = TOUCHT ? Math.min(shadowR || 0, 30) : shadowR; if (inst && !this._B) this._B = [];
     if (this.shrubInst) { for (var si = 0; si < 2; si++) if (!(shadow && si)) this.shrubInst[si].forEach(function (o) { if (o) R.drawInst(o.tpl, o.I); }); }
     else if (this.shrubMeshes) for (var sm = 0; sm < 2; sm++) if (this.shrubMeshes[sm] && !(shadow && sm)) R.draw(this.shrubMeshes[sm], ID);
     for (var c = 0; c < this.far.length; c++) {
       var C = this.far[c], cx = C.gx - eye[0], cz = C.gz - eye[2], cd = Math.sqrt(cx * cx + cz * cz), j, u, lod;
-      if (shadow) { var bx = C.x - eye[0], bz = C.z - eye[2]; if (Math.sqrt(bx * bx + bz * bz) > shadowR + C.rad) continue;   // (shadows: the lighter versions - their outline is all a shadow shows)
-        for (j = 0; j < C.t.length; j++) { u = C.t[j]; var sd = Math.hypot(u.x - eye[0], u.z - eye[2]); if (sd < shadowR + u.r) { lod = sd < 30 ? 1 : 2; if (inst) this.batch(u.v, lod, u); else R.draw(M[u.v][lod], u.m); } } continue; }
+      if (shadow) { var bx = C.x - eye[0], bz = C.z - eye[2]; if (Math.sqrt(bx * bx + bz * bz) > SHR + C.rad) continue;   // (shadows: the lighter versions - their outline is all a shadow shows)
+        for (j = 0; j < C.t.length; j++) { u = C.t[j]; var sd = Math.hypot(u.x - eye[0], u.z - eye[2]); if (sd < SHR + u.r) { lod = sd < 30 ? 1 : 2; if (inst) this.batch(u.v, lod, u); else R.draw(M[u.v][lod], u.m); } } continue; }
       if (cd - C.rad > 1700 || !R.inView(C.x, C.y, C.z, C.rad)) continue;
       if (cd < NEAR) { for (j = 0; j < C.t.length; j++) { u = C.t[j]; var ux = u.x - eye[0], uz = u.z - eye[2], uy = u.cy - eye[1], ud = Math.sqrt(ux * ux + uz * uz + uy * uy);
           if (!R.inView(u.x, u.cy, u.z, u.r * 1.2)) continue; lod = ud < L0 ? 0 : ud < L1 ? 1 : 2; if (inst) this.batch(u.v, lod, u); else R.draw(M[u.v][lod], u.m, u.tint); } }
