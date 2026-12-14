@@ -640,7 +640,13 @@
     B.add(BOX, M4.trs((x0 + x1) / 2, y + 1.05, (z0 + z1) / 2, a, L, 0.05, 0.05), col, MT.paint); B.add(BOX, M4.trs((x0 + x1) / 2, y + 0.55, (z0 + z1) / 2, a, L, 0.035, 0.035), col, MT.paint); }
   function buildScaffolds() {
     var B = new BC.Builder(), hex = BC.hex, MT = BC.MAT, T = techCols();
-    var SITES = [['lawns', 'Front Lawns', -8, 55], ['drive', 'The Drive', -40, 130], ['shore', 'Boat Club Shore', 112, 55], ['fields', 'Eisenhower Fields', 62, -205], ['rugby', 'Rugby Pitches', -75, -420], ['busway', 'Bus Drop-off', -62, -200]];
+    var SITES = [['lawns', 'Front Lawns', -8, 55], ['drive', 'The Drive', -40, 130], ['shore', 'Boat Club Shore', 112, 55], ['fields', 'Eisenhower Fields', 62, -205], ['rugby', 'Rugby Pitches', -75, -420], ['busway', 'Bus Drop-off', -62, -200],
+      // (v314) and ten more, round the rest of the grounds - each on open grass well away from the others
+      ['lower', 'Lower Lawns', 46, 106], ['westlawn', 'West Lawn', -80, 52], ['loughlawn', 'Lough Shore Lawns', 106, -116], ['shorepath', 'Shore Path', 136, -200], ['backfield', 'The Back Field', -62, -308],
+      ['topfield', 'The Top Field', 52, -368], ['shoremeadow', 'Shore Meadow', 70, -446], ['meadow', 'Castle Road Meadow', -2, -482], ['castlehill', 'Castle Hill', 20, -536], ['westfield', 'West Field', -134, -620]];
+    // (v314) never on a pitch where a game is played, nor just off its lines: the rugby pitches' rectangles and 8 m round them
+    var PIT = (BC.ESTATE_SITES && BC.ESTATE_SITES.pitches) || [];
+    function onPitch(x, z) { return PIT.some(function (P) { var dx = x - P.x, dz = z - P.z, ca = Math.cos(P.a), sa = Math.sin(P.a); return Math.abs(dx * ca - dz * sa) < P.X + 8 + EXT && Math.abs(dx * sa + dz * ca) < P.Z + (P.G || 0) + 8 + EXT; }); }
     // (v310) the climbs easier, a little longer and spread out: thirteen pads, 2.3 m square (were 1.7), each 0.55 m up from the last
     //  (was 0.7), round a wider spiral - 4.2 m out from the tower (was 2.6), so the pads are not stacked tight over each other - to a
     //  top deck at 7.7 m; the two moving pads slower and travelling less. Where the grass is not open enough for that, the old, tighter
@@ -648,7 +654,7 @@
     //  through, or hold you up in the air beside it)
     var EXT = 4.5;
     function clear(x, z) {
-      if (W.inFoot && W.inFoot(x, z)) return false; if (W.waterDist && W.waterDist(x, z) < EXT - 0.5) return false;
+      if (W.inFoot && W.inFoot(x, z)) return false; if (onPitch(x, z)) return false; if (W.waterDist && W.waterDist(x, z) < EXT - 0.5) return false;
       var g0 = W.groundAt(x, z), lo = g0, hi = g0;
       for (var a = 0; a < 12; a++) for (var r = 1.5; r <= EXT + 0.01; r += 1.5) { var px = x + Math.cos(a * 0.5236) * r, pz = z + Math.sin(a * 0.5236) * r, g = W.groundAt(px, pz); lo = Math.min(lo, g); hi = Math.max(hi, g);
         if (W.clsAt && W.clsAt(px, pz) > 2 && W.clsAt(px, pz) !== 7) return false; if (W.inFoot && W.inFoot(px, pz)) return false; }
@@ -1671,6 +1677,7 @@
     ((W.doors && W.doors.list) || []).forEach(function (d) { if (!d.store) return; var dd = Math.hypot(d.x - me.x, d.z - me.z), sD = S(d.x, d.z, dd) + 0.4; if (dd < 1.9 + (HY ? 1 : 0) && Math.abs(d.y - me.y) < 1.4 + HY && sD < bd) { bd = sD; best = { k: 'store', o: d, label: 'Search the ' + d.store.name.replace(/\s+/g, ' ') }; } });
     return best;
   }
+  var TOUCHUI = !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
   function interact() {
     if (!gameOn || BC.uiBusy()) return; var n = nearest(); if (!n) return;
     if (me.fly && n.k === 'bot') { BC.replica.setFly(false); }   // (a glitch bot is debugged on foot: you land beside it)
@@ -1973,7 +1980,10 @@
       if (G.flags.pixel) { var pxw = [me.x - Math.sin(me.yaw - 0.9) * 1.1, me.y + 2.1 + 0.12 * Math.sin(T * 2.2), me.z - Math.cos(me.yaw - 0.9) * 1.1]; PIX.x += (pxw[0] - PIX.x) * Math.min(1, dt * 3); PIX.y += (pxw[1] - PIX.y) * Math.min(1, dt * 3); PIX.z += (pxw[2] - PIX.z) * Math.min(1, dt * 3); if (Math.hypot(PIX.x - me.x, PIX.z - me.z) > 12) { PIX.x = pxw[0]; PIX.y = pxw[1]; PIX.z = pxw[2]; } }
       // prompt, labels, HUD
       var n = BC.uiBusy() ? null : nearest();
-      UI.prompt.hidden = !n; if (n) { var h = (me.fly ? '<kbd>👆</kbd>' : '<kbd>E</kbd>') + esc(n.label); if (UI.prompt._h !== h) { UI.prompt.innerHTML = h; UI.prompt._h = h; } }
+      UI.prompt.hidden = !n; if (n) { var h = (me.fly ? '<kbd>👆</kbd>' : TOUCHUI ? '<kbd>A</kbd>' : '<kbd>E</kbd>') + esc(n.label); if (UI.prompt._h !== h) { UI.prompt.innerHTML = h; UI.prompt._h = h; } }
+      // (v314) on a touch screen A is the one button for both: with someone to talk to or something to use in reach it does that
+      //  (you are never fighting then - weapons are away round people and in school), and otherwise it attacks
+      var ab = TOUCHUI && $('gAtk'); if (ab) { var cap = !n ? 'ATTACK' : n.k === 'npc' ? 'TALK' : n.k === 'bot' ? 'DEBUG' : 'USE'; if (ab._cap !== cap) { ab._cap = cap; ab.lastChild.textContent = cap; ab.classList.toggle('act', !!n); } }
       labels();
       zoneTick(dt);
       if ((hudT -= dt) < 0) { hudT = 0.2; hud(); }
@@ -2047,7 +2057,9 @@
     ZT += dt; if (ZT < 1.2) return; ZT = 0; var was = ZSEEN; ZSEEN = z.name;
     if (was && !(z.inside && z.name === 'Corridors')) { toast('📍 <b>' + esc(z.name) + '</b><small>' + esc(z.sub) + '</small>', 2600, 'gzone' + (z.danger ? ' bad' : '')); wisecrack(z); }
   }
+  var HQ = { sig: '', until: 0 };
   function hud() {
+    if (!HQ.tap && $('gQuest')) { HQ.tap = 1; $('gQuest').addEventListener('click', function () { HQ.until = performance.now() < HQ.until ? 0 : performance.now() + 8000; this.classList.toggle('open', performance.now() < HQ.until); }); }
     var B = bank(), l = lvl(), x0 = (l - 1) * (l - 1) * 60, x1 = l * l * 60;
     $('gStat').innerHTML = '<b>' + esc(B.name) + '</b> · Level ' + l + '<div class="gh-bar"><i style="width:' + ((G.xp - x0) / (x1 - x0) * 100) + '%"></i></div>' +
       '<div class="gh-bar hp" title="Integrity"><i style="width:' + G.integ + '%"></i></div><div class="gh-row"><span>🪙 ' + G.bits + '</span><span>🔷 ' + Object.keys(G.packets).length + '</span><span>🦠 ' + (G.kills || 0) + '</span><span>🤖 ' + G.botN + '</span></div>' +
@@ -2055,6 +2067,11 @@
     var Qt = tracked(), ch = Qt && (S.CHAPTERS || []).filter(function (c) { return c.n === Qt.ch; })[0], ZL = zonesLeft(), TZ = trackedZone(), ib = $('gInfBtn');
     if (ib) { var cbt = BC.Combat && BC.Combat.zones && BC.Combat.zones().length; ib.hidden = !cbt; ib.lastChild.textContent = ZL.length ? ' to clear' : ' all clear'; ib.querySelector('span').textContent = ZL.length || '✓'; ib.classList.toggle('on', !!TZ); }
     var GD = guideDept(); $('gQuest').innerHTML = (GD ? '<div class="gh-trk" style="border-color:' + GD.col + '">🧭 Heading to <b>' + esc(GD.name) + '</b></div>' : '') + (TZ ? '<div class="gh-trk">🎯 Clearing <b>' + esc(TZ.name) + '</b> · ' + BC.Combat.zoneAlive(TZ) + ' malware left</div>' : '') + (Qt ? '<span style="font-size:11px;color:#9fb3c8;text-transform:uppercase;letter-spacing:.06em">' + esc(Qt.side ? 'Side quest' : ch ? ch.title : '') + '</span><br>' : '') + '<b>' + esc(Qt ? Qt.title : 'Free roam') + '</b><small>' + esc(hintOf(Qt)) + '</small>';
+    // (v314) on a phone the job is a one-line pill (js/css/phone.css): it opens out to show what to do for a few seconds when the job
+    //  or its step changes, and whenever you tap it
+    var qsig = (Qt ? Qt.id + ':' + qs(Qt.id).s : '') + '|' + (TZ ? TZ.id : '') + '|' + (GD ? GD.name : ''), qn = performance.now();
+    if (qsig !== HQ.sig) { HQ.sig = qsig; HQ.until = qn + 8000; }
+    $('gQuest').classList.toggle('open', qn < HQ.until);
     var tg = target(); UI.arrow.hidden = !tg || me.fly; if (!tg || me.fly) UI.mark.hidden = true;
     if (tg) {
       // the pill at the top says it in words (ahead / turn left / turn right / behind you, how far, which way to change floor); a
@@ -2069,6 +2086,7 @@
         var p = R.project ? R.project(tg[0], tg[1] + 1.6, tg[2]) : null, W2 = innerWidth, H2 = innerHeight, m = 46, x, y, edge = false;
         if (p && Math.abs(deg) < 90) { x = p[0]; y = p[1]; if (x < m || x > W2 - m || y < m + 40 || y > H2 - m) edge = true; x = Math.max(m, Math.min(W2 - m, x)); y = Math.max(m + 40, Math.min(H2 - m, y)); }
         else { edge = true; x = deg > 0 ? W2 - m : m; y = H2 / 2; }
+        if (TOUCHUI && edge && (x <= m + 1 || x >= W2 - m - 1)) y = Math.min(y, H2 * 0.42);   // (v314: on a touch screen, at the side, kept up above the thumbs' buttons)
         UI.mark.hidden = false; UI.mark.style.left = x + 'px'; UI.mark.style.top = y + 'px'; UI.mark.classList.toggle('edge', edge);
         UI.mark.firstChild.textContent = edge ? (x > W2 / 2 ? '▶' : x < W2 / 2 && Math.abs(deg) >= 90 ? '◀' : y < H2 / 2 ? '▲' : y > H2 / 2 + 1 ? '▼' : '◀') : '◆';
         UI.mark.lastChild.textContent = Math.round(d) + ' m';
@@ -2581,7 +2599,8 @@
     window.addEventListener('keyup', function (e) { if (e.code === 'KeyK' || e.code === 'KeyQ') BC.Combat.up(); });
     var ta = el('button', { id: 'gAtk', class: 'pad', title: 'Attack', style: 'display:none' }, '<b>A</b><small>ATTACK</small>'), tw = el('button', { id: 'tWpn', style: 'display:none' }, '🗡️');
     UI.touch.appendChild(ta); UI.touch.appendChild(tw); ta.style.display = ''; tw.style.display = '';
-    ta.addEventListener('touchstart', function (e) { e.preventDefault(); BC.Combat.down(); }, { passive: false }); ta.addEventListener('touchend', function () { BC.Combat.up(); });
+    ta.addEventListener('touchstart', function (e) { e.preventDefault(); if (ta.classList.contains('act') && !BC.uiBusy() && nearest()) { ta._int = 1; interact(); return; } ta._int = 0; BC.Combat.down(); }, { passive: false });
+    ta.addEventListener('touchend', function () { if (ta._int) { ta._int = 0; return; } BC.Combat.up(); });
     tw.addEventListener('touchstart', function (e) { e.preventDefault(); BC.Combat.key('Tab'); }, { passive: false });
   }
   function combatUpdate(dt) {

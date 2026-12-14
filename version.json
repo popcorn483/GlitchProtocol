@@ -1,8 +1,11 @@
 {
- "version": "v313",
+ "version": "v314",
  "date": "2026-12-14",
  "notes": [
-  "Phone controls get console-style A and B buttons: A (red) to attack, B (blue) to jump, round the right thumb",
-  "E, the weapon swap and the drone sit just above them; the hotbar drops its keyboard labels on phones"
+  "A new loading screen: THE GLITCH PROTOCOL in neon over a synthwave grid, with a progress bar, what it's doing and a school fact",
+  "Phones: the current job is now a slim one-line pill - it opens to show what to do when the job changes, or when you tap it",
+  "Phones: A talks, uses or debugs whenever something's in reach (it turns green), and attacks otherwise - no separate E button",
+  "Ten more scaffold climbs round the grounds (15 in all), all kept off the rugby pitches",
+  "Phones: the objective arrow at the screen edge and the talk prompt stay clear of the thumb buttons"
  ]
 }

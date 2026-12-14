@@ -518,5 +518,6 @@
     var vb = document.getElementById('view'); if (vb) vb.addEventListener('click', function () { setView(!TP); }); setView(TP);
     requestAnimationFrame(frame);
   }
-  setTimeout(start, 30);
+  if (window.BC_LOAD) BC_LOAD.build();   // (v314: the loading screen's last step, shown before the build holds everything up)
+  setTimeout(start, 60);
 })(window.BC = window.BC || {});
