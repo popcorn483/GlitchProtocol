@@ -462,3 +462,55 @@ body.wpn-away #gTouch #gAtk.pad { opacity: .5; }   /* (weapons away in school an
 #gTouch #gAtk.pad.act { background: radial-gradient(circle at 35% 30%, #6ff0a8, #1f9e5c 70%) !important; box-shadow: 0 3px 0 #0f5e35, inset 0 0 0 2px rgba(255,255,255,.3) !important; }
 body.wpn-away #gTouch #gAtk.pad.act { opacity: 1; filter: none; }
 #gTouch #gAct { display: none !important; }
+/* ===== (v317) the journal: the same clean panel as Settings - sections down the side (along the top on a phone), your level in the header ===== */
+#gJ { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); background: rgba(4,8,14,.6) !important; }
+#gJ .jx { width: min(880px, 95vw); height: min(640px, 90vh); display: grid; grid-template-rows: auto minmax(0,1fr); background: #0f1622; color: #e9eef5; border: 1px solid rgba(255,255,255,.08); border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,.55); overflow: hidden; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: left; }
+#gJ header { display: flex; align-items: center; gap: 18px; padding: 14px 18px 14px 22px; border-bottom: 1px solid rgba(255,255,255,.07); }
+#gJ header .ttl { flex: 1; min-width: 0; } #gJ header .tt { font: 650 18px/1.2 system-ui, sans-serif; } #gJ header .sub { font-size: 12.5px; color: #8495a9; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gJ .lvl { width: 170px; flex: none; } #gJ .lvn { font: 600 13px system-ui, sans-serif; color: #eef3f8; } #gJ .lvb { height: 5px; border-radius: 3px; background: #1f2a3a; margin: 5px 0 3px; overflow: hidden; } #gJ .lvb i { display: block; height: 100%; background: linear-gradient(90deg, #2bbf7e, #3df5a6); border-radius: 3px; } #gJ .lvx { font-size: 11.5px; color: #8495a9; }
+#gJ header .x { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 0; background: rgba(255,255,255,.06); color: #c7d2de; font: 500 16px system-ui; cursor: pointer; padding: 0; display: grid; place-items: center; } #gJ header .x:hover { background: rgba(255,255,255,.12); color: #fff; }
+#gJ .bd { display: grid; grid-template-columns: 196px minmax(0,1fr); min-height: 0; }
+#gJ nav { display: flex; flex-direction: column; gap: 2px; padding: 12px 10px; border-right: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.015); }
+#gJ nav button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 12px; border: 0; border-radius: 10px; background: transparent; color: #97a8bb; font: 500 14px system-ui, sans-serif; cursor: pointer; }
+#gJ nav button svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#gJ nav button:hover { background: rgba(255,255,255,.04); color: #dfe7ef; } #gJ nav button.on { background: rgba(61,245,166,.09); color: #f2fff9; box-shadow: inset 3px 0 0 #3df5a6; }
+#gJ .pane { overflow: auto; padding: 6px 24px 22px; -webkit-overflow-scrolling: touch; }
+#gJ h4 { margin: 20px 0 8px; font: 600 11px system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #6e8297; }
+#gJ .jp { margin: -2px 0 10px; color: #8495a9; font-size: 13px; }
+#gJ .je { padding: 18px; border: 1px dashed rgba(255,255,255,.1); border-radius: 12px; color: #8495a9; text-align: center; font-size: 13px; }
+#gJ .jl { border: 1px solid rgba(255,255,255,.07); border-radius: 12px; overflow: hidden; background: rgba(255,255,255,.015); }
+#gJ .jr { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-top: 1px solid rgba(255,255,255,.06); } #gJ .jl > .jr:first-child, #gJ .jl > :first-child { border-top: 0; }
+#gJ .jr .jt { flex: 1; min-width: 0; } #gJ .jr .jt b { display: block; font: 550 14px/1.3 system-ui, sans-serif; color: #eef3f8; } #gJ .jr .jt small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: #8495a9; }
+#gJ .jr.lk .jt b { color: #8b99aa; } #gJ .jr.dn .jt b { color: #b9c5d2; }
+#gJ .jx-r { flex: none; display: flex; align-items: center; gap: 10px; }
+#gJ .m { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font: 700 12px/1 system-ui, sans-serif; font-style: normal; flex: none; }
+#gJ .m.ok { background: rgba(43,191,126,.18); color: #3df5a6; } #gJ .m.on { background: rgba(61,245,166,.14); color: #3df5a6; box-shadow: inset 0 0 0 1px rgba(61,245,166,.5); } #gJ .m.lk { background: rgba(255,255,255,.05); color: #5d6b7c; }
+#gJ .m.st { background: rgba(232,179,63,.14); color: #e8b33f; } #gJ .m.jb { background: rgba(232,179,63,.18); color: #ffd166; } #gJ .m.pn { background: rgba(61,245,166,.18); color: #3df5a6; } #gJ .m.mem { background: rgba(123,108,255,.18); color: #b4a9ff; }
+#gJ .mk { display: flex; }
+#gJ .cnt { font: 600 12.5px system-ui, sans-serif; color: #a7b4c4; min-width: 38px; text-align: right; } #gJ .cnt small { display: block; font-weight: 500; font-size: 11px; color: #6e8297; }
+#gJ .mini { width: 70px; height: 4px; border-radius: 2px; background: #1f2a3a; overflow: hidden; } #gJ .mini i { display: block; height: 100%; background: #2bbf7e; }
+#gJ .jsub { padding: 2px 14px 10px 48px; } #gJ .jq { padding: 8px 12px; margin-top: 6px; border-radius: 10px; background: rgba(255,255,255,.03); } #gJ .jq b { display: block; font: 550 13.5px system-ui, sans-serif; } #gJ .jq small { display: block; color: #8495a9; font-size: 12.5px; margin-top: 2px; }
+#gJ .jq.tr { background: rgba(61,245,166,.07); box-shadow: inset 2px 0 0 #3df5a6; } #gJ .jq em, #gJ .jcur .tag { font-style: normal; font: 600 10.5px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #3df5a6; margin-left: 6px; }
+#gJ .jcur { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: linear-gradient(135deg, rgba(61,245,166,.1), rgba(61,245,166,.02)); border: 1px solid rgba(61,245,166,.25); }
+#gJ .jcur .tag { margin: 0 0 4px; } #gJ .jcur b { display: block; font: 650 16px/1.3 system-ui, sans-serif; color: #fff; } #gJ .jcur small { display: block; color: #8fb3a6; font-size: 12px; margin-top: 1px; } #gJ .jcur p { margin: 8px 0 0; color: #d6e2ec; font-size: 13.5px; }
+#gJ .jb { border: 1px solid rgba(255,255,255,.14); background: transparent; color: #c3cfdc; padding: 6px 13px; border-radius: 9px; font: 500 13px system-ui, sans-serif; cursor: pointer; white-space: nowrap; } #gJ .jb:hover { background: rgba(255,255,255,.05); color: #fff; }
+#gJ .jb.on { border-color: rgba(61,245,166,.5); color: #3df5a6; } #gJ .jb.go { background: #2bbf7e; border-color: #2bbf7e; color: #04140b; font-weight: 650; }
+#gJ .jacts { margin-top: 10px; }
+#gJ .jg { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; } #gJ .jtile { padding: 12px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); }
+#gJ .jtile b { display: block; font: 650 18px/1.2 system-ui, sans-serif; color: #fff; } #gJ .jtile small { display: block; margin-top: 2px; color: #8495a9; font-size: 12px; }
+#gJ .jcard { padding: 13px 15px; border-radius: 12px; background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.06); margin-bottom: 8px; } #gJ .jl .jcard { margin: 0; border: 0; border-top: 1px solid rgba(255,255,255,.06); border-radius: 0; background: transparent; }
+#gJ .jch { display: flex; align-items: center; justify-content: space-between; gap: 10px; } #gJ .jch b { font: 600 14px system-ui, sans-serif; color: #eef3f8; } #gJ .jcard p { margin: 6px 0 0; color: #c9d4df; font-size: 13.5px; line-height: 1.5; }
+#gJ .chip { flex: none; font: 600 11px system-ui, sans-serif; padding: 3px 8px; border-radius: 99px; background: rgba(255,255,255,.06); color: #a7b4c4; } #gJ .chip.ok { background: rgba(43,191,126,.16); color: #3df5a6; }
+#gJ .jsp { display: grid; grid-template-columns: minmax(0,1fr) 140px 60px; gap: 14px; align-items: center; padding: 11px 14px; border-top: 1px solid rgba(255,255,255,.06); font-size: 13.5px; color: #dfe7ef; } #gJ .jl > .jsp:first-child { border-top: 0; }
+#gJ .jsp .bar { display: block; height: 6px; border-radius: 3px; background: #1f2a3a; overflow: hidden; } #gJ .jsp .bar i { display: block; height: 100%; border-radius: 3px; }
+#gJ .jach { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; } #gJ .ja { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.02); border: 1px solid rgba(255,255,255,.06); opacity: .55; }
+#gJ .ja.got { opacity: 1; background: rgba(232,179,63,.06); border-color: rgba(232,179,63,.22); } #gJ .ja .ai { font-size: 22px; line-height: 1; } #gJ .ja b { display: block; font: 600 13.5px system-ui, sans-serif; color: #eef3f8; } #gJ .ja small { display: block; margin-top: 2px; color: #8495a9; font-size: 12px; line-height: 1.4; }
+@media (max-width: 700px), (max-height: 520px) {
+  #gJ .jx { width: 100vw; height: 100%; border-radius: 0; border: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #gJ header { padding: 10px 12px 10px 18px; gap: 12px; } #gJ .lvl { width: 120px; } #gJ header .sub { display: none; }
+  #gJ .bd { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
+  #gJ nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.07); padding: 6px 10px; gap: 4px; scrollbar-width: none; } #gJ nav::-webkit-scrollbar { display: none; }
+  #gJ nav button { width: auto; flex: none; padding: 8px 12px; white-space: nowrap; } #gJ nav button.on { box-shadow: inset 0 -2px 0 #3df5a6; }
+  #gJ .pane { padding: 2px 16px 16px; } #gJ .jg { grid-template-columns: repeat(2, minmax(0,1fr)); } #gJ .jach { grid-template-columns: 1fr; }
+  #gJ .jsp { grid-template-columns: minmax(0,1fr) 70px 46px; gap: 10px; } #gJ .jsub { padding-left: 14px; } #gJ .mini { display: none; }
+}

@@ -417,20 +417,24 @@
   //  half of it. Only once they are all the way in does the picture lose shadow softness, then sharpness. Zoomed in (a narrower
   //  view) they reach further, since what is far looks bigger; moving fast (driving, flying low) the finest of them come in a
   //  little. And they dissolve over their last stretch (js/engine.js), so the moving edge is never seen to pop
-  var DK = 1, DKH = 0, KSP = 1, DKT = 0;
+  // (v317) the first seconds after the school is built - shaders compiling, everything uploading for the first time - are slow for
+  //  reasons that pass: they no longer pull the detail in (the trees used to come up in their coarse versions and take the best part
+  //  of a minute to fill back out). And below the usual distance it comes back out briskly - 25% a second after a second and a half of
+  //  calm - and only above it at the gentle 6%
+  var DK = 1, DKH = 0, KSP = 1, DKT = 0, FT0 = 0;
   function farTick(dt) {
-    var D = BC.farD; if (!W || !D) return;
-    var film = BC.stepMode || BC.cineQ, kMax = farChosen() ? 1 : 1.3, kMin = 0.5;
+    var D = BC.farD; if (!W || !D) return; if (!FT0) FT0 = performance.now();
+    var film = BC.stepMode || BC.cineQ, kMax = farChosen() ? 1 : 1.3, kMin = 0.5, warm = performance.now() - FT0 < 9000 || (BC.uiBusy && BC.uiBusy() && performance.now() - FT0 < 30000);
     if (film) DK = 1;
-    else if (ftA > (BC.perf.cap ? Math.max(1 / 44, 1.15 / BC.perf.cap) : 1 / 44)) { DK = Math.max(kMin, DK * (1 - 0.4 * dt)); DKH = 4; }
-    else if (ftA < (BC.perf.cap ? Math.max(1 / 56, 1.06 / BC.perf.cap) : 1 / 56)) { if (DKH > 0) DKH -= dt; else DK = Math.min(kMax, DK * (1 + 0.06 * dt)); }
+    else if (!warm && ftA > (BC.perf.cap ? Math.max(1 / 44, 1.15 / BC.perf.cap) : 1 / 44)) { DK = Math.max(kMin, DK * (1 - 0.4 * dt)); DKH = DK < 1 ? 1.5 : 4; }
+    else if (ftA < (BC.perf.cap ? Math.max(1 / 56, 1.06 / BC.perf.cap) : 1 / 56) || (DK < 1 && ftA < (BC.perf.cap ? Math.max(1 / 48, 1.1 / BC.perf.cap) : 1 / 48))) { if (DKH > 0) DKH -= dt; else DK = Math.min(kMax, DK * (1 + (DK < 1 ? 0.25 : 0.06) * dt)); }
     if (DK > kMax) DK = kMax;
     var sp = me.speed || 0, ks = film || sp < 5 ? 1 : Math.max(0.7, 1 - (sp - 5) * 0.025); KSP += (ks - KSP) * Math.min(1, dt * 1.5);
     var kz = Math.max(0.8, Math.min(2.5, 1.15 / (window.__fov || 1.15))), K = DK * kz, KF = K * KSP;
     if (W.furnFine) W.furnFine.maxD = D.ff * KF; if (W.furn) W.furn.maxD = D.f * K; if (W.propsFine) W.propsFine.maxD = D.pf * KF;
     if (W.meshFine) W.meshFine.maxD = D.mf * KF; if (W.props) W.props.maxD = D.p * K;
     BC.farDyn = DK; BC.farK = K;
-    var tm = (BC.farMul || 1) * K; if (W.forest && W.forest.setFar && Math.abs(tm - DKT) > 0.04 * DKT) { DKT = tm; W.forest.setFar(tm); } }
+    var tm = (BC.farMul || 1) * Math.max(0.8, K); if (W.forest && W.forest.setFar && Math.abs(tm - DKT) > 0.04 * DKT) { DKT = tm; W.forest.setFar(tm); } }
   function farKey() { return farChosen() || AUTOFAR || 'standard'; }
   function applyFar() { var k = farKey(), m = FARS[k], D = FARD[k]; BC.farMul = m; BC.farD = D; if (!W) return;
     if (W.furnFine) W.furnFine.maxD = D.ff; if (W.furn) W.furn.maxD = D.f; if (W.propsFine) W.propsFine.maxD = D.pf; if (W.meshFine) W.meshFine.maxD = D.mf; if (W.props) W.props.maxD = D.p;

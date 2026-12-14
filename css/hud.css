@@ -1,0 +1,78 @@
+/* The HUD's one look (v317), on a computer and on a phone: the same dark glass panels as Settings and the Journal - deep navy, a
+   hairline border, a soft blur behind, rounded 12 px - white text, muted grey for the second line, and mint for what is live or
+   chosen. js/play.js, js/combat.js, js/day.js, js/wayfind.js and js/messages.js lay the parts out; this only dresses them. (Written
+   "html body ..." so it wins over the styles those scripts add as the game starts.) */
+:root { --ui-bg: rgba(15, 22, 34, 0.84); --ui-bg2: rgba(15, 22, 34, 0.94); --ui-bd: rgba(255, 255, 255, 0.09); --ui-tx: #e9eef5; --ui-mu: #8b9cb0; --ui-acc: #3df5a6; --ui-acc2: #2bbf7e; --ui-r: 12px; }
+
+/* ---- the cards on the left: the time, your level, the job ---- */
+html body .gh-card, html body #gClock { background: var(--ui-bg) !important; border: 1px solid var(--ui-bd) !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: var(--ui-tx); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+html body .gh-card { border-radius: var(--ui-r); padding: 9px 12px; font-size: 13px; }
+html body #gClock { font-weight: 600 !important; }
+html body .gh-bar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); }
+html body .gh-bar i { background: linear-gradient(90deg, var(--ui-acc2), var(--ui-acc)); border-radius: 2px; }
+html body .gh-bar.hp i { background: #e5566b; }
+html body #gStat .gh-bar.hp { display: none; } html body #gStat.hurt .gh-bar.hp { display: block; }   /* (the integrity line only while it is down) */
+html body #gStat .gh-zone { display: none !important; }   /* (where you are: the chip at the top says it) */
+html body #gStat .gh-row { color: var(--ui-mu); font-size: 12px; gap: 12px; margin-top: 6px; }
+html body #gQuest > span { color: var(--ui-acc) !important; font-weight: 600; font-size: 10.5px !important; letter-spacing: .1em !important; }
+html body #gQuest b { color: #fff; font-weight: 650; }
+html body #gQuest small { color: #b8c6d4; }
+html body .gh-trk { color: #ffb8c2; } html body .gh-trk b { color: #ff9aa8; }
+
+/* ---- the buttons: along the top, down the right ---- */
+html body #top button, html body #gBtns button { background: var(--ui-bg); border: 1px solid var(--ui-bd); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: var(--ui-tx); font-weight: 550; border-radius: 11px; }
+html body #top button.on { background: rgba(43, 191, 126, 0.85); border-color: rgba(61, 245, 166, 0.6); }
+html body #gBtns #gInfBtn { background: rgba(120, 24, 40, 0.78); border-color: rgba(229, 86, 107, 0.55); color: #ffe3e7; }
+html body #gBtns #gInfBtn.on { box-shadow: inset 0 0 0 1.5px #ffd166; }
+
+/* ---- the directions and where you are ---- */
+html body #gArrow, html body #wfChip { background: var(--ui-bg) !important; border: 1px solid var(--ui-bd); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: var(--ui-tx); }
+html body #gArrow i { background: var(--ui-acc); color: #04140b; }
+html body #wfChip small { color: var(--ui-mu); }
+
+/* ---- the prompt to talk or use, the toasts, the banners ---- */
+html body #gPrompt { background: var(--ui-bg2); border: 1px solid rgba(61, 245, 166, 0.45); border-radius: var(--ui-r); font-weight: 550; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+html body #gPrompt kbd { background: var(--ui-acc); color: #04140b; font-weight: 700; }
+html body .gtoast { background: var(--ui-bg2); border: 1px solid var(--ui-bd); border-radius: var(--ui-r); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+html body .gtoast b { color: var(--ui-acc); } html body .gtoast small { color: #b8c6d4; }
+html body .gbanner { background: linear-gradient(135deg, rgba(43, 191, 126, 0.22), rgba(15, 22, 34, 0.96)) !important; border: 1px solid rgba(61, 245, 166, 0.45) !important; }
+
+/* ---- people talking ---- */
+html body #gDlg { background: var(--ui-bg2); border: 1px solid var(--ui-bd); border-radius: 16px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); padding: 16px 18px; }
+html body #gDlg .who { color: var(--ui-acc); font-weight: 650; } html body #gDlg .who small { color: var(--ui-mu); }
+html body #gDlg .txt { color: #eef3f8; }
+html body #gDlg .ch button { background: transparent; border: 1px solid rgba(255, 255, 255, 0.16); color: #d5dee8; font-weight: 550; border-radius: 10px; }
+html body #gDlg .ch button:hover { background: rgba(255, 255, 255, 0.06); }
+html body #gDlg .ch button.pri { background: var(--ui-acc2); border-color: var(--ui-acc2); color: #04140b; font-weight: 650; }
+
+/* ---- the questions ---- */
+html body #gQz { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); background: rgba(4, 8, 14, 0.6); }
+html body .qz { background: #0f1622; border: 1px solid var(--ui-bd); border-radius: 18px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); }
+html body .qz .hd b { color: var(--ui-acc); } html body .qz .hd small { color: var(--ui-mu); }
+html body .qz .as button { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; color: #e9eef5; }
+html body .qz .as button:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.22); }
+html body .qz .as button.ok { background: rgba(43, 191, 126, 0.16); border-color: var(--ui-acc2); }
+html body .qz .as button.no { background: rgba(229, 86, 107, 0.14); border-color: #e5566b; }
+html body .qz .ft button { background: var(--ui-acc2); color: #04140b; font-weight: 650; border-radius: 10px; }
+html body .qz .tm i { background: var(--ui-acc); }
+
+/* ---- health and the hotbar ---- */
+html body #gCbt .who { background: var(--ui-bg) !important; border: 1px solid var(--ui-bd); border-radius: var(--ui-r) !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+html body #hotbar { background: var(--ui-bg); border: 1px solid var(--ui-bd); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+
+/* ---- name tags ---- */
+html body #gLabels div { background: rgba(15, 22, 34, 0.72); border: 1px solid rgba(255, 255, 255, 0.07); font-weight: 600; }
+
+/* ---- messages ---- */
+html body #gMsg { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); background: rgba(4, 8, 14, 0.6); }
+html body #gMsg .ph { background: #0f1622; border-color: var(--ui-bd); border-radius: 18px; }
+html body #gMsg .hd { background: #121b29; } html body #gMsg .ck { background: #0f1622; color: var(--ui-mu); }
+html body #gMsg button { background: transparent; border-color: rgba(255, 255, 255, 0.14); border-radius: 10px; }
+html body #gMsg button:hover { background: rgba(255, 255, 255, 0.06); }
+
+/* (on a phone the time and the level are one pill, joined - js/css/phone.css - so the line between them stays a single hairline) */
+@media (hover: none) and (max-height: 540px), (hover: none) and (max-width: 540px) {
+  html body #gClock { border-right: 0 !important; border-radius: 10px 0 0 10px !important; }
+  html body #gStat { border-radius: 0 10px 10px 0 !important; border-left: 1px solid rgba(255, 255, 255, 0.14) !important; }
+  html body #gStat .gh-row { display: none !important; }
+}

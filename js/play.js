@@ -1694,58 +1694,80 @@
   }
 
   // ---------------- journal ----------------
+  // ---------------- the journal (v317): one clean panel - its sections down the side (along the top on a phone), your level in the
+  //  header, and in each section rows: a status mark, the name and a line under it, and what you can do with it on the right ----------------
+  var JTAB = 'quests';
+  var JICON = { quests: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>', story: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>',
+    codex: '<path d="M12 3l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4"/>', spec: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', notes: '<path d="M6 3h9l5 5v13H6z"/><path d="M14 3v6h6M9 13h7M9 17h5"/>',
+    travel: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', ach: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>' };
+  var JTABS = [['quests', 'Quests'], ['story', 'Story'], ['codex', 'Codex'], ['spec', 'Specification'], ['notes', 'Notes'], ['travel', 'Fast travel'], ['ach', 'Achievements']];
+  function jClose() { if (UI.jn.hidden) return; UI.jn.hidden = true; busy--; }
+  function jRow(mark, title, sub, right, cls) { return '<div class="jr' + (cls ? ' ' + cls : '') + '"><span class="mk">' + mark + '</span><div class="jt"><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>' + (right ? '<div class="jx-r">' + right + '</div>' : '') + '</div>'; }
+  var MK = { done: '<i class="m ok">✓</i>', on: '<i class="m on">▸</i>', lock: '<i class="m lk">•</i>', star: '<i class="m st">★</i>', job: '<i class="m jb">!</i>', pin: '<i class="m pn">◆</i>' };
   function journal(tab) {
-    if (!G) return; tab = tab || 'quests'; busy++; UI.jn.hidden = false;
-    var B = bank(), h = '<div class="jn"><h2>📜 Journal</h2><small style="color:#9fb3c8">' + esc(B.long) + ' · ' + esc(B.spec) + ' · Level ' + lvl() + ' · ' + G.xp + ' XP</small>' +
-      '<div class="tabs"><button data-t="quests" class="' + (tab === 'quests' ? 'on' : '') + '">Quests</button><button data-t="codex" class="' + (tab === 'codex' ? 'on' : '') + '">Codex</button><button data-t="spec" class="' + (tab === 'spec' ? 'on' : '') + '">Specification</button><button data-t="notes" class="' + (tab === 'notes' ? 'on' : '') + '">Notes</button><button data-t="travel" class="' + (tab === 'travel' ? 'on' : '') + '">⚡ Travel</button><button data-t="ach" class="' + (tab === 'ach' ? 'on' : '') + '">🏆 Achievements</button><button data-t="story" class="' + (tab === 'story' ? 'on' : '') + '">📖 Story</button><button data-t="x" style="margin-left:auto">Close ✕</button></div>';
+    if (!G) return; tab = tab || JTAB || 'quests'; JTAB = tab; if (UI.jn.hidden) busy++; UI.jn.hidden = false;
+    var B = bank(), l = lvl(), x0 = (l - 1) * (l - 1) * 60, x1 = l * l * 60, pc = Math.max(0, Math.min(100, (G.xp - x0) / (x1 - x0) * 100)), h = '';
     if (tab === 'quests') {
       var tq = tracked();
-      h += '<h3>The Glitch Protocol · the story</h3><ul>' + (S.CHAPTERS || []).map(function (c) {
+      if (tq) { var tch = (S.CHAPTERS || []).filter(function (c) { return c.n === tq.ch; })[0];
+        h += '<div class="jcur"><div class="tag">Tracking</div><b>' + esc(tq.title) + '</b><small>' + esc(tq.side ? 'Side quest' : tch ? tch.title : '') + '</small><p>' + esc(hintOf(tq)) + '</p></div>'; }
+      h += '<h4>The story</h4><div class="jl">' + (S.CHAPTERS || []).map(function (c) {
         var qsC = Object.keys(S.Q).map(function (k) { return S.Q[k]; }).filter(function (Q) { return Q.main && Q.ch === c.n; });
-        var nd = qsC.filter(function (Q) { return done(Q.id); }).length, open = qsC.some(function (Q) { return available(Q) && !done(Q.id); });
-        return '<li class="' + (nd === qsC.length ? 'done' : '') + '">' + (nd === qsC.length ? '✅ ' : open ? '▶ ' : '🔒 ') + '<b>' + esc(c.title.replace(/·.*/, '').trim()) + '</b> · ' + nd + '/' + qsC.length + ' quests' +
-          (open ? '<small>' + qsC.filter(function (Q) { return available(Q) && !done(Q.id); }).map(function (Q) { return (Q === tq ? '📍 ' : '') + esc(Q.title) + ' - ' + esc(hintOf(Q)); }).join('<br>') + '</small>' : '') + '</li>';
-      }).join('') + '</ul>';
+        var nd = qsC.filter(function (Q) { return done(Q.id); }).length, op = qsC.filter(function (Q) { return available(Q) && !done(Q.id); }), all = nd === qsC.length && qsC.length;
+        var nm = esc(c.title.replace(/·.*/, '').trim()), sub = esc((c.title.split('·')[1] || '').trim());
+        var right = '<span class="cnt">' + nd + ' / ' + qsC.length + '</span><span class="mini"><i style="width:' + (qsC.length ? nd / qsC.length * 100 : 0) + '%"></i></span>';
+        return jRow(all ? MK.done : op.length ? MK.on : MK.lock, nm, sub, right, all ? 'dn' : op.length ? 'cur' : 'lk') +
+          (op.length ? '<div class="jsub">' + op.map(function (Q) { return '<div class="jq' + (Q === tq ? ' tr' : '') + '"><b>' + esc(Q.title) + (Q === tq ? ' <em>Tracking</em>' : '') + '</b><small>' + esc(hintOf(Q)) + '</small></div>'; }).join('') + '</div>' : '');
+      }).join('') + '</div>';
       var side = activeQuests().filter(function (Q) { return Q.side; });
-      h += '<h3>Side quests</h3><ul>' + (side.length ? side.map(function (Q) { return '<li>' + (Q === tq ? '📍 ' : '⭐ ') + '<b>' + esc(Q.title) + '</b><small>' + esc(hintOf(Q)) + '</small><button data-tr="' + Q.id + '" style="margin-top:4px;background:#25344a;font-size:12px;padding:4px 9px">' + (Q === tq ? 'Tracking' : 'Track') + '</button></li>'; }).join('') : '<li>None open right now.</li>') + '</ul>';
-      var offL = []; NPCS.forEach(function (n) { var o = offersFor(n.id); if (o.length && npcVisible(n)) offL.push('<li>❗ <b>' + esc(n.name) + '</b> has ' + (o.length > 1 ? o.length + ' jobs' : 'a job') + ' for you<small>' + esc(whereOf(n) || 'in the grounds') + '</small></li>');
-        else if (o.length && !n.object) { var hz = heldBy(n.x, n.z); if (hz) offL.push('<li>🔒 <b>' + esc(n.name) + '</b> will have ' + (o.length > 1 ? 'jobs' : 'a job') + ' for you<small>once the ' + esc(hz.name) + ' is cleared of malware</small></li>'); } });   // (v307)
-      if (offL.length) h += '<h3>Jobs on offer</h3><p style="color:#9fb3c8;font-size:13px;margin:0 0 6px">Talk to anyone with a ❗ over their head to hear what they need.</p><ul>' + offL.join('') + '</ul>';
-      h += '<h3>Firewall Trials</h3><ul>' + TRIALS.map(function (t) { return '<li class="' + (G.trials[t.id] ? 'done' : '') + '">' + (G.trials[t.id] ? '✅ ' : '🔥 ') + esc(t.name) + '</li>'; }).join('') + '</ul>';
-      h += '<h3>Collections</h3><ul><li>🔷 Data packets: ' + Object.keys(G.packets).length + ' / ' + SHARDS.length + '</li><li>🕹️ ICT stations: ' + stationsDone() + ' / ' + openStations().length + '</li><li>🥚 Easter eggs: ' + counterFor('eggs') + ' / ' + EGGS.length + '</li><li>🙂 Pupils helped: ' + Object.keys(G.citizens).length + '</li><li>💡 Subject links: ' + counterFor('links') + '</li><li>🤖 Glitch bots debugged: ' + G.botN + '</li><li>🦠 Malware defeated: ' + (G.kills || 0) + ' · <button data-arm style="background:#25344a;font-size:12px;padding:3px 8px">🛠️ Armoury &amp; Malware-dex</button></li><li>📘 Assignments signed off: ' + Object.keys(G.assign).length + '</li></ul>';
+      h += '<h4>Side quests</h4><div class="jl">' + (side.length ? side.map(function (Q) { return jRow(Q === tq ? MK.pin : MK.star, esc(Q.title), esc(hintOf(Q)), '<button class="jb' + (Q === tq ? ' on' : '') + '" data-tr="' + Q.id + '">' + (Q === tq ? 'Tracking' : 'Track') + '</button>'); }).join('') : '<div class="je">No side quests open right now.</div>') + '</div>';
+      var offL = []; NPCS.forEach(function (n) { var o = offersFor(n.id); if (o.length && npcVisible(n)) offL.push(jRow(MK.job, esc(n.name) + ' has ' + (o.length > 1 ? o.length + ' jobs' : 'a job') + ' for you', esc(whereOf(n) || 'in the grounds')));
+        else if (o.length && !n.object) { var hz = heldBy(n.x, n.z); if (hz) offL.push(jRow(MK.lock, esc(n.name) + ' will have ' + (o.length > 1 ? 'jobs' : 'a job') + ' for you', 'Once the ' + esc(hz.name) + ' is cleared of malware', '', 'lk')); } });   // (v307)
+      if (offL.length) h += '<h4>Jobs on offer</h4><p class="jp">Talk to anyone with a ! over their head to hear what they need.</p><div class="jl">' + offL.join('') + '</div>';
+      h += '<h4>Firewall Trials</h4><div class="jl">' + TRIALS.map(function (t) { var ok = G.trials[t.id]; return jRow(ok ? MK.done : MK.lock, esc(t.name), ok ? 'Broken' : 'Still standing', '', ok ? 'dn' : ''); }).join('') + '</div>';
+      var C = [[Object.keys(G.packets).length + ' / ' + SHARDS.length, 'Data packets'], [stationsDone() + ' / ' + openStations().length, 'ICT stations'], [counterFor('eggs') + ' / ' + EGGS.length, 'Easter eggs'],
+        [Object.keys(G.citizens).length, 'Pupils helped'], [counterFor('links'), 'Subject links'], [G.botN, 'Glitch bots debugged'], [G.kills || 0, 'Malware deleted'], [Object.keys(G.assign).length, 'Assignments signed off']];
+      h += '<h4>Collections</h4><div class="jg">' + C.map(function (c) { return '<div class="jtile"><b>' + c[0] + '</b><small>' + c[1] + '</small></div>'; }).join('') + '</div><div class="jacts"><button class="jb" data-arm>Armoury & Malware-dex</button></div>';
     } else if (tab === 'story') {
       // (v231) the story so far, chapter by chapter, and ADA's memory fragments as you recover them
-      var RC = SG.RECAP || {}, EC = SG.ECHO || {};
-      h += '<h3>📖 The story so far</h3>' + (S.CHAPTERS || []).map(function (c) { var qsC = Object.keys(S.Q).map(function (k) { return S.Q[k]; }).filter(function (Q) { return Q.main && Q.ch === c.n; });
-        var nd = qsC.filter(function (Q) { return done(Q.id); }).length, began = qsC.some(function (Q) { return G.q[Q.id] && G.q[Q.id].started; }); if (!began || !RC[c.n]) return '';
-        return '<div style="margin:0 0 10px"><b style="color:#ffd166">' + esc(c.title) + '</b>' + (nd < qsC.length ? ' <small style="color:#9fb3c8">(in progress)</small>' : '') + '<p style="margin:3px 0 0;color:#dfe6ee;font-size:13.5px;line-height:1.45">' + esc(nd < qsC.length && c.n > 0 ? RC[c.n].split('. ')[0] + '…' : RC[c.n]) + '</p></div>'; }).join('');
+      var RC = SG.RECAP || {}, EC = SG.ECHO || {}, any = false;
+      h += '<h4>The story so far</h4>' + (S.CHAPTERS || []).map(function (c) { var qsC = Object.keys(S.Q).map(function (k) { return S.Q[k]; }).filter(function (Q) { return Q.main && Q.ch === c.n; });
+        var nd = qsC.filter(function (Q) { return done(Q.id); }).length, began = qsC.some(function (Q) { return G.q[Q.id] && G.q[Q.id].started; }); if (!began || !RC[c.n]) return ''; any = true;
+        return '<div class="jcard"><div class="jch"><b>' + esc(c.title) + '</b><span class="chip' + (nd < qsC.length ? '' : ' ok') + '">' + (nd < qsC.length ? 'In progress' : 'Complete') + '</span></div><p>' + esc(nd < qsC.length && c.n > 0 ? RC[c.n].split('. ')[0] + '…' : RC[c.n]) + '</p></div>'; }).join('');
+      if (!any) h += '<div class="je">The story begins when you take on your first quest.</div>';
       var ek = Object.keys(EC).filter(function (k) { return G.flags['echo_' + k]; });
-      h += '<h3>💾 ADA’s memory · ' + ek.length + ' of ' + Object.keys(EC).length + ' fragments</h3>' + (ek.length ? '<ul>' + ek.map(function (k) { var ec = EC[k];
-        return '<li><b>Fragment ' + ec.n + ' · ' + esc(ec.title) + '</b><small>' + ec.say.map(function (l) { return l[1]; }).join(' ') + '</small></li>'; }).join('') + '</ul>' : '<p style="color:#9fb3c8">Mr Butler recovers a fragment of ADA’s memory each time a chapter ends.</p>');
+      h += '<h4>ADA’s memory · ' + ek.length + ' of ' + Object.keys(EC).length + ' fragments</h4>' + (ek.length ? '<div class="jl">' + ek.map(function (k) { var ec = EC[k];
+        return jRow('<i class="m mem">' + ec.n + '</i>', 'Fragment ' + ec.n + ' · ' + esc(ec.title), ec.say.map(function (q) { return q[1]; }).join(' ')); }).join('') + '</div>' : '<div class="je">Mr Butler recovers a fragment of ADA’s memory each time a chapter ends.</div>');
     } else if (tab === 'codex') {
       var cx = Object.keys(G.codex || {});
-      h += '<h3>Codex · revision notes you have unlocked (' + cx.length + ' / ' + Object.keys(S.CODEX || {}).length + ')</h3>' + (cx.length ? '<ul>' + cx.map(function (k) { var c = S.CODEX[k]; return c ? '<li><b>' + esc(c.t) + '</b><small>' + esc(c.u || '') + '</small>' + esc(c.x || '') + '</li>' : ''; }).join('') + '</ul>' : '<p style="color:#9fb3c8">Finish quests to unlock revision notes.</p>');
+      h += '<h4>Revision notes unlocked · ' + cx.length + ' of ' + Object.keys(S.CODEX || {}).length + '</h4>' + (cx.length ? '<div class="jl">' + cx.map(function (k) { var c = S.CODEX[k]; return c ? '<div class="jcard"><div class="jch"><b>' + esc(c.t) + '</b>' + (c.u ? '<span class="chip">' + esc(c.u) + '</span>' : '') + '</div><p>' + esc(c.x || '') + '</p></div>' : ''; }).join('') + '</div>' : '<div class="je">Finish quests to unlock revision notes.</div>');
     } else if (tab === 'spec') {
-      h += '<h3>' + esc(B.spec) + '</h3><p style="color:#9fb3c8;font-size:13px;margin:0 0 6px">Every answer you give is recorded against its topic. Aim for a green bar on each.</p>';
-      B.topics.forEach(function (t, i) { var r = G.topics[G.level + ':' + i] || [0, 0], p = r[1] ? r[0] / r[1] : 0;
-        h += '<div class="sp"><span>' + esc(t) + '</span><div class="gh-bar"><i style="width:' + (p * 100) + '%;background:' + (p >= 0.7 ? '#39ff9e' : p >= 0.4 ? '#ffd166' : '#ff6b81') + '"></i></div><small>' + r[0] + '/' + r[1] + '</small></div>'; });
+      h += '<h4>' + esc(B.spec) + '</h4><p class="jp">Every answer you give is recorded against its topic. Aim for a green bar on each.</p><div class="jl">';
+      B.topics.forEach(function (t, i) { var r = G.topics[G.level + ':' + i] || [0, 0], p = r[1] ? r[0] / r[1] : 0, col = !r[1] ? '#3a4658' : p >= 0.7 ? '#2bbf7e' : p >= 0.4 ? '#e8b33f' : '#e5566b';
+        h += '<div class="jsp"><span>' + esc(t) + '</span><span class="bar"><i style="width:' + (p * 100) + '%;background:' + col + '"></i></span><span class="cnt">' + (r[1] ? Math.round(p * 100) + '%' : '–') + '<small>' + r[0] + '/' + r[1] + '</small></span></div>'; });
+      h += '</div>';
     } else if (tab === 'ach') {
       var nA = ACHS.filter(function (a) { return ACH.got[a.id]; }).length;
-      h += '<h3>🏆 Achievements · ' + nA + ' / ' + ACHS.length + '</h3><ul class="achl">' + ACHS.map(function (a) { var ok = ACH.got[a.id], b = a.id === 'tow' || a.id === 'tow2' ? ACH.best.tow : a.id === 'try' ? ACH.best.try : 0;
-        return '<li class="' + (ok ? 'got' : 'no') + '"><span class="ai">' + (ok ? a.i : '🔒') + '</span><div><b>' + esc(a.n) + '</b><small>' + esc(a.d) + (b ? ' · your best ' + fmtT(b) : '') + '</small></div></li>'; }).join('') + '</ul>';
+      h += '<h4>Achievements · ' + nA + ' of ' + ACHS.length + '</h4><div class="jach">' + ACHS.map(function (a) { var ok = ACH.got[a.id], b = a.id === 'tow' || a.id === 'tow2' ? ACH.best.tow : a.id === 'try' ? ACH.best.try : 0;
+        return '<div class="ja' + (ok ? ' got' : '') + '"><span class="ai">' + (ok ? a.i : '🔒') + '</span><div><b>' + esc(a.n) + '</b><small>' + esc(a.d) + (b ? ' · Your best ' + fmtT(b) : '') + '</small></div></div>'; }).join('') + '</div>';
     } else if (tab === 'travel') {
       G.relays = G.relays || { court: true };
-      h += '<h3>Fast travel</h3><p style="color:#9fb3c8;font-size:13px;margin:0 0 8px">Data relays you have found. Walk near a relay to add it.</p><ul>' + RELAYS.map(function (r) { var ok = G.relays[r.id];
-        return '<li class="' + (ok ? '' : 'done') + '" style="display:flex;justify-content:space-between;align-items:center">' + (ok ? '📡 ' : '❔ ') + esc(ok ? r.name : 'Not found yet') + (ok && r.corrupt && !r.corrupt.dead ? '<small style="color:#ff6b81">jammed by ' + esc(r.corrupt.name) + '</small>' : ok ? '<button data-go="' + r.id + '" style="background:#2e7d5b">Go ▸</button>' : '') + '</li>'; }).join('') + '</ul>';
+      h += '<h4>Fast travel</h4><p class="jp">Data relays you have found. Walk near a relay to add it.</p><div class="jl">' + RELAYS.map(function (r) { var ok = G.relays[r.id], jam = ok && r.corrupt && !r.corrupt.dead;
+        return jRow(ok ? '<i class="m on">⌁</i>' : MK.lock, ok ? esc(r.name) : 'Not found yet', jam ? 'Jammed by ' + esc(r.corrupt.name) : ok ? '' : 'Explore to find this relay', ok && !jam ? '<button class="jb go" data-go="' + r.id + '">Go</button>' : '', ok ? (jam ? 'jam' : '') : 'lk'); }).join('') + '</div>';
     } else {
-      h += '<h3>Revision notes from data shards</h3>' + (G.notes.length ? '<ul>' + G.notes.map(function (n) { return '<li><small>' + esc(B.topics[n[0]] || '') + '</small>' + esc(n[1]) + '</li>'; }).join('') + '</ul>' : '<p style="color:#9fb3c8">Collect data shards to unlock revision notes.</p>');
+      h += '<h4>Revision notes from data shards</h4>' + (G.notes.length ? '<div class="jl">' + G.notes.map(function (n) { return '<div class="jcard"><div class="jch"><span class="chip">' + esc(B.topics[n[0]] || '') + '</span></div><p>' + esc(n[1]) + '</p></div>'; }).join('') + '</div>' : '<div class="je">Collect data shards to unlock revision notes.</div>');
     }
-    UI.jn.innerHTML = h + '</div>';
-    UI.jn.querySelectorAll('.tabs button').forEach(function (b) { b.onclick = function () { var t = b.getAttribute('data-t'); UI.jn.hidden = true; busy--; if (t !== 'x') journal(t); }; });
-    UI.jn.querySelectorAll('button[data-go]').forEach(function (b) { b.onclick = function () { UI.jn.hidden = true; busy--; travel(b.getAttribute('data-go')); }; });
-    UI.jn.querySelectorAll('button[data-tr]').forEach(function (b) { b.onclick = function () { G.track = b.getAttribute('data-tr'); G.trackZone = null; save(); UI.jn.hidden = true; busy--; journal('quests'); hudT = 0; }; });
-    UI.jn.querySelectorAll('button[data-arm]').forEach(function (b) { b.onclick = function () { UI.jn.hidden = true; busy--; if (BC.Combat) BC.Combat.armoury(); }; });
+    UI.jn.innerHTML = '<div class="jx" role="dialog" aria-label="Journal"><header><div class="ttl"><div class="tt">Journal</div><div class="sub">' + esc(B.long) + ' · ' + esc(B.spec) + '</div></div>' +
+      '<div class="lvl"><div class="lvn">Level ' + l + '</div><div class="lvb"><i style="width:' + pc + '%"></i></div><div class="lvx">' + (G.xp - x0) + ' / ' + (x1 - x0) + ' XP</div></div><button class="x" data-x aria-label="Close">✕</button></header>' +
+      '<div class="bd"><nav>' + JTABS.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '"><svg viewBox="0 0 24 24">' + JICON[t[0]] + '</svg>' + t[1] + '</button>'; }).join('') + '</nav><div class="pane">' + h + '</div></div></div>';
+    UI.jn.querySelector('[data-x]').onclick = jClose;
+    UI.jn.onclick = function (e) { if (e.target === UI.jn) jClose(); };
+    UI.jn.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { journal(b.getAttribute('data-t')); }; });
+    UI.jn.querySelectorAll('button[data-go]').forEach(function (b) { b.onclick = function () { jClose(); travel(b.getAttribute('data-go')); }; });
+    UI.jn.querySelectorAll('button[data-tr]').forEach(function (b) { b.onclick = function () { G.track = b.getAttribute('data-tr'); G.trackZone = null; save(); journal('quests'); hudT = 0; }; });
+    UI.jn.querySelectorAll('button[data-arm]').forEach(function (b) { b.onclick = function () { jClose(); if (BC.Combat) BC.Combat.armoury(); }; });
   }
+  window.addEventListener('keydown', function (e) { if (!UI.jn || UI.jn.hidden) return; if (e.code === 'Escape' || (e.code === 'KeyJ' && !e.repeat)) { e.preventDefault(); e.stopPropagation(); jClose(); } }, true);   // (v317: Esc or J closes it)
 
   // ---------------- achievements (v186) ----------------
   //  kept apart from the save game, on this device, across new games: the ones unlocked (with when) and the best times

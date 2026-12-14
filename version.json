@@ -1,9 +1,10 @@
 {
- "version": "v316",
+ "version": "v317",
  "date": "2026-12-14",
  "notes": [
-  "Settings redesigned: sections for Graphics, Display, Interface, Audio and Controls, each setting a clean row with one line on what it does",
-  "Switches instead of tick boxes, segmented choices, a full keyboard and touch controls list, shortcuts, and Reset to defaults",
-  "On phones it fills the screen with the sections along the top"
+  "Journal rebuilt: sections down the side (along the top on phones), your level and XP in the header, the job you're tracking up top, chapters with progress bars, side quests with Track buttons, collections as tiles, tidy codex, specification, fast travel and achievements",
+  "The whole HUD now shares one clean look - dark glass panels, hairline borders, mint highlights - on computer and phone: cards, buttons, directions, prompts, toasts, conversations, questions, health and hotbar, messages",
+  "Location and the integrity line tidied off the level card (the chip at the top shows where you are; integrity shows only while it's down)",
+  "Trees no longer load in coarse and take ages to fill out: the slow first seconds after loading don't pull the detail in, and it recovers quickly"
  ]
 }
