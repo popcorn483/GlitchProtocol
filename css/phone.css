@@ -38,12 +38,19 @@
   .gh-card b { font-size: 12px !important; }
   .gh-row { gap: 6px !important; margin-top: 2px !important; font-size: 11px !important; }
   .gh-bar { height: 3px !important; margin-top: 3px !important; }
-  /* (v314) the time and your level side by side on one slim line; the job under them as a one-line pill - 🎯 and its name - that opens
-     out to say what to do when it changes, and when tapped */
-  #gHud { display: grid !important; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; width: 214px; }
-  #gClock { display: flex; align-items: center; align-self: stretch !important; }
-  #gStat { min-width: 0; padding: 3px 8px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #gStat b { font-size: 11px !important; }
+  /* (v315) the time and your level as one small two-part pill - "🌅 Mon 08:32 | Lv 1" with a hairline of XP under the level - and the
+     job under it as a one-line pill (v314) that opens out to say what to do when it changes, and when tapped. The year group is in the
+     journal and the menu; the integrity line shows only while it is down */
+  #gHud { display: grid !important; grid-template-columns: auto auto 1fr; align-items: stretch; width: 214px; gap: 0 !important; row-gap: 4px !important; }
+  #gClock { display: flex !important; align-items: center; align-self: stretch !important; border-radius: 10px 0 0 10px !important; border: 0 !important; background: rgba(14, 20, 30, 0.62) !important;
+    padding: 3px 8px !important; font-size: 11.5px !important; font-weight: 600 !important; }
+  #gStat { display: flex; flex-direction: column; justify-content: center; min-width: 50px; border-radius: 0 10px 10px 0 !important; border-left: 1px solid rgba(255, 255, 255, 0.14) !important;
+    padding: 3px 9px !important; white-space: nowrap; }
+  #gStat .gs-yr, #gStat .gs-dot, #gStat .gs-lw { display: none !important; }
+  #gStat .gs-lv { font-size: 11.5px; font-weight: 800; color: #fff; line-height: 1.2; }
+  #gStat .gs-lv::before { content: 'Lv '; font-weight: 600; color: #9fb3c8; }
+  #gStat .gh-bar { height: 2px !important; margin-top: 2px !important; }
+  #gStat .gh-bar.hp { display: none; } #gStat.hurt .gh-bar.hp { display: block; }
   #gQuest { grid-column: 1 / -1; pointer-events: auto; cursor: pointer; padding: 4px 9px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #gQuest::before { content: '🎯 '; font-size: 11px; }
   #gQuest b { font-size: 11.5px !important; }
