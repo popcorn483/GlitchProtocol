@@ -168,6 +168,48 @@
         ['pix', 'Lesson logged: keep a backup, and check it against a source you trust.']] }],
     reward: { bits: 120, xp: 140 } });
 
+  // (v311) five more infected areas out in the grounds, each the job of someone who works out there - offered as the story reaches
+  //  them: GR-8's Lower Lawns once the Front Lawns are clear, Cox-9's shore once the Boat Club is, Proxy's Top Field after the
+  //  Eisenhower Fields, and Scrum-E's meadow and the 1st XV pitch after the Rugby Pitches (js/play.js puts the areas on the map)
+  function zq(id, o) { q(id, { title: o.title, ch: o.ch, giver: o.giver, spec: 'Side quest · the grounds · ' + o.topic, after: o.after, zone: o.zone, offer: o.offer,
+    steps: [{ kind: 'clear', zone: o.zone, hint: o.hint }, { kind: 'talk', npc: o.giver, hint: 'Go back to ' + o.who + ' - the area is clear.', say: o.done }],
+    reward: { bits: o.bits, xp: o.xp } }); }
+  zq('x_lower', { title: 'Pop-ups on the Lower Lawns', ch: 2, giver: 'gr8', who: 'GR-8', topic: 'adware', after: 'g_lawns', zone: 'Lower Lawns', bits: 90, xp: 110,
+    hint: 'Delete the adware on the Lower Lawns - the grass below the front lawn, running down towards the lough.',
+    offer: [['gr8', 'CADET. The Lower Lawns. Someone has hacked my smart sprinkler controller. It now waters the grass in the shape of adverts.'],
+      ['gr8', 'There is adware all over them. Pop-ups. On GRASS. Delete it and my sprinklers can go back to sprinkling.']],
+    done: [['gr8', 'Sprinkler controller: clean. Lawn: wet in the normal, non-advertising way.'],
+      ['gr8', 'Adware makes its money by showing you adverts - pop-ups, fake prizes, “download more RAM”. It usually comes bundled with free software nobody read the small print of.'],
+      ['pix', 'Rule of thumb: if a pop-up says you have won something, the only prize is malware.']] });
+  zq('x_shore', { title: 'Worms on the Shore', ch: 4, giver: 'cox', who: 'Cox-9', topic: 'worms & networks', after: 'g_boat', zone: 'Lough Shore Lawns', bits: 130, xp: 170,
+    hint: 'Delete the worms on the Lough Shore Lawns - the grass between the school and the lough, along the shore from the Boat Club.',
+    offer: [['cox', 'READY ALL… sorry. Cadet - the Wi-Fi bridge that links the Boat Club to the school runs along the Lough Shore Lawns.'],
+      ['cox', 'Worms have got into it. They copy themselves down the link faster than I can say “easy oar”. Clear the lawns for me?']],
+    done: [['cox', 'Link up. Speed: excellent. Worms: zero. The rowers can upload their erg scores again. They will not stop talking about them.'],
+      ['cox', 'A worm spreads by itself across a network - it does not need you to open anything. Patches and a firewall stop it travelling.'],
+      ['pix', 'A virus needs a file and a click. A worm just… goes. Like Year 8 at the lunch bell.']] });
+  zq('x_topfield', { title: 'NullSec’s Drop Zone', ch: 5, giver: 'proxy', who: 'Proxy', topic: 'spyware & Trojans', after: 'g_fields', zone: 'The Top Field', bits: 170, xp: 240,
+    hint: 'Delete the spyware and Trojans on the Top Field - the open field between the Eisenhower pitches and Portora Castle.',
+    offer: [['proxy', 'Cadet. Quietly. NullSec used the Top Field, past the Eisenhower pitches, to land their drones. The drone dock is still up there.'],
+      ['proxy', 'It is crawling with spyware and Trojans waiting for the next delivery. Clear it before ROOT sends another drone.']],
+    done: [['proxy', 'Drone dock: dead. No more deliveries. ROOT will not be pleased. Good.'],
+      ['proxy', 'Spyware watches and reports back - keystrokes, screenshots, passwords. A Trojan gets it in by pretending to be something you want.'],
+      ['pix', 'So: never install what you didn’t ask for, and keep your antivirus up to date. And never trust a drone bearing gifts.']] });
+  zq('x_meadow', { title: 'Ransom in the Meadow', ch: 6, giver: 'scrum', who: 'Scrum-E', topic: 'ransomware & backups', after: 'g_rugby', zone: 'Castle Road Meadow', bits: 220, xp: 320,
+    hint: 'Delete the ransomware on Castle Road Meadow - the open meadow across the lane from the rugby pavilion. Rootkits hide: scan to reveal them.',
+    offer: [['scrum', 'CADET. THE MEADOW BY THE CASTLE ROAD. THE SOLAR BATTERY STORE FOR THE PAVILION. LOCKED. BY RANSOMWARE.'],
+      ['scrum', 'IT WANTS 40 BITCOIN OR THE SHOWERS STAY COLD. WE DO NOT PAY. WE CLEAR THE MEADOW.']],
+    done: [['scrum', 'BATTERIES: UNLOCKED. SHOWERS: HOT. MORALE: MAXIMUM.'],
+      ['scrum', 'Ransomware encrypts your files and demands payment for the key. Paying does not guarantee you get them back. Backups do.'],
+      ['pix', 'Three copies, on two kinds of storage, one kept off-site. Or as Scrum-E puts it: BACK. IT. UP.']] });
+  zq('x_firstxv', { title: 'The 1st XV Pitch', ch: 6, giver: 'scrum', who: 'Scrum-E', topic: 'botnets', after: 'x_meadow', zone: '1st XV Pitch', bits: 260, xp: 380,
+    hint: 'Clear the 1st XV pitch, by the castle road just short of Portora Castle. Take out each botnet’s C&C server and its bots drop.',
+    offer: [['scrum', 'ONE MORE. THE 1ST XV PITCH BY THE CASTLE. A BOTNET HAS TAKEN THE SCOREBOARD. IT SAYS THE SCORE IS 404 - 0.'],
+      ['scrum', 'THE 1ST XV CANNOT TRAIN WITH BOTS ON THEIR PITCH. CLEAR IT AND THEY ARE BACK OUT.']],
+    done: [['scrum', 'SCOREBOARD: 0 - 0. CORRECT. THE 1ST XV ARE ON THEIR WAY OUT. LISTEN FOR THE WHISTLE.'],
+      ['scrum', 'A botnet is a network of infected devices taking orders from one command and control server. Cut the C&C and the bots are useless.'],
+      ['pix', 'Which is why your smart fridge needs its updates too. It could be in a botnet right now. Have you checked your fridge?']] });
+
   // ---------------- the chapters' briefings: Mr Butler warps in as each one begins ----------------
   var BRIEF = {
     2: [['mrb', '*ZAP* Don’t mind me - just materialising. Teleporting is quicker than the stairs.'],
@@ -238,7 +280,12 @@
     'Boat Club Shore': ['Barometrus!', 'The weather station is logging again: wind, rain, temperature. Mostly rain. This is Fermanagh.'],
     'Eisenhower Fields': ['Lumos Floodlightus!', 'The floodlights answer to us again, not the botnet. Evening training is back on.'],
     'Rugby Pitches': ['Solarus Unlockus!', 'The solar inverter is free - no ransom paid, restored from backup. That is how you beat ransomware.'],
-    'Castle Shore': ['Megawarus Finito!', 'The castle shore is clean. Every last piece of the MEGAWARE Overlord, deleted.']
+    'Castle Shore': ['Megawarus Finito!', 'The castle shore is clean. Every last piece of the MEGAWARE Overlord, deleted.'],
+    'Lower Lawns': ['Sprinklus Normalus!', 'The sprinkler controller waters grass again, not adverts. The lawn is grateful. And damp.'],
+    'Lough Shore Lawns': ['Linkus Restorus!', 'The Wi-Fi bridge to the Boat Club is clean. Erg scores uploading. Rowers: insufferable.'],
+    'The Top Field': ['Dronus Groundus!', 'The drone dock is shut for good. ROOT’s deliveries are cancelled. No refunds.'],
+    'Castle Road Meadow': ['Decryptus Maximus!', 'The battery store is restored from backup - no ransom paid. Hot showers for everyone.'],
+    '1st XV Pitch': ['Scoreboardus Fixus!', 'The scoreboard answers to the 1st XV again. Nil - nil, as it should be before kick-off.']
   };
 
   // ---------------- ADA's memory: a fragment recovered as each chapter ends ----------------

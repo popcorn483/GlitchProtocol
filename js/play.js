@@ -2548,10 +2548,21 @@
             if (ox < oz) mx = sx * (ox + r); else mz = sz * (oz + r);
             e.x += mx * c.ca + mz * c.sa; e.z += -mx * c.sa + mz * c.ca; } }
         var f = RP.floorUnder(e.x, e.z, e.y + 0.5, 0.2); if (e.y <= f) { e.y = f; e.vy = 0; e.onGround = true; } else e.onGround = e.y - f < 0.05; },
+      // (v311) anything built within r of the spot (not the trees, not the game's own climbs): a house, a shed, the pavilion, a wall
+      builtNear: function (x, z, r) { var g = W.groundAt(x, z); return RP.nearAll(x, z, r).some(function (c) { if (c.kind === 6 || c.game || c.y1 < g + 0.9 || c.y0 > g + 3) return false;
+        var l = W.cols.local(c, x, z), dx = Math.max(0, Math.abs(l[0]) - c.hw), dz = Math.max(0, Math.abs(l[1]) - c.hd); return dx * dx + dz * dz < r * r; }); },
+      treeNear: function (x, z, r) { return RP.nearAll(x, z, r).some(function (c) { if (c.kind !== 6) return false; var l = W.cols.local(c, x, z), dx = Math.max(0, Math.abs(l[0]) - c.hw), dz = Math.max(0, Math.abs(l[1]) - c.hd); return dx * dx + dz * dz < r * r; }); },
+      // (v311) the infected areas: each on open ground - the Rugby Pitches on the pitches themselves, off the Castle Lane houses; the
+      //  Boat Club Shore and the Drive moved off the buildings - and five more, out in the grounds, each a job from someone there (js/saga.js)
       zones: [
-        { name: 'Front Lawns', x: -8, z: 55, r: 24, lvl: 1 }, { name: 'The Drive', x: -40, z: 130, r: 26, lvl: 3 }, { name: 'Boat Club Shore', x: 112, z: 55, r: 22, lvl: 5 },
-        { name: 'Eisenhower Fields', x: 63.35, z: -247.6, r: 26, lvl: 6, big: 1 }, { name: 'Rugby Pitches', x: -75, z: -420, r: 45, lvl: 9, big: 1 },
-        { name: 'Castle Shore', x: 18, z: -592, r: 22, lvl: 12, boss: 1 }]
+        { name: 'Front Lawns', x: -8, z: 55, r: 24, lvl: 1 }, { name: 'The Drive', x: -44, z: 120, r: 24, lvl: 3 }, { name: 'Boat Club Shore', x: 104, z: 60, r: 22, lvl: 5 },
+        { name: 'Eisenhower Fields', x: 63.35, z: -247.6, r: 26, lvl: 6, big: 1 }, { name: 'Rugby Pitches', x: -118, z: -470, r: 42, lvl: 9, big: 1, types: ['ransomware', 'trojan', 'rootkit', 'botnet', 'spyware'] },
+        { name: 'Castle Shore', x: 18, z: -592, r: 22, lvl: 12, boss: 1 },
+        { name: 'Lower Lawns', x: 46, z: 106, r: 22, lvl: 2, side: 1, types: ['adware', 'adware', 'virus'], node: ['💧', 'sprinkler controller'] },
+        { name: 'Lough Shore Lawns', x: 106, z: -116, r: 26, lvl: 4, side: 1, types: ['worm', 'virus', 'worm', 'adware'], node: ['📶', 'Wi-Fi bridge'] },
+        { name: 'The Top Field', x: 52, z: -368, r: 26, lvl: 7, side: 1, types: ['spyware', 'trojan', 'spyware', 'worm'], node: ['🚁', 'drone dock'] },
+        { name: 'Castle Road Meadow', x: -2, z: -482, r: 24, lvl: 10, side: 1, types: ['ransomware', 'rootkit', 'trojan'], node: ['🔋', 'solar battery store'] },
+        { name: '1st XV Pitch', x: -58, z: -604, r: 28, lvl: 11, side: 1, big: 1, types: ['botnet', 'rootkit', 'ransomware', 'spyware'], node: ['📺', 'scoreboard'] }]
     };
     BC.Combat.init({ R: R, W: CW, player: me, cam: { get eye() { return RP.cam ? RP.cam.eye : [me.x, me.y + 1.6, me.z]; }, get target() { return RP.cam ? RP.cam.target : [me.x - Math.sin(me.yaw), me.y + 1.6, me.z - Math.cos(me.yaw)]; } },
       FX: FX, Audio: BC.Audio, G: function () { if (G && !G.look) G.look = BC.avatarLook; return G; }, mode: function () { return started && gameOn && !me.fly ? (BC.uiBusy() ? 'dialog' : 'play') : 'off'; }, T: function () { return T; },

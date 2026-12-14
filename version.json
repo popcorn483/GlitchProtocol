@@ -1,10 +1,11 @@
 {
- "version": "v310",
+ "version": "v311",
  "date": "2026-12-14",
  "notes": [
-  "Scaffold climbs easier, a little longer and more spread out: 13 bigger pads (2.3 m) with lower steps (0.55 m) round a wider spiral",
-  "No more banging your head on the pad above - the laps of the spiral are now well clear of each other",
-  "Each pad's edge now matches what you see (corners used to let you fall through or stand on air)",
-  "Moving pads slower and travelling less, at the climbs and at the castle"
+  "Malware from random outbreaks no longer hangs about: it only breaks out next to an area that's still infected, never in a cleared one, and it leaves when the event ends",
+  "Rugby Pitches area moved onto the pitches themselves - off the Castle Lane houses and away from the pavilion; the Boat Club Shore and the Drive moved off the buildings",
+  "Malware now spawns and wanders only on open ground - clear of houses, sheds, roads, trees and people - and well inside its area; the infected ground stays off yards and gardens",
+  "Five new infected areas, each a side job from someone in the grounds as the story reaches them: GR-8's Lower Lawns (adware), Cox-9's Lough Shore Lawns (worms), Proxy's Top Field (spyware and Trojans), and Scrum-E's Castle Road Meadow (ransomware) and 1st XV Pitch (botnets)",
+  "The Rugby Pitches now really have ransomware, as the story says"
  ]
 }

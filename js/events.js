@@ -16,28 +16,38 @@
   function reward(xp, bits) { if (BC.game && BC.game.reward) BC.game.reward(xp, bits); }
   function inside(x, z) { return !!(W.inFoot && W.inFoot(x, z)); }
   // an open spot in the grounds: off the buildings, out of the water and the roads, on gentle ground, away from people
-  function openSpot(x0, z0, r0, r1) {
+  // (v311) where malware may break out: open ground (js/combat.js's own test - clear of the houses, the sheds, the pavilion, the roads
+  //  and the trees), never in an area already cleared - a cleared area stays clean - and not in the middle of the pupils. With
+  //  every area cleared there are no outbreaks at all, and a data drop comes down unguarded
+  function malOK(x, z) { var C = BC.Combat; if (C && C.openAt && !C.openAt(x, z)) return false;
+    if (C && C.zones && C.zones().some(function (q) { return q.secured && Math.hypot(q.cx - x, q.cz - z) < q.r1 + 30; })) return false;
+    //  (and only where it can have come from: spilling out of an area malware still holds - within 40 m of its ring)
+    if (C && C.zones && !C.zones().some(function (q) { return !q.secured && Math.hypot(q.cx - x, q.cz - z) < q.r1 + 40; })) return false;
+    var L = BC.life && BC.life.list ? BC.life.list() : []; for (var i = 0; i < L.length; i++) { var p = L[i]; if (!p.hide && !p.zh && Math.abs(p.x - x) < 30 && Math.abs(p.z - z) < 30) return false; }
+    return true; }
+  function openSpot(x0, z0, r0, r1, mal) {
     for (var k = 0; k < 60; k++) { var a = Math.random() * 6.283, d = rnd(r0, r1), x = x0 + Math.sin(a) * d, z = z0 + Math.cos(a) * d;
       if (inside(x, z) || (W.waterDist && W.waterDist(x, z) < 4) || (W.roadNear && (function () { var rn = W.roadNear(x, z); return rn && rn[0] < rn[2].hw + 1.5; })())) continue;
       var g = W.groundAt(x, z), s = Math.max(Math.abs(W.groundAt(x + 2, z) - g), Math.abs(W.groundAt(x, z + 2) - g)); if (s > 1.0) continue;
       if (Math.abs(RP.floorUnder(x, z, g + 1.5, 0.3) - g) > 0.4) continue;   // (nothing standing there: a wall, a hut)
       var ppl = (BC.game && BC.game.npcs) || []; if (ppl.some(function (n) { return Math.hypot(n.x - x, n.z - z) < 16; })) continue;
+      if (mal && !malOK(x, z)) continue;
       return [x, g, z]; }
     return null; }
   // ---------------- the events ----------------
   var KINDS = {
     outbreak: { out: true, title: '🦠 Malware outbreak', len: 150,
       can: function () { var g = game(); return g && g.malware !== 'off' && BC.Combat && BC.Combat.spawn; },
-      start: function (E) { var p = openSpot(me.x, me.z, 40, 80); if (!p) return false; E.p = p; var lv = BC.game.lvl ? BC.game.lvl() : 1, n = 4 + Math.min(4, Math.floor(lv / 3)), L = [];
+      start: function (E) { var p = openSpot(me.x, me.z, 40, 80, 1); if (!p) return false; E.p = p; var lv = BC.game.lvl ? BC.game.lvl() : 1, n = 4 + Math.min(4, Math.floor(lv / 3)), L = [];
         var types = lv < 4 ? ['virus', 'worm', 'adware'] : lv < 9 ? ['virus', 'worm', 'trojan', 'spyware', 'adware'] : ['trojan', 'spyware', 'rootkit', 'ransomware', 'worm'];
-        for (var i = 0; i < n; i++) { var a = i / n * 6.283, x = p[0] + Math.sin(a) * rnd(2, 6), z = p[2] + Math.cos(a) * rnd(2, 6); if (inside(x, z)) { x = p[0]; z = p[2]; } var e = BC.Combat.spawn(pick(types), Math.max(1, lv + Math.floor(rnd(-1, 2))), x, z); if (e) L.push(e); }
+        for (var i = 0; i < n; i++) { var a = i / n * 6.283, x = p[0] + Math.sin(a) * rnd(2, 6), z = p[2] + Math.cos(a) * rnd(2, 6); if (inside(x, z)) { x = p[0]; z = p[2]; } if (BC.Combat.openAt && !BC.Combat.openAt(x, z, 0.5)) { x = p[0]; z = p[2]; } var e = BC.Combat.spawn(pick(types), Math.max(1, lv + Math.floor(rnd(-1, 2))), x, z); if (e) L.push(e); }
         E.foes = L; E.sub = n + ' malware broke out of a hacked smart sprinkler controller. Clear them before they spread!'; return L.length > 0; },
       tick: function (E) { var left = E.foes.filter(function (e) { return e.alive; }).length; E.info = left + ' left'; if (!left) return 'win'; },
       win: function () { reward(40, 25); return 'Outbreak contained! +40 XP +25 bits'; } },
     drop: { out: true, title: '📦 Data drop', len: 90,
       can: function () { return true; },
-      start: function (E) { var p = openSpot(me.x, me.z, 45, 90); if (!p) return false; E.p = p; E.fall = 0; var g = game();
-        if (g && g.malware !== 'off' && BC.Combat && BC.Combat.spawn) for (var i = 0; i < 2; i++) BC.Combat.spawn(pick(['virus', 'adware', 'worm']), Math.max(1, BC.game.lvl ? BC.game.lvl() : 1), p[0] + rnd(-4, 4), p[2] + rnd(-4, 4));
+      start: function (E) { var g = game(), mw = g && g.malware !== 'off' && BC.Combat && BC.Combat.spawn, p = mw ? openSpot(me.x, me.z, 45, 90, 1) : null; if (!p) { mw = false; p = openSpot(me.x, me.z, 45, 90); } if (!p) return false; E.p = p; E.fall = 0; E.foes = [];
+        if (mw) for (var i = 0; i < 2; i++) E.foes.push(BC.Combat.spawn(pick(['virus', 'adware', 'worm']), Math.max(1, BC.game.lvl ? BC.game.lvl() : 1), p[0] + rnd(-4, 4), p[2] + rnd(-4, 4)));
         E.sub = 'A data packet from the school server is coming down. Get to it before it corrupts!'; return true; },
       tick: function (E) { if (Math.hypot(me.x - E.p[0], me.z - E.p[2]) < 2.2 && Math.abs(me.y - E.p[1]) < 2.5) return 'win'; },
       win: function () { reward(25, 40); return 'Data packet recovered! +25 XP +40 bits'; } },
@@ -71,9 +81,11 @@
     if (!list.length) return; var k = pick(list), K = KINDS[k], E = { k: k, K: K, t0: T, info: '' };
     if (!K.start(E)) return; EV = E; done++;
     toast('<b>' + K.title + '</b><small>' + E.sub + '</small>', 6000); try { if (BC.Audio && BC.Audio.play) BC.Audio.play('good'); } catch (e) {} }
-  function finish(ok) { var E = EV; EV = null; nextAt = playT + rnd(200, 330) * (BC.day && BC.day.night() ? 0.55 : 1);
+  function finish(ok) { var E = EV; EV = null;
+    // (v311) an outbreak missed burns itself out: whatever malware is left of an event goes with it, never left loose for good
+    if (E && E.foes && BC.Combat && BC.Combat.remove) E.foes.forEach(function (e) { if (e && e.alive) BC.Combat.remove(e); }); nextAt = playT + rnd(200, 330) * (BC.day && BC.day.night() ? 0.55 : 1);
     if (ok) { toast('✅ <b>' + E.K.title.replace(/^\S+\s/, '') + '</b><small>' + E.K.win(E) + '</small>', 4200); try { if (BC.Audio && BC.Audio.play) BC.Audio.play('win'); } catch (e) {} }
-    else toast('⌛ <b>' + E.K.title.replace(/^\S+\s/, '') + '</b><small>Missed this time - there will be another.</small>', 2600); }
+    else toast('⌛ <b>' + E.K.title.replace(/^\S+\s/, '') + '</b><small>' + (E.k === 'outbreak' ? 'The malware slipped back into the network - missed this time.' : 'Missed this time - there will be another.') + '</small>', 2600); }
   function update(m, dt, t) {
     T = t; if (!RP && BC.replica && BC.replica.W) { RP = BC.replica; W = RP.W; R = RP.R; me = RP.me; } if (!RP || !BC.gameOn || !game()) { card(); return; }
     var calm = (BC.cine && BC.cine.on) || me.fly || (BC.game.busyNow && BC.game.busyNow());
@@ -101,5 +113,5 @@
     var col = EV.k === 'outbreak' ? [1, 0.25, 0.3] : EV.k === 'drill' ? [1, 0.45, 0.2] : [1, 0.85, 0.3], a = Math.min(0.32, 0.08 + d / 200);
     R.draw(MESH.cyl, M4.trs(p[0], p[1] + 25, p[2], 0, 1.1, 50, 1.1), [col[0], col[1], col[2], a], 1); }
   BC.hooks = BC.hooks || []; BC.hooks.push({ update: update, draw: function () { draw(); }, alpha: function () { alpha(); } });
-  BC.Events = { now: function () { return EV ? { k: EV.k, p: EV.p, left: EV.K.len - (T - EV.t0) } : null; }, start: function (k) { if (EV) return false; var K = KINDS[k]; if (!K || !K.can()) return false; var E = { k: k, K: K, t0: T, info: '' }; if (!K.start(E)) return false; EV = E; toast('<b>' + K.title + '</b><small>' + E.sub + '</small>', 6000); return true; }, count: function () { return done; } };
+  BC.Events = { now: function () { return EV ? { k: EV.k, p: EV.p, left: EV.K.len - (T - EV.t0) } : null; }, start: function (k) { if (EV) return false; var K = KINDS[k]; if (!K || !K.can()) return false; var E = { k: k, K: K, t0: T, info: '' }; if (!K.start(E)) return false; EV = E; toast('<b>' + K.title + '</b><small>' + E.sub + '</small>', 6000); return true; }, count: function () { return done; }, end: function (ok) { if (EV) finish(!!ok); } };
 })(window.BC = window.BC || {});

@@ -148,8 +148,19 @@
     for (var i = 0; i < cs.length; i++) { var c = cs[i]; if (x + r > c.x0 && x - r < c.x1 && z + r > c.z0 && z - r < c.z1 && c.top > g + 0.6 && (c.bottom == null || c.bottom < g + 2.5)) return false; }
     return true;
   }
+  // (v311) open ground: well clear of anything built - houses, sheds, the pavilion, walls and fences (7 m), the school (14 m) - off the
+  //  roads and paths, out of the trees, away from the water and from people. Where malware is put down, and where it wanders to
+  function openAt(x, z, m) { m = m == null ? 1 : m; var W2 = A.W;
+    if (W2.inLough(x, z) || W2.waterDist(x, z) < 6 * m || inTown(x, z, 14 * m) || onRoad(x, z, 2.5 * m)) return false;
+    if (W2.builtNear && W2.builtNear(x, z, 7 * m)) return false; if (W2.treeNear && W2.treeNear(x, z, 2.2 * m)) return false;
+    var g = W2.groundAt(x, z); if (Math.abs(W2.groundAt(x + 2, z) - g) > 0.9 || Math.abs(W2.groundAt(x, z + 2) - g) > 0.9) return false;
+    return clearOf(x, z, 1.2); }
   function zonePoint(zone) {
-    for (var k = 0; k < 40; k++) {
+    // (v311) well inside the area - within 85% of its ring - on open ground, out of the way of people; only if there is nowhere like
+    //  that, anywhere free in it
+    for (var k = 0; k < 90; k++) { var a1 = rnd(0, 6.283), r1 = zone.r1 * 0.85 * Math.sqrt(Math.random()), x1 = zone.cx + Math.sin(a1) * r1, z1 = zone.cz + Math.cos(a1) * r1;
+      if (openAt(x1, z1) && !nearPeople(x1, z1, SAFE_NPC + 4)) return [x1, z1]; }
+    for (var k2 = 0; k2 < 40; k2++) {
       var x, z;
       var a2 = rnd(0, 6.283), r2 = zone.r1 * Math.sqrt(Math.random()); x = zone.cx + Math.sin(a2) * r2; z = zone.cz + Math.cos(a2) * r2;
       if (freeSpot(x, z, 1.2)) return [x, z];
@@ -198,7 +209,7 @@
     // (each area holds a fixed nest of malware - more on Normal, more in the big areas and the tougher ones. What you delete stays
     //  deleted (counted in your save); delete it all and the area is cleared for good - nothing comes back)
     (A.W.zones || []).forEach(function (w) { var n = (lvlMode === 'normal' ? 7 : 4) + (w.big ? 3 : 0) + Math.floor(w.lvl / 4);
-      zones.push({ id: w.name, name: w.name, cx: w.x, cz: w.z, r0: 0, r1: w.r, lvl: w.lvl, types: typesFor(w.lvl), n: n, boss: w.boss }); });
+      zones.push({ id: w.name, name: w.name, cx: w.x, cz: w.z, r0: 0, r1: w.r, lvl: w.lvl, types: w.types || typesFor(w.lvl), n: n, boss: w.boss, side: !!w.side, nk: w.node, sub: w.sub }); });
     zones.forEach(function (z) {
       if (g0.cleared[z.id]) { z.secured = 1; z.cleared = true; return; }
       var left = Math.max(0, z.n - (g0.zkills[z.id] || 0));
@@ -210,7 +221,7 @@
     //  and every infected node feeds THE GLITCH (more of its shield to break in the final battle). Clear the zone to restore it.
     var NK = [['📡', 'Wi-Fi mast'], ['📷', 'CCTV camera'], ['🌦️', 'weather station'], ['💡', 'floodlight controller'], ['🔆', 'solar inverter'], ['🚧', 'gate controller'], ['📶', 'network cabinet']];
     zones.forEach(function (z, i) { var q = null; for (var k = 0; k < 20 && !q; k++) { var pq = zonePoint({ cx: z.cx, cz: z.cz, r0: 0, r1: Math.min(6, z.r1) }); if (pq) q = pq; }
-      if (!q) q = [z.cx, z.cz]; var nk = NK[i % NK.length], saved = g0.nodes && g0.nodes[z.id];
+      if (!q) q = [z.cx, z.cz]; var nk = z.nk || NK[i % NK.length], saved = g0.nodes && g0.nodes[z.id];
       z.node = { x: q[0], z: q[1], y: A.W.groundAt(q[0], q[1]), icon: nk[0], kind: nk[1], hp: z.cleared ? 100 : saved != null ? saved : 100, inf: !z.cleared && saved === 0, warned: false }; });
   }
   function infected() { return zones.filter(function (z) { return z.node && z.node.inf; }).length; }
@@ -465,7 +476,7 @@
         if (nd && nd.state === 'chase' && d < 16 && !safe) e.state = 'chase';
         if (nd && e.state === 'chase' && Math.hypot(e.x - nd.x, e.z - nd.z) > 18) e.state = 'idle';
       } else if (e.state === 'idle') {
-        e.wanderT -= dt; if (e.wanderT <= 0) { e.wanderT = rnd(2, 5); var wa = Math.random() * 6.28, wr = rnd(0, 6); e.wander = [e.hx + Math.cos(wa) * wr, e.hz + Math.sin(wa) * wr]; }
+        e.wanderT -= dt; if (e.wanderT <= 0) { e.wanderT = rnd(2, 5); var wa = Math.random() * 6.28, wr = rnd(0, 6); var wx = e.hx + Math.cos(wa) * wr, wz = e.hz + Math.sin(wa) * wr; e.wander = openAt(wx, wz, 0.45) ? [wx, wz] : [e.hx, e.hz]; }
         mvx = e.wander[0] - e.x; mvz = e.wander[1] - e.z; spd *= 0.35; if (Math.hypot(mvx, mvz) < 0.5) spd = 0;
         if (e.disguised || e.t.node) spd = 0;
       } else if (e.state === 'return') { mvx = e.hx - e.x; mvz = e.hz - e.z; spd *= 1.2; }
@@ -524,7 +535,8 @@
       var nd = z.node, dn = nd ? Math.hypot(nd.x - p.x, nd.z - p.z) : 1e9;
       if (nd && dn < 6 && !nd.seen) { nd.seen = true; var al0 = zoneAlive(z); A.toast(nd.icon + ' <b>' + nd.kind[0].toUpperCase() + nd.kind.slice(1) + '</b> · ' + z.name + ' · ' + (nd.inf ? '☣️ infected - it powers THE GLITCH. Delete every piece of malware here to clean it.' : Math.round(nd.hp) + '% · ' + (al0 ? al0 + ' malware attacking it - delete them before it is infected.' : 'safe for now.'))); }
       if (nd && dn > 14) nd.seen = false;
-      if (nd && !z.secured && !nd.inf) { var al = zoneAlive(z);
+      if (z.side && !z.woke && Math.hypot(z.cx - p.x, z.cz - p.z) < z.r1 + 45) z.woke = true;   // (v311: a side area's device is attacked once you have been out there)
+      if (nd && !z.secured && !nd.inf && (!z.side || z.woke || nd.hp < 100)) { var al = zoneAlive(z);
         if (al > 0) { nd.hp -= dt * 0.025 * Math.min(6, al);   // (some fifteen to twenty minutes for a zone left to its malware)
           if (nd.hp < 50 && !nd.warned && Math.hypot(nd.x - p.x, nd.z - p.z) < z.r1 + 60) { nd.warned = true; A.toast('⚠️ Malware is breaking into the ' + nd.kind + ' in <b>' + z.name + '</b> - ' + Math.round(nd.hp) + '% left. Delete it before it is infected!'); }
           if (nd.hp <= 0) { nd.hp = 0; nd.inf = true; var g2 = G(); if (g2) { g2.nodes = g2.nodes || {}; g2.nodes[z.id] = 0; }
@@ -576,7 +588,7 @@
   //  tint over the view, deepest inside its ring). Cleared, it all lifts: the ground clean, the litter gone, the light back
   function blightOf(z, zi) { if (z.blight) return z.blight; var B = z.blight = { spots: [], cracks: [], litter: [] }, k = 0;
     function rr() { k++; var v = Math.sin((zi + 1) * 91.7 + k * 12.9898) * 43758.5453; return v - Math.floor(v); }
-    function ok(x, zz) { return !(A.W.inside && A.W.inside(x, zz, 0.5)) && !wet(x, zz, 1.0) && !onRoad(x, zz, 1.0); }   // (on the grass and the yards, not the roads and paths)
+    function ok(x, zz) { return !(A.W.inside && A.W.inside(x, zz, 0.5)) && !wet(x, zz, 1.0) && !onRoad(x, zz, 1.0) && !(A.W.builtNear && A.W.builtNear(x, zz, 3)); }   // (v311: nor by the houses and sheds)   // (on the grass and the yards, not the roads and paths)
     function gy(x, zz, r) { var y = A.W.groundAt(x, zz); for (var q = 0; q < 6; q++) y = Math.max(y, A.W.groundAt(x + Math.cos(q) * r, zz + Math.sin(q) * r)); return y; }
     var R1 = z.r1 + 5, n = Math.round(z.r1 * 1.5);
     for (var i = 0, nc = 0; i < n * 3 && nc < n; i++) { var a = rr() * 6.283, d = Math.sqrt(rr()) * R1, x = z.cx + Math.cos(a) * d, zz = z.cz + Math.sin(a) * d, r = 0.9 + rr() * 1.6; if (!ok(x, zz)) continue; nc++;
@@ -1097,6 +1109,9 @@
       return false;
     },
     busy: function () { return atk.dead > 0; },
+    remove: function (e) { if (!e || !e.alive) return; e.alive = false; (e.bots || []).forEach(function (b) { b.alive = false; });
+      for (var i = 0; i < 10; i++) { var a = Math.random() * 6.283, v = rnd(1, 3); A.FX.spawn({ x: e.x, y: e.y + 0.5, z: e.z, vx: Math.cos(a) * v, vy: rnd(1, 3), vz: Math.sin(a) * v, g: 6, life: rnd(0.3, 0.6), size: rnd(0.1, 0.2), a: 0.8, col: [0.6, 0.3, 0.9], glow: 1, drag: 2 }); } },
+    openAt: function (x, z, m) { return openAt(x, z, m); },
     spawn: function (type, lvl, x, z) { var e = make(type, lvl, x, z, null); if (type === 'botnet') { e.bots = []; for (var i = 0; i < 5; i++) { var b = make('bot', lvl, x + Math.cos(i) * 3, z + Math.sin(i) * 3, e.zone); b.node = e; b.orb = i; e.bots.push(b); } } return e; },
     armoury: openArmoury, hotbar: renderHotbar,
     enemies: function () { return enemies; }, zones: function () { return zones; }, zoneAlive: zoneAlive, infected: function () { return infected(); }, nodes: function () { return zones.map(function (z) { return z.node && { zone: z.name, kind: z.node.kind, icon: z.node.icon, hp: Math.round(z.node.hp), inf: z.node.inf, x: z.node.x, z: z.node.z, attacked: !z.secured && !z.node.inf && zoneAlive(z) > 0 }; }).filter(Boolean); }, TYPES: TYPES, WEAPONS: WEAPONS, atk: atk, maxHp: maxHp

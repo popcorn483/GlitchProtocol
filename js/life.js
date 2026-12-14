@@ -344,7 +344,8 @@
     if (G.kind === 'tennis' && G.cs != null) c = spW(G.cs, G.ct || 0);
     // (v308) the rugby pitches are the Rugby Pitches area's: their games come back when that area is cleared - not held up by the
     //  castle's area over the lane
-    if (G.kind === 'rugby') G._clr = !Z.some(function (z) { return !z.secured && z.name === 'Rugby Pitches'; });
+    //  (v311: and the 1st XV pitch by the castle has its own area too)
+    if (G.kind === 'rugby') G._clr = !Z.some(function (z) { return !z.secured && (z.name === 'Rugby Pitches' || (c && z.name !== 'Castle Shore' && Math.hypot(z.cx - c[0], z.cz - c[1]) < z.r1 + 20)); });
     else G._clr = !c || !Z.some(function (z) { return !z.secured && Math.hypot(z.cx - c[0], z.cz - c[1]) - (z.r1 || 0) < 60; });
     // (v305) nor while any malware is still about the pitch - a stray from a zone, one chasing you - within 75 m of its middle
     if (G._clr && c && BC.Combat && BC.Combat.enemies) { var RR = G.kind === 'tennis' ? 45 : 75, S9 = G.site;
