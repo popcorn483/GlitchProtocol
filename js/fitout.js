@@ -682,7 +682,7 @@
       // (v281) Portora House's rooms finished as a Georgian house's are: its thick walls get what the new build's thin ones do and
       //  more - a tall painted skirting, a dado rail, the walls painted a colour of their own room's (sage in the offices, a deep red
       //  in the boardroom, duck-egg in the common rooms, cream in the halls and corridors), a picture rail and a moulded cornice
-      var PHB = [-37.5, -32.5, 21, -3.5], PHL = [[0, 2.81], [2.81, 4.77], [7.58, 4.6]], PL = (BC.PH_LABELS || []), WH = hex('#f4f1e8'), nPh = 0;
+      var PHB = [-37.5, -32.5, 21, -3.5], PHL = [[0, 2.81], [2.81, 4.77], [7.58, 4.6], [12.18, 2.92]], PL = (BC.PH_LABELS || []), WH = hex('#f4f1e8'), nPh = 0;
       var PAL = [[/board/i, '#8a3c3a'], [/principal|vice|office|secretary|careers/i, '#9db39a'], [/common|study|seats|tea|kitchenette/i, '#a8c5c2'], [/library|av|ict/i, '#5d7a63'],
         [/music|recording|practice/i, '#b4a6c8'], [/stair|lobby|corridor|hall|landing|entrance/i, '#e6d9bd'], [/wc|toilet|shower/i, '#dfe6e3'], [/store|plant|switch/i, '#d9d4c7']];
       function seen(x0, z0, x1, z1, y) { var d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 0.25);   // (no wall between the wall's foot and the room's label)
