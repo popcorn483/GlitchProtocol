@@ -170,7 +170,7 @@
       if (d < r && d > 1e-4) { var k = (r - d) * 0.5; a.fx -= dx / d * k; a.fy -= dy / d * k; b.fx += dx / d * k; b.fy += dy / d * k; } } }
   // ---------------- rugby ----------------
   function rugbyMatch(S, names, kits) {
-    var F = fieldPitch(S), G = { kind: 'rugby', F: F, P: [], ball: { x: 0, y: 0, vx: 0, vy: 0, h: 0, vh: 0, own: null }, phase: 'kick', pt: 3, score: [0, 0], kickTeam: 0, on: true, names: names };
+    var F = fieldPitch(S), G = { kind: 'rugby', site: S, F: F, P: [], ball: { x: 0, y: 0, vx: 0, vy: 0, h: 0, vh: 0, own: null }, phase: 'kick', pt: 3, score: [0, 0], kickTeam: 0, on: true, names: names };
     var FORM = [['prop', -0.06, -0.08], ['hook', -0.06, 0], ['prop', -0.06, 0.08], ['lock', -0.1, -0.04], ['lock', -0.1, 0.04], ['sh', -0.14, 0.12], ['fh', -0.2, 0.22], ['ctr', -0.24, 0.38], ['ctr', -0.28, 0.55], ['wing', -0.32, 0.8]];
     for (var tm = 0; tm < 2; tm++) FORM.forEach(function (f, j) { var p = player('rugby', j + tm * 20, tm, kits[tm]); if (!p) return; p.role = f[0]; p.slot = j;
       p.dir = tm ? -1 : 1; p.home0 = [f[1] * F.HL, f[2] * F.HW * (j % 2 ? 1 : -1)]; p.home = [p.home0[0] * p.dir, p.home0[1] * p.dir]; p.fx = p.home[0]; p.fy = p.home[1]; p.fa = tm ? Math.PI : 0; G.P.push(p); });
@@ -267,6 +267,7 @@
     var PS = (BC.ESTATE_SITES || {}).pitches;   // two rugby matches on the field by Castle Lane
     if (PS && PS[2]) rugbyMatch(PS[2], ['ERGS', 'Portora XV'], [['#c8202f', '#16171a', '#c8202f'], ['#1d3f8f', '#f2f2ee', '#1d3f8f']]);
     if (PS && PS[0]) rugbyMatch(PS[0], ['1st XV', '2nd XV'], [['#16171a', '#16171a', '#c8202f'], ['#f2f2ee', '#16171a', '#f2f2ee']]);
+    if (PS && PS[1]) rugbyMatch(PS[1], ['Medallion XV', 'Junior XV'], [['#c8202f', '#16171a', '#13294b'], ['#2e8b57', '#f2f2ee', '#2e8b57']]);   // (v308: the junior pitch has its game too)
     GAMES.forEach(function (G, gi) { if (G.kind === 'football') crowd(G, 9, function (i, n) { return [-(G.F.HL + 3.6) - (i % 2) * 0.7, -11 + i * 22 / (n - 1)]; }, 0);   // (behind the west goal, outside the cage)
       else if (G.kind === 'rugby') crowd(G, 12, function (i, n) { return [-28 + i * 56 / (n - 1) + (i % 3) * 0.6, G.F.HW + 4 + (i % 2) * 0.9]; }, 20 + gi * 13); }); }
   // ---------------- (v270) a full match: the clock, half time and full time, the whistle, the score on screen, the crowd ----------------
@@ -316,9 +317,15 @@
     if (G._clrT > t - 1) return G._clr; G._clrT = t;
     var c = G.F ? G.F.w(0, 0) : G.P.length ? [G.P[0].x, G.P[0].z] : null, Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : [];
     if (G.kind === 'tennis' && G.cs != null) c = spW(G.cs, G.ct || 0);
-    G._clr = !c || !Z.some(function (z) { return !z.secured && Math.hypot(z.cx - c[0], z.cz - c[1]) - (z.r1 || 0) < 60; });
+    // (v308) the rugby pitches are the Rugby Pitches area's: their games come back when that area is cleared - not held up by the
+    //  castle's area over the lane
+    if (G.kind === 'rugby') G._clr = !Z.some(function (z) { return !z.secured && z.name === 'Rugby Pitches'; });
+    else G._clr = !c || !Z.some(function (z) { return !z.secured && Math.hypot(z.cx - c[0], z.cz - c[1]) - (z.r1 || 0) < 60; });
     // (v305) nor while any malware is still about the pitch - a stray from a zone, one chasing you - within 75 m of its middle
-    if (G._clr && c && BC.Combat && BC.Combat.enemies) { var RR = G.kind === 'tennis' ? 45 : 75; G._clr = !BC.Combat.enemies().some(function (e) { return e && e.alive && Math.abs(e.x - c[0]) < RR && Math.abs(e.z - c[1]) < RR && Math.hypot(e.x - c[0], e.z - c[1]) < RR; }); }
+    if (G._clr && c && BC.Combat && BC.Combat.enemies) { var RR = G.kind === 'tennis' ? 45 : 75, S9 = G.site;
+      G._clr = !BC.Combat.enemies().some(function (e) { if (!e || !e.alive) return false;
+        if (S9) { var dx = e.x - S9.x, dz = e.z - S9.z, ca = Math.cos(S9.a), sa = Math.sin(S9.a); return Math.abs(dx * ca - dz * sa) < S9.X + 10 && Math.abs(dx * sa + dz * ca) < S9.Z + S9.G + 10; }   // (a rugby pitch: on it or within 10 m of it)
+        return Math.abs(e.x - c[0]) < RR && Math.abs(e.z - c[1]) < RR && Math.hypot(e.x - c[0], e.z - c[1]) < RR; }); }
     return G._clr; }
   function games(dt, t) {
     if (!GAMES.length) return; var hk = (games._t > t - 1) ? games._hk : (games._hk = hockeyOn(), games._t = t, games._hk);

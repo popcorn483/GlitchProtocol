@@ -1,7 +1,7 @@
 {
- "version": "v307",
+ "version": "v308",
  "date": "2026-12-14",
  "notes": [
-  "Quest givers stay hidden in an area until it is cleared; a quest step that needs one now says which area to clear first, and the journal lists who will have jobs once their area is cleared"
+  "Clearing the Rugby Pitches brings the rugby back: matches on all three pitches - the junior pitch has its own game now - with their spectators; the far pitch no longer waits for the castle's area"
  ]
 }
