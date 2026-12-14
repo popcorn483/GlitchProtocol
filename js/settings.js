@@ -19,12 +19,41 @@
   // ---- the HUD: hidden parts by a class on the page ----
   var st = document.createElement('style');
   st.textContent = HUD.map(function (h) { return 'body.hud-no-' + h[0] + ' ' + CSS[h[0]].split(',').join(',body.hud-no-' + h[0] + ' ') + '{display:none!important}'; }).join('') +
-    '#gSetBtn{font-size:15px}#gSet{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(6,10,16,.55)}#gSet[hidden]{display:none}' +
-    '#gSet .sp{width:min(560px,94vw);max-height:88vh;overflow:auto;background:rgba(17,24,34,.97);color:#eef3f8;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:16px 18px;font:14px system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.5)}' +
-    '#gSet h2{margin:0 0 4px;font-size:19px;display:flex;justify-content:space-between;align-items:center}#gSet h2 button{background:#25344a;border:0;color:#fff;border-radius:9px;padding:6px 11px;cursor:pointer}' +
-    '#gSet h3{margin:14px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8fb2d6}#gSet .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}#gSet .row>span{min-width:128px;font-weight:600}' +
-    '#gSet .seg button,#gSet .act button{background:#25344a;border:0;color:#eef3f8;border-radius:9px;padding:7px 11px;font-size:13px;cursor:pointer}#gSet .seg button.on{background:#2e7d5b}' +
-    '#gSet small{display:block;color:#9fb3c8;font-size:11.5px;margin:2px 0 0}#gSet label{display:flex;align-items:center;gap:9px;padding:5px 2px;cursor:pointer}#gSet label input{width:18px;height:18px;accent-color:#2e7d5b}' +
+    '#gSetBtn{font-size:15px}' +
+    // (v316) the panel: a clean sheet - sections down the side (along the top on a phone), each setting a row with its name and one
+    //  line on what it does on the left, its control on the right: segmented choices and switches; Reset and Done at the foot
+    '#gSet{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(4,8,14,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}#gSet[hidden]{display:none}' +
+    '#gSet .sp{width:min(800px,94vw);height:min(580px,88vh);display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#0f1622;color:#e9eef5;border:1px solid rgba(255,255,255,.08);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.55);overflow:hidden;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}' +
+    '#gSet header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 14px 22px;border-bottom:1px solid rgba(255,255,255,.07)}#gSet header .tt{font:650 18px/1.2 system-ui,sans-serif;letter-spacing:.01em}' +
+    '#gSet header .hdr-r{display:flex;align-items:center;gap:8px}#gSet header .hr{display:none}' +
+    '#gSet header .x{width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.06);color:#c7d2de;font:500 16px system-ui;cursor:pointer;display:grid;place-items:center;padding:0}#gSet header .x:hover{background:rgba(255,255,255,.12);color:#fff}' +
+    '#gSet .bd{display:grid;grid-template-columns:186px minmax(0,1fr);min-height:0}' +
+    '#gSet nav{display:flex;flex-direction:column;gap:2px;padding:12px 10px;border-right:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.015)}' +
+    '#gSet nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 12px;border:0;border-radius:10px;background:transparent;color:#97a8bb;font:500 14px system-ui,sans-serif;cursor:pointer}' +
+    '#gSet nav button svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+    '#gSet nav button:hover{background:rgba(255,255,255,.04);color:#dfe7ef}#gSet nav button.on{background:rgba(61,245,166,.09);color:#f2fff9;box-shadow:inset 3px 0 0 #3df5a6}' +
+    '#gSet .pane{overflow:auto;padding:4px 24px 18px;-webkit-overflow-scrolling:touch}#gSet .pane h4{margin:18px 0 2px;font:600 11px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#6e8297}' +
+    '#gSet .it{display:flex;align-items:center;justify-content:space-between;gap:10px 22px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.06);flex-wrap:wrap}#gSet .it:last-child{border-bottom:0}' +
+    '#gSet .lb{flex:1 1 220px;min-width:0}#gSet .lb b{display:block;font:550 14.5px/1.3 system-ui,sans-serif;color:#eef3f8}#gSet .lb small{display:block;margin-top:2px;font-size:12.5px;line-height:1.35;color:#8495a9}' +
+    '#gSet .seg{display:inline-flex;flex:none;padding:3px;gap:2px;background:#0a1019;border:1px solid rgba(255,255,255,.08);border-radius:10px}' +
+    '#gSet .seg button{border:0;background:transparent;color:#a7b4c4;padding:6px 11px;border-radius:7px;font:500 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap}#gSet .seg button:hover{color:#fff}' +
+    '#gSet .seg button.on{background:#1f2b3c;color:#fff;box-shadow:inset 0 0 0 1px rgba(61,245,166,.6),0 1px 2px rgba(0,0,0,.4)}' +
+    '#gSet label.it{cursor:pointer}#gSet .sw{position:relative;flex:none;width:44px;height:26px}#gSet .sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}' +
+    '#gSet .sw i{position:absolute;inset:0;border-radius:99px;background:#2a3546;transition:background .18s}#gSet .sw i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .18s}' +
+    '#gSet .sw input:checked+i{background:#2bbf7e}#gSet .sw input:checked+i::after{transform:translateX(18px)}#gSet .sw input:focus-visible+i{outline:2px solid #3df5a6;outline-offset:2px}' +
+    '#gSet .keys{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;margin-top:4px}#gSet .keys div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);color:#c6d1dd;font-size:13.5px}' +
+    '#gSet kbd{display:inline-block;min-width:14px;text-align:center;background:#1b2533;border:1px solid rgba(255,255,255,.13);border-bottom-width:2px;border-radius:6px;padding:1px 7px;font:600 12px system-ui,-apple-system,sans-serif;color:#e9eef5;margin-left:3px}' +
+    '#gSet .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}' +
+    '#gSet .btn{border:1px solid rgba(255,255,255,.12);background:transparent;color:#c3cfdc;padding:8px 14px;border-radius:10px;font:500 13.5px system-ui,sans-serif;cursor:pointer}#gSet .btn:hover{background:rgba(255,255,255,.05);color:#fff}' +
+    '#gSet footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px 12px 22px;border-top:1px solid rgba(255,255,255,.07)}#gSet footer .hint{color:#6e8297;font-size:12px}' +
+    '#gSet footer .pri{border:0;background:#2bbf7e;color:#04140b;padding:9px 22px;border-radius:10px;font:650 14px system-ui,sans-serif;cursor:pointer}#gSet footer .pri:hover{background:#34d48b}' +
+    // (a phone, or any small screen: the whole screen; the sections along the top; a control under its name where it will not fit beside)
+    '@media (max-width:700px),(max-height:520px){#gSet .sp{width:100vw;height:100%;border-radius:0;border:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}' +
+      '#gSet header{padding:10px 12px 10px 18px}#gSet .bd{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}' +
+      '#gSet nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid rgba(255,255,255,.07);padding:6px 10px;gap:4px;scrollbar-width:none}#gSet nav::-webkit-scrollbar{display:none}' +
+      '#gSet nav button{width:auto;flex:none;padding:8px 12px;white-space:nowrap}#gSet nav button.on{box-shadow:inset 0 -2px 0 #3df5a6}#gSet .pane{padding:2px 18px 14px}' +
+      '#gSet .keys{grid-template-columns:1fr}#gSet footer{display:none}#gSet .sp{grid-template-rows:auto minmax(0,1fr)}#gSet header .hr{display:inline-block;padding:6px 12px;font-size:13px}}' +
+    '@media (hover:none){#gSet footer .hint{display:none}}' +
     '#gFps{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:6;background:rgba(10,14,20,.7);color:#9dffb0;font:600 12px ui-monospace,Menlo,monospace;padding:4px 8px;border-radius:8px;pointer-events:none}#gFps[hidden]{display:none}';
   document.head.appendChild(st);
   function applyHud() { HUD.forEach(function (h) { document.body.classList.toggle('hud-no-' + h[0], !S.hud[h[0]]); }); }
@@ -39,35 +68,63 @@
   // ---- applied once the game is running ----
   function applyPerf() { if (BC.setCap) BC.setCap(S.cap); if (BC.setQuality) BC.setQuality(S.q); }
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: function () { applyPerf(); addBtn(); } });
-  // ---- the panel ----
-  var EL = null;
-  function seg(name, opts, cur, fn) { return '<div class="row"><span>' + name + '</span><span class="seg" data-seg="' + fn + '">' + opts.map(function (o) { return '<button data-v="' + o[0] + '" class="' + (String(o[0]) === String(cur) ? 'on' : '') + '">' + o[1] + '</button>'; }).join(' ') + '</span></div>'; }
-  function render() {
+  // ---- the panel (v316): sections, and in each a row per setting ----
+  var EL = null, TAB = 'gfx';
+  try { TAB = localStorage.getItem('mbctf-set-tab') || 'gfx'; } catch (e) { }
+  var ICON = { gfx: '<path d="M3 5h18v12H3z"/><path d="M8 21h8M12 17v4"/>', disp: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    hud: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h5"/>', snd: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+    ctl: '<rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r=".6"/><circle cx="18" cy="13" r=".6"/>' };
+  var TABS = [['gfx', 'Graphics'], ['disp', 'Display'], ['hud', 'Interface'], ['snd', 'Audio'], ['ctl', 'Controls']];
+  var HUDN = { top: ['Top buttons', 'Run, first person, drone and map along the top.'], side: ['Journal and menu buttons', 'The buttons down the right-hand side.'],
+    dir: ['Directions', 'The arrow and the marker to where you’re going.'], loc: ['Location', 'The room or area you’re in.'], stat: ['Level and XP', 'Your year group, level and progress.'],
+    quest: ['Current job', 'The task you’re working on.'], cbt: ['Health and hotbar', 'Your health and your weapons.'], tags: ['Name tags', 'Names over people and places.'], subs: ['Subtitles', 'Lines on screen when people talk.'] };
+  function seg(name, sub, opts, cur, fn) { return '<div class="it"><div class="lb"><b>' + name + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><div class="seg" data-seg="' + fn + '">' +
+    opts.map(function (o) { return '<button data-v="' + o[0] + '" class="' + (String(o[0]) === String(cur) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'; }
+  function sw(name, sub, attr, on) { return '<label class="it"><div class="lb"><b>' + name + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><span class="sw"><input type="checkbox" ' + attr + (on ? ' checked' : '') + '><i></i></span></label>'; }
+  function pane() {
     var R = BC.replica && BC.replica.R, look = R ? R.style : 9, far = BC.farKey ? BC.farKey() : 'auto';
-    EL.innerHTML = '<div class="sp"><h2>⚙️ Settings <button data-x>Done</button></h2>' +
-      '<h3>Performance</h3>' +
-      seg('Frame-rate limit', [[30, '30'], [45, '45'], [60, '60'], [0, 'No limit']], S.cap, 'cap') + '<small>A limit gives a steadier picture and a cooler, quieter machine. No limit draws every frame your screen can show.</small>' +
-      seg('Picture quality', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], S.q, 'q') + '<small>Auto eases the shadows and sharpness a little when frames run slow and brings them back when they don’t. The others stay fixed: Low for older laptops and phones; High draws at up to twice the page’s pixels; Ultra at your screen’s full sharpness (crispest edges - and the hardest work).</small>' +
-      seg('Draw distance', [['auto', 'Auto'], ['near', 'Near'], ['standard', 'Standard'], ['far', 'Far'], ['max', 'Max']], far, 'far') + '<small>How far away grass, furniture, signs, trees’ full leaves and fine detail appear.</small>' +
-      '<label><input type="checkbox" data-fps ' + (S.fps ? 'checked' : '') + '> Show the frame rate (bottom left)</label>' +
-      '<h3>Look</h3>' + seg('Style', [[9, '📸 Realistic'], [8, 'Natural daylight'], [2, 'Animated film'], [7, 'Painterly']], look, 'look') +
-        seg('Time of day', [['live', '🕘 School day & night'], ['day', '☀️ Always daytime']], BC.day ? BC.day.mode() : 'live', 'tod') +
-      '<h3>Sound</h3>' + seg('Voices', [['cartoon', '🗨 Chatter'], ['real', '🗣 Device voices'], ['off', '🔇 Off']], BC.Babble && BC.Babble.style ? BC.Babble.style() : 'cartoon', 'voices') +
-        '<small>Chatter: everyone babbles in a voice of their own. Device voices: lines read out by this device’s speech voices' + (BC.Babble && BC.Babble.count ? ' (' + BC.Babble.count() + ' here)' : '') + '.</small>' +
-      '<h3>On screen</h3>' + HUD.map(function (h) { return '<label><input type="checkbox" data-hud="' + h[0] + '" ' + (S.hud[h[0]] ? 'checked' : '') + '> ' + h[1] + '</label>'; }).join('') +
-      '<h3>Quick actions</h3><div class="row act">' + [['run', '🏃 Run on/off (Shift)'], ['view', '👁 First / third person (V)'], ['mode', '🚁 Drone (F)'], ['mapBtn', '🗺 Map (M)'], ['gJBtn', '📜 Journal (J)'], ['fs', '⛶ Full screen'], ['gMenu', '🎮 Main menu']].filter(function (a) { var e = document.getElementById(a[0]); return e && !(a[0] === 'fs' && e.hasAttribute('hidden')); }).map(function (a) { return '<button data-act="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' +
-      '<small style="margin-top:10px">Open this panel any time with O.</small></div>';
-    EL.querySelector('[data-x]').onclick = close;
-    EL.querySelectorAll('.seg').forEach(function (g) { var fn = g.getAttribute('data-seg'); g.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-v');
+    if (TAB === 'gfx') return '<h4>Performance</h4>' +
+      seg('Picture quality', 'Auto eases off a little when the frame rate drops.', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], S.q, 'q') +
+      seg('Frame-rate limit', 'A limit keeps motion steady and the device cooler.', [[30, '30'], [45, '45'], [60, '60'], [0, 'Off']], S.cap, 'cap') +
+      seg('Draw distance', 'How far away grass, furniture and fine detail appear.', [['auto', 'Auto'], ['near', 'Near'], ['standard', 'Standard'], ['far', 'Far'], ['max', 'Max']], far, 'far') +
+      sw('Frame-rate counter', 'Shown in the bottom-left corner.', 'data-fps', S.fps);
+    if (TAB === 'disp') return '<h4>Look</h4>' +
+      seg('Visual style', 'How the school is drawn.', [[9, 'Realistic'], [8, 'Natural'], [2, 'Animated'], [7, 'Painterly']], look, 'look') +
+      seg('Time of day', 'Follow the school day and night, or keep it daytime.', [['live', 'School day'], ['day', 'Always day']], BC.day ? BC.day.mode() : 'live', 'tod');
+    if (TAB === 'hud') return '<h4>Show on screen</h4>' + HUD.map(function (h) { var n = HUDN[h[0]] || [h[1], '']; return sw(n[0], n[1], 'data-hud="' + h[0] + '"', S.hud[h[0]]); }).join('');
+    if (TAB === 'snd') return '<h4>Voices</h4>' +
+      seg('Character voices', 'Chatter gives everyone a babble of their own; device voices read the lines aloud' + (BC.Babble && BC.Babble.count ? ' (' + BC.Babble.count() + ' on this device)' : '') + '.',
+        [['cartoon', 'Chatter'], ['real', 'Device voices'], ['off', 'Off']], BC.Babble && BC.Babble.style ? BC.Babble.style() : 'cartoon', 'voices');
+    var acts = [['mapBtn', 'Open map'], ['gJBtn', 'Journal'], ['fs', 'Full screen'], ['gMenu', 'Main menu']].filter(function (a) { var e = document.getElementById(a[0]); return e && !(a[0] === 'fs' && e.hasAttribute('hidden')); });
+    var keys = TOUCH ? [['Move', 'Left stick'], ['Look', 'Drag the right side'], ['Attack · talk · use', 'A'], ['Jump', 'B'], ['Run', '🏃'], ['Drone', '🚁, then ▲ ▼']]
+      : [['Move', 'W A S D'], ['Run', 'Shift'], ['Jump', 'Space'], ['Talk · use', 'E'], ['Attack', 'K Q'], ['Weapons', '1–6 Tab'], ['Armoury', 'B'], ['Drone', 'F'], ['First person', 'V'], ['Map', 'M'], ['Journal', 'J'], ['Messages', 'N'], ['Infected areas', 'I'], ['Settings', 'O'], ['Key hints', 'H']];
+    return '<h4>' + (TOUCH ? 'Touch controls' : 'Keyboard') + '</h4><div class="keys">' + keys.map(function (k) { return '<div><span>' + k[0] + '</span><span>' + (TOUCH ? '<kbd>' + k[1] + '</kbd>' : k[1].split(' ').map(function (q) { return '<kbd>' + q + '</kbd>'; }).join('')) + '</span></div>'; }).join('') + '</div>' +
+      (acts.length ? '<h4>Shortcuts</h4><div class="acts">' + acts.map(function (a) { return '<button class="btn" data-act="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' : '');
+  }
+  function render() {
+    EL.innerHTML = '<div class="sp" role="dialog" aria-label="Settings"><header><div class="tt">Settings</div><div class="hdr-r"><button class="btn hr" data-reset>Reset</button><button class="x" data-x aria-label="Close">✕</button></div></header>' +
+      '<div class="bd"><nav>' + TABS.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (t[0] === TAB ? 'on' : '') + '"><svg viewBox="0 0 24 24">' + ICON[t[0]] + '</svg>' + t[1] + '</button>'; }).join('') + '</nav>' +
+      '<div class="pane">' + pane() + '</div></div>' +
+      '<footer><button class="btn" data-reset>Reset to defaults</button><span class="hint">Press <kbd>O</kbd> to open or close</span><button class="pri" data-x>Done</button></footer></div>';
+    EL.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = close; });
+    EL.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { TAB = b.getAttribute('data-tab'); try { localStorage.setItem('mbctf-set-tab', TAB); } catch (e) { } render(); }; });
+    EL.querySelectorAll('[data-reset]').forEach(function (b) { b.onclick = reset; });
+    EL.querySelectorAll('.seg').forEach(function (g) { var fn = g.getAttribute('data-seg'); g.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-v'), R = BC.replica && BC.replica.R;
       if (fn === 'cap') { S.cap = +v; if (BC.setCap) BC.setCap(S.cap); } else if (fn === 'q') { S.q = v; if (BC.setQuality) BC.setQuality(v); } else if (fn === 'far') { if (BC.setFar) BC.setFar(v); }
       else if (fn === 'tod') { if (BC.day) BC.day.setMode(v); }
       else if (fn === 'voices') { if (BC.Babble) { BC.Babble.set(v); if (v !== 'off') BC.Babble.speak('Hello! This is how people sound now.', { id: 'sample', name: 'Mrs Sample', role: 'Teacher' }); } }
       else if (fn === 'look') { if (R && R.setStyle) R.setStyle(+v); try { localStorage.setItem('mbctf-look', v); } catch (e) { } }
       save(); g.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; }); });
-    EL.querySelector('[data-fps]').onchange = function (e) { S.fps = e.target.checked ? 1 : 0; FP.hidden = !S.fps; save(); };
+    var fp = EL.querySelector('[data-fps]'); if (fp) fp.onchange = function (e) { S.fps = e.target.checked ? 1 : 0; FP.hidden = !S.fps; save(); };
     EL.querySelectorAll('[data-hud]').forEach(function (c) { c.onchange = function () { S.hud[c.getAttribute('data-hud')] = c.checked ? 1 : 0; applyHud(); save(); }; });
     EL.querySelectorAll('[data-act]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-act'), e = document.getElementById(id); close(); if (e) setTimeout(function () { e.click(); }, 30); }; });
   }
+  // (everything back as it came: no frame-rate limit, Auto quality and distance, the counter off, the usual screen, the realistic look,
+  //  the school day, the chatter)
+  function reset() { var R = BC.replica && BC.replica.R;
+    S.cap = 0; S.q = 'auto'; S.fps = 0; HUD.forEach(function (h) { S.hud[h[0]] = h[2] ? 1 : 0; }); save(); applyHud(); applyPerf(); FP.hidden = true;
+    if (BC.setFar) BC.setFar('auto'); if (R && R.setStyle) R.setStyle(9); try { localStorage.setItem('mbctf-look', '9'); } catch (e) { }
+    if (BC.day && BC.day.setMode) BC.day.setMode('live'); if (BC.Babble && BC.Babble.set) BC.Babble.set('cartoon'); render(); }
   var busyOn = false;
   function open() { if (!EL) { EL = document.createElement('div'); EL.id = 'gSet'; EL.hidden = true; document.body.appendChild(EL); EL.addEventListener('click', function (e) { if (e.target === EL) close(); }); }
     render(); EL.hidden = false; if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();

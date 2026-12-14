@@ -1,8 +1,9 @@
 {
- "version": "v315",
+ "version": "v316",
  "date": "2026-12-14",
  "notes": [
-  "Phones: the time and your level are now one small pill - “🌅 Mon 08:32 | Lv 1” with a thin XP line under the level",
-  "The year group lives in the journal and menu; the integrity line only appears while it's down"
+  "Settings redesigned: sections for Graphics, Display, Interface, Audio and Controls, each setting a clean row with one line on what it does",
+  "Switches instead of tick boxes, segmented choices, a full keyboard and touch controls list, shortcuts, and Reset to defaults",
+  "On phones it fills the screen with the sections along the top"
  ]
 }
