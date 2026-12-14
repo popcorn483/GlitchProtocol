@@ -186,6 +186,8 @@
     else if (B.fly) { B.fly.u += dt / B.fly.T; var u = Math.min(1, B.fly.u); B.x = B.fly.x0 + (B.fly.x1 - B.fly.x0) * u; B.y = B.fly.y0 + (B.fly.y1 - B.fly.y0) * u; B.h = B.fly.h0 + (B.fly.h1 - B.fly.h0) * u + Math.sin(Math.PI * u) * B.fly.arc;
       if (u >= 1 && G.phase === 'goalkick') { B.fly.u = 1; }
       else if (u >= 1) { var rcv = B.fly.to, nxt = B.fly.next; B.fly = null; if (rcv && Math.hypot(rcv.fx - B.x, rcv.fy - B.y) < 2.4 && rnd() > 0.035) { B.own = rcv; rcv.dec = 0.6 + rnd() * 1.2; if (nxt) { passTo(rcv, nxt, 0.55, 0.5); } } else if (G.phase === 'play') { G.phase = 'scrum'; G.pt = 6; G.mark = [B.x, Math.max(-F.HW + 6, Math.min(F.HW - 6, B.y))]; G.put = rcv ? 1 - rcv.team : 0; } } }
+    if (G.training && G.phase === 'play') { G.stopT = G.stopT === undefined ? 45 + rnd() * 40 : G.stopT - dt;   // (v309) now and then the coach stops it to coach
+      if (G.stopT <= 0 && !B.fly) { whistle(G, 2); G.phase = 'stop'; G.pt = 12; G.mark = [Math.max(-F.HL + 8, Math.min(F.HL - 8, B.x)), Math.max(-F.HW + 6, Math.min(F.HW - 6, B.y))]; B.own = null; G.stopT = 70 + rnd() * 50; } }
     function passTo(from, to, T0, arc) { B.own = null; B.fly = { x0: B.x, y0: B.y, h0: B.h, x1: to.fx + to.vx * T0, y1: to.fy + to.vy * T0, h1: 1.0, T: T0, u: 0, arc: arc, to: to }; from.kickT = T; from.cd = 0.6; }
     if (G.phase === 'kick') {   // both sides back in their own half, then the kick-off: high, into the other half
       var set = true; P.forEach(function (p) { var hx = p.home[0], hy = p.home[1]; if (p.team !== G.kickTeam) hx = -dirOf(p) * (12 + (p.slot % 5) * 4); else hx = -dirOf(p) * (1 + (p.slot % 5) * 1.5);
@@ -218,6 +220,11 @@
       P.forEach(function (p) { p.walk = Math.max(0, p.walk - dt * 3); if (B.fly) face(p, B.x, B.y); });
       if (B.fly && B.fly.u >= 0.98 && !B.fly.done) { B.fly.done = 1; if (B.fly.goal) { G.score[B.fly.kt] += B.fly.goal; G.cheerT = T; whistle(G, 1); toast(G, '🏉 <b>' + (B.fly.goal === 2 ? 'Conversion!' : 'Penalty goal!') + '</b><small>' + G.names[0] + ' ' + G.score[0] + ' - ' + G.score[1] + ' ' + G.names[1] + '</small>'); } }
       if (G.pt <= 0) { G.phase = 'kick'; G.pt = 4; G.kickTeam = 1 - G.setT; B.fly = null; } }
+    else if (G.phase === 'stop') {   // (v309) everyone in round the coach where play stopped, listening; then a scrum to restart
+      P.forEach(function (p, k) { p.down = 0; p.bind = false; p.cheer = false; var ra = k / P.length * 6.283, rr = k % 2 ? 3.4 : 2.6, tx = G.mark[0] + Math.cos(ra) * rr, ty = G.mark[1] + Math.sin(ra) * rr;
+        moveTo(p, Math.max(-F.HL, Math.min(F.HL, tx)), Math.max(-F.HW + 0.5, Math.min(F.HW - 0.5, ty)), 2.6, dt); if (Math.hypot(p.vx, p.vy) < 0.3) face(p, G.mark[0], G.mark[1]); });
+      B.own = null; B.fly = null; B.x = G.mark[0] + 0.5; B.y = G.mark[1]; B.h = 0.12;
+      if (G.pt <= 0) { whistle(G, 1); G.phase = 'scrum'; G.pt = 3.5; G.put = rnd() < 0.5 ? 0 : 1; } }
     else if (G.phase === 'lineout') {   // (v270) the line-out: both packs in lines out from the touchline, the hooker throws, a lock is lifted to catch it
       var lm = G.mark, sg = Math.sign(lm[1]) || 1, thr = G.setT;
       P.forEach(function (p) { var d0 = dirOf(p);
@@ -255,7 +262,8 @@
           if (rush) moveTo(p, c.fx, c.fy, 5.8, dt); else moveTo(p, Math.max(-F.HL, Math.min(F.HL, ref0.fx - d1 * 3.5)), Math.max(-F.HW + 1, Math.min(F.HW - 1, ref0.fy + k3 * 3.2)), 4.6, dt);
           if (Math.hypot(p.vx, p.vy) < 0.4) face(p, ref0.fx, ref0.fy); } });
       if (!c && !B.fly && G.phase === 'play') { var lz = near(P, B.x, B.y, function (q) { return !q.down; }); if (lz) { moveTo(lz, B.x, B.y, 5, dt); if (Math.hypot(lz.fx - B.x, lz.fy - B.y) < 0.7) { B.own = lz; lz.dec = 0.8; } } } }
-    if (G.ref) { var rf = G.ref, mx = (B.own || B.fly) ? B.x : (G.mark ? G.mark[0] : B.x); moveTo(rf, Math.max(-F.HL, Math.min(F.HL, mx - 6 * Math.sign(mx || 1))), B.y > 0 ? B.y - 9 : B.y + 9, 4.5, dt); if (Math.hypot(rf.vx, rf.vy) < 0.5) face(rf, B.x, B.y); }
+    if (G.ref && G.phase === 'stop') { moveTo(G.ref, G.mark[0], G.mark[1], 3, dt); face(G.ref, G.mark[0] + Math.cos(T * 0.5) * 3, G.mark[1] + Math.sin(T * 0.5) * 3); G.ref.say = T + 0.6; }
+    else if (G.ref) { var rf = G.ref, mx = (B.own || B.fly) ? B.x : (G.mark ? G.mark[0] : B.x); moveTo(rf, Math.max(-F.HL, Math.min(F.HL, mx - 6 * Math.sign(mx || 1))), B.y > 0 ? B.y - 9 : B.y + 9, 4.5, dt); if (Math.hypot(rf.vx, rf.vy) < 0.5) face(rf, B.x, B.y); }
   }
   function tennis(cs, ct) { var G = { kind: 'tennis', cs: cs, ct: ct, P: [], k: 0, u: 0, from: 0, land: cs, on: true };
     [-1, 1].forEach(function (e, i) { var p = player('tennis', 80 + GAMES.length * 2 + i, i); if (!p) return; p.end = e; p.s = cs + (rnd() - 0.5) * 2; p.t = ct + e * 11.3; G.P.push(p); }); GAMES.push(G); }
@@ -265,11 +273,25 @@
     tennis(73.7, 102.7); tennis(73.7, 130.3);
     teamMatch('hockey', fieldSP('t', 30.2, 52.0, 45.7, 26.5, 1.83, 2.14), [['#1b2142', '#1b2142', '#c8202f'], ['#f2b830', '#16171a', '#16171a'], ['#8e5aa8', '#16171a', '#8e5aa8'], ['#2e9e5b', '#16171a', '#2e9e5b']], ['ERGS', 'Visitors']).hockey = true;
     var PS = (BC.ESTATE_SITES || {}).pitches;   // two rugby matches on the field by Castle Lane
-    if (PS && PS[2]) rugbyMatch(PS[2], ['ERGS', 'Portora XV'], [['#c8202f', '#16171a', '#c8202f'], ['#1d3f8f', '#f2f2ee', '#1d3f8f']]);
-    if (PS && PS[0]) rugbyMatch(PS[0], ['1st XV', '2nd XV'], [['#16171a', '#16171a', '#c8202f'], ['#f2f2ee', '#16171a', '#f2f2ee']]);
-    if (PS && PS[1]) rugbyMatch(PS[1], ['Medallion XV', 'Junior XV'], [['#c8202f', '#16171a', '#13294b'], ['#2e8b57', '#f2f2ee', '#2e8b57']]);   // (v308: the junior pitch has its game too)
+    // (v309) the rugby is the squads training: a training match on each pitch - one side in the club's red training tops, the other with
+    //  hi-vis bibs pulled on over theirs - the coach refereeing with his whistle and stopping play now and then to coach; the subs, the
+    //  kit bags, the water and a line of cones along the touchline; a water break midway, the coach's huddle at the end
+    var TK = [['#c8202f', '#13294b', '#13294b'], ['#c9ef2a', '#13294b', '#13294b']];
+    [[2, '2nd XV'], [0, '1st XV'], [1, 'Medallion XV']].forEach(function (q) { if (!PS || !PS[q[0]]) return; var G9 = rugbyMatch(PS[q[0]], ['Reds', 'Bibs'], TK); G9.title = q[1] + ' training'; G9.training = true;
+      if (G9.ref) { var cl = G9.ref.look; cl.shirt = '#13294b'; cl.shortsCol = '#13294b'; cl.sockCol = '#13294b'; cl.long = true; cl.hat = 'cap'; G9.ref.coach = true; } });
     GAMES.forEach(function (G, gi) { if (G.kind === 'football') crowd(G, 9, function (i, n) { return [-(G.F.HL + 3.6) - (i % 2) * 0.7, -11 + i * 22 / (n - 1)]; }, 0);   // (behind the west goal, outside the cage)
-      else if (G.kind === 'rugby') crowd(G, 12, function (i, n) { return [-28 + i * 56 / (n - 1) + (i % 3) * 0.6, G.F.HW + 4 + (i % 2) * 0.9]; }, 20 + gi * 13); }); }
+      else if (G.kind === 'rugby') { subs(G, gi); crowd(G, 3, function (i, n) { return [13 + i * 1.5, G.F.HW + 4.4 + (i % 2) * 0.5]; }, 20 + gi * 13); } }); }   // (v309: the subs by the kit, a few friends watching)
+  // (v309) where along the touchline the squad's kit goes: by halfway unless the area's node, a relay or a pillar stands there - then up or
+  //  down the line; the subs and the friends watching move with it
+  function kitSpot(G) { var F = G.F, c = F.w(0, 0), ex = F.w(1, 0), ey = F.w(0, 1), ux = [ex[0] - c[0], ex[1] - c[1]], uy = [ey[0] - c[0], ey[1] - c[1]], P = [];
+    try { BC.Combat.nodes().forEach(function (q) { P.push(q); }); } catch (er) { }
+    try { (BC.game.relays || []).concat(BC.game.pillars ? BC.game.pillars() : []).forEach(function (q) { P.push(q); }); } catch (er) { }
+    var L = P.filter(function (q) { return q && isFinite(q.x) && isFinite(q.z); }).map(function (q) { var dx = q.x - c[0], dz = q.z - c[1]; return [dx * ux[0] + dz * ux[1], dx * uy[0] + dz * uy[1]]; });
+    G.kx = 0; [0, -16, 16, -26, 26].some(function (k) { if (L.some(function (l) { return l[0] > k - 12 && l[0] < k + 21 && l[1] > F.HW - 4 && l[1] < F.HW + 10; })) return false; G.kx = k; return true; });
+    (G.SP || []).forEach(function (p) { if (p.fx0 === undefined) p.fx0 = p.fx; p.fx = p.fx0 + G.kx; }); }
+  function subs(G, gi) { G.SP = G.SP || []; [[-6.4, 0], [-5.5, 1], [-4.5, 0], [-3.6, 1]].forEach(function (q, i) { var lk = gymLook(230 + gi * 7 + i); if (!lk) return; var kt = G.kits[q[1]];
+      lk.shirt = kt[0]; lk.shortsCol = kt[1]; lk.sockCol = kt[2]; lk.long = false; if (lk.hat === 'headphones' || lk.hat === 'cap') lk.hat = 'none';
+      var p = { sport: 'fan', fan: true, sub: true, G: G, look: lk, seed: rnd() * 20, walk: 0, fx: q[0], fy: G.F.HW + 2.3 + (i % 2) * 0.6, fa: 0, vx: 0, vy: 0, team: 2 }; LIFE.push(p); G.SP.push(p); }); }
   // ---------------- (v270) a full match: the clock, half time and full time, the whistle, the score on screen, the crowd ----------------
   function whistle(G, n) { var P0 = G.P[0]; if (!P0) return; var dd = Math.hypot(P0.x - me.x, P0.z - me.z); if (dd > 75) return;
     try { var A = whistle.ctx || (whistle.ctx = new (window.AudioContext || window.webkitAudioContext)()), t0 = A.currentTime + 0.02, vol = 0.05 * Math.max(0.15, 1 - dd / 75);
@@ -282,15 +304,18 @@
     var quiet = G.phase === 'play' && !B.fly && B.shot !== 0 && B.shot !== 1 && (!B.own || Math.abs(B.x) < G.F.HL * 0.6);
     if (G.clock >= G.HALF && (quiet || G.clock > G.HALF + 30)) {
       whistle(G, G.half === 1 ? 2 : 3); G.phase = G.half === 1 ? 'half' : 'full'; G.pt = G.half === 1 ? 22 : 26; B.own = null; B.fly = null; B.vx = B.vy = 0; B.shot = -1;
-      toast(G, (G.kind === 'rugby' ? '🏉' : G.kind === 'hockey' ? '🏑' : '⚽') + ' <b>' + (G.half === 1 ? 'Half time' : 'Full time') + '</b><small>' + G.names[0] + ' ' + G.score[0] + ' - ' + G.score[1] + ' ' + G.names[1] + '</small>'); } }
+      toast(G, (G.kind === 'rugby' ? '🏉' : G.kind === 'hockey' ? '🏑' : '⚽') + ' <b>' + (G.training ? (G.half === 1 ? 'Water break' : 'That’s the session - the coach’s huddle') : G.half === 1 ? 'Half time' : 'Full time') + '</b><small>' + (G.training ? G.title + ' · ' : '') + G.names[0] + ' ' + G.score[0] + ' - ' + G.score[1] + ' ' + G.names[1] + '</small>'); } }
   function breakStep(G, dt) {   // half time: each side in a huddle on its own half by the touchline; full time: the handshakes down the line, then a new match
     if (G.phase !== 'half' && G.phase !== 'full') return false; var F = G.F; G.pt -= dt;
     [0, 1].forEach(function (tm) { var T2 = G.P.filter(function (q) { return q.team === tm; }), n = T2.length;
       T2.forEach(function (p, k) { var d = dirOf(p); p.cheer = false; p.bind = false; p.down = 0;
+        if (G.training && G.phase === 'half') { var wx = (G.kx || 0) + (tm ? 6.5 : -1.5) + (k % 5) * 0.75, wy = F.HW + 0.9 + Math.floor(k / 5) * 0.8; moveTo(p, wx, wy, 2.4, dt); if (Math.hypot(p.vx, p.vy) < 0.3) face(p, wx + (k % 2 ? 1.5 : -1.5), wy + (k % 3 ? 1.5 : -0.5)); return; }   // (v309: a drink by the touchline)
+        if (G.training) { var hi = tm * n + k, hr = hi % 2 ? 3.3 : 2.4, ha = hi / (2 * n) * 6.283, hx = Math.cos(ha) * hr, hy = F.HW * 0.3 + Math.sin(ha) * hr; moveTo(p, hx, hy, 2.0, dt); if (Math.hypot(p.vx, p.vy) < 0.3) face(p, 0, F.HW * 0.3); p.shake = false; return; }   // (v309: the coach's huddle)
         if (G.phase === 'half') { var hc = [-d * F.HL * 0.4, (tm ? -1 : 1) * (F.HW - 3.5)], a = k / n * 6.283; moveTo(p, hc[0] + Math.cos(a) * 1.5, hc[1] + Math.sin(a) * 1.5, 2.2, dt); if (Math.hypot(p.vx, p.vy) < 0.3) face(p, hc[0], hc[1]); }
         else { var lineUp = G.pt > 15, lx = tm ? 0.9 : -0.9, ly = (k - (n - 1) / 2) * 1.3 + (lineUp ? 0 : (tm ? -1 : 1) * (15 - G.pt) * 1.1);
           moveTo(p, lx, Math.max(-F.HW + 0.5, Math.min(F.HW - 0.5, ly)), lineUp ? 2.6 : 1.1, dt); if (!lineUp || Math.hypot(p.vx, p.vy) < 0.3) face(p, -lx * 4, p.fy); p.shake = !lineUp && G.pt > 3; } }); });
-    if (G.ref) { moveTo(G.ref, 0, F.HW * 0.85, 2, dt); face(G.ref, 0, 0); }
+    if (G.ref) { if (G.training && G.phase === 'full') { moveTo(G.ref, 0, F.HW * 0.3, 2, dt); face(G.ref, Math.sin(T * 0.4) * 3, F.HW * 0.3 + Math.cos(T * 0.4) * 3); G.ref.say = T + 0.6; }
+      else if (G.training) { moveTo(G.ref, 2.5 + (G.kx || 0), F.HW + 2.6, 2, dt); face(G.ref, 2.5 + (G.kx || 0), 0); } else { moveTo(G.ref, 0, F.HW * 0.85, 2, dt); face(G.ref, 0, 0); } }
     var B = G.ball; B.own = null; B.fly = null; B.vx *= 0.9; B.vy *= 0.9; B.x += B.vx * dt; B.y += B.vy * dt; if (G.kind === 'rugby') { B.x = 0; B.y = 0; B.h = 0.12; }
     if (G.pt <= 0) {
       if (G.phase === 'half') { G.P.forEach(function (p) { p.dir = -dirOf(p); if (p.home0) p.home = [p.home0[0] * p.dir, p.home0[1] * p.dir]; }); G.dir0 = -G.dir0; G.half = 2; G.kickTeam = 1 - G.firstKick; }
@@ -304,9 +329,9 @@
     var best = null, bd = 90; if (!hide) GAMES.forEach(function (G) { if (!G.F || !G.on || !G.names) return; var c = G.F.w(0, 0), d = Math.hypot(c[0] - me.x, c[1] - me.z) - G.F.HL * 0.5; if (d < bd) { bd = d; best = G; } });
     if (!best || (BC.uiBusy && BC.uiBusy())) { if (BUG.style.display !== 'none') BUG.style.display = 'none'; return; }
     var G = best, mm = Math.min(G.MINS, G.clock / G.HALF * G.MINS) + (G.half === 2 ? G.MINS : 0), mi = Math.floor(mm), se = Math.floor((mm - mi) * 60);
-    var tm = G.phase === 'half' ? 'HALF TIME' : G.phase === 'full' ? 'FULL TIME' : mi + ':' + (se < 10 ? '0' : '') + se;
+    var tm = G.phase === 'half' ? (G.training ? 'WATER BREAK' : 'HALF TIME') : G.phase === 'full' ? (G.training ? 'HUDDLE' : 'FULL TIME') : G.phase === 'stop' ? 'COACHING' : mi + ':' + (se < 10 ? '0' : '') + se;
     var ic = G.kind === 'rugby' ? '🏉' : G.kind === 'hockey' ? '🏑' : '⚽', ch = function (c) { return '<span style="display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;background:' + c + ';margin:0 5px;border:1px solid rgba(255,255,255,.4)"></span>'; };
-    var html = ic + ch(G.kits[0][0]) + G.names[0].toUpperCase() + '<b style="font-size:16px;margin:0 8px">' + G.score[0] + ' – ' + G.score[1] + '</b>' + G.names[1].toUpperCase() + ch(G.kits[1][0]) + '<span style="opacity:.7;margin-left:7px;font-variant-numeric:tabular-nums">' + tm + '</span>';
+    var html = ic + (G.title ? '<span style="opacity:.75;margin-right:6px">' + G.title.toUpperCase() + '</span>' : '') + ch(G.kits[0][0]) + G.names[0].toUpperCase() + '<b style="font-size:16px;margin:0 8px">' + G.score[0] + ' – ' + G.score[1] + '</b>' + G.names[1].toUpperCase() + ch(G.kits[1][0]) + '<span style="opacity:.7;margin-left:7px;font-variant-numeric:tabular-nums">' + tm + '</span>';
     if (BUG.__h !== html) { BUG.innerHTML = html; BUG.__h = html; } if (BUG.style.display !== 'block') BUG.style.display = 'block'; }
   function crowd(G, n, at, seed) {   // the onlookers: pupils in uniform along the side, following the play, up on their toes for a goal
     G.SP = G.SP || []; for (var i = 0; i < n; i++) { var lk = look(820 + seed + i); if (!lk) continue; var q = at(i, n), p = { sport: 'fan', fan: true, G: G, look: lk, seed: rnd() * 20, walk: 0, fx: q[0], fy: q[1], fa: 0, vx: 0, vy: 0, team: 2 }; LIFE.push(p); G.SP.push(p); } }
@@ -333,6 +358,7 @@
     GAMES.forEach(function (G) {
       var ALL = G.ref ? G.P.concat([G.ref]) : G.P;
       var dOn = !BC.day || BC.day.sportOn(), want = (G.kind === 'hockey' ? hk : true) && dOn && clearAt(G, t);   // (v272: the games are on from 9 till 6.30 - js/day.js; v281: and only once the malware near the pitch is cleared)
+      if (want && G.training && G.kx === undefined) kitSpot(G);
       if (G.on !== want) { G.on = want; ALL.forEach(function (p) { p.hide = !want; }); (G.SP || []).forEach(function (p) { p.hide = !want; }); if (want && G.kind === 'hockey' && BC.game && BC.game.toast && !G.told) { G.told = 1; BC.game.toast('🏑 The hockey pitch is clear - a game is on!'); } }
       var far = G.P.length && Math.hypot(G.P[0].x - me.x, G.P[0].z - me.z) > 170;
       if (G.kind !== 'tennis' && G.F) { if (G.on && !far) { if (!breakStep(G, dt)) { (G.kind === 'rugby' ? rugbyStep : teamStep)(G, dt); clockTick(G, dt); } }
@@ -350,6 +376,7 @@
     if (p.fan) { var ch2 = p.G && T - (p.G.cheerT || -9) < 4.5; if (ch2) { pose.arms = [[-2.7, 0.4, -0.25], [-2.7, 0.4, -0.25]]; pose.air = Math.max(0, Math.sin(T * 8 + p.seed)) * 0.35; } else if (Math.sin(T * 0.3 + p.seed) > 0.75) pose.arms = [[-0.5, 0.15, -1.6], [-0.5, 0.15, -1.6]]; return; }
     if (p.gait != null && pose.walk > 0.05) pose.t = p.gait + p.seed;   // (strides that keep pace with how fast he's running)
     if (p.shake) pose.arms = [[-0.15, 0.1, -0.3], [-1.15, 0.05, -0.15]];
+    if (p.coach && p.say > T) { var cg = Math.sin(T * 1.7 + p.seed); pose.arms = [[-1.1 - 0.35 * cg, 0.15, -0.2], [-0.4 - 0.2 * Math.max(0, -cg), 0.1, -0.45]]; pose.talk = true; return; }   // (v309: the coach explaining, pointing it out)
     if (T - (p.jumpT || -9) < 1.0) { pose.air = Math.sin(Math.min(1, (T - p.jumpT) / 1.0) * Math.PI) * 1.2; pose.arms = [[-2.9, 0.2, 0], [-2.9, 0.2, 0]]; }
     if (T - (p.head || -9) < 0.45) { pose.air = Math.sin((T - p.head) / 0.45 * Math.PI) * 0.8; pose.arms = [[-0.6, 0.7, -0.4], [-0.6, 0.7, -0.4]]; }
     var k = T - (p.kickT || -9); if (k < 0.35 && p.sport !== 'rugby') { var u = k / 0.35; pose.legs = [[-0.1, 0.25], [0.55 - 1.65 * Math.sin(u * Math.PI / 2), 0.15 + 0.4 * (1 - u)]]; }
@@ -364,10 +391,23 @@
       if (p.bind) { pose.legs = [[-0.75, 1.1], [-0.75, 1.1]]; pose.arms = [[-1.5, 0.35, -0.2], [-1.5, 0.35, -0.2]]; p.yOff = -0.16; }
       else if (p.carry) pose.arms = [[-0.6, 0.05, -1.5], [-0.25, 0.1, -0.35]];
       if (k < 0.3) pose.arms = [[-1.1, 0.0, -0.3], [-1.1, 0.0, -0.3]]; } }
+  // (v309) the training kit along the touchline: the cones down it, the kit bags, the water carriers with their bottles, a ball bag, the
+  //  tackle shields stood together
+  function drawKit(G, e) { var F = G.F, c0 = F.w(0, F.HW), HW = F.HW, KX = G.kx || 0; if (Math.hypot(c0[0] - e[0], c0[1] - e[2]) > 85) return;
+    function at(x, y, nk) { var q = F.w(x + (nk ? 0 : KX), y); return [q[0], W.groundAt(q[0], q[1]), q[1]]; }
+    var ang = Math.atan2(F.w(1, 0)[0] - F.w(0, 0)[0], F.w(1, 0)[1] - F.w(0, 0)[1]);
+    for (var i = -4; i < 4; i++) { if (5 + i * 10 > KX - 3 && 5 + i * 10 < KX + 11) continue; var q = at(5 + i * 10, HW + 0.7, 1); dr('cone', q[0], q[1] + 0.13, q[2], 0, 0.22, 0.26, 0.22, i % 2 ? [1, 0.45, 0.08, 1] : [1, 0.85, 0.1, 1]); }
+    [[-6.2, 3.9, [0.08, 0.16, 0.3, 1]], [-5.2, 4.1, [0.75, 0.12, 0.15, 1]], [-4.2, 3.85, [0.08, 0.16, 0.3, 1]]].forEach(function (b) { var q = at(b[0], HW + b[1]); dr('cyl', q[0], q[1] + 0.15, q[2], ang, 0.3, 0.7, 0.3, b[2], 0, Math.PI / 2); });   // (holdalls, lying along the line)
+    [[0, 3.7], [8, 3.7]].forEach(function (w) { var q = at(w[0], HW + w[1]); dr('box', q[0], q[1] + 0.12, q[2], ang, 0.42, 0.24, 0.3, [0.85, 0.2, 0.2, 1]);
+      for (var k = 0; k < 6; k++) { var b = at(w[0] - 0.14 + (k % 3) * 0.14, HW + w[1] - 0.07 + Math.floor(k / 3) * 0.14); dr('cyl', b[0], b[1] + 0.36, b[2], 0, 0.07, 0.24, 0.07, [0.92, 0.94, 0.96, 1]); } });
+    var nb = at(3.6, HW + 3.9); dr('cyl', nb[0], nb[1] + 0.24, nb[2], 0, 0.6, 0.48, 0.6, [0.16, 0.2, 0.17, 1]);   // (the ball bag, the balls showing over its rim)
+    for (var r2 = 0; r2 < 5; r2++) { var bb = at(3.45 + (r2 % 3) * 0.18, HW + 3.8 + Math.floor(r2 / 3) * 0.2); dr('sphere', bb[0], bb[1] + 0.5 + (r2 % 2) * 0.05, bb[2], r2 * 0.7, 0.29, 0.18, 0.18, r2 % 2 ? [0.95, 0.93, 0.86, 1] : [0.96, 0.82, 0.2, 1], 0, 0.3 * (r2 % 3 - 1)); }
+    var tp = at(5.0, HW + 4.0); for (var t3 = 0; t3 < 4; t3++) dr('box', tp[0] + (t3 % 2) * 0.06, tp[1] + 0.07 + t3 * 0.14, tp[2] - (t3 % 2) * 0.05, ang + 0.18 * (t3 - 1.5), 0.5, 0.13, 0.92, t3 % 2 ? [0.08, 0.16, 0.3, 1] : [0.75, 0.12, 0.15, 1]); }   // (the tackle shields, piled)
   function drawGames(e) {
-    if (!GAMES.length) return; if (!BALLM) { BALLM = R.prim('lf_ball', BC.P.sphere(10)); STKM = R.prim('lf_stick', BC.P.cyl(6)); }
+    if (!GAMES.length) return; GAMES.forEach(function (G) { if (G.on && G.training) drawKit(G, e); }); if (!BALLM) { BALLM = R.prim('lf_ball', BC.P.sphere(10)); STKM = R.prim('lf_stick', BC.P.cyl(6)); }
     GAMES.forEach(function (G) { if (!G.on || !G.ball) return; var bw = G.F ? G.F.w(G.ball.x, G.ball.y) : spW(G.ball.s, G.ball.t); if (Math.hypot(bw[0] - e[0], bw[1] - e[2]) > 70) return;
       var gy = W.groundAt(bw[0], bw[1]) + (G.kind === 'rugby' ? 0.03 : 0.08), r = G.kind === 'football' ? 0.22 : G.kind === 'hockey' ? 0.075 : G.kind === 'rugby' ? 0.17 : 0.07;
+      if (G.training && !G.__kit) G.__kit = 1;
       if (G.kind === 'rugby') { var cr = G.ball.own, ya = cr ? cr.ry : (G.ball.fly ? Math.atan2(G.F.w(G.ball.fly.x1, G.ball.fly.y1)[0] - bw[0], G.F.w(G.ball.fly.x1, G.ball.fly.y1)[1] - bw[1]) : 0.4);
         R.draw(BALLM, M4.trs(bw[0], gy + (G.ball.h || 0) + 0.09, bw[1], ya + Math.PI / 2, 0.29, 0.18, 0.18), [0.93, 0.9, 0.82, 1], 0, 0); G.P.forEach(function (p) { p.carry = p === cr; }); }
       else if (G.kind === 'football') { var fb = [0.95, 0.95, 0.93, 1], b2 = G.F.w(G.ball.x + G.ball.vx, G.ball.y + G.ball.vy), bh = Math.atan2(-(b2[1] - bw[1]), b2[0] - bw[0]);
