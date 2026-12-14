@@ -1,10 +1,9 @@
 {
- "version": "v287",
- "date": "2026-12-13",
+ "version": "v288",
+ "date": "2026-12-14",
  "notes": [
-  "A sweep for gaps at every storey, Portora House included: no room can be left without going through a door (checked at a player's width with every door shut)",
-  "Portora House's round stair: the top-floor gap onto the extension's roof is closed – its window WB210 now sits on the stair's wall, centred as drawn, with a sill and wall over",
-  "Cracks you could see through filled: the cavity between the extension's two east walls, and small slits at the north entrance, the east wing and Portora House's first floor",
-  "Floor strips left open along walls after the facade rebuilds patched (Level 01's east and north wings, the west block, the top of Portora House's east stair)"
+  "Portora House's rooms that had no furniture are fitted out: the old boarders' bedrooms (bed, wardrobe, bedside lamp, desk and chair, a rug), the first-floor kitchen as a house kitchen, the sick room, the offices, the Economics classroom and the meeting room",
+  "Every chair in Portora House is now a period timber chair with a padded seat in green, claret or blue – no plastic shells",
+  "The Seale Room is set out as a meeting room round its long table"
  ]
 }

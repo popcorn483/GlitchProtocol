@@ -59,7 +59,8 @@
       if (/ictresource|resource|office|hod|reprograph|introom|refroom|recrm|resour|ofic/.test(n)) return /generaloffice/.test(n) ? 'reception' : 'office';
       if (/staffroom/.test(n)) return 'staff';
       // (Portora House, PD25-PD27)
-      if (/principal|secretary|bedroom/.test(n)) return 'office';
+      if (/bedroom/.test(n)) return 'bedroom';   // (v287: the boarders' old rooms on the first floor - a bed, a wardrobe, a desk)
+      if (/principal|secretary/.test(n)) return 'office';
       if (/commonroom|prefect/.test(n)) return 'chill';
       if (/boardroom|sealeroom|meetingroom/.test(n)) return 'board';
       if (/library/.test(n)) return 'library';
@@ -101,7 +102,17 @@
     // (v267: the pieces modelled as the real thing - js/models.js: a moulded school chair on its steel frame, a lab stool, a desk with
     //  a softened laminate top on a square-tube frame, a slim monitor on its stand with keyboard and mouse)
     var MD = BC.MODELS, CHROME = hex('#8d939a'), FRAMEC = hex('#3b3f45'), MONC = hex('#1b1d20'), SCREENC = hex('#0d141c');
-    function placeChair(x, z, y, a, col) { if (CHSTYLE === 'task') { placeTask(x, z, y, a); return; } FB.add(MD.chairShell(), M4.trs(x, y, z, a, 1, 1, 1), col, MT.plastic); FB.add(MD.chairFrame(), M4.trs(x, y, z, a, 1, 1, 1), FRAMEC, MT.metal); stats.items += 2; }
+    // (v287) a chair in Portora House's own rooms is a timber dining chair - turned legs, a padded seat, a curved top rail - not a
+    //  plastic shell on steel: its pad in the house's green, claret or blue
+    var PHC_W = hex('#3d2817'), PHC_S = [hex('#2f5d46'), hex('#7a2e34'), hex('#3a4f6e')];
+    function inPH(x, z, y) { return y > 2 && x > -38.5 && x < 21 && z > -37 && z < -3 && !(x > -17.3 && x < -4.9 && z > -31 && z < -20.1); }
+    function periodChair(x, z, y, a) { var fx = Math.cos(a), fz = -Math.sin(a), sx = Math.sin(a), sz = Math.cos(a), pc = PHC_S[Math.abs(Math.round(x * 5 + z * 3)) % 3];
+      function P2(u, v) { return [x + fx * u + sx * v, z + fz * u + sz * v]; }
+      [[0.18, 0.19], [0.18, -0.19], [-0.18, 0.19], [-0.18, -0.19]].forEach(function (q) { var c = P2(q[0], q[1]); bx(c[0], c[1], y, y + 0.44, a, 0.04, 0.04, PHC_W, MT.wood); });
+      bx(x, z, y + 0.42, y + 0.47, a, 0.44, 0.44, PHC_W, MT.wood); bx(x, z, y + 0.47, y + 0.52, a, 0.4, 0.4, pc, MT.fabric || MT.paint);
+      [0.19, -0.19].forEach(function (v) { var c = P2(-0.2, v); bx(c[0], c[1], y + 0.47, y + 0.98, a, 0.04, 0.04, PHC_W, MT.wood); });
+      var cb = P2(-0.2, 0); bx(cb[0], cb[1], y + 0.9, y + 0.98, a, 0.04, 0.44, PHC_W, MT.wood); bx(cb[0], cb[1], y + 0.62, y + 0.86, a, 0.03, 0.34, pc, MT.fabric || MT.paint); }
+    function placeChair(x, z, y, a, col) { if (CHSTYLE === 'task') { placeTask(x, z, y, a); return; } if (inPH(x, z, y)) { periodChair(x, z, y, a); return; } FB.add(MD.chairShell(), M4.trs(x, y, z, a, 1, 1, 1), col, MT.plastic); FB.add(MD.chairFrame(), M4.trs(x, y, z, a, 1, 1, 1), FRAMEC, MT.metal); stats.items += 2; }
     function placeStool(x, z, y, h, col) { FB.add(MD.stoolFrame(h), M4.trs(x, y, z, 0, 1, 1, 1), CHROME, MT.metal);
       FB.add(MD.rbox(0.34, 0.035, 0.34, 0.0165, 1), M4.trs(x, y + h - 0.035, z, 0.4, 1, 1, 1), col || GREYT, MT.plastic); stats.items += 2; }
     function placeMonitor(x, z, y, a) {   // (a: the way its screen faces, M4.trs's sense; y: the desk top)
@@ -199,9 +210,15 @@
     var RMlog = null, seen = [];
     var KITS = /^(prep|store|coldstore|chairstore|hall|deskstore|matstore|gymstore|cleaner|kiln|darkroom|server|grounds|bins|shower|recording|gym|foyer)$/;
     var CURROOM = null, CHSTYLE = null;   // (v269: the offices' chairs are task chairs on castors)
+    // (v287) Portora House's rooms by its own tags (data/ph_rooms.js) - most of its first floor's east rooms, the bedrooms, the sick
+    //  room, the kitchen, the offices, are on no sheet's furniture plan: those (and only those) go through the ordinary layouts
+    function phDrawn(lab) { var F = BC.PH_FURN && BC.PH_FURN[lab[2] > 6 ? '7.58' : '2.81']; return !!F && F.some(function (it) { return Math.hypot(it[1] - lab[0], it[2] - lab[1]) < 3; }); }
+    (BC.PH_LABELS || []).forEach(function (q) { if (q[2] < 2 || !kindOf(q[4])) return;
+      if (LAB.some(function (l) { return Math.abs(l[2] - q[2]) < 0.5 && Math.hypot(l[0] - q[0], l[1] - q[1]) < 2; })) return;
+      if (phDrawn([q[0], q[1], q[2]])) return; LAB.push([q[0], q[1], q[2], q[3], q[4], q[5] || 0]); });
     LAB.forEach(function (lab) {
       var name = lab[4] || '', kind = kindOf(name); CURROOM = null; CHSTYLE = null; if (!kind) return; CURROOM = name; CHSTYLE = /^(office|reception)$/.test(kind) ? 'task' : null;
-      if (BC.PH_FURN && lab[2] > 2 && lab[0] > -38.5 && lab[0] < 20 && lab[1] > -37 && lab[1] < -3) return;   // (Portora House's two upper storeys: furnished from its own sheets, below)
+      if (BC.PH_FURN && lab[2] > 2 && lab[0] > -38.5 && lab[0] < 20 && lab[1] > -37 && lab[1] < -3 && phDrawn(lab)) return;   // (Portora House's two upper storeys: furnished from its own sheets, below - v287: a room its sheets draw nothing in is furnished as any other)
       var x = lab[0], z = lab[1], y = lab[2]; if (y > 3 && y < 5) y = 4.15; else if (y < -3) y = -4.15; else y = Math.abs(y) < 0.5 ? 0 : y;
       if (done.some(function (d) { return Math.hypot(d[0] - x, d[1] - z) < 2.5 && Math.abs(d[2] - y) < 0.5; })) return; done.push([x, z, y]);
       // the room's frame: the wing its walls follow (the nearest wall's angle), its extent by rays from the label
@@ -596,6 +613,28 @@
           putM(MD.deskClutter(4), c[0] + Sd[0] * 0.2, c[1] + Sd[1] * 0.2, y + 0.74, fa); placeTask(c[0] + F[0] * 0.6, c[1] + F[1] * 0.6, y, fa + Math.PI);
           chairAt(c[0] + F[0] * 0.55 + Sd[0] * 0.75, c[1] + F[1] * 0.55 + Sd[1] * 0.75, y, fa + Math.PI / 2);   // (a chair for whoever is waiting)
           bx(c[0] - Sd[0] * 0.75, c[1] - Sd[1] * 0.75, y, y + 0.45, 0, 0.32, 0.32, hex('#f2c230'), MT.plastic); }, 1.0, 0.6, 0.74, 'sb', 0.6, 0.6);   // (and the yellow clinical-waste bin)
+      } else if (kind === 'bedroom') {
+        // (v287) a bedroom: a single bed with its headboard to a wall (mattress, duvet, pillow), a bedside table and lamp, a wardrobe,
+        //  a desk and chair under the window side, a rug
+        var BWD = hex('#6b4529'), BWL = hex('#8a6240'), DUV = [hex('#3a5a7a'), hex('#7a3a3a'), hex('#4c6b4a')][Math.abs(Math.round(x * 3 + z)) % 3], LIN = hex('#f1eee6');
+        alongWall(function (c, fa, F) { var Sd = [-F[1], F[0]];
+          bx(c[0] - F[0] * 0.98, c[1] - F[1] * 0.98, y, y + 1.05, fa, 0.06, 1.0, BWD, MT.wood);   // headboard
+          bx(c[0] + F[0] * 0.98, c[1] + F[1] * 0.98, y, y + 0.55, fa, 0.05, 1.0, BWD, MT.wood);   // footboard
+          bx(c[0], c[1], y + 0.18, y + 0.36, fa, 1.92, 0.96, BWL, MT.wood);   // the frame
+          [[-0.9, -0.42], [-0.9, 0.42], [0.9, -0.42], [0.9, 0.42]].forEach(function (e) { bx(c[0] + F[0] * e[0] + Sd[0] * e[1], c[1] + F[1] * e[0] + Sd[1] * e[1], y, y + 0.2, fa, 0.06, 0.06, BWD, MT.wood); });
+          bx(c[0], c[1], y + 0.36, y + 0.55, fa, 1.88, 0.9, LIN, MT.fabric);   // mattress
+          bx(c[0] + F[0] * 0.22, c[1] + F[1] * 0.22, y + 0.55, y + 0.62, fa, 1.4, 0.94, DUV, MT.fabric);   // duvet
+          bx(c[0] - F[0] * 0.72, c[1] - F[1] * 0.72, y + 0.55, y + 0.67, fa, 0.34, 0.62, LIN, MT.fabric); }, 1.02, 2.0, 0.7, 'sb', 0.5, 0.5);   // pillow
+        alongWall(function (c, fa, F) { bx(c[0], c[1], y, y + 0.55, fa, 0.4, 0.42, BWL, MT.wood); bx(c[0] + F[0] * 0.205, c[1] + F[1] * 0.205, y + 0.3, y + 0.42, fa, 0.01, 0.34, BWD, MT.wood);
+          FB.add(P.cyl(10, 1, 1, true), M4.trs(c[0], y + 0.56, c[1], 0, 0.07, 0.02, 0.07), hex('#3a3a3a'), MT.metal); FB.add(PRIMS.sides, M4.trs(c[0], y + 0.68, c[1], 0, 0.012, 0.22, 0.012), hex('#3a3a3a'), MT.metal);
+          FB.add(P.cyl(12, 1, 1, true), M4.trs(c[0], y + 0.83, c[1], 0, 0.11, 0.16, 0.11), hex('#efe3c3'), MT.fabric); }, 0.45, 0.42, 0.9, 'sb', 0.4, 0.3);   // bedside table and lamp
+        alongWall(function (c, fa, F) { var Sd = [-F[1], F[0]]; bx(c[0], c[1], y, y + 2.0, fa, 0.6, 1.0, BWL, MT.wood); bx(c[0], c[1], y + 2.0, y + 2.05, fa, 0.64, 1.04, BWD, MT.wood);
+          bx(c[0] + F[0] * 0.302, c[1] + F[1] * 0.302, y + 0.1, y + 1.95, fa, 0.004, 0.01, BWD, MT.wood);   // (the doors' meeting line)
+          [-0.06, 0.06].forEach(function (e) { bx(c[0] + F[0] * 0.31 + Sd[0] * e, c[1] + F[1] * 0.31 + Sd[1] * e, y + 1.0, y + 1.16, fa, 0.02, 0.02, hex('#b8954a'), MT.metal); }); }, 1.0, 0.6, 2.05, 'sb', 0.5, 0.6);   // wardrobe
+        alongWall(function (c, fa, F) { var Sd = [-F[1], F[0]]; bx(c[0], c[1], y + 0.7, y + 0.74, fa, 0.55, 1.1, BWL, MT.wood);
+          [[-0.22, -0.5], [-0.22, 0.5], [0.22, -0.5], [0.22, 0.5]].forEach(function (e) { bx(c[0] + F[0] * e[0] + Sd[0] * e[1], c[1] + F[1] * e[0] + Sd[1] * e[1], y, y + 0.7, fa, 0.04, 0.04, BWD, MT.wood); });
+          putM(MD.deskClutter(2), c[0], c[1], y + 0.74, fa); chairAt(c[0] + F[0] * 0.55, c[1] + F[1] * 0.55, y, fa + Math.PI); }, 1.1, 0.55, 0.74, 'sb', 0.5, 0.7);   // desk and chair
+        bx(o.x + o.f[0] * Lr * 0.55, o.z + o.f[1] * Lr * 0.55, y + 0.001, y + 0.008, o.a, Math.min(2.2, Lr * 0.4), Math.min(1.5, Wd * 0.4), hex('#7d3b35'), MT.fabric);   // (a rug)
       } else if (kind === 'office' || kind === 'reception') {
         // (v269) an office as one is: the desks round its walls, each with its monitor, keyboard and task chair; filing cabinets, a
         //  bookcase and the printer on the free walls - the middle left clear. A resource room: shelving and bookcases round the
@@ -994,6 +1033,24 @@
         for (var k20 = 0; k20 < 3; k20++) if (!alongWall(function (c, fa) { putM(MD.fridge(), c[0], c[1], y, fa); }, 0.72, 0.8, 2.03, 's', 1.0, 0.8)) break;
         for (var k21 = 0; k21 < 2; k21++) if (!alongWall(function (c, fa, F, uu, vv) { cabinet(o, uu, vv, 0.64, 0.64, y, 0.9, STEEL, STEEL, 0.2); putM(MD.kitchenSink(), c[0], c[1], y + 0.9, fa); }, 0.66, 0.66, 0.9, 's', 1.0, 0.8)) break;
         rows(1.8, 0.8, 1.4, 2.4, 2.2, Lr - 2.0, function (u, v) { var c = at(o, u, v); putM(MD.steelTable(1.8, 0.8), c[0], c[1], y, Math.atan2(-o.f[1], o.f[0])); cols.add(c[0], c[1], 0.85, 0.35, o.a, y, y + 0.9, 7); });
+      } else if (kind === 'kitchen' && inPH(x, z, y)) {
+        // (v287) Portora House's own kitchen is a house kitchen: a run of cream painted units with a timber worktop, the sink under
+        //  its tap and a hob, a tall fridge, and a little table with two chairs
+        var CRM = hex('#e8e1cf'), WTOP = hex('#7a5533'), KNOB = hex('#b8954a');
+        alongWall(function (c, fa, F) { var Sd = [-F[1], F[0]];
+          bx(c[0] - F[0] * 0.02, c[1] - F[1] * 0.02, y + 0.1, y + 0.88, fa, 0.58, 2.4, CRM, MT.paint); bx(c[0] + F[0] * 0.02, c[1] + F[1] * 0.02, y, y + 0.1, fa, 0.5, 2.4, hex('#3b3b3b'), MT.paint);
+          bx(c[0], c[1], y + 0.88, y + 0.92, fa, 0.62, 2.44, WTOP, MT.wood);
+          for (var k = -1.05; k <= 1.06; k += 0.6) { var q = [c[0] + F[0] * 0.295 + Sd[0] * k, c[1] + F[1] * 0.295 + Sd[1] * k]; bx(q[0], q[1], y + 0.14, y + 0.84, fa, 0.008, 0.005, hex('#cfc7b2'), MT.paint); bx(q[0] + F[0] * 0.01 + Sd[0] * 0.24, q[1] + F[1] * 0.01 + Sd[1] * 0.24, y + 0.72, y + 0.76, fa, 0.02, 0.1, KNOB, MT.metal); }
+          var sk = [c[0] - Sd[0] * 0.6, c[1] - Sd[1] * 0.6]; bx(sk[0], sk[1], y + 0.9, y + 0.925, fa, 0.44, 0.56, hex('#c9ced3'), MT.metal); bx(sk[0], sk[1], y + 0.905, y + 0.93, fa, 0.36, 0.46, hex('#8f969d'), MT.metal);
+          bx(sk[0] - F[0] * 0.24, sk[1] - F[1] * 0.24, y + 0.92, y + 1.2, fa, 0.03, 0.03, hex('#c9ced3'), MT.chrome || MT.metal); bx(sk[0] - F[0] * 0.16, sk[1] - F[1] * 0.16, y + 1.18, y + 1.21, fa, 0.18, 0.03, hex('#c9ced3'), MT.chrome || MT.metal);
+          var hb = [c[0] + Sd[0] * 0.6, c[1] + Sd[1] * 0.6]; bx(hb[0], hb[1], y + 0.92, y + 0.935, fa, 0.5, 0.58, hex('#151515'), MT.glass);
+          [[-0.12, -0.14], [-0.12, 0.14], [0.12, -0.14], [0.12, 0.14]].forEach(function (e) { FB.add(P.cyl(14, 1, 1, true), M4.trs(hb[0] + F[0] * e[0] + Sd[0] * e[1], y + 0.937, hb[1] + F[1] * e[0] + Sd[1] * e[1], 0, 0.08, 0.003, 0.08), hex('#5a2a22'), MT.glass); });
+          putM(MD.kettle ? MD.kettle() : MD.deskClutter(1), c[0] + Sd[0] * 0.1, c[1] + Sd[1] * 0.1, y + 0.92, fa); }, 2.44, 0.62, 0.95, 'sb', 0.5, 0.6);
+        alongWall(function (c, fa, F) { bx(c[0], c[1], y, y + 1.82, fa, 0.64, 0.6, hex('#f2f2ef'), MT.paint); bx(c[0] + F[0] * 0.321, c[1] + F[1] * 0.321, y + 1.1, y + 1.112, fa, 0.004, 0.56, hex('#d0d0cc'), MT.paint);
+          var Sd = [-F[1], F[0]]; bx(c[0] + F[0] * 0.33 + Sd[0] * 0.22, c[1] + F[1] * 0.33 + Sd[1] * 0.22, y + 1.2, y + 1.5, fa, 0.02, 0.02, hex('#9a9a96'), MT.metal); }, 0.62, 0.66, 1.85, 'sb', 0.5, 0.6);   // fridge
+        alongWall(function (c, fa, F) { var Sd = [-F[1], F[0]]; bx(c[0], c[1], y + 0.72, y + 0.76, fa, 0.7, 0.9, WTOP, MT.wood);
+          [[-0.3, -0.4], [-0.3, 0.4], [0.3, -0.4], [0.3, 0.4]].forEach(function (e) { bx(c[0] + F[0] * e[0] + Sd[0] * e[1], c[1] + F[1] * e[0] + Sd[1] * e[1], y, y + 0.72, fa, 0.05, 0.05, PHC_W, MT.wood); });
+          chairAt(c[0] + Sd[0] * 0.65, c[1] + Sd[1] * 0.65, y, fa + Math.PI / 2); chairAt(c[0] - Sd[0] * 0.65, c[1] - Sd[1] * 0.65, y, fa - Math.PI / 2); }, 0.9, 0.7, 0.76, 'sb', 0.5, 0.9);   // table and two chairs
       } else if (kind === 'kitchen') {
         [-1, 1].forEach(function (e) { var vv = e * (Wd / 2 - 0.5), len = Math.min(Lr - 1.4, 8); if (fits(Lr / 2, vv, 0.7, len, 0.02)) cabinet(o, Lr / 2, vv, 0.7, len, y, 0.9, STEEL, STEEL); });
         if (Wd > 4.2 && fits(Lr / 2, 0, 1.2, Math.min(Lr - 3, 4), 0.05)) cabinet(o, Lr / 2, 0, 1.2, Math.min(Lr - 3, 4), y, 0.9, STEEL, STEEL);
