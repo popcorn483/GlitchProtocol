@@ -317,6 +317,8 @@
     var c = G.F ? G.F.w(0, 0) : G.P.length ? [G.P[0].x, G.P[0].z] : null, Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : [];
     if (G.kind === 'tennis' && G.cs != null) c = spW(G.cs, G.ct || 0);
     G._clr = !c || !Z.some(function (z) { return !z.secured && Math.hypot(z.cx - c[0], z.cz - c[1]) - (z.r1 || 0) < 60; });
+    // (v305) nor while any malware is still about the pitch - a stray from a zone, one chasing you - within 75 m of its middle
+    if (G._clr && c && BC.Combat && BC.Combat.enemies) { var RR = G.kind === 'tennis' ? 45 : 75; G._clr = !BC.Combat.enemies().some(function (e) { return e && e.alive && Math.abs(e.x - c[0]) < RR && Math.abs(e.z - c[1]) < RR && Math.hypot(e.x - c[0], e.z - c[1]) < RR; }); }
     return G._clr; }
   function games(dt, t) {
     if (!GAMES.length) return; var hk = (games._t > t - 1) ? games._hk : (games._hk = hockeyOn(), games._t = t, games._hk);

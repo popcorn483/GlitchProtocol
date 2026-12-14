@@ -1124,7 +1124,7 @@
       ['newsletter', '📰 Staff noticeboard', 'Staff Room', 4.15, null, null, ['“ERGS Digital Skills & AI - the latest issue is out! This week: 5 ways to save time with AI (that aren’t cheating).”', 'Underneath, in pen: “Who keeps taking the good stapler?”']],
       ['mug', '☕ Mr Butler’s mug', 'General Office', 0, null, null, ['“WORLD’S OKAYEST CODER”. It’s still warm.', 'There’s a sticky note on it: “Do not use the staffroom kettle - it’s on the IoT network and NullSec turned it into a crypto miner.”']],
       ['wilde', '📜 Old Portora plaque', '@castle', 0, null, null, ['“Oscar Wilde (1854–1900) and Samuel Beckett (1906–1989) were both pupils at Portora Royal School.”', 'Wilde once wrote: “I can resist everything except temptation.” The Glitch says the same about unpatched software.']],
-      ['medallion', '🏉 Medallion XV training', '@medallion', 0, null, null, ['The Medallion XV are running a passing drill on the near pitch. “Hands up, call it early, pass it flat!”', 'The Medallion Shield is the biggest schools’ rugby cup for under-16s in Ulster - and it has been played for since 1910.']],
+      ['medallion', '🏉 The Medallion XV’s kit', '@medallion', 0, null, null, ['The Medallion XV’s kit bag, a ball and a line of cones, left by the near pitch after training. Written on the bag: “Hands up, call it early, pass it flat!”', 'The Medallion Shield is the biggest schools’ rugby cup for under-16s in Ulster - and it has been played for since 1910.']],
       ['rowers', '🚣 The crew’s outing', '@rowers', 0, null, null, ['A crew from the boat club carries their eight down to the pontoon - eight rowers and a cox, the boat upside down on their shoulders.', '“Hands on! Up to shoulders - ready - lift!” The river below Portora is where the school has rowed for well over a century.']],
       ['goldball', '🏆 Golden rugby ball', '@rugby', 0, null, null, ['A golden rugby ball, left by the rugby pavilion. Nobody knows how it got here.', 'Engraved on it: “ERGS 1st XV - still undefeated (against robots)”.']],
       ['duck', '🦆 The debugging duck', 'ICT Classroom', 4.15, null, null, ['A rubber duck in a tiny hi-vis vest. A label says: “Explain your code to me. Line. By. Line.”', 'Rubber-duck debugging is real: saying what each line does out loud finds the bug most of the time. The rest of the time the duck just judges you.']],
@@ -2097,7 +2097,7 @@
   }
 
   // ---------------- drawing ----------------
-  // ---------------- life in the grounds: the Medallion XV training on the near pitch, a crew carrying their eight out to the pontoon ----------------
+  // ---------------- life in the grounds: a crew carrying their eight out to the pontoon ----------------
   function scenePts() {
     var ES = BC.ESTATE_SITES || {}, out = {};
     var P3 = ES.pitches && ES.pitches[2]; if (P3) { var c = Math.cos(P3.a), s = Math.sin(P3.a); out.pitch = P3; out.pf = function (lx, lz) { return [P3.x + lx * c + lz * s, P3.z - lx * s + lz * c]; }; out.coach = out.pf(P3.X + 3.5, 4); }
@@ -2140,12 +2140,13 @@
       var cq = pf(P.X + 2.2, 4), cyy = W.groundAt(cq[0], cq[1]); if (vis(cq[0], cyy, cq[1])) { BC.Char.draw(R, LOOKS[12], { t: T, walk: 0, seed: seed0 + 12, talk: Math.sin(T * 0.7 + seed0) > 0.2 }, cq[0], cyy, cq[1], P.a - Math.PI / 2); if (!shadow) scn(cq[0], cyy, cq[1], 'Coach-Bot', team + ' coach'); }
     }
     var PIT = (BC.ESTATE_SITES || {}).pitches || [];
-    drill(PIT[2], KIT, SQUADS.meds, 'Medallion XV', 0, 11);
-    drill(PIT[1], KIT1, SQUADS.xv1, '1st XV', 0.37, 61);
+    // (v305: the squads' running drill is gone - lines of players running up and down the pitches beside the matches; the pitches
+    //  have their real matches, js/life.js)
+    void drill; void PIT;
     riverLife(R, shadow, e, vis);
     // the crew: out of the boat shed, down the hard standing and the gangway to the pontoon with the boat on their shoulders, the boat
     //  lowered to the water and lifted again, and back up to the shed (a 90 s round)
-    if (SP.yf && Math.hypot(144 - e[0], 55 - e[2]) < 110) {
+    if (SP.yf && Math.hypot(144 - e[0], 55 - e[2]) < 110 && quietAt(144, 55, 60)) {
       var PATH = [[5.0, 20], [6.0, 8], [7.0, -5], [9.45, -4.2], [9.45, 3.5], [9.45, 14]].map(function (q) { return SP.yf(q[0], q[1]); });   // (v190: the yard as the aerial has it - js/estate.js YARD)
       var LEN = [0]; for (var i = 1; i < PATH.length; i++) LEN.push(LEN[i - 1] + Math.hypot(PATH[i][0] - PATH[i - 1][0], PATH[i][1] - PATH[i - 1][1]));
       var TOT = LEN[LEN.length - 1];
@@ -2189,6 +2190,14 @@
   function towLine() { if (TPL !== null) return TPL; TPL = false; var TP = BC.GROUNDS2 && BC.GROUNDS2.towpath; if (!TP || TP.length < 4) return TPL;
     var Ls = [0]; for (var k = 1; k < TP.length; k++) Ls.push(Ls[k - 1] + Math.hypot(TP[k][0] - TP[k - 1][0], TP[k][1] - TP[k - 1][1])); TPL = { P: TP, L: Ls, tot: Ls[Ls.length - 1] }; return TPL; }
   function pingpong(t, speed, tot, rest) { var leg = tot / speed + rest, u = t % (2 * leg), back = u >= leg, v = back ? u - leg : u; return { s: back ? tot - Math.min(tot, v * speed) : Math.min(tot, v * speed), back: back, resting: v * speed > tot }; }
+  // (v305) people out in the grounds - the crew with their boat, the eight on the water, the runners - only where the malware has been
+  //  cleared: no live malware within r of them, no uncleared zone reaching within r (as js/life.js does for the games)
+  var QA = { t: -1, c: {} };
+  function quietAt(x, z, r) { var k = Math.round(x / 10) + ',' + Math.round(z / 10) + ',' + r; if (QA.t !== Math.floor(T)) { QA.t = Math.floor(T); QA.c = {}; } if (k in QA.c) return QA.c[k];
+    var C = BC.Combat, ok = true;
+    if (C && C.zones) ok = !C.zones().some(function (zn) { return zn && !zn.secured && Math.hypot(zn.cx - x, zn.cz - z) - (zn.r1 || 0) < r; });
+    if (ok && C && C.enemies) ok = !C.enemies().some(function (en) { return en && en.alive && Math.abs(en.x - x) < r && Math.abs(en.z - z) < r && Math.hypot(en.x - x, en.z - z) < r; });
+    return (QA.c[k] = ok); }
   function riverLife(R, shadow, e, vis) {
     if (!CREW2) { CREW2 = []; for (var i = 0; i < 9; i++) { var r = pupilLook(330 + i); if (!r) { CREW2 = null; return; } r.c1 = '#13294b'; r.c2 = '#c8202f'; r.c3 = '#13294b'; r.pattern = 'none'; r.skirt = false; r.back = 'none'; r.hat = i === 8 ? 'cap' : 'none'; r.scale = i === 8 ? 0.78 : 0.88; CREW2.push(r); }
       RUNK = []; for (var j = 0; j < 6; j++) { var q = pupilLook(420 + j); q.c1 = '#c8202f'; q.c2 = '#ffffff'; q.c3 = '#13294b'; q.pattern = 'none'; q.skirt = false; q.back = 'none'; q.hat = j % 3 === 1 ? 'headphones' : 'none'; RUNK.push(q); } }
@@ -2198,7 +2207,7 @@
     if (RL && R.meshCache.rbox) {
       var pp = pingpong(T + 40, 3.4, RL.tot, 14), c = along(RL, pp.s), hd = c[2] + (pp.back ? Math.PI : 0), dx = Math.sin(hd), dz = Math.cos(hd), lx = Math.cos(hd), lz = -Math.sin(hd);
       RIVPOS = [c[0], c[1], hd];
-      if (Math.hypot(c[0] - e[0], c[1] - e[2]) < 150) {
+      if (Math.hypot(c[0] - e[0], c[1] - e[2]) < 150 && quietAt(c[0], c[1], 50)) {
         var ph = pp.resting ? 0 : T * 26 / 60 * Math.PI * 2, sw = pp.resting ? 0 : Math.sin(ph), inW = Math.cos(ph) > 0;
         if (!shadow) { R.draw(R.meshCache.rbox, M4.trs(c[0], y0 + 0.1, c[1], hd + Math.PI / 2, 17.4, 0.32, 0.56), [0.96, 0.96, 0.93], 0);
           R.draw(R.meshCache.rbox, M4.trs(c[0], y0 + 0.27, c[1], hd + Math.PI / 2, 17.0, 0.03, 0.5), [0.13, 0.16, 0.29], 0);
@@ -2216,7 +2225,7 @@
     var TL = towLine();
     if (TL && Math.hypot(TL.P[0][0] - e[0], TL.P[0][1] - e[2]) < 900) for (var r2 = 0; r2 < RUNK.length; r2++) {
       var grp = r2 < 4 ? 0 : 1, rp = pingpong(T + (grp ? 210 : 0) + (r2 % 4) * 1.6, grp ? 2.7 : 3.1, TL.tot, 20), q2 = along(TL, rp.s), rh = q2[2] + (rp.back ? Math.PI : 0), side = ((r2 % 2) ? 0.45 : -0.45);
-      var rx = q2[0] + Math.cos(rh) * side, rz = q2[1] - Math.sin(rh) * side, ry2 = W.groundAt(rx, rz); if (!r2) RUNPOS = [rx, rz, rh, ry2]; if (!vis(rx, ry2, rz)) continue;
+      var rx = q2[0] + Math.cos(rh) * side, rz = q2[1] - Math.sin(rh) * side, ry2 = W.groundAt(rx, rz); if (!r2) RUNPOS = [rx, rz, rh, ry2]; if (!vis(rx, ry2, rz) || !quietAt(rx, rz, 50)) continue;
       BC.Char.draw(R, RUNK[r2], { t: T * 1.9 + r2, walk: rp.resting ? 0 : 1.4, seed: 90 + r2, talk: rp.resting }, rx, ry2, rz, rh);
       if (!shadow) scn(rx, ry2, rz, nameOf(20 + r2, 'Runner'), 'Cross-country club · towpath run'); }
   }
