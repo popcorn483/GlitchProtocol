@@ -796,9 +796,9 @@
           if (onAnyFloor(lx, lz) || stairAt(L, [lx - 0.01, lz - 0.01, lx + 0.01, lz + 0.01])) return true;
           return part.levels.some(function (M) { return (M.floor || []).some(function (f) { return lx > f[0] && lx < f[2] && lz > f[1] && lz < f[3]; }); }); }
         function faces4(w) { var cx = (w[0] + w[2]) / 2, cz = (w[1] + w[3]) / 2, IB = inBldg;
-          // (v289: Portora House's top storey - only its own rooms are inside, and a face looking into a window's opening is the
+          // (v289/v291: Portora House - only a storey's own rooms are inside, and a face looking into a window's opening is the
           //  window's plastered reveal, not stone)
-          if (part.id === 'ph' && y > 12) IB = function (lx, lz) { return (L.glass || []).concat(L.doors || []).some(function (g) { return lx > g[0] - 0.05 && lx < g[2] + 0.05 && lz > g[1] - 0.05 && lz < g[3] + 0.05; }) ||
+          if (part.id === 'ph') IB = function (lx, lz) { return (L.glass || []).concat(L.doors || []).some(function (g) { return lx > g[0] - 0.05 && lx < g[2] + 0.05 && lz > g[1] - 0.05 && lz < g[3] + 0.05; }) ||
             (L.floor || []).some(function (f) { return lx > f[0] && lx < f[2] && lz > f[1] && lz < f[3]; }) || stairAt(L, [lx - 0.01, lz - 0.01, lx + 0.01, lz + 0.01]); };
           if (IB !== inBldg) { var any = function (f) { return [0.2, 0.5, 0.8].some(f); }, X = function (u) { return w[0] + (w[2] - w[0]) * u; }, Z = function (u) { return w[1] + (w[3] - w[1]) * u; };
             return { px: any(function (u) { return IB(w[2] + 0.35, Z(u)); }), nx: any(function (u) { return IB(w[0] - 0.35, Z(u)); }), pz: any(function (u) { return IB(X(u), w[3] + 0.35); }), nz: any(function (u) { return IB(X(u), w[1] - 0.35); }) }; }
