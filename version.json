@@ -1,8 +1,8 @@
 {
- "version": "v298",
+ "version": "v299",
  "date": "2026-12-14",
  "notes": [
-  "Portora House's offices (the Principal, the Vice Principals, the Principal's Secretary) have a computer on the desk, its screen turned to the chair",
-  "The house's drawn furniture now knows which room it is in from the house's own room tags (it was borrowing the Boardroom's name next door)"
+  "Portora House's study and common-room desks that its drawings show without a chair now have one, pulled up on the open side",
+  "Its libraries' study desks stay desks (not short bookcases) now the house's rooms are recognised by name"
  ]
 }

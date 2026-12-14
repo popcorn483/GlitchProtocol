@@ -1359,7 +1359,7 @@
           var lib = /library/i.test(rm), kit = /kitchen|tea point|servery|cafe|dining/i.test(rm), ict = /\bict\b|careers|av\/ict|computer/i.test(rm);
           if (blocked(x, z, y, -0.05)) return;
           if (pieceInDoor(x, z, y, a, L, D)) return;   // (nothing stands in a doorway or across the swing of its door)
-          if (lib && D < 0.6 && L > 0.6) {   // a bookcase (v296: the stacks drawn 0.78 m long are bookcases too, not benches)
+          if (lib && D < 0.6 && L > 0.6 && it[6] !== 'pair') {   // a bookcase (v296: the stacks drawn 0.78 m long are bookcases too, not benches)
             bx(x, z, y, y + 1.9, a, L, D, SHELF, MT.wood); for (var sh = 0; sh < 5; sh++) bx(x, z, y + 0.12 + sh * 0.37, y + 0.36 + sh * 0.37, a, L - 0.08, D + 0.02, BOOKS[(sh + ci++) % 4], MT.paint);
             cols.add(x, z, L / 2, D / 2, a, y, y + 1.9, 7); placed.push([x, z, Y, 0]); (BC.PROPS = BC.PROPS || []).push({ k: 'books', x: x, z: z, y: y + 1.0, a: a, L: L, D: D }); return; }
           if (kit) { bx(x, z, y, y + 0.87, a, L, D, WHITE, MT.paint); bx(x, z, y + 0.87, y + 0.9, a, L + 0.02, D + 0.02, GREYT, MT.tile); cols.add(x, z, L / 2, D / 2, a, y, y + 0.9, 7); placed.push([x, z, Y, 0]); return; }
@@ -1372,6 +1372,11 @@
             if (och) { var sdot = (och[1] - x) * odx + (och[2] - z) * odz; if (Math.abs(sdot) > 0.15) ows = sdot > 0 ? -1 : 1; }
             var ofa = Math.atan2(odz * ows, -odx * ows);
             placeMonitor(x + odx * ows * (dep / 2 - 0.18), z + odz * ows * (dep / 2 - 0.18), y + hgt2, ofa); placeKeyboard(x - odx * ows * 0.02, z - odz * ows * 0.02, y + hgt2, ofa); }
+          if (it[6] !== 'pair' && /study|class|common|prefect/i.test(rm) && Math.max(L, D) <= 1.5 && Math.min(L, D) >= 0.4 && Math.min(L, D) <= 0.85 &&
+              !PF[yk].some(function (q) { return q[0] === 'c' && Math.hypot(q[1] - x, q[2] - z) < 1.0; })) {   // (v298: a study desk the sheet draws without its chair gets one)
+            var cdz = L >= D, cdx = cdz ? Math.sin(a) : Math.cos(a), cdzz = cdz ? Math.cos(a) : -Math.sin(a), cdep = Math.min(L, D);
+            var cs = wallDist(x + cdx * 0.6, z + cdzz * 0.6, y) < wallDist(x - cdx * 0.6, z - cdzz * 0.6, y) ? -1 : 1, chx = x + cdx * cs * (cdep / 2 + 0.3), chz = z + cdzz * cs * (cdep / 2 + 0.3);
+            if (!blocked(chx, chz, y, 0.05)) seat(chx, chz, y, Math.atan2(-(z - chz), x - chx)); }
           if (it[6] === 'pair') { var pnx = Math.sin(a), pnz = Math.cos(a); [-1, 1].forEach(function (sd) { var cx2 = x + pnx * sd * (D / 2 + 0.3), cz2 = z + pnz * sd * (D / 2 + 0.3); if (!blocked(cx2, cz2, y, 0.05)) seat(cx2, cz2, y, Math.atan2(-(z - cz2), x - cx2)); }); }
           bx(x, z, y + hgt2 - 0.14, y + hgt2 - 0.04, a, L - 0.1, D - 0.1, LEG, MT.wood);   // (the apron rail under the top)
           cols.add(x, z, Math.max(0.12, L / 2 - 0.05), Math.max(0.12, D / 2 - 0.05), a, y, y + hgt2, 7); placed.push([x, z, Y, Math.min(L, D) / 2]);
