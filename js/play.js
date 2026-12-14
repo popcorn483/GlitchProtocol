@@ -641,38 +641,49 @@
   function buildScaffolds() {
     var B = new BC.Builder(), hex = BC.hex, MT = BC.MAT, T = techCols();
     var SITES = [['lawns', 'Front Lawns', -8, 55], ['drive', 'The Drive', -40, 130], ['shore', 'Boat Club Shore', 112, 55], ['fields', 'Eisenhower Fields', 62, -205], ['rugby', 'Rugby Pitches', -75, -420], ['busway', 'Bus Drop-off', -62, -200]];
+    // (v310) the climbs easier, a little longer and spread out: thirteen pads, 2.3 m square (were 1.7), each 0.55 m up from the last
+    //  (was 0.7), round a wider spiral - 4.2 m out from the tower (was 2.6), so the pads are not stacked tight over each other - to a
+    //  top deck at 7.7 m; the two moving pads slower and travelling less. Where the grass is not open enough for that, the old, tighter
+    //  spiral. (Each pad's collider now turns with the pad, as drawn - they were square to the axes, so a corner of a pad could let you
+    //  through, or hold you up in the air beside it)
+    var EXT = 4.5;
     function clear(x, z) {
-      if (W.inFoot && W.inFoot(x, z)) return false; if (W.waterDist && W.waterDist(x, z) < 4) return false;
+      if (W.inFoot && W.inFoot(x, z)) return false; if (W.waterDist && W.waterDist(x, z) < EXT - 0.5) return false;
       var g0 = W.groundAt(x, z), lo = g0, hi = g0;
-      for (var a = 0; a < 8; a++) for (var r = 1.5; r <= 4.5; r += 1.5) { var px = x + Math.cos(a * 0.785) * r, pz = z + Math.sin(a * 0.785) * r, g = W.groundAt(px, pz); lo = Math.min(lo, g); hi = Math.max(hi, g);
+      for (var a = 0; a < 12; a++) for (var r = 1.5; r <= EXT + 0.01; r += 1.5) { var px = x + Math.cos(a * 0.5236) * r, pz = z + Math.sin(a * 0.5236) * r, g = W.groundAt(px, pz); lo = Math.min(lo, g); hi = Math.max(hi, g);
         if (W.clsAt && W.clsAt(px, pz) > 2 && W.clsAt(px, pz) !== 7) return false; if (W.inFoot && W.inFoot(px, pz)) return false; }
       if (hi - lo > 1.0) return false;
-      if (W.forest && W.forest.list && W.forest.list.some(function (t) { var tx = t.x !== undefined ? t.x : t[0], tz = t.z !== undefined ? t.z : t[2]; var rr = (t.r || 3) + 3.6; return Math.abs(tx - x) < rr && Math.abs(tz - z) < rr && Math.hypot(tx - x, tz - z) < rr; })) return false;   // (clear of every tree's canopy)
-      return !RP.nearAll(x, z, 5.5).some(function (c) { var l = W.cols.local(c, x, z); return Math.abs(l[0]) < c.hw + 4.5 && Math.abs(l[1]) < c.hd + 4.5 && c.y1 > g0 - 0.5; });
+      if (W.forest && W.forest.list && W.forest.list.some(function (t) { var tx = t.x !== undefined ? t.x : t[0], tz = t.z !== undefined ? t.z : t[2]; var rr = (t.r || 3) + EXT - 0.9; return Math.abs(tx - x) < rr && Math.abs(tz - z) < rr && Math.hypot(tx - x, tz - z) < rr; })) return false;   // (clear of every tree's canopy)
+      return !RP.nearAll(x, z, EXT + 1).some(function (c) { var l = W.cols.local(c, x, z); return Math.abs(l[0]) < c.hw + EXT && Math.abs(l[1]) < c.hd + EXT && c.y1 > g0 - 0.5; });
     }
+    var LAY = [{ n: 13, R: 4.2, da: 0.86, dh: 0.55, S: 2.3, ext: 6.0, deck: 3.0 }, { n: 12, R: 3.0, da: 1.2, dh: 0.62, S: 2.0, ext: 4.6, deck: 2.6 }];
     SITES.forEach(function (st) {
-      var spot = null; for (var k = 0; k < 140 && !spot; k++) { var a = k * 2.399, r = 2 + k * 0.45, x = st[2] + Math.cos(a) * r, z = st[3] + Math.sin(a) * r; if (clear(x, z)) spot = [x, z]; }
+      // (the wide spiral only where there is room for it about as near the area's middle as the tight one would stand - within 12 m
+      //  further out - and never within 35 m of another climb)
+      function find(lay, rmax) { EXT = lay.ext; for (var k = 0; k < 140; k++) { var a = k * 2.399, r = 2 + k * 0.45; if (r > rmax) break; var x = st[2] + Math.cos(a) * r, z = st[3] + Math.sin(a) * r;
+        if (SCAFS.some(function (o) { return Math.hypot(o.x - x, o.z - z) < 35; })) continue; if (clear(x, z)) return [x, z, r]; } return null; }
+      var fb = find(LAY[1], 99), wide = find(LAY[0], fb ? fb[2] + 12 : 99), spot = wide || fb, L = wide ? LAY[0] : LAY[1];
       if (!spot) return; var cx = spot[0], cz = spot[1], gy = W.groundAt(cx, cz);
       function bx(x, y, z, w, h, d, col, mat) { B.add(BC.P.box(), M4.trs(cx + x, gy + y, cz + z, 0, w, h, d), col, mat); }
-      function col(x, z, hw, hd, y0, y1, kind) { var c = W.cols.add(cx + x, cz + z, hw, hd, 0, gy + y0, gy + y1, kind); c.game = true; return c; }
-      // nine boards spiralling up round a tower, 0.7 m apart - a jump each - and the railed top deck at 7 m
-      var BDS = [], MV = { 3: 1, 6: 2 };   // (boards 4 and 7 move: one slides out and back from the tower, one rides up and down)
-      for (var i = 0; i < 9; i++) { var an = i * 1.4 + st[2] * 0.01; BDS.push([Math.cos(an) * 2.6, Math.sin(an) * 2.6, 0.7 * (i + 1), 0.85, an]); }
+      function col(x, z, hw, hd, y0, y1, kind, ang) { var c = W.cols.add(cx + x, cz + z, hw, hd, ang || 0, gy + y0, gy + y1, kind); c.game = true; return c; }
+      // the pads spiralling up round a tower - a jump each - and the railed top deck
+      var BDS = [], PS = L.S, MV = {}; MV[4] = 1; MV[L.n - 4] = 2;   // (two pads move: one slides out and back from the tower, one rides up and down)
+      for (var i = 0; i < L.n; i++) { var an = i * L.da + st[2] * 0.01; BDS.push([Math.cos(an) * L.R, Math.sin(an) * L.R, L.dh * (i + 1), PS / 2, an]); }
       BDS.forEach(function (b, i) { var px = b[0], pz = b[1], h = b[2];
-        if (MV[i] === 1) { addMover(cx + px, gy + h, cz + pz, 1.7, 1.7, Math.cos(b[4]), 0, Math.sin(b[4]), 0.8, 3.4, i); return; }
-        if (MV[i] === 2) { addMover(cx + px, gy + h, cz + pz, 1.7, 1.7, 0, 1, 0, 0.45, 4.0, i); return; }
-        techPad(B, cx + px, gy + h, cz + pz, 1.7, 1.7, T.cyan, T.cyanS, b[4]); col(px, pz, 0.85, 0.85, h - 0.1, h, 3);
+        if (MV[i] === 1) { addMover(cx + px, gy + h, cz + pz, PS, PS, Math.cos(b[4]), 0, Math.sin(b[4]), 0.55, 4.6, i); return; }
+        if (MV[i] === 2) { addMover(cx + px, gy + h, cz + pz, PS, PS, 0, 1, 0, 0.28, 5.2, i); return; }
+        techPad(B, cx + px, gy + h, cz + pz, PS, PS, T.cyan, T.cyanS, b[4]); col(px, pz, PS / 2, PS / 2, h - 0.1, h, 3, b[4]);
         bx(px, h + 0.004, pz, 0.08, 0.006, 0.08, T.line, MT.paint); });   // (a point of light at its middle: where to land)
       // the top deck: a bigger pad, light-bar rails round it - left open on the side (or the two sides) the last pad is on, where the
       //  last jump arrives (v248: the rails used to stand on the same three sides at every climb, and where the spiral ended on one of
       //  them the last jump hit the rail), and a holo banner over the far side
-      var D = 7.0, LB = BDS[BDS.length - 1], lbl = Math.hypot(LB[0], LB[1]) || 1, lx = LB[0] / lbl, lz = LB[1] / lbl;
-      techPad(B, cx, gy + D, cz, 2.6, 2.6, T.cyan, T.cyanS); col(0, 0, 1.3, 1.3, D - 0.16, D, 3);
-      [[-1.27, -1.27, 1.27, -1.27, 0, -1], [-1.27, 1.27, 1.27, 1.27, 0, 1], [-1.27, -1.27, -1.27, 1.27, -1, 0], [1.27, -1.27, 1.27, 1.27, 1, 0]].forEach(function (r) {
+      var D = L.dh * (L.n + 1), DK = L.deck, DH = DK / 2 - 0.03, LB = BDS[BDS.length - 1], lbl = Math.hypot(LB[0], LB[1]) || 1, lx = LB[0] / lbl, lz = LB[1] / lbl;
+      techPad(B, cx, gy + D, cz, DK, DK, T.cyan, T.cyanS); col(0, 0, DK / 2, DK / 2, D - 0.16, D, 3);
+      [[-DH, -DH, DH, -DH, 0, -1], [-DH, DH, DH, DH, 0, 1], [-DH, -DH, -DH, DH, -1, 0], [DH, -DH, DH, DH, 1, 0]].forEach(function (r) {
         if (r[4] * lx + r[5] * lz > 0.3) return;   // (the way on: open)
         techRail(B, cx + r[0], cz + r[1], cx + r[2], cz + r[3], gy + D, T.cyan);
         col((r[0] + r[2]) / 2, (r[1] + r[3]) / 2, Math.abs(r[2] - r[0]) / 2 + 0.03, Math.abs(r[3] - r[1]) / 2 + 0.03, D, D + 1.1, 8); });
-      var bnx = -lx, bnz = -lz, ba = Math.atan2(bnx, bnz) + Math.PI, bpx = bnx * 1.25, bpz = bnz * 1.25;   // (the banner over the side away from the way on, facing it)
+      var bnx = -lx, bnz = -lz, ba = Math.atan2(bnx, bnz) + Math.PI, bpx = bnx * (DK / 2 - 0.05), bpz = bnz * (DK / 2 - 0.05);   // (the banner over the side away from the way on, facing it)
       [[2.6, 1.4, 0.7, 0.04, T.navy], [2.6, 1.2, 0.5, 0.01, T.gold], [2.22, 1.4, 0.03, 0.06, T.cyan], [2.98, 1.4, 0.03, 0.06, T.cyan]].forEach(function (q, k) { var o = k === 1 ? 0.03 : 0;
         B.add(BC.P.box(), M4.trs(cx + bpx - bnx * o, gy + D + q[0], cz + bpz - bnz * o, ba, q[1], q[2], q[3]), q[4], MT.paint); });
       SCAFS.push({ id: st[0], name: st[1], x: cx, z: cz, y: gy + D, gy: gy, last: [cx + LB[0], gy + LB[2], cz + LB[1]] });
@@ -718,7 +729,7 @@
     function bx(x, y, z, w, h, d, col, mat) { B.add(BOX, M4.trs(S.x + x, gy + y, S.z + z, 0, w, h, d), col, mat); }
     function col(x, z, hw, hd, y0, y1, kind) { var c = W.cols.add(S.x + x, S.z + z, hw, hd, 0, gy + y0, gy + y1, kind); c.game = true; return c; }
     // (every fourth pad moves - it slides along the way on, or rides up and down - and is drawn each frame; the rest hover)
-    var MOVE = { 3: [1, 0, 0, 0.9, 3.6], 7: [0, 1, 0, 0.6, 4.2], 11: [0, 0, 1, 0.9, 3.8] };
+    var MOVE = { 3: [1, 0, 0, 0.7, 4.4], 7: [0, 1, 0, 0.45, 5.0], 11: [0, 0, 1, 0.7, 4.6] };   // (v310: gentler - less travel, slower)
     PLAT.forEach(function (p, i) {
       var S2 = 1.9, H2 = S2 / 2;   // (boards 1.9 m square: a forgiving landing)
       if (MOVE[i]) { var mv = MOVE[i]; addMover(S.x + p[0], gy + p[2], S.z + p[1], S2, S2, mv[0], mv[1], mv[2], mv[3], mv[4], i); return; }
