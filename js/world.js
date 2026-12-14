@@ -1257,20 +1257,25 @@
             var vm = (v0 + v1) / 2, A0 = W3(u0, vm), A1 = W3(u1, vm), ddx = A1[0] - A0[0], ddz = A1[1] - A0[1], Lh = Math.hypot(ddx, ddz); if (Lh < 0.05) return;
             var pit = Math.atan2(yb - ya, Lh), Ls = Math.hypot(Lh, yb - ya);
             bld.add(P.box(), M4.trs((A0[0] + A1[0]) / 2, (ya + yb) / 2 - th / 2 * Math.cos(pit), (A0[1] + A1[1]) / 2, Math.atan2(-ddz, ddx), Ls, th, Math.abs(v1 - v0), 0, pit), col, mat); };
+          var OLDST = part.id === 'ph' || part.id === 'sh', OAKR = hex('#4a2f1c'), SPIN = hex('#efe9dc');   // (v299: the old houses' stairs: timber)
           var balus = function (u0, ya, u1, yb, v, nT) {   // glass on the nosing line, a steel handrail on top, a collider per tread
+            if (OLDST) {   // (in Portora House and Steele Hall: a polished timber handrail on white painted spindles, two to a tread)
+              slope(B, u0, ya + 0.94, u1, yb + 0.94, v - 0.035, v + 0.035, 0.07, OAKR, MT.wood);
+              var nS = Math.max(2, nT * 2); for (var sp = 0; sp <= nS; sp++) { var fS = sp / nS, uS = u0 + (u1 - u0) * fS, yS = ya + (yb - ya) * fS, pS = W3(uS, v); B.add(P.box(), M4.trs(pS[0], yS + 0.45, pS[1], 0, 0.035, 0.9, 0.035), SPIN, MT.paint); }
+            } else {
             slope(G, u0, ya + 1.0, u1, yb + 1.0, v - 0.015, v + 0.015, 0.95, COL.glass, MT.glass);
-            slope(B, u0, ya + 1.06, u1, yb + 1.06, v - 0.03, v + 0.03, 0.06, COL.rail, MT.metal);
+            slope(B, u0, ya + 1.06, u1, yb + 1.06, v - 0.03, v + 0.03, 0.06, COL.rail, MT.metal); }
             for (var q5 = 0; q5 < nT; q5++) { var ua = u0 + (u1 - u0) * q5 / nT, ub = u0 + (u1 - u0) * (q5 + 1) / nT, yq = ya + (yb - ya) * (q5 + 1) / nT, pa = W3(ua, v), pb = W3(ub, v);
               cols.add((pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, Math.hypot(pb[0] - pa[0], pb[1] - pa[1]) / 2, 0.03, Math.atan2(-(pb[1] - pa[1]), pb[0] - pa[0]), yq - 0.2, yq + 1.06, 8); } };
           // (v247) the finish of a flight, as a school stair is: each tread's top in dark anti-slip vinyl, a bright contrasting nosing
           //  along its front edge, and where the flight runs along a wall a handrail on brackets and a sloping skirting (no colliders: looks)
-          var TRD = hex('#4c5157'), NOSE = hex('#e2bd45'), SKRT = hex('#3d4248');
+          var TRD = OLDST ? hex('#5a3a22') : hex('#4c5157'), NOSE = OLDST ? hex('#6e4a2c') : hex('#e2bd45'), SKRT = OLDST ? hex('#efe9dc') : hex('#3d4248');   // (the old houses: oak treads, a rounded oak nosing, a painted string)
           var finish = function (u0, u1, v0, v1, top, up) {   // a tread from u0 to u1 (up: +1 if the flight climbs towards larger u)
             if (st.ext) return; blk(u0, u1, v0 + 0.015, v1 - 0.015, top - 0.002, top + 0.006, TRD, MT.paint, false);
             var ne = up > 0 ? u0 : u1; blk(up > 0 ? ne : ne - 0.055, up > 0 ? ne + 0.055 : ne, v0 + 0.015, v1 - 0.015, top - 0.001, top + 0.009, NOSE, MT.paint, false); };
           var wallRail = function (u0, ya, u1, yb, v, into) {   // a handrail fixed to the wall along the flight, 0.9 m over the nosings
             if (st.ext) return; var vr = v + into * 0.07;
-            slope(B, u0, ya + 0.92, u1, yb + 0.92, vr - 0.02, vr + 0.02, 0.045, COL.rail, MT.metal);
+            slope(B, u0, ya + 0.92, u1, yb + 0.92, vr - 0.02, vr + 0.02, 0.045, OLDST ? OAKR : COL.rail, OLDST ? MT.wood : MT.metal);
             slope(B, u0, ya + 0.12, u1, yb + 0.12, v + into * 0.004, v + into * 0.016, 0.12, SKRT, MT.paint);
             var Lf = Math.abs(u1 - u0), nb = Math.max(2, Math.round(Lf / 1.1));
             for (var bq = 0; bq <= nb; bq++) { var f = bq / nb, uu = u0 + (u1 - u0) * f, yy2 = ya + (yb - ya) * f + 0.86; blk(uu - 0.02, uu + 0.02, Math.min(v, vr), Math.max(v, vr), yy2, yy2 + 0.04, COL.rail, MT.metal, false); } };
