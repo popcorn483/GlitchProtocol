@@ -1320,6 +1320,16 @@
       var placed = [];
       Object.keys(PF).forEach(function (yk) { var Y = +yk;
         var items = PF[yk].slice().sort(function (p, q) { return (p[0] === 'c') - (q[0] === 'c'); });
+        // (v296) a desk the sheets draw as two thin halves side by side - a library's study desks, a pair of pupils' places - is one
+        //  desk with a chair at each side, not two benches
+        var used = {}, merged = [];
+        items.forEach(function (it, i) { if (used[i]) return; if (it[0] !== 't' || Math.min(it[3], it[4]) > 0.25 || Math.max(it[3], it[4]) > 1.0) { merged.push(it); return; }
+          var a0 = -it[5], ca = Math.cos(a0), sa = Math.sin(a0), nx = Math.sin(a0), nz = Math.cos(a0), best = -1, bd = 1;
+          items.forEach(function (q, j) { if (j === i || used[j] || q[0] !== 't' || Math.abs(q[5] - it[5]) > 0.05 || Math.min(q[3], q[4]) > 0.25) return;
+            var dx = q[1] - it[1], dz = q[2] - it[2], along = dx * ca - dz * sa, across = dx * nx + dz * nz; if (Math.abs(along) < 0.12 && Math.abs(across) < 0.4 && Math.abs(across) < bd) { bd = Math.abs(across); best = j; } });
+          if (best < 0) { merged.push(it); return; } used[best] = true; var q = items[best];
+          merged.push(['t', (it[1] + q[1]) / 2, (it[2] + q[2]) / 2, it[3], bd + (it[4] + q[4]) / 2, it[5], 'pair']); });
+        items = merged;
         items.forEach(function (it) { var k = it[0], x = it[1], z = it[2];
           var y = floorY(x, z, Y); if (y === null) return; var rm = roomOf(x, z, Y);
           if (/\bWC\b|toilet|lift|stair|store|plant|clean/i.test(rm)) return;
@@ -1346,12 +1356,13 @@
           var lib = /library/i.test(rm), kit = /kitchen|tea point|servery|cafe|dining/i.test(rm), ict = /\bict\b|careers|av\/ict|computer/i.test(rm);
           if (blocked(x, z, y, -0.05)) return;
           if (pieceInDoor(x, z, y, a, L, D)) return;   // (nothing stands in a doorway or across the swing of its door)
-          if (lib && D < 0.6 && L > 0.8) {   // a bookcase
+          if (lib && D < 0.6 && L > 0.6) {   // a bookcase (v296: the stacks drawn 0.78 m long are bookcases too, not benches)
             bx(x, z, y, y + 1.9, a, L, D, SHELF, MT.wood); for (var sh = 0; sh < 5; sh++) bx(x, z, y + 0.12 + sh * 0.37, y + 0.36 + sh * 0.37, a, L - 0.08, D + 0.02, BOOKS[(sh + ci++) % 4], MT.paint);
             cols.add(x, z, L / 2, D / 2, a, y, y + 1.9, 7); placed.push([x, z, Y, 0]); (BC.PROPS = BC.PROPS || []).push({ k: 'books', x: x, z: z, y: y + 1.0, a: a, L: L, D: D }); return; }
           if (kit) { bx(x, z, y, y + 0.87, a, L, D, WHITE, MT.paint); bx(x, z, y + 0.87, y + 0.9, a, L + 0.02, D + 0.02, GREYT, MT.tile); cols.add(x, z, L / 2, D / 2, a, y, y + 0.9, 7); placed.push([x, z, Y, 0]); return; }
           // a desk or a table
           var hgt2 = 0.72; bx(x, z, y + hgt2 - 0.04, y + hgt2, a, L, D, D < 0.9 && L < 2 ? DESK : TOP, MT.veneer); legs(x, z, y, hgt2 - 0.03, a, L, D);   // (v281: timber, on four wooden legs)
+          if (it[6] === 'pair') { var pnx = Math.sin(a), pnz = Math.cos(a); [-1, 1].forEach(function (sd) { var cx2 = x + pnx * sd * (D / 2 + 0.3), cz2 = z + pnz * sd * (D / 2 + 0.3); if (!blocked(cx2, cz2, y, 0.05)) seat(cx2, cz2, y, Math.atan2(-(z - cz2), x - cx2)); }); }
           bx(x, z, y + hgt2 - 0.14, y + hgt2 - 0.04, a, L - 0.1, D - 0.1, LEG, MT.wood);   // (the apron rail under the top)
           cols.add(x, z, Math.max(0.12, L / 2 - 0.05), Math.max(0.12, D / 2 - 0.05), a, y, y + hgt2, 7); placed.push([x, z, Y, Math.min(L, D) / 2]);
           if (ict && L >= 1.4 && D <= 0.9) { var zx = Math.sin(a), zz = Math.cos(a), ws = wallDist(x + zx * 0.6, z + zz * 0.6, y) < wallDist(x - zx * 0.6, z - zz * 0.6, y) ? 1 : -1, fa = ws > 0 ? a + Math.PI / 2 : a - Math.PI / 2;
