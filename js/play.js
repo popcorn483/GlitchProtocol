@@ -865,9 +865,15 @@
   }
   function storey(y) { return y < -2 ? 'Level B1' : y < 2 ? 'Level 00' : y < 7 ? 'Level 01' : ''; }
   function whereOf(n) { if (!n) return ''; if (n.recep && Math.hypot(n.x - n.recep[0], n.z - n.recep[2]) < 1) return 'reception (Level 00)'; return (n.room ? 'the ' + n.room : SPOTNAME && n.spot && SPOTNAME[n.spot] ? SPOTNAME[n.spot] : 'the grounds') + (n.inside ? ' (' + storey(n.y) + ')' : ''); }
+  // (v307) the area holding a point, while the malware still holds it (as BC.zoneHeld: within its ring and 12 m round it, not indoors)
+  function heldBy(x, z) { var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : []; if (W && W.inFoot && W.inFoot(x, z)) return null;
+    for (var i = 0; i < Z.length; i++) { var q = Z[i]; if (!q.secured && Math.hypot(q.cx - x, q.cz - z) < q.r1 + 12) return q; } return null; }
   function hintOf(Q) {
     if (!Q) return G && G.done ? 'Free roam: side quests, ICT stations, malware and data packets in your journal (J).' : '';
     var s = stepOf(Q); if (!s) return '';
+    // (v307) whoever the step needs keeps out of an area the malware holds: the hint says which area to clear first
+    var hn = s.npc ? npc(s.npc) : null, hz = hn && !hn.object && hn.kind !== 'boss' ? heldBy(hn.x, hn.z) : null;
+    if (hz && (s.kind === 'talk' || s.kind === 'race' || s.kind === 'game')) return 'Clear the ' + hz.name + ' of malware first - ' + hn.name + ' won’t come out while it is infected. Then ' + (s.kind === 'race' ? 'talk to ' : 'find ') + hn.name + '.';
     if (s.kind === 'collect') return s.hint.replace(/\b6\b/, colNeed(s)) + ' · ' + Math.min(colCount(s.set), colNeed(s)) + '/' + colNeed(s);
     if (s.kind === 'race') return RACE ? 'Run! Hoop ' + (RACE.i + 1) + ' of ' + RACE.rings.length + '.' : s.hint;
     if (s.kind === 'puzzle') return s.hint;
@@ -1684,7 +1690,8 @@
       }).join('') + '</ul>';
       var side = activeQuests().filter(function (Q) { return Q.side; });
       h += '<h3>Side quests</h3><ul>' + (side.length ? side.map(function (Q) { return '<li>' + (Q === tq ? '📍 ' : '⭐ ') + '<b>' + esc(Q.title) + '</b><small>' + esc(hintOf(Q)) + '</small><button data-tr="' + Q.id + '" style="margin-top:4px;background:#25344a;font-size:12px;padding:4px 9px">' + (Q === tq ? 'Tracking' : 'Track') + '</button></li>'; }).join('') : '<li>None open right now.</li>') + '</ul>';
-      var offL = []; NPCS.forEach(function (n) { var o = offersFor(n.id); if (o.length && npcVisible(n)) offL.push('<li>❗ <b>' + esc(n.name) + '</b> has ' + (o.length > 1 ? o.length + ' jobs' : 'a job') + ' for you<small>' + esc(whereOf(n) || 'in the grounds') + '</small></li>'); });
+      var offL = []; NPCS.forEach(function (n) { var o = offersFor(n.id); if (o.length && npcVisible(n)) offL.push('<li>❗ <b>' + esc(n.name) + '</b> has ' + (o.length > 1 ? o.length + ' jobs' : 'a job') + ' for you<small>' + esc(whereOf(n) || 'in the grounds') + '</small></li>');
+        else if (o.length && !n.object) { var hz = heldBy(n.x, n.z); if (hz) offL.push('<li>🔒 <b>' + esc(n.name) + '</b> will have ' + (o.length > 1 ? 'jobs' : 'a job') + ' for you<small>once the ' + esc(hz.name) + ' is cleared of malware</small></li>'); } });   // (v307)
       if (offL.length) h += '<h3>Jobs on offer</h3><p style="color:#9fb3c8;font-size:13px;margin:0 0 6px">Talk to anyone with a ❗ over their head to hear what they need.</p><ul>' + offL.join('') + '</ul>';
       h += '<h3>Firewall Trials</h3><ul>' + TRIALS.map(function (t) { return '<li class="' + (G.trials[t.id] ? 'done' : '') + '">' + (G.trials[t.id] ? '✅ ' : '🔥 ') + esc(t.name) + '</li>'; }).join('') + '</ul>';
       h += '<h3>Collections</h3><ul><li>🔷 Data packets: ' + Object.keys(G.packets).length + ' / ' + SHARDS.length + '</li><li>🕹️ ICT stations: ' + stationsDone() + ' / ' + openStations().length + '</li><li>🥚 Easter eggs: ' + counterFor('eggs') + ' / ' + EGGS.length + '</li><li>🙂 Pupils helped: ' + Object.keys(G.citizens).length + '</li><li>💡 Subject links: ' + counterFor('links') + '</li><li>🤖 Glitch bots debugged: ' + G.botN + '</li><li>🦠 Malware defeated: ' + (G.kills || 0) + ' · <button data-arm style="background:#25344a;font-size:12px;padding:3px 8px">🛠️ Armoury &amp; Malware-dex</button></li><li>📘 Assignments signed off: ' + Object.keys(G.assign).length + '</li></ul>';
