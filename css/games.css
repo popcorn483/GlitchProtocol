@@ -450,3 +450,11 @@ table.keys td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
 /* the replica's placement of the combat HUD */
 #gCbt #hotwrap { position: static; transform: none; } #gCbt .who .hp { height: 10px; margin-top: 4px; } #crash[hidden] { display: none !important; } #cbt { z-index: 3; }
 .cbt-panel .jn { background: #101826; } .cbt-panel .pn-x { background: #25344a; border: 0; color: #fff; border-radius: 10px; padding: 6px 10px; }
+/* (v313) the touch A and B buttons: a games console's - the letter, and what it does under it */
+#gTouch .pad { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+#gTouch .pad b { font: 900 26px/1 system-ui, sans-serif; }
+#gTouch .pad small { font: 800 7.5px/1 system-ui, sans-serif; letter-spacing: .08em; opacity: .8; }
+#gTouch #gAtk.pad { background: radial-gradient(circle at 35% 30%, #ff6b7d, #c0213a 70%) !important; box-shadow: 0 3px 0 #7a1022, inset 0 0 0 2px rgba(255,255,255,.25) !important; }
+#gTouch #gJump.pad { background: radial-gradient(circle at 35% 30%, #6fb6ff, #1f5fc4 70%) !important; box-shadow: 0 3px 0 #123a7a, inset 0 0 0 2px rgba(255,255,255,.25) !important; }
+#gTouch .pad:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.4), inset 0 0 0 2px rgba(255,255,255,.25) !important; }
+body.wpn-away #gTouch #gAtk.pad { opacity: .5; }   /* (weapons away in school and round pupils: A greyed, still readable) */

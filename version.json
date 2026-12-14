@@ -1,10 +1,8 @@
 {
- "version": "v312",
+ "version": "v313",
  "date": "2026-12-14",
  "notes": [
-  "Phone HUD tidied to match the computer's: map and view top left; journal, messages, infected areas and menu top right (Settings is now in the menu)",
-  "The drone button is back on phones - it was hidden under the top-right buttons. It sits with the right-thumb buttons, with up and down beside it when flying",
-  "Thumb buttons laid out round the right thumb (attack, jump, E, weapon swap, drone) and Run just above the stick",
-  "Smaller cards on the left (time, level, current job), the room name without the extra line, and only the weapons you own on the hotbar"
+  "Phone controls get console-style A and B buttons: A (red) to attack, B (blue) to jump, round the right thumb",
+  "E, the weapon swap and the drone sit just above them; the hotbar drops its keyboard labels on phones"
  ]
 }

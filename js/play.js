@@ -73,7 +73,7 @@
     title: el('div', { id: 'gTitle', hidden: '' }), hud: el('div', { id: 'gHud', hidden: '' }), btns: el('div', { id: 'gBtns' }), prompt: el('div', { id: 'gPrompt', hidden: '' }),
     arrow: el('div', { id: 'gArrow', hidden: '' }, '<i>▲</i><span></span>'), mark: el('div', { id: 'gMark', hidden: '' }, '<i>◆</i><span></span>'), toasts: el('div', { id: 'gToasts' }), dlg: el('div', { id: 'gDlg', hidden: '' }),
     qz: el('div', { id: 'gQz', hidden: '' }), jn: el('div', { id: 'gJ', hidden: '' }), labels: el('div', { id: 'gLabels' }),
-    touch: el('div', { id: 'gTouch' }, '<button id="gAct">E</button><button id="gJump">⤒</button>'), crash: el('div', { id: 'gCrash', hidden: '' }, '⚠ SYSTEM CRASH<br><small style="font-size:15px;font-weight:500">Rebooting…</small>')
+    touch: el('div', { id: 'gTouch' }, '<button id="gAct">E</button><button id="gJump" class="pad" title="Jump"><b>B</b><small>JUMP</small></button>'), crash: el('div', { id: 'gCrash', hidden: '' }, '⚠ SYSTEM CRASH<br><small style="font-size:15px;font-weight:500">Rebooting…</small>')
   };
   UI.hud.innerHTML = '<div class="gh-card" id="gStat"></div><div class="gh-card" id="gQuest"></div>';
   UI.btns.innerHTML = '<button id="gJBtn" class="gonly">📜 Journal</button><button id="gInfBtn" class="gonly" hidden title="The areas malware still holds (I)">🦠 <span>0</span> to clear</button><button id="gMenu">🎮 Menu</button>';
@@ -2579,7 +2579,7 @@
       cv.addEventListener('pointerup', function (e) { if (BC.plJust) { BC.plJust = false; dn = null; return; } if (!dn) return; var moved = Math.hypot(e.clientX - dn[0], e.clientY - dn[1]); if (moved < 6 && performance.now() - dn[2] < 350 && e.pointerType === 'mouse' && started && gameOn && !me.fly && !BC.uiBusy()) { BC.Combat.down(); setTimeout(function () { BC.Combat.up(); }, 60); } dn = null; }); }
     window.addEventListener('keydown', function (e) { if (!started || !gameOn || me.fly || BC.uiBusy() || e.repeat) return; if (e.code === 'KeyK' || e.code === 'KeyQ') { BC.Combat.down(); e.preventDefault(); } else if (/^Digit[1-6]$|^Tab$|^KeyB$/.test(e.code) && BC.Combat.key(e.code)) e.preventDefault(); });
     window.addEventListener('keyup', function (e) { if (e.code === 'KeyK' || e.code === 'KeyQ') BC.Combat.up(); });
-    var ta = el('button', { id: 'gAtk', style: 'display:none' }, '⚔️'), tw = el('button', { id: 'tWpn', style: 'display:none' }, '🗡️');
+    var ta = el('button', { id: 'gAtk', class: 'pad', title: 'Attack', style: 'display:none' }, '<b>A</b><small>ATTACK</small>'), tw = el('button', { id: 'tWpn', style: 'display:none' }, '🗡️');
     UI.touch.appendChild(ta); UI.touch.appendChild(tw); ta.style.display = ''; tw.style.display = '';
     ta.addEventListener('touchstart', function (e) { e.preventDefault(); BC.Combat.down(); }, { passive: false }); ta.addEventListener('touchend', function () { BC.Combat.up(); });
     tw.addEventListener('touchstart', function (e) { e.preventDefault(); BC.Combat.key('Tab'); }, { passive: false });
