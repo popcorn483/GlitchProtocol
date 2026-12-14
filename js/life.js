@@ -428,6 +428,12 @@
         LIFE.push({ x: s[0], y: s[2], z: s[1], ry: s[3], sit: true, look: lk, seed: rnd() * 20, walk: 0, lesson: n.id, hand: rnd() < 0.25 }); } });
     BC.LESSON_SEATS_USED = used; }
   function playing() { return !!(BC.gameOn && me && !me.fly && !(BC.cine && BC.cine.on)); }
+  // (v307) an area the malware still holds is deserted: nobody out in it - no pupils about the grounds there, no story characters -
+  //  till it is cleared (within its ring and 12 m round it; never indoors). js/play.js asks the same of its characters
+  BC.zoneHeld = function (x, z, m) { var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : []; if (!Z.length) return false;
+    var W2 = BC.replica && BC.replica.W; if (W2 && W2.inFoot && W2.inFoot(x, z)) return false;
+    for (var i = 0; i < Z.length; i++) { var q = Z[i]; if (q.secured) continue; var r = q.r1 + (m === undefined ? 12 : m); if (Math.abs(q.cx - x) < r && Math.abs(q.cz - z) < r && Math.hypot(q.cx - x, q.cz - z) < r) return true; }
+    return false; };
   function update(m, dt, t) {
     T = t; if (!RP && BC.replica && BC.replica.W) { RP = BC.replica; W = RP.W; R = RP.R; me = RP.me; }
     if (!RP || !BC.Char) return; if (!built && BC.gameOn) build(); if (built && !lessonsDone) lessons(); if (!playing()) { if (BUG) scoreBug(true); return; } dt = Math.min(dt, 0.1);
@@ -435,8 +441,9 @@
     if (!(update._nt > t - 0.5)) { update._nt = t; var NEAR = LIFE.filter(function (q) { return Math.hypot(q.x - me.x, q.z - me.z) < 70; });   // (v268: who is near whom, twice a second)
       NEAR.forEach(function (q) { q.near = q.sit || q.gym ? null : NEAR.filter(function (o) { return o !== q && Math.abs(o.x - q.x) < 3 && Math.abs(o.z - q.z) < 3; }); }); }
     games(dt, t);
+    if (!(update._zt > t - 1)) { update._zt = t; LIFE.forEach(function (p) { if (!p.sport) p.zh = BC.zoneHeld(p.hx !== undefined ? p.hx : p.x, p.hz !== undefined ? p.hz : p.z) || BC.zoneHeld(p.x, p.z); }); }   // (v307)
     LIFE.forEach(function (p) {
-      if (p.sport || p.hide) return;   // (v269: the games move their own players) (v272: and nobody who is not about just now - js/day.js)
+      if (p.sport || p.hide || p.zh) return;   // (v269: the games move their own players) (v272: and nobody who is not about just now - js/day.js)
       if (p.chat > t && !p.sit) { var ty0 = Math.atan2(me.x - p.x, me.z - p.z); p.ry += (((ty0 - p.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 6); p.walk = Math.max(0, p.walk - dt * 4); return; }   // (chatting to you: they stop and face you)
       if (p.conv && !p.sit && !p.gym && p.queue === undefined) { var cv = p.conv, fo = cv.a === p ? cv.b : cv.a;   // (v262: talking to a friend - js/lore.js: they stop and face each other)
         if (fo && cv.on) { var ty1 = Math.atan2(fo.x - p.x, fo.z - p.z); p.ry += (((ty1 - p.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 5); p.walk = Math.max(0, p.walk - dt * 4); p.tgt = null; return; } }
@@ -514,7 +521,7 @@
     // (v240: the nearest few only - a class in every room seen down a glazed corridor cost thousands of draws a frame; the pupils in a
     //  lesson only from close by, and at most 18 people about the school at once, 8 in the shadows)
     var cand = [], small = Math.min(innerWidth, innerHeight) < 540, MAXN = sh ? 8 : Math.round((small ? 11 : 18) * Math.min(1, (BC.farMul || 1) * Math.min(1, BC.farDyn || 1)));   // (v253: fewer when the frame rate is pressed)
-    for (var i = 0; i < LIFE.length; i++) { var q = LIFE[i]; if (q.hide) continue; var dq = Math.hypot(q.x - e[0], q.z - e[2]); if (dq > (sh ? 25 : 45 * (BC.farMul || 1) * Math.max(0.6, Math.min(1, BC.farDyn || 1))) || (q.lesson && (dq > 11 || sh)) || (sh && (q.gym || (W.inFoot && W.inFoot(q.x, q.z)))) || Math.abs(q.y - e[1]) > 6 || !R.inView(q.x, q.y + 1, q.z, 1.5)) continue; cand.push([dq, q]); }
+    for (var i = 0; i < LIFE.length; i++) { var q = LIFE[i]; if (q.hide || q.zh) continue; var dq = Math.hypot(q.x - e[0], q.z - e[2]); if (dq > (sh ? 25 : 45 * (BC.farMul || 1) * Math.max(0.6, Math.min(1, BC.farDyn || 1))) || (q.lesson && (dq > 11 || sh)) || (sh && (q.gym || (W.inFoot && W.inFoot(q.x, q.z)))) || Math.abs(q.y - e[1]) > 6 || !R.inView(q.x, q.y + 1, q.z, 1.5)) continue; cand.push([dq, q]); }
     cand.sort(function (a, b) { return a[0] - b[0]; }); var shown = 0;
     cand.forEach(function (cq) { var p = cq[1]; if (shown >= MAXN || (BC.seeChar && !BC.seeChar(p, e))) return; shown++; if (!sh) p._drT = T;   // (v262: drawn just now - its name tag and its chatter go only with a pupil you can see)   // (v237: not through walls)
       var wv = p.hand && Math.sin(T * 0.23 + p.seed) > 0.8 ? 1 : 0, talk = p.chat > T || p.say > T || (!!p.talk && !p.conv && Math.sin(T * 0.7 + p.seed) > 0.3);

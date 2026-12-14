@@ -112,7 +112,7 @@
     // (v304: only people who are really there - not the players and spectators of a game that is off while malware is about the
     //  pitch, nor anyone js/day.js has sent home; not the story's objects or THE GLITCH, nor a character not about just now)
     var L = BC.life && BC.life.list ? BC.life.list() : [];
-    for (var i = 0; i < L.length; i++) if (!L[i].hide && near(L[i])) return true;
+    for (var i = 0; i < L.length; i++) if (!L[i].hide && !L[i].zh && near(L[i])) return true;
     var N = A.people ? A.people() : [], vis = BC.game && BC.game.npcVisible;
     for (var j = 0; j < N.length; j++) { var n = N[j]; if (n.kind === 'robot' || n.kind === 'boss' || n.object || n.hidden || (vis && !vis(n))) continue; if (near(n)) return true; }
     return false;
@@ -422,7 +422,7 @@
     if (inTown(p.x, p.z, 0) && g.hp < maxHp()) g.hp = Math.min(maxHp(), g.hp + 25 * dt);
     // held attacks
     var w = WBY[g.wpn];
-    atk.beam = null; holsterTick(dt);
+    atk.beam = null; holsterTick(dt); if (!(update._gt > T() - 0.25)) { update._gt = T(); gloomTick(); }
     if (playing && atk.held && !HOL.on) {
       if (w.kind === 'beam' && !(atk.lock > 0 && atk.lockW === w.id)) beam(w, dt);
       else if (w.kind === 'shot') attack();
@@ -571,12 +571,52 @@
   function floater(x, y, z, txt, col, sc) { floaters.push({ x: x, y: y, z: z, txt: txt, col: col, sc: sc || 1, age: 0 }); }
 
   // ---------------- drawing (3D) ----------------
+  // (v307) an area the malware holds looks it: the ground blighted - dark rot spreading over it, cracks of sick magenta light pulsing
+  //  in it - litter blown about and things knocked over, nobody about (js/life.js, js/play.js), and in it the air dark and bruised (a
+  //  tint over the view, deepest inside its ring). Cleared, it all lifts: the ground clean, the litter gone, the light back
+  function blightOf(z, zi) { if (z.blight) return z.blight; var B = z.blight = { spots: [], cracks: [], litter: [] }, k = 0;
+    function rr() { k++; var v = Math.sin((zi + 1) * 91.7 + k * 12.9898) * 43758.5453; return v - Math.floor(v); }
+    function ok(x, zz) { return !(A.W.inside && A.W.inside(x, zz, 0.5)) && !wet(x, zz, 1.0) && !onRoad(x, zz, 1.0); }   // (on the grass and the yards, not the roads and paths)
+    function gy(x, zz, r) { var y = A.W.groundAt(x, zz); for (var q = 0; q < 6; q++) y = Math.max(y, A.W.groundAt(x + Math.cos(q) * r, zz + Math.sin(q) * r)); return y; }
+    var R1 = z.r1 + 5, n = Math.round(z.r1 * 1.5);
+    for (var i = 0, nc = 0; i < n * 3 && nc < n; i++) { var a = rr() * 6.283, d = Math.sqrt(rr()) * R1, x = z.cx + Math.cos(a) * d, zz = z.cz + Math.sin(a) * d, r = 0.9 + rr() * 1.6; if (!ok(x, zz)) continue; nc++;
+      for (var sb = 0, ns = 3 + Math.floor(rr() * 3); sb < ns; sb++) { var sa = rr() * 6.283, sd = rr() * r * 0.7, sx = x + Math.cos(sa) * sd, sz = zz + Math.sin(sa) * sd, sr = r * (0.3 + rr() * 0.45); if (!ok(sx, sz)) continue;   // (a blot of rot: a few patches run together, ragged at the edge)
+        B.spots.push([sx, gy(sx, sz, sr * 0.8) + 0.01 + sb * 0.003, sz, sr, rr() * 3, Math.floor(rr() * 5), 0.55 + rr() * 0.6]); } }
+    for (i = 0; i < n * 2 && B.cracks.length < Math.round(n * 0.6); i++) { var a2 = rr() * 6.283, d2 = Math.sqrt(rr()) * z.r1, x2 = z.cx + Math.cos(a2) * d2, z2 = z.cz + Math.sin(a2) * d2, L = 1.2 + rr() * 2.6; if (!ok(x2, z2)) continue;
+      B.cracks.push([x2, gy(x2, z2, L / 2) + 0.03, z2, L, rr() * 3.14, rr() * 6]); }
+    for (i = 0; i < 40 && B.litter.length < 14; i++) { var a3 = rr() * 6.283, d3 = Math.sqrt(rr()) * z.r1, x3 = z.cx + Math.cos(a3) * d3, z3 = z.cz + Math.sin(a3) * d3; if (!ok(x3, z3)) continue;
+      B.litter.push([x3, A.W.groundAt(x3, z3), z3, rr() * 6.28, B.litter.length % 7]); }
+    return B; }
+  function drawBlight(sh) { if (sh) return; var R = A.R, M4 = BC.M4, mc = R.meshCache, cyl = mc.cyl, box = mc.box, rb = mc.rbox || box, cone = mc.cone; if (!cyl || !box) return;
+    var ex = A.cam.eye[0], ez = A.cam.eye[2], t = T();
+    zones.forEach(function (z, zi) { if (z.secured || Math.abs(z.cx - ex) > z.r1 + 140 || Math.abs(z.cz - ez) > z.r1 + 140) return; var B = blightOf(z, zi);
+      var RC = [[0.2, 0.17, 0.11], [0.29, 0.26, 0.15], [0.16, 0.12, 0.16], [0.12, 0.11, 0.09], [0.36, 0.33, 0.18]];   // (dead earth, withered grass, a bruised purple, soot, straw)
+      B.spots.forEach(function (q) { if (Math.abs(q[0] - ex) > 90 || Math.abs(q[2] - ez) > 90) return; R.draw(cyl, M4.trs(q[0], q[1], q[2], q[4], q[3] * 2, 0.02, q[3] * 2 * q[6]), RC[q[5]], 0); });
+      var pu = 0.55 + 0.45 * Math.sin(t * 2.2 + zi);
+      B.cracks.forEach(function (q) { if (Math.abs(q[0] - ex) > 70 || Math.abs(q[2] - ez) > 70) return; var p2 = 0.5 + 0.5 * Math.sin(t * 2.6 + q[5]);
+        R.draw(box, M4.trs(q[0], q[1], q[2], q[4], q[3], 0.02, 0.07), [0.85, 0.12, 0.62], 0.4 + 0.9 * p2 * pu);
+        R.draw(box, M4.trs(q[0] + Math.cos(q[4]) * q[3] * 0.3, q[1], q[2] - Math.sin(q[4]) * q[3] * 0.3, q[4] + 0.7, q[3] * 0.45, 0.02, 0.05), [0.6, 0.1, 0.85], 0.3 + 0.7 * p2); });
+      B.litter.forEach(function (q) { if (Math.abs(q[0] - ex) > 60 || Math.abs(q[2] - ez) > 60) return; var k = q[4], y = q[1];
+        if (k < 3) R.draw(box, M4.trs(q[0], y + 0.01, q[2], q[3], 0.22, 0.008, 0.3), [0.86, 0.84, 0.78], 0);                                   // (a sheet of paper)
+        else if (k === 3) R.draw(cyl, M4.trs(q[0], y + 0.05, q[2], q[3], 0.1, 0.12, 0.1, Math.PI / 2), [0.75, 0.15, 0.15], 0);                 // (a can, on its side)
+        else if (k === 4) { R.draw(cyl, M4.trs(q[0], y + 0.24, q[2], q[3], 0.48, 0.62, 0.48, Math.PI / 2), [0.18, 0.2, 0.22], 0);             // (a bin knocked over, its rubbish spilt)
+          for (var j = 0; j < 4; j++) R.draw(box, M4.trs(q[0] + Math.cos(q[3] + j) * (0.5 + j * 0.15), y + 0.02, q[2] - Math.sin(q[3] + j) * (0.5 + j * 0.15), q[3] + j, 0.18, 0.03, 0.14), j % 2 ? [0.82, 0.8, 0.74] : [0.3, 0.45, 0.25], 0); }
+        else if (k === 5 && cone) R.draw(cone, M4.trs(q[0], y + 0.16, q[2], q[3], 0.32, 0.55, 0.32, Math.PI / 2), [1, 0.45, 0.08], 0);       // (a traffic cone knocked flat)
+        else R.draw(box, M4.trs(q[0], y + 0.02, q[2], q[3], 0.5, 0.04, 0.35), [0.45, 0.33, 0.2], 0); });                                     // (a flattened cardboard box)
+    }); }
+  var GLOOM = null;
+  function gloomTick() { if (!GLOOM) { var cv = document.getElementById('c'); if (!cv || !cv.parentNode) return; GLOOM = document.createElement('div'); GLOOM.id = 'gloom';
+      GLOOM.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .8s;background:radial-gradient(ellipse at 50% 45%, rgba(40,10,55,.32) 0%, rgba(22,4,32,.55) 55%, rgba(6,0,12,.85) 100%)';
+      cv.parentNode.insertBefore(GLOOM, cv.nextSibling); }
+    var p = A.player, k = 0; if (p && A.mode() !== 'off' && !(A.W.inside && A.W.inside(p.x, p.z, 0))) zones.forEach(function (z) { if (z.secured) return; var d = Math.hypot(z.cx - p.x, z.cz - p.z); k = Math.max(k, Math.min(1, Math.max(0, (z.r1 + 30 - d) / 30))); });
+    var o = (0.75 * k).toFixed(2); if (GLOOM.style.opacity !== o) GLOOM.style.opacity = o; }
   function draw(sh) {
     // (v181: the malware in the characters' toy materials - cartoon-lit gloss shells, polished trims - whatever the world's style)
     var ED = function (mesh, m, col, glow, mat) { A.R.draw(mesh, m, col, glow, mat === 9 ? 29 : (mat === undefined || mat === 0 || mat === 3) ? 28 : mat); };
     var g = G(); if (!g) return;
     var R = A.R, M4 = BC.M4, mc = R.meshCache, sph = mc.sphere, box = mc.box, rb = mc.rbox || box, oct = mc.octa, tor = mc.torus, cyl = mc.cyl, cone = mc.cone, t = T();
     var ex = A.cam.eye[0], ez = A.cam.eye[2], lim = sh ? 40 : 80;
+    drawBlight(sh);
     // the zones' network nodes: a grey mast with its device on top and a status light - green, amber while under attack, red infected
     zones.forEach(function (z) { var n = z.node; if (!n || Math.abs(n.x - ex) > 120 || Math.abs(n.z - ez) > 120) return;
       var y0 = n.y, att = !z.secured && !n.inf && zoneAlive(z) > 0, col = n.inf ? [1, 0.2, 0.25] : att ? [1, 0.7, 0.15] : [0.25, 1, 0.6], pulse = n.inf || att ? 0.6 + 0.4 * Math.sin(t * 6) : 0.8;

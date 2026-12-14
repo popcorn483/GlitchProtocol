@@ -55,7 +55,7 @@
       win: function () { reward(20, 5); return 'Out in good time - everyone accounted for. +20 XP'; } },
     lost: { out: false, title: '🎧 Lost property', len: 180,
       can: function () { return inside(me.x, me.z) && BC.life && BC.life.list().some(function (p) { return p.R && inside(p.hx, p.hz); }); },
-      start: function (E) { var L = BC.life.list().filter(function (p) { return p.R && !p.sit && !p.hide && inside(p.hx, p.hz) && Math.hypot(p.hx - me.x, p.hz - me.z) > 14 && Math.hypot(p.hx - me.x, p.hz - me.z) < 70; }); if (!L.length) return false;
+      start: function (E) { var L = BC.life.list().filter(function (p) { return p.R && !p.sit && !p.hide && !p.zh && inside(p.hx, p.hz) && Math.hypot(p.hx - me.x, p.hz - me.z) > 14 && Math.hypot(p.hx - me.x, p.hz - me.z) < 70; }); if (!L.length) return false;
         var h = pick(L), a = Math.random() * 6.283, x = h.hx + Math.sin(a) * rnd(1, 4), z = h.hz + Math.cos(a) * rnd(1, 4), y = RP.floorUnder(x, z, h.y + 0.6, 0.15); if (Math.abs(y - h.y) > 0.4) { x = h.hx; z = h.hz; y = h.y; }
         var owner = BC.lifeName ? BC.lifeName(h, BC.life.list().indexOf(h)) : 'A pupil', thing = pick(['AirPods', 'calculator', 'lunch card', 'USB stick', 'PE bag', 'pencil case', 'phone', 'library book']);
         var zn = BC.zoneAt ? BC.zoneAt(x, y + 0.1, z) : null, where = zn && zn.dept ? 'near ' + zn.dept.name : 'in one of the corridors';

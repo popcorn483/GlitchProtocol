@@ -371,7 +371,7 @@
         for (var i = 0; i < L.length; i++) { var o = L[i], d = Math.hypot(o.x - m.x, o.z - m.z); if (d > o.r || Math.abs(o.y - m.y) > 1.4 + HY) continue; var sc = S(o.x, o.z, d) + (o.cs ? 0.6 : 0.25); if (sc >= bdist) continue;
           if (o.n && (m.x - o.x) * o.n[0] + (m.z - o.z) * o.n[1] < -0.35) continue; if (o.cond && !o.cond()) continue; best = o; bdist = sc; } }
       var LF = BC.life && BC.life.list ? BC.life.list() : [];
-      for (var k = 0; k < LF.length; k++) { var p = LF[k], dp = Math.hypot(p.x - m.x, p.z - m.z), sp = S(p.x, p.z, dp) + 0.1; if (dp < 1.9 && sp < bdist && Math.abs(p.y - m.y) < 1.2) { best = p._ix || (p._ix = { id: 'pupil' + k, p: p, label: function (o2) { return '💬 Chat to ' + BC.lifeName(o2.p, LF.indexOf(o2.p)); }, act: pupilAct }); bdist = sp; } }
+      for (var k = 0; k < LF.length; k++) { var p = LF[k]; if (p.hide || p.zh) continue; var dp = Math.hypot(p.x - m.x, p.z - m.z), sp = S(p.x, p.z, dp) + 0.1; if (dp < 1.9 && sp < bdist && Math.abs(p.y - m.y) < 1.2) { best = p._ix || (p._ix = { id: 'pupil' + k, p: p, label: function (o2) { return '💬 Chat to ' + BC.lifeName(o2.p, LF.indexOf(o2.p)); }, act: pupilAct }); bdist = sp; } }
       return best ? { o: best, d: bdist, label: typeof best.label === 'function' ? best.label(best) : best.label } : null; },
     use: function (o) { var F = flags(); F.ixu = F.ixu || {}; var k = String(o.id).replace(/\d+$/, '') + ':' + o.id; if (!F.ixu[k]) { F.ixu[k] = 1; if (Object.keys(F.ixu).length >= 25 && BC.game && BC.game.achieve) BC.game.achieve('regular'); }
       o.act(o); },

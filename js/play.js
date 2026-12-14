@@ -927,6 +927,7 @@
   function pendingAll(id) { if (!G) return []; return activeQuests().filter(function (Q) { var s = stepOf(Q); return s && s.npc === id; }); }
   function pendingFor(id) { if (!G) return null; var list = activeQuests(); for (var i = 0; i < list.length; i++) { var s = stepOf(list[i]); if (s && s.npc === id) return list[i]; } return null; }
   function npcVisible(n) { if (n.kind === 'pupil' && !n.named) return false;   // (only pupils named from the CTF's list)
+    if (n.kind !== 'boss' && !n.object && BC.zoneHeld && BC.zoneHeld(n.x, n.z, 12)) return false;   // (v307: nobody stands about in an area the malware still holds - they come back when it is cleared)
     if (!G) return true; if (n.id === 'glitch') return !done('f_boss') && done('f_climb'); if (n.id === 'ada') return done('f_boss'); if (n.id === 'bandit' || n.id === 'proxy') return done('c_cipher'); if (n.vis) return !!n.vis({ G: G, done: done, qs: qs, day: BC.day }); return true; }
   function npc(id) { return NPCS.filter(function (n) { return n.id === id; })[0]; }
 
@@ -2143,10 +2144,10 @@
     // (v305: the squads' running drill is gone - lines of players running up and down the pitches beside the matches; the pitches
     //  have their real matches, js/life.js)
     void drill; void PIT;
-    riverLife(R, shadow, e, vis);
+    riverLife(R, shadow, e, vis); if (!shadow) clubState(); clubLife(R, shadow, e, vis);
     // the crew: out of the boat shed, down the hard standing and the gangway to the pontoon with the boat on their shoulders, the boat
     //  lowered to the water and lifted again, and back up to the shed (a 90 s round)
-    if (SP.yf && Math.hypot(144 - e[0], 55 - e[2]) < 110 && quietAt(144, 55, 60)) {
+    if (SP.yf && Math.hypot(144 - e[0], 55 - e[2]) < 110 && clubOpen() && quietAt(144, 55, 60)) {
       var PATH = [[5.0, 20], [6.0, 8], [7.0, -5], [9.45, -4.2], [9.45, 3.5], [9.45, 14]].map(function (q) { return SP.yf(q[0], q[1]); });   // (v190: the yard as the aerial has it - js/estate.js YARD)
       var LEN = [0]; for (var i = 1; i < PATH.length; i++) LEN.push(LEN[i - 1] + Math.hypot(PATH[i][0] - PATH[i - 1][0], PATH[i][1] - PATH[i - 1][1]));
       var TOT = LEN[LEN.length - 1];
@@ -2198,6 +2199,48 @@
     if (C && C.zones) ok = !C.zones().some(function (zn) { return zn && !zn.secured && Math.hypot(zn.cx - x, zn.cz - z) - (zn.r1 || 0) < r; });
     if (ok && C && C.enemies) ok = !C.enemies().some(function (en) { return en && en.alive && Math.abs(en.x - x) < r && Math.abs(en.z - z) < r && Math.hypot(en.x - x, en.z - z) < r; });
     return (QA.c[k] = ok); }
+  // (v306) the Boat Club: shut while the malware holds the shore - the clubhouse's two doors locked, the boat shed's roller door down,
+  //  nobody about; clearing the Boat Club Shore opens it all and the club comes back to life: the crew carrying the eight down, the
+  //  eight on the lough, rowers on the ergs with their coach, members in the clubroom upstairs
+  var CLUB = { made: false, doors: [], cols: [], shutCol: null, open: null, msgT: 0, looks: null, areas: [] };
+  function zoneSecured(name) { if (!G || G.malware === 'off') return true; var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : []; var z = Z.filter(function (q) { return q.name === name; })[0]; return !z || !!z.secured; }
+  function clubOpen() { return zoneSecured('Boat Club Shore'); }
+  function clubFrame(H) { var c = Math.cos(H.a), sn = Math.sin(H.a); return function (lx, lz) { return [H.x + lx * c + lz * sn, H.z - lx * sn + lz * c]; }; }
+  // (v307) the buildings out in the grounds shut while their area is held: the Boat Club (its clubhouse doors and the boat shed's
+  //  roller door) till the Boat Club Shore is cleared, the rugby pavilion's doors till the Rugby Pitches are
+  function clubSetup() { if (CLUB.made) return; var H = BC.BOAT_CLUBHOUSE; if (!H || !W.doors || !W.doors.list || !W.cols) return; CLUB.made = true;
+    function lockDoors(list, y, area) { list.forEach(function (q) { var d = { x: q.at[0], z: q.at[1], y: y, a: q.a, len: q.len, t: 0, locked: true, club: true }; W.doors.list.push(d); area.doors.push(d);
+      var c = W.cols.add(d.x, d.z, d.len / 2 + 0.05, 0.1, d.a, d.y - 0.1, d.y + 2.3, 1); c.game = true; area.cols.push(c); }); }
+    var A1 = { zone: 'Boat Club Shore', what: 'The Boat Club', doors: [], cols: [], open: null }; lockDoors(H.doors, H.y + 0.1, A1); CLUB.areas.push(A1); CLUB.doors = A1.doors;
+    var S = BC.BOAT_SHED; if (S) { var Fs = clubFrame(S), sc = Fs(0, -S.hl - 0.05); CLUB.shut = { x: sc[0], z: sc[1], y: S.y, a: S.a, w: 2 * S.hw - 1.2 }; CLUB.shutCol = W.cols.add(sc[0], sc[1], S.hw - 0.6, 0.1, S.a, S.y - 0.2, S.y + 3.5, 1); CLUB.shutCol.game = true; A1.cols.push(CLUB.shutCol); A1.shut = CLUB.shut; }
+    if (BC.PAVILION) { var A2 = { zone: 'Rugby Pitches', what: 'The rugby pavilion', doors: [], cols: [], open: null }; lockDoors(BC.PAVILION.doors, BC.PAVILION.y, A2); CLUB.areas.push(A2); } }
+  function clubState() { clubSetup(); if (!CLUB.made) return;
+    CLUB.areas.forEach(function (A) { var o = zoneSecured(A.zone);
+      if (o !== A.open) { A.open = o; A.doors.forEach(function (d) { d.locked = !o; d.t = 0; }); A.cols.forEach(function (c) { c.off = o; });
+        if (o && G && A.seenShut && BC.game && BC.game.toast) BC.game.toast('🔓 <b>' + A.what + ' is open again</b><small>The area is clear of malware - people are coming back.</small>', 4200); if (!o) A.seenShut = 1; }
+      if (!o) { var near = A.doors.some(function (d) { return Math.hypot(d.x - me.x, d.z - me.z) < 1.8 && Math.abs(d.y - me.y) < 1.5; }) || (A.shut && Math.hypot(A.shut.x - me.x, A.shut.z - me.z) < 5.2 && Math.abs(A.shut.y - me.y) < 2);
+        if (near && Date.now() - CLUB.msgT > 8000) { CLUB.msgT = Date.now(); toast('🔒 <b>' + A.what + ' is shut</b><small>Malware has taken over this area. Clear the ' + A.zone + ' to open it.</small>', 4200); } } });
+    CLUB.open = CLUB.areas[0] ? CLUB.areas[0].open : true; }
+  function clubLife(R, shadow, e, vis) {
+    if (!CLUB.made) return; var S = CLUB.shut;
+    if (!CLUB.open && S && Math.hypot(S.x - e[0], S.z - e[2]) < 120 && R.meshCache.box) {   // the shed's roller door, down
+      R.draw(R.meshCache.box, M4.trs(S.x, S.y + 1.75, S.z, S.a, S.w, 3.5, 0.08), [0.36, 0.39, 0.42], 0);
+      var nx = Math.sin(S.a), nz = Math.cos(S.a); for (var sl = 0; sl < 12; sl++) R.draw(R.meshCache.box, M4.trs(S.x - nx * 0.05, S.y + 0.15 + sl * 0.29, S.z - nz * 0.05, S.a, S.w - 0.04, 0.03, 0.02), [0.27, 0.29, 0.31], 0); }
+    var H = BC.BOAT_CLUBHOUSE; if (!CLUB.open || !H || Math.hypot(H.x - e[0], H.z - e[2]) > 45) return;
+    if (!CLUB.looks) { CLUB.looks = []; for (var i = 0; i < 10; i++) { var l = pupilLook(520 + i); if (!l) { CLUB.looks = null; return; } if (i < 6) { l.c1 = '#13294b'; l.c2 = '#c8202f'; l.c3 = '#13294b'; l.pattern = 'none'; l.skirt = false; } l.back = 'none'; l.hat = 'none'; CLUB.looks.push(l); } }
+    var F = clubFrame(H), y0 = H.y + 0.1, y1 = H.y + H.fl, fwd = H.a + Math.PI / 2, NM = BC.PUPIL_NAMES || [], nb = (BC.PUPIL_NAMED || 0) + 140;
+    function nm(k, alt) { return NM.length ? NM[(nb + k) % NM.length] : alt; }
+    function put(k, lx, lz, yy, pose, ry, label, role) { var q = F(lx, lz); if (!vis(q[0], yy, q[1])) return; BC.Char.draw(R, CLUB.looks[k], pose, q[0], yy, q[1], ry); if (!shadow) scn(q[0], yy, q[1], nm(k, label), role); }
+    // on the ergs: five rowing, out of time with each other; the coach by the whiteboard
+    [[2.0, -4.4], [2.0, -3.0], [-0.6, -3.7], [2.6, 1.6], [2.6, 4.4]].forEach(function (q, k) {
+      put(k, q[0] - 0.15, q[1], y0, Object.assign({ t: T + k * 0.7, seed: 520 + k, seat: 0.22 }, BC.Char.exercise('row', T * (0.9 + k * 0.07) + k * 1.3)), fwd, 'Rower', 'Boat Club · on the ergs'); });
+    put(5, -2.4, -4.6, y0, { t: T, walk: 0, seed: 525, talk: Math.sin(T * 0.8) > 0 }, H.a, 'Coach', 'Boat Club · coach');
+    // upstairs: two on the sofas watching the racing, two at a table by the window, one making tea
+    put(6, -1.6, -3.95, y1, { t: T, seed: 526, sit: true, seat: 0.45, talk: Math.sin(T * 0.5 + 1) > 0.5 }, H.a + Math.PI, 'Member', 'Boat Club · watching the racing');
+    put(7, 1.6, -3.95, y1, { t: T, seed: 527, sit: true, seat: 0.45 }, H.a + Math.PI, 'Member', 'Boat Club · watching the racing');
+    put(8, 4.05, -0.38, y1, { t: T, seed: 528, sit: true, seat: 0.47, talk: Math.sin(T * 0.9) > 0 }, fwd, 'Member', 'Boat Club · clubroom');
+    put(9, 5.55, 0.38, y1, { t: T, seed: 529, sit: true, seat: 0.47, talk: Math.sin(T * 0.9) <= 0 }, fwd + Math.PI, 'Member', 'Boat Club · clubroom');
+  }
   function riverLife(R, shadow, e, vis) {
     if (!CREW2) { CREW2 = []; for (var i = 0; i < 9; i++) { var r = pupilLook(330 + i); if (!r) { CREW2 = null; return; } r.c1 = '#13294b'; r.c2 = '#c8202f'; r.c3 = '#13294b'; r.pattern = 'none'; r.skirt = false; r.back = 'none'; r.hat = i === 8 ? 'cap' : 'none'; r.scale = i === 8 ? 0.78 : 0.88; CREW2.push(r); }
       RUNK = []; for (var j = 0; j < 6; j++) { var q = pupilLook(420 + j); q.c1 = '#c8202f'; q.c2 = '#ffffff'; q.c3 = '#13294b'; q.pattern = 'none'; q.skirt = false; q.back = 'none'; q.hat = j % 3 === 1 ? 'headphones' : 'none'; RUNK.push(q); } }
@@ -2207,7 +2250,7 @@
     if (RL && R.meshCache.rbox) {
       var pp = pingpong(T + 40, 3.4, RL.tot, 14), c = along(RL, pp.s), hd = c[2] + (pp.back ? Math.PI : 0), dx = Math.sin(hd), dz = Math.cos(hd), lx = Math.cos(hd), lz = -Math.sin(hd);
       RIVPOS = [c[0], c[1], hd];
-      if (Math.hypot(c[0] - e[0], c[1] - e[2]) < 150 && quietAt(c[0], c[1], 50)) {
+      if (Math.hypot(c[0] - e[0], c[1] - e[2]) < 150 && clubOpen() && quietAt(c[0], c[1], 50)) {
         var ph = pp.resting ? 0 : T * 26 / 60 * Math.PI * 2, sw = pp.resting ? 0 : Math.sin(ph), inW = Math.cos(ph) > 0;
         if (!shadow) { R.draw(R.meshCache.rbox, M4.trs(c[0], y0 + 0.1, c[1], hd + Math.PI / 2, 17.4, 0.32, 0.56), [0.96, 0.96, 0.93], 0);
           R.draw(R.meshCache.rbox, M4.trs(c[0], y0 + 0.27, c[1], hd + Math.PI / 2, 17.0, 0.03, 0.5), [0.13, 0.16, 0.29], 0);
