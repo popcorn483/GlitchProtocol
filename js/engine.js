@@ -617,13 +617,13 @@
     '  }',
     '  if (uFlat > 0.0 && m != 8.0 && m != 10.0 && m != 22.0) base = mix(base, mix(flat0, base, m == 13.0 ? 0.55 : (m == 12.0 || m == 18.0 || m == 4.0) ? 0.75 : (m == 5.0 || m == 16.0 || m == 19.0 || m == 22.0) ? 0.12 : 0.3), uFlat);',   // (cartoon: clean colours, the patterns only hinted)
     '  if (uPaint > 0.0 && m != 8.0 && m != 10.0 && m != 22.0) { float pk = (m == 5.0 || m == 23.0 || m == 21.0) ? 0.25 : 1.0, pd = n2(vW.xz*0.06 + vW.y*0.05)*0.65 + n2(uv*0.9)*0.35; base *= 1.0 + uPaint*pk*((pd - 0.5)*0.2); base = mix(base, base*vec3(1.04, 1.02, 0.94), uPaint*pk*smoothstep(0.55, 0.8, pd)*0.6); }',   // (indoors - plaster, ceilings, carpet - barely: brushed patches there read as stains)   // (painted: soft patches of warmer and cooler colour, as if brushed)
-    '  if (uWall > 0.0 && m == 5.0 && abs(n.y) < 0.5 && !(p.x > -38.0 && p.x < 21.0 && p.z > -32.6 && p.z < -4.0)) {',   // (the corridors' plastered walls: warm white, a pale grey lower wall, a slim band in each floor's colour)
+    '  if (uWall > 0.0 && m == 5.0 && abs(n.y) < 0.5 && !(p.x > -38.0 && p.x < 21.0 && p.z > -32.6 && p.z < -4.0) && !(p.x > -61.0 && p.x < -49.9 && p.z > -35.7 && p.z < -8.6)) {',   // (v322: nor the Steele Hall - an old house's plain plaster, not a band in mid-air up its double-height walls)   // (the corridors' plastered walls: warm white, a pale grey lower wall, a slim band in each floor's colour)
     '    float hs = mod(p.y + 0.2, 4.15) - 0.2, st = floor((p.y + 0.2) / 4.15);',
     '    vec3 lo = st < -0.5 ? vec3(0.56, 0.66, 0.58) : st < 0.5 ? vec3(0.5, 0.6, 0.7) : vec3(0.74, 0.6, 0.53);',   // (a quiet wayfinding colour for each floor: sage, steel blue, terracotta)
     '    vec3 pc = hs < 0.1 ? vec3(0.42, 0.43, 0.45) : hs < 1.0 ? vec3(0.87, 0.86, 0.83) : hs < 1.06 ? lo : vec3(0.96, 0.95, 0.93);',   // (a grey skirting, a hard-wearing pale grey lower wall, one slim band of the floor's colour, warm white above)
     '    base = mix(base, toLin(pc), uWall); }',
     // (v232) the light indoors gathers less in a room's edges: darker down at the skirting and up under the ceiling, as a real room is
-    '  if (m == 5.0 && abs(n.y) < 0.5) { bool ph0 = p.x > -45.0 && p.x < 25.0 && p.z > -36.0 && p.z < 0.0; float hw = ph0 ? (p.y < 2.81 ? p.y : p.y < 7.58 ? p.y - 2.81 : p.y - 7.58) : mod(p.y + 0.2, 4.15) - 0.2; float chh = ph0 ? (p.y < 2.81 ? 2.81 : 4.6) : 3.9;',
+    '  if (m == 5.0 && abs(n.y) < 0.5) { bool ph0 = p.x > -45.0 && p.x < 25.0 && p.z > -36.0 && p.z < 0.0; bool shH = p.x > -60.6 && p.x < -50.0 && p.z > -27.6 && p.z < -8.6; float hw = shH ? p.y : ph0 ? (p.y < 2.81 ? p.y : p.y < 7.58 ? p.y - 2.81 : p.y - 7.58) : mod(p.y + 0.2, 4.15) - 0.2; float chh = shH ? 9.2 : ph0 ? (p.y < 2.81 ? 2.81 : 4.6) : 3.9;',   // (v322: the Steele Hall one room 9.2 m high)
     '    ao *= mix(0.66, 1.0, smoothstep(0.0, 0.55, hw)) * mix(0.8, 1.0, smoothstep(chh, chh - 0.7, hw)); }',
     '  if (m != 8.0 && m != 10.0 && m != 1.0 && m != 17.0) { float df = smoothstep(140.0, 320.0, length(uCam - vW)); base = mix(base, flat0 * 0.85, df); }',
     '  if (abs(n.y) < 0.5 && m != 8.0) ao *= mix(0.62, 1.0, smoothstep(0.0, 1.4, p.y + 0.02));',

@@ -783,6 +783,12 @@
           return m; }
         // (Portora House's porticoes: the plan draws each column as a little wall; the columns are built with the front instead)
         var WL = L.walls; if (part.id === 'ph' && Math.abs(y - 2.81) < 0.01) WL = porchClip(L.walls);
+        // (v322) the Steele Hall is double height south of its gallery: the upper sheet's line of the gallery front (drawn across the
+        //  hall as a wall, with a doorway and its lintel) and the stubs of the posts on its side walls are not walls standing in the
+        //  hall's air - js/steele.js builds the gallery's front, the posts and the walls' plaster
+        function shVoid(w) { var cx = (w[0] + w[2]) / 2, cz = (w[1] + w[3]) / 2; return part.id === 'sh' && Math.abs(y - 4.15) < 0.05 && cx > -59.7 && cx < -50.9 && cz > -27.62 && cz < -8.9; }
+        WL = WL.filter(function (w) { return !shVoid(w); });
+        if (part.id === 'sh') WL = WL.map(function (w) { return (typeof w[5] === 'string' && /^v286 door into the hall/.test(w[5])) ? [w[0], w[1], -59.6, w[3], w[4], w[5]] : w; });   // (that door closed flush with the hall's wall, not standing out into it)
         // every doorway the plans tag that leads somewhere (a floor, an outside landing or the ground at its level on both sides)
         // is kept clear: the thin lines the drawings put across and beside an opening (frame and threshold lines, door swings
         // drawn as glass) and stubs in its way are left out, and where the tag sits in an uncut wall the opening is cut, with
@@ -980,7 +986,7 @@
               pos = a1; }
             seg(pos, wl, yb, top, EC, EM); return; }
           if (!f) {   // (a wall the drawings mark as inside but with no floor on one side of it is in the outside wall: its finish is the outside's)
-            var wAx = (w[2] - w[0]) >= (w[3] - w[1]), wcx = (w[0] + w[2]) / 2, wcz = (w[1] + w[3]) / 2, wth = Math.min(w[2] - w[0], w[3] - w[1]) / 2 + 0.3;
+            var wAx = (w[2] - w[0]) >= (w[3] - w[1]), wcx = (w[0] + w[2]) / 2, wcz = (w[1] + w[3]) / 2, wth = Math.min(w[2] - w[0], w[3] - w[1]) / 2 + (part.id === 'sh' ? 0.42 : 0.3);   // (v322: the Steele Hall's thick walls - its west door's jambs read as outside wall, in stone in the hall)
             var fl = onAnyFloor;
             if (Math.max(w[2] - w[0], w[3] - w[1]) > 0.4 && !(wAx ? fl(wcx, wcz + wth) && fl(wcx, wcz - wth) : fl(wcx + wth, wcz) && fl(wcx - wth, wcz)) && (wAx ? fl(wcx, wcz + wth) || fl(wcx, wcz - wth) : fl(wcx + wth, wcz) || fl(wcx - wth, wcz))) {
               box(B, w[0], w[1], w[2], w[3], yb, top, EC, EM, true, 1, PRIMS.topSides); return; } }
@@ -1003,7 +1009,7 @@
           });
         });
         // over each door opening (door tags on the plans) the wall carries on above the door head
-        (L.lintels || []).forEach(function (d0) { var hb = typeof d0[4] === 'number' ? d0[4] : 2.15;   // (v267: a lintel may give its own soffit height - the stage's proscenium, the doors onto it)
+        (L.lintels || []).forEach(function (d0) { if (shVoid(d0)) return; var hb = typeof d0[4] === 'number' ? d0[4] : 2.15;   // (v267: a lintel may give its own soffit height - the stage's proscenium, the doors onto it)
           zsplit(d0, 0.3).forEach(function (pc) { var d = pc[0], t2 = pc[1]; if (pc[2]) RAISED.push([d, pc[2]]); if (t2 - (y + hb) <= 0.05) return;
           // (in an outside wall - a wall either side of the opening faces out - the lintel is the outside finish, lined inside)
           var nb = WL.filter(function (w) { return w[4] && w[0] < d[2] + 0.08 && w[2] > d[0] - 0.08 && w[1] < d[3] + 0.08 && w[3] > d[1] - 0.08; })[0], f = nb ? nb[4] : 0, yb = y + hb, t = 0.015;
@@ -2150,6 +2156,7 @@
       nbFacade(cx, cz, b0, b1).forEach(function (f) { if (f[1] - f[0] > 0.002) B.add(BC.P.box(), BC.M4.trs(cx, (f[0] + f[1]) / 2, cz, a, L, f[1] - f[0], T), f[2], f[3]); }); }
     if (BC.SEAL && !/[?&]seal=0/.test(location.search)) BC.SEAL.forEach(function (q) {
       var F = q[0], Hh = q[1], cx = q[2], cz = q[3], L = q[4], T = q[5], a = q[6], gl = q[7], out = q[8], y0 = F - 0.02, y1 = F + Hh;
+      if (F > 4.1 && F < 9 && cx > -59.95 && cx < -50.4 && cz > -27.95 && cz < -8.9) return;   // (v322: no stone piers or jambs in the Steele Hall's air over its floor - js/steele.js plasters its upper walls)
       if (gl && out && Hh > 3) {   // (v276) in an outside wall: a window as the elevations have them - wall to the cill, the glass, a louvre, wall over
         var Tw = Math.max(T, 0.2), M4s = BC.M4; function band(b0, b1, col, mat, th, gls) { (gls ? G : B).add(BC.P.box(), M4s.trs(cx, (b0 + b1) / 2, cz, a, L, b1 - b0, th), col, mat); }
         sealWall(cx, cz, a, L, Tw, y0, F + 0.45, 1); band(F + 0.4, F + 0.45, COL.frame, MT.metal, Tw + 0.04);

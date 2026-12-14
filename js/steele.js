@@ -37,11 +37,11 @@
     [Z0 - 0.12, Z1 + 0.12].forEach(function (z) { for (var y = 11.35; y < YS + RISE; y += 0.2) { var f = (y + 0.1 - YS) / RISE, hw = HW * Math.sqrt(Math.max(0, 1 - f * f)); if (hw > 0.05) bx(CX, y + 0.1, z, hw * 2 + 0.2, 0.21, 0.2, 0, PLASTER, MT.plaster); } });
     [XW, XE].forEach(function (x) { bx(x, YS - 0.1, (Z0 + Z1) / 2, 0.3, 0.2, Z1 - Z0, 0, OAK, MT.wood); });
     // the gallery's front: a panelled timber balustrade along its edge, its handrail, solid to walk into
-    var GZ = -27.55;
-    bx(CX, 4.15 + 0.55, GZ, XE - XW, 1.1, 0.08, 0, PANEL, MT.wood); bx(CX, 4.15 + 1.12, GZ, XE - XW + 0.1, 0.08, 0.16, 0, OAK, MT.wood);
-    for (var q = 0; q < 9; q++) bx(XW + (q + 0.5) * (XE - XW) / 9, 4.15 + 0.55, GZ + 0.05, (XE - XW) / 9 - 0.12, 0.8, 0.02, 0, hex('#9a6a3e'), MT.wood);
-    bx(CX, 4.15 - 0.15, GZ, XE - XW, 0.3, 0.16, 0, OAK, MT.wood);   // (the gallery's edge beam)
-    var gc = cols.add(CX, GZ, (XE - XW) / 2, 0.08, 0, 4.15, 4.15 + 1.15, 8);
+    var GZ = -27.55, GW = -59.786, GE = -50.744, GC = (GW + GE) / 2;   // (v322: wall to wall - the upper sheet's walls stand back from the posts here)
+    bx(GC, 4.15 + 0.55, GZ, GE - GW, 1.1, 0.08, 0, PANEL, MT.wood); bx(GC, 4.15 + 1.12, GZ, GE - GW, 0.08, 0.16, 0, OAK, MT.wood);
+    for (var q = 0; q < 9; q++) bx(GW + (q + 0.5) * (GE - GW) / 9, 4.15 + 0.55, GZ + 0.05, (GE - GW) / 9 - 0.12, 0.8, 0.02, 0, hex('#9a6a3e'), MT.wood);
+    bx(GC, 4.15 - 0.15, GZ, GE - GW, 0.3, 0.16, 0, OAK, MT.wood);   // (the gallery's edge beam)
+    var gc = cols.add(GC, GZ, (GE - GW) / 2 + 0.05, 0.08, 0, 4.15, 4.15 + 1.15, 8);
     // the gallery's benches, in rows
     for (var r = 0; r < 4; r++) { var bz = -28.6 - r * 1.0; bx(CX, 4.15 + 0.22, bz, XE - XW - 1.6, 0.06, 0.4, 0, OAK, MT.wood); bx(CX, 4.15 + 0.5, bz - 0.2, XE - XW - 1.6, 0.5, 0.05, 0, OAK, MT.wood);
       cols.add(CX, bz, (XE - XW - 1.6) / 2, 0.22, 0, 4.15, 4.15 + 0.45, 7); }
@@ -58,11 +58,27 @@
     [SX0 + 0.6, SX1 - 0.6].forEach(function (x) { bx(x, SH + 2.6, SZ + 0.4, 1.0, 5.2, 0.2, 0, RED, MT.paint); });
     bx((SX0 + SX1) / 2, SH + 5.3, SZ + 0.3, SX1 - SX0, 0.6, 0.2, 0, RED, MT.paint);   // (the pelmet)
     // a panelled dado round the hall, and the honour boards (names painted in gold) between the windows
-    [[XW + 0.04, 1], [XE - 0.04, -1]].forEach(function (e) { for (var zz = -26.9; zz < SZ - 0.4; zz += 1.2) { bx(e[0], 0.6, zz + 0.6, 0.03, 1.2, 1.15, 0, PANEL, MT.wood); }
-      bx(e[0] + e[1] * 0.02, 1.22, (-26.9 + SZ) / 2, 0.06, 0.06, SZ + 26.9, 0, OAK, MT.wood);
-      [-24.6, -18.6].forEach(function (zb) { bx(e[0] + e[1] * 0.02, 2.9, zb, 0.04, 1.9, 1.5, 0, BOARD, MT.wood);
-        for (var ln = 0; ln < 8; ln++) bx(e[0] + e[1] * 0.045, 3.6 - ln * 0.19, zb, 0.005, 0.05, 1.1 - (ln % 3) * 0.15, 0, GOLD, MT.paint);
-        bx(e[0] + e[1] * 0.045, 3.75, zb, 0.005, 0.1, 1.3, 0, GOLD, MT.paint); }); });
+    // (v322: on the walls' own faces - the lower storey's walls stand 0.2 m back from the line of the roof's posts - broken at the
+    //  windows and the west door, not run across them; the boards hung where there is wall, clear of every window)
+    function fb(x0, x1, y0, y1, z0, z1, col, mat) { B.add(P.box(), M4.trs((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0, x1 - x0, y1 - y0, z1 - z0), col, mat); }
+    var SIDES = [{ f: -59.786, s: 1, runs: [[-29.1, -29.126], [-27.704, -22.42], [-18.864, -15.427], [-14.327, SZ - 0.9]], boards: [-25.0, -17.1] },
+      { f: -50.744, s: -1, runs: [[-29.1, -28.974], [-27.602, -22.42], [-19.017, -14.648]], boards: [-25.0, -16.8] }];
+    SIDES.forEach(function (e) { var f = e.f, sg = e.s;
+      e.runs.forEach(function (r) { var z0 = Math.max(r[0], -29.1), z1 = r[1]; if (z1 - z0 < 0.3) return; var n = Math.max(1, Math.round((z1 - z0) / 1.2)), pw = (z1 - z0) / n;
+        for (var k = 0; k < n; k++) bx(f + sg * 0.015, 0.6, z0 + (k + 0.5) * pw, 0.03, 1.2, pw - 0.05, 0, PANEL, MT.wood);
+        bx(f + sg * 0.03, 1.22, (z0 + z1) / 2, 0.06, 0.06, z1 - z0, 0, OAK, MT.wood);
+        bx(f + sg * 0.02, 0.06, (z0 + z1) / 2, 0.04, 0.12, z1 - z0, 0, OAK, MT.wood); });
+      e.boards.forEach(function (zb) { bx(f + sg * 0.02, 2.9, zb, 0.04, 1.9, 1.5, 0, BOARD, MT.wood);
+        for (var ln = 0; ln < 8; ln++) bx(f + sg * 0.045, 3.6 - ln * 0.19, zb, 0.005, 0.05, 1.1 - (ln % 3) * 0.15, 0, GOLD, MT.paint);
+        bx(f + sg * 0.045, 3.75, zb, 0.005, 0.1, 1.3, 0, GOLD, MT.paint); });
+      // the upper wall, south of the gallery, plastered flush from the gallery's floor to the wall plate (the upper sheet's wall stands
+      //  0.2 m further in than the lower one's, stepped at its posts: one plain face, the posts in front of it), and a moulded string
+      //  course along the step at the gallery's floor, so nothing is left open underneath
+      var fi = sg > 0 ? -59.555 : -50.975;
+      fb(Math.min(f, fi), Math.max(f, fi), 4.15, YS - 0.1, -27.55, -9.4, PLASTER, MT.plaster);
+      fb(Math.min(f - sg * 0.02, fi + sg * 0.06), Math.max(f - sg * 0.02, fi + sg * 0.06), 4.02, 4.26, -27.55, -9.4, PLASTER, MT.plaster);
+      fb(Math.min(f, fi + sg * 0.1), Math.max(f, fi + sg * 0.1), 4.26, 4.32, -27.55, -9.4, PLASTER, MT.plaster);
+      fb(Math.min(f, fi + sg * 0.03), Math.max(f, fi + sg * 0.03), 3.94, 4.02, -27.55, -9.4, PLASTER, MT.plaster); });
   };
   // roller-shutter doors where the sheets draw them (the levels' 'shutters': [x0, z0, x1, z1] in the part's frame), shut: a ribbed
   //  steel curtain the height of the opening with its box over it, solid
