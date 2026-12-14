@@ -795,8 +795,14 @@
           if (part.id === 'ph' && (lz > -5.8 || (lz > -9.4 && ((lx > -27.69 && lx < -20.83) || (lx > 4.27 && lx < 10.51))))) return false;   // (in front of the front wall, and the porticoes)
           if (onAnyFloor(lx, lz) || stairAt(L, [lx - 0.01, lz - 0.01, lx + 0.01, lz + 0.01])) return true;
           return part.levels.some(function (M) { return (M.floor || []).some(function (f) { return lx > f[0] && lx < f[2] && lz > f[1] && lz < f[3]; }); }); }
-        function faces4(w) { var cx = (w[0] + w[2]) / 2, cz = (w[1] + w[3]) / 2;
-          return { px: inBldg(w[2] + 0.35, cz), nx: inBldg(w[0] - 0.35, cz), pz: inBldg(cx, w[3] + 0.35), nz: inBldg(cx, w[1] - 0.35) }; }
+        function faces4(w) { var cx = (w[0] + w[2]) / 2, cz = (w[1] + w[3]) / 2, IB = inBldg;
+          // (v289: Portora House's top storey - only its own rooms are inside, and a face looking into a window's opening is the
+          //  window's plastered reveal, not stone)
+          if (part.id === 'ph' && y > 12) IB = function (lx, lz) { return (L.glass || []).concat(L.doors || []).some(function (g) { return lx > g[0] - 0.05 && lx < g[2] + 0.05 && lz > g[1] - 0.05 && lz < g[3] + 0.05; }) ||
+            (L.floor || []).some(function (f) { return lx > f[0] && lx < f[2] && lz > f[1] && lz < f[3]; }) || stairAt(L, [lx - 0.01, lz - 0.01, lx + 0.01, lz + 0.01]); };
+          if (IB !== inBldg) { var any = function (f) { return [0.2, 0.5, 0.8].some(f); }, X = function (u) { return w[0] + (w[2] - w[0]) * u; }, Z = function (u) { return w[1] + (w[3] - w[1]) * u; };
+            return { px: any(function (u) { return IB(w[2] + 0.35, Z(u)); }), nx: any(function (u) { return IB(w[0] - 0.35, Z(u)); }), pz: any(function (u) { return IB(X(u), w[3] + 0.35); }), nz: any(function (u) { return IB(X(u), w[1] - 0.35); }) }; }
+          return { px: IB(w[2] + 0.35, cz), nx: IB(w[0] - 0.35, cz), pz: IB(cx, w[3] + 0.35), nz: IB(cx, w[1] - 0.35) }; }
         function faceFix(w, f) {
           var al = (w[2] - w[0]) >= (w[3] - w[1]), th = (al ? w[3] - w[1] : w[2] - w[0]) / 2 + 0.35, cx = (w[0] + w[2]) / 2, cz = (w[1] + w[3]) / 2, np = 0, nm = 0;
           function ins(lx, lz) { return onAnyFloor(lx, lz) || stairAt(L, [lx - 0.01, lz - 0.01, lx + 0.01, lz + 0.01]); }
@@ -1061,13 +1067,19 @@
           var cz0 = vert ? g[1] : (g[1] + g[3]) / 2 - 0.03, cz1 = vert ? g[3] : (g[1] + g[3]) / 2 + 0.03;
           var big = Math.max(g[2] - g[0], g[3] - g[1]) > 0.25;
           var outside = g[4] === 1, PC = outside ? EC : COL.plaster, PM = outside ? EM : MT.plaster;
-          if (top - head > 0.05) box(B, g[0], g[1], g[2], g[3], head, top, PC, PM, false, 0, PRIMS.topSides);
+          // (v289) an old house's wall over and under its window: plastered on the room's side, its stone only on the outside face
+          var oldSkin = outside && part.kind !== 'nb' ? (function () { var onFl = function (x, z) { return L.floor.some(function (f) { return x > f[0] && x < f[2] && z > f[1] && z < f[3]; }); };
+            var mx = (g[0] + g[2]) / 2, mz = (g[1] + g[3]) / 2, a = vert ? !onFl(g[0] - 0.7, mz) : !onFl(mx, g[1] - 0.7), b2 = vert ? !onFl(g[2] + 0.7, mz) : !onFl(mx, g[3] + 0.7);
+            return a === b2 ? null : (vert ? (b2 ? [g[2], g[1], g[2] + 0.015, g[3]] : [g[0] - 0.015, g[1], g[0], g[3]]) : (b2 ? [g[0], g[3], g[2], g[3] + 0.015] : [g[0], g[1] - 0.015, g[2], g[1]])); })() : null;
+          function wallBit(y0b, y1b) { if (!oldSkin) { box(B, g[0], g[1], g[2], g[3], y0b, y1b, PC, PM, false, 0, PRIMS.topSides); return; }
+            box(B, g[0], g[1], g[2], g[3], y0b, y1b, COL.plaster, MT.plaster, false, 0, PRIMS.topSides); box(B, oldSkin[0], oldSkin[1], oldSkin[2], oldSkin[3], y0b, y1b, EC, EM, false, 0, PRIMS.topSides); }
+          if (top - head > 0.05) wallBit(head, top);
           var sill = part.kind === 'nb' ? (hall ? Math.max(0.9, head - 2.0 - y) : entr ? 0.08 : nbw ? 0.45 : 0.9) : (part.id === 'ph' && y > 12 ? 0.27 : 0.85);   // the old houses' sash windows sit on a sill
           if (gsp) sill = gsp[0];
           if (big && !nbw) { box(B, g[0], g[1], g[2], g[3], y + sill - 0.08, y + sill, COL.frame, MT.metal, false, 0, PRIMS.topSides); box(B, g[0], g[1], g[2], g[3], head - 0.08, head, COL.frame, MT.metal, false, 0, PRIMS.sides); }
           var sb = ZN.length && nearZone(g, 0.6) ? ylow : y;
           if (outside && (li === 0 || !builtBelow(g))) sb = Math.min(sb, tmin(g) - 0.15);   // (down to the ground: no gap under a window)
-          if (sill > 0.1) box(B, g[0], g[1], g[2], g[3], sb, y + sill - (nbw ? 0.05 : big ? 0.08 : 0), PC, PM, false, 0, PRIMS.topSides);   // (v235: up to the metal cill, not through it - their tops and faces coincided and flickered)
+          if (sill > 0.1) wallBit(sb, y + sill - (nbw ? 0.05 : big ? 0.08 : 0));   // (v235: up to the metal cill, not through it - their tops and faces coincided and flickered)
           // (v276) a long run of the drawings' outside glazing is a row of punched windows, as the elevations have them - about 1.9 m of
           //  window to 1.3 m of wall - not one strip of glass from end to end
           var gLen = vert ? g[3] - g[1] : g[2] - g[0];
