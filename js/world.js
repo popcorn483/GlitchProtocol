@@ -75,7 +75,9 @@
   function inRiverWoods(x, z) { return inPolyR(x, z, BC.RIVER_TREES && BC.RIVER_TREES.region); }
   function inLane(x, z) { if (!LTR0) return false; var P = LTR0, ins = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins; return ins; }
   function clsAt(x, z) { if (EG.length && inEG(x, z)) return 0;
- if (z < -330 && inLane(x, z)) return 0; var f = fineAt(x, z); if (f >= 0) return F2O[f]; var i = Math.floor(x - GR.x0), j = Math.floor(z - GR.z0); if (i < 0 || j < 0 || i >= GR.w || j >= GR.h) return 0; return CLS[j * GR.w + i]; }
+ var raw = rawCls(x, z); if (z < -330 && inLane(x, z)) return raw === 3 ? 3 : 0; return raw; }   // (v295: the woods by the lane are grass - but a road the plan carries on into them stays a road: it stopped in a point at their edge)
+  function rawCls(x, z) { var f = fineAt(x, z); if (f >= 0) return F2O[f]; var i = Math.floor(x - GR.x0), j = Math.floor(z - GR.z0); if (i < 0 || j < 0 || i >= GR.w || j >= GR.h) return 0; return CLS[j * GR.w + i]; }
+  function onLaneRoad(x, z) { for (var dx = -1.5; dx <= 1.5; dx += 1.5) for (var dz = -1.5; dz <= 1.5; dz += 1.5) if (z < -330 && inLane(x + dx, z + dz) && rawCls(x + dx, z + dz) === 3) return true; return false; }
   BC.clsAt = function (x, z) { return clsAt(x, z); };   // (v270: the site plan's surface here - js/estate.js joins steps to the paving)
   function waterDist(x, z) {
     // (the river under Portora's sluice deck: the aerial's concrete deck had been read as a bar of land right across the Erne)
@@ -2386,7 +2388,7 @@
     var CAN = null;
     function canopyF(x, z) {
       if (!CAN) { CAN = { x0: -420, z0: -720, w: 470, h: 570, a: new Uint8Array(470 * 570) };
-        GR.trees.filter(function (t) { return !inLane(t[0], t[1]) && !inRiverWoods(t[0], t[1]); }).concat(BC.LANE_TREES ? BC.LANE_TREES.trees : []).concat(BC.RIVER_TREES ? BC.RIVER_TREES.trees : []).forEach(function (t) {
+        GR.trees.filter(function (t) { return !inLane(t[0], t[1]) && !inRiverWoods(t[0], t[1]); }).concat(BC.LANE_TREES ? BC.LANE_TREES.trees.filter(function (t) { return !onLaneRoad(t[0], t[1]); }) : []).concat(BC.RIVER_TREES ? BC.RIVER_TREES.trees : []).forEach(function (t) {
           var r = (t[2] || 3) * 0.85, i0 = Math.floor((t[0] - r - CAN.x0) / 2), i1 = Math.floor((t[0] + r - CAN.x0) / 2), j0 = Math.floor((t[1] - r - CAN.z0) / 2), j1 = Math.floor((t[1] + r - CAN.z0) / 2);
           for (var j = Math.max(0, j0); j <= Math.min(CAN.h - 1, j1); j++) for (var i = Math.max(0, i0); i <= Math.min(CAN.w - 1, i1); i++) {
             var cx = CAN.x0 + i * 2 + 1, cz = CAN.z0 + j * 2 + 1; if ((cx - t[0]) * (cx - t[0]) + (cz - t[1]) * (cz - t[1]) <= r * r) { var k = j * CAN.w + i; if (CAN.a[k] < 255) CAN.a[k]++; } } }); }
@@ -2656,7 +2658,7 @@
     // trees from the site plan: broadleaf trees as the walkthrough shows them (js/trees.js)
     var LT = BC.LANE_TREES;   // (Castle Lane and the playing fields: the trees traced from the aerial photograph instead)
     var RT = BC.RIVER_TREES;   // (and the riverside woods along the towpath, traced from the aerial mosaic: data/river_trees.js)
-    GR.trees.filter(function (t) { return !inLane(t[0], t[1]) && !inRiverWoods(t[0], t[1]); }).concat(LT ? LT.trees : []).concat(RT ? RT.trees : []).forEach(function (t, k) {
+    GR.trees.filter(function (t) { return !inLane(t[0], t[1]) && !inRiverWoods(t[0], t[1]); }).concat(LT ? LT.trees.filter(function (t) { return !onLaneRoad(t[0], t[1]); }) : []).concat(RT ? RT.trees : []).forEach(function (t, k) {
       var x = t[0], z = t[1], s = t[2] || 2, h = groundAt(x, z); if (h < LOUGH + 0.2) return;
       if (BC.BOAT_STEPS && polylineDist(x, z, BC.BOAT_STEPS.line) < BC.BOAT_STEPS.width / 2 + 0.6 + 0.08 * s) return;   // (v196: none on the boat club steps)
       if (BC.BOAT_COMPOUND && BC.BOAT_COMPOUND.inside(x, z)) return;   // (v202: none in the boat compound)
