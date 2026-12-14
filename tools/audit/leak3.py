@@ -5,7 +5,7 @@ from scipy import ndimage as ndi
 from collections import deque
 RES = 0.0254 / 1.5; R2 = RES * 2
 name = sys.argv[1]; MJ = sys.argv[2] if len(sys.argv) > 2 else '/tmp/wa/v249/model3.json'
-Y = {'B1': -4.15, 'L00': 0.0, 'P0': 2.81, 'L01': 4.15, 'P1': 7.58}[name]; X0, X1, Z0, Z1 = -90.0, 75.0, -150.0, 0.0
+Y = {'B1': -4.15, 'L00': 0.0, 'P0': 2.81, 'L01': 4.15, 'P1': 7.58, 'P2': 12.18}[name]; X0, X1, Z0, Z1 = -90.0, 75.0, -150.0, 0.0
 W, H = int((X1 - X0) / R2), int((Z1 - Z0) / R2)
 def p(x, z): return [(x - X0) / R2, (z - Z0) / R2]
 M = json.load(open(MJ)); solid = np.zeros((H, W), np.uint8)

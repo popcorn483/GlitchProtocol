@@ -1142,7 +1142,7 @@
     (BC.__phShut || []).forEach(function (q) { DL.forEach(function (d) { if (Math.abs(d.y - q[2]) < 0.35 && Math.hypot(d.x - q[0], d.z - q[1]) < 0.3) { d.locked = true; d.t = 0; } }); });   // (v286: locked, see world.js)
     // (v286) an upper-floor door that, as built, open straight onto a drop - the east end of Level 01's corridor over the porch roof
     //  (its escape stair is not part of the drawings) - kept locked, a leaf in the way (and Steele Hall's door at gallery height where there is no gallery: walled up, data/school.js)
-    [[24.31, -60.62, 4.15]].forEach(function (q) { DL.forEach(function (d) { if (Math.abs(d.y - q[2]) < 0.35 && Math.hypot(d.x - q[0], d.z - q[1]) < 0.3 && !d.locked) {
+    [[24.31, -60.62, 4.15], [-16.08, -19.68, 12.18]].forEach(function (q) { DL.forEach(function (d) { if (Math.abs(d.y - q[2]) < 0.35 && Math.hypot(d.x - q[0], d.z - q[1]) < 0.3 && !d.locked) {
       d.locked = true; d.t = 0; W.cols.add(d.x, d.z, d.len / 2, 0.06, d.a, d.y, d.y + 2.2, 1); } }); });
     DL.forEach(function (d) { if (d.store || d.slide || d.glass) return; if (OLDH.some(function (b) { return d.x > b[0] && d.x < b[2] && d.z > b[1] && d.z < b[3]; })) return;
       var nx = Math.sin(d.a), nz = Math.cos(d.a);

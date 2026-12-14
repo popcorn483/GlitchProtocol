@@ -1055,14 +1055,14 @@
           var gsp = g.filter(function (v) { return Array.isArray(v) && v.length === 4; })[0] || null;   // (v278: from the elevations)
           if (gsp) { hall = false; entr = false; }
           var nbw = part.kind === 'nb' && !hall && !entr && (top - y > 2.6 || !!gsp);   // (a classroom window, nbWin)
-          var head = part.kind === 'nb' ? (hall ? top - 0.4 : entr ? Math.min(top, y + 3.0) : nbw ? Math.min(top - 0.12, y + 3.75) : Math.min(top, y + 2.75)) : Math.max(y + 2.4, top - 0.75), vert = (g[3] - g[1]) > (g[2] - g[0]);   // tall sash windows in the old houses
+          var head = part.kind === 'nb' ? (hall ? top - 0.4 : entr ? Math.min(top, y + 3.0) : nbw ? Math.min(top - 0.12, y + 3.75) : Math.min(top, y + 2.75)) : (part.id === 'ph' && y > 12 ? y + 2.07 : Math.max(y + 2.4, top - 0.75)), vert = (g[3] - g[1]) > (g[2] - g[0]);   // tall sash windows in the old houses
           if (gsp) head = Math.min(top, y + gsp[3]);
           var cx0 = vert ? (g[0] + g[2]) / 2 - 0.03 : g[0], cx1 = vert ? (g[0] + g[2]) / 2 + 0.03 : g[2];
           var cz0 = vert ? g[1] : (g[1] + g[3]) / 2 - 0.03, cz1 = vert ? g[3] : (g[1] + g[3]) / 2 + 0.03;
           var big = Math.max(g[2] - g[0], g[3] - g[1]) > 0.25;
           var outside = g[4] === 1, PC = outside ? EC : COL.plaster, PM = outside ? EM : MT.plaster;
           if (top - head > 0.05) box(B, g[0], g[1], g[2], g[3], head, top, PC, PM, false, 0, PRIMS.topSides);
-          var sill = part.kind === 'nb' ? (hall ? Math.max(0.9, head - 2.0 - y) : entr ? 0.08 : nbw ? 0.45 : 0.9) : 0.85;   // the old houses' sash windows sit on a sill
+          var sill = part.kind === 'nb' ? (hall ? Math.max(0.9, head - 2.0 - y) : entr ? 0.08 : nbw ? 0.45 : 0.9) : (part.id === 'ph' && y > 12 ? 0.27 : 0.85);   // the old houses' sash windows sit on a sill
           if (gsp) sill = gsp[0];
           if (big && !nbw) { box(B, g[0], g[1], g[2], g[3], y + sill - 0.08, y + sill, COL.frame, MT.metal, false, 0, PRIMS.topSides); box(B, g[0], g[1], g[2], g[3], head - 0.08, head, COL.frame, MT.metal, false, 0, PRIMS.sides); }
           var sb = ZN.length && nearZone(g, 0.6) ? ylow : y;
@@ -1937,6 +1937,7 @@
       var ph = BC.SCHOOL.parts.filter(function (q) { return q.id === 'ph'; })[0], centreBays = [];
       ph.levels.forEach(function (L) {
         var head = Math.max(L.y + 2.4, L.y + L.h - 0.75), sill = L.y + 0.85;
+        if (L.y > 12) { head = L.y + 2.07; sill = L.y + 0.27; }   // (v289: the top storey's short sashes, 1.8 m from 0.27 m up)
         L.glass.forEach(function (g) {
           var w = g[2] - g[0], front = g[3] > FZ - 0.9 && g[1] > FZ - 1.4 && w > g[3] - g[1], recess = g[1] > RZ - 0.9 && g[3] < RZ + 0.4 && w > g[3] - g[1];
           if (front && w > 0.6) {
@@ -1947,7 +1948,7 @@
               [-1, 1].forEach(function (e) { bx(x + e * (w / 2 + 0.25) - 0.15, x + e * (w / 2 + 0.25) + 0.15, head + 0.05, head + 0.75, F0, F0 + 0.45, ARCH, MT.render); });
               bx(g[0] - 0.4, g[2] + 0.4, head + 0.75, head + 1.1, F0, F0 + 0.75, ARCH, MT.render); return;
             }
-            sashW(x, sill, w, head - sill, 3);
+            sashW(x, sill, w, head - sill, L.y > 12 ? 2 : 3);
             if (L.y > 2 && L.y < 3 && inSpan(g, CEN)) {   // ground floor of the centre: a hood on brackets
               centreBays.push([x, w]);
               bx(x - 1.2, x + 1.2, head + 0.3, head + 0.6, F0, F0 + 0.55, ARCH, MT.render);
@@ -1981,8 +1982,10 @@
         });
       });
       // centre: a third storey (above the plans' levels, outside only) with its own row of sashes, quoins, string course, cornice
-      bx(CEN[0], CEN[1], T1, TOPC, BACKC, FZ, STONE, MT.render, 1);
-      centreBays.forEach(function (b) { sashW(b[0], T1 + 0.27, b[1], 1.8, 2); });   // the short top-floor sashes
+      // (v289: the third storey is a storey now - PD28's rooms, data/school.js ph 12.18 - its walls and its short sashes come with it;
+      //  under the hipped roof, its plastered ceiling)
+      B.add(PRIMS.topSides, M4.trs((CEN[0] + CEN[1]) / 2, TOPC + 0.06, (BACKC + FZ) / 2, 0, CEN[1] - CEN[0] - 0.1, 0.12, FZ - BACKC - 0.1), COL.ceiling, MT.plaster);
+      cols.add((CEN[0] + CEN[1]) / 2, (BACKC + FZ) / 2, (CEN[1] - CEN[0]) / 2, (FZ - BACKC) / 2, 0, TOPC, TOPC + 0.12, 4);
       quoins(CEN[0] + 0.48, GND, TOPC); quoins(CEN[1] - 0.48, GND, TOPC); cornice(CEN[0], CEN[1], TOPC - 0.15);
       // the end pavilions: a parapeted attic storey to their cornice, quoins
       [[PAVW, -31.25], [PAVE, -23.6]].forEach(function (q) { var Pv = q[0];

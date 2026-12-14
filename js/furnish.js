@@ -212,7 +212,7 @@
     var CURROOM = null, CHSTYLE = null;   // (v269: the offices' chairs are task chairs on castors)
     // (v287) Portora House's rooms by its own tags (data/ph_rooms.js) - most of its first floor's east rooms, the bedrooms, the sick
     //  room, the kitchen, the offices, are on no sheet's furniture plan: those (and only those) go through the ordinary layouts
-    function phDrawn(lab) { var F = BC.PH_FURN && BC.PH_FURN[lab[2] > 6 ? '7.58' : '2.81']; return !!F && F.some(function (it) { return Math.hypot(it[1] - lab[0], it[2] - lab[1]) < 3; }); }
+    function phDrawn(lab) { if (lab[2] > 10) return false; var F = BC.PH_FURN && BC.PH_FURN[lab[2] > 6 ? '7.58' : '2.81']; return !!F && F.some(function (it) { return Math.hypot(it[1] - lab[0], it[2] - lab[1]) < 3; }); }
     (BC.PH_LABELS || []).forEach(function (q) { if (q[2] < 2 || !kindOf(q[4])) return;
       if (LAB.some(function (l) { return Math.abs(l[2] - q[2]) < 0.5 && Math.hypot(l[0] - q[0], l[1] - q[1]) < 2; })) return;
       if (phDrawn([q[0], q[1], q[2]])) return; LAB.push([q[0], q[1], q[2], q[3], q[4], q[5] || 0]); });

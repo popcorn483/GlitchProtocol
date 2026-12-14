@@ -247,7 +247,7 @@
   document.getElementById('run').addEventListener('click', function () { this.classList.toggle('on'); });
 
   // ---------- where am I ----------
-  function storeyName(y) { if (y < -2) return 'Level B1'; if (y < 1.9) return 'Level 00'; if (y < 6.2) return 'Level 01'; return 'Level 02'; }
+  function storeyName(y) { if (y < -2) return 'Level B1'; if (y < 1.9) return 'Level 00'; if (y < 6.2) return 'Level 01'; if (y < 11) return 'Level 02'; return 'Level 03'; }
   function where() {
     // (the room you are in, as js/rooms.js works it out from the drawings' room schedules)
     hud.textContent = (me.fly ? 'Drone · ' + Math.round(me.y + 71.2) + ' m above sea level' : storeyName(me.y)) + (BC.roomNow && !me.fly ? ' · ' + BC.roomNow : '');
