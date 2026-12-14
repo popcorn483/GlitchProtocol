@@ -1300,7 +1300,10 @@
       function wallDist(x, z, y) { for (var d = 0.1; d <= 2.6; d += 0.1) for (var q = 0; q < 8; q++) { var a = q * Math.PI / 4, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, L = cols.near(px, pz);
           for (var i = 0; i < L.length; i++) { var c = L[i]; if ((c.kind !== 1 && c.kind !== 2) || c.y0 > y + 1.0 || c.y1 < y + 1.0) continue; var l = cols.local(c, px, pz); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd) return d; } }
         return 9; }
-      function roomOf(x, z, y) { var best = '', bd = 1e9; (S.rooms || []).forEach(function (r) { if (Math.abs(r[2] - y) > 0.6) return; var b = r[4];
+      function roomOf(x, z, y) { var best = '', bd = 1e9;
+        (BC.PH_LABELS || []).forEach(function (r) { if (Math.abs(r[2] - y) > 0.6) return; var d = Math.hypot(r[0] - x, r[1] - z); if (d < bd && d < 6) { bd = d; best = r[4]; } });   // (v297: the house's own room tags first)
+        if (best) return best;
+        (S.rooms || []).forEach(function (r) { if (Math.abs(r[2] - y) > 0.6) return; var b = r[4];
           if (b && (x < b[0] - 0.3 || x > b[2] + 0.3 || z < b[1] - 0.3 || z > b[3] + 0.3)) return; var d = Math.hypot(r[0] - x, r[1] - z); if (d < bd) { bd = d; best = r[3]; } });
         return bd < 9 ? best : ''; }
       // (v281) a Georgian house's furniture, not the new build's: dark oak tables and desks on turned wooden legs and pedestals, and
@@ -1362,6 +1365,13 @@
           if (kit) { bx(x, z, y, y + 0.87, a, L, D, WHITE, MT.paint); bx(x, z, y + 0.87, y + 0.9, a, L + 0.02, D + 0.02, GREYT, MT.tile); cols.add(x, z, L / 2, D / 2, a, y, y + 0.9, 7); placed.push([x, z, Y, 0]); return; }
           // a desk or a table
           var hgt2 = 0.72; bx(x, z, y + hgt2 - 0.04, y + hgt2, a, L, D, D < 0.9 && L < 2 ? DESK : TOP, MT.veneer); legs(x, z, y, hgt2 - 0.03, a, L, D);   // (v281: timber, on four wooden legs)
+          if (!ict && /principal|vice|secretary|office|bursar/i.test(rm) && Math.max(L, D) >= 1.0 && Math.min(L, D) >= 0.45 && Math.min(L, D) <= 1.2) {   // (v297: an office's desk has its computer on it)
+            var dz9 = L >= D, odx = dz9 ? Math.sin(a) : Math.cos(a), odz = dz9 ? Math.cos(a) : -Math.sin(a), dep = Math.min(L, D);   // (its depth: across its shorter side)
+            var ows = wallDist(x + odx * 0.6, z + odz * 0.6, y) < wallDist(x - odx * 0.6, z - odz * 0.6, y) ? 1 : -1;   // (the screen faces away from the wall -
+            var och = null, ocd = 1.6; PF[yk].forEach(function (q) { if (q[0] !== 'c') return; var dd = Math.hypot(q[1] - x, q[2] - z); if (dd < ocd) { ocd = dd; och = q; } });   //  or, where the sheet draws the chair at it, towards the chair)
+            if (och) { var sdot = (och[1] - x) * odx + (och[2] - z) * odz; if (Math.abs(sdot) > 0.15) ows = sdot > 0 ? -1 : 1; }
+            var ofa = Math.atan2(odz * ows, -odx * ows);
+            placeMonitor(x + odx * ows * (dep / 2 - 0.18), z + odz * ows * (dep / 2 - 0.18), y + hgt2, ofa); placeKeyboard(x - odx * ows * 0.02, z - odz * ows * 0.02, y + hgt2, ofa); }
           if (it[6] === 'pair') { var pnx = Math.sin(a), pnz = Math.cos(a); [-1, 1].forEach(function (sd) { var cx2 = x + pnx * sd * (D / 2 + 0.3), cz2 = z + pnz * sd * (D / 2 + 0.3); if (!blocked(cx2, cz2, y, 0.05)) seat(cx2, cz2, y, Math.atan2(-(z - cz2), x - cx2)); }); }
           bx(x, z, y + hgt2 - 0.14, y + hgt2 - 0.04, a, L - 0.1, D - 0.1, LEG, MT.wood);   // (the apron rail under the top)
           cols.add(x, z, Math.max(0.12, L / 2 - 0.05), Math.max(0.12, D / 2 - 0.05), a, y, y + hgt2, 7); placed.push([x, z, Y, Math.min(L, D) / 2]);

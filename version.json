@@ -1,7 +1,8 @@
 {
- "version": "v297",
+ "version": "v298",
  "date": "2026-12-14",
  "notes": [
-  "Portora House's desks that its drawings show as two thin halves (the first-floor library's study desks and others) are now proper desks with a timber chair at each side – no more rows of bench-like planks"
+  "Portora House's offices (the Principal, the Vice Principals, the Principal's Secretary) have a computer on the desk, its screen turned to the chair",
+  "The house's drawn furniture now knows which room it is in from the house's own room tags (it was borrowing the Boardroom's name next door)"
  ]
 }
