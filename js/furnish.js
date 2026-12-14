@@ -60,7 +60,7 @@
       if (/staffroom/.test(n)) return 'staff';
       // (Portora House, PD25-PD27)
       if (/bedroom/.test(n)) return 'bedroom';   // (v287: the boarders' old rooms on the first floor - a bed, a wardrobe, a desk)
-      if (/principal|secretary/.test(n)) return 'office';
+      if (/principal|secretary/.test(n) || n === 'room') return 'office';   // (v300: a room its sheet names only 'Room': an office)
       if (/commonroom|prefect/.test(n)) return 'chill';
       if (/boardroom|sealeroom|meetingroom/.test(n)) return 'board';
       if (/library/.test(n)) return 'library';
