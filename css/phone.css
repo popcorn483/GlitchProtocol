@@ -1,40 +1,93 @@
-/* Phones (touch, small screen either way up): a calm HUD. Buttons as icons, the cards compact, the coordinates small in a corner,
-   one label per thing nearby (js/play.js), the combat bar and the touch buttons smaller, nothing overlapping. */
+/* Phones (touch, small screen either way up): a calm HUD, laid out like the computer's (v312).
+   - Top left: the map and the view. Top right: journal, messages, the infected areas and the menu (⚙️ Settings is in the menu).
+   - Top middle: the directions, and under them where you are (the room's name only).
+   - Left: the time, your level and the job you're on - small; the coins and the place line are in the journal and the chip.
+   - Bottom left: the stick, and Run just above it. Bottom right, under the right thumb: attack, jump, E, the weapon swap and the
+     drone. In the drone: up and down where attack and jump were, and the same button to land.
+   - Bottom middle: health and the weapons you have (the locked ones are in the Armoury, B). */
 @media (hover: none) and (max-height: 540px), (hover: none) and (max-width: 540px) {
-  #top { top: max(6px, env(safe-area-inset-top)) !important; left: max(6px, env(safe-area-inset-left)) !important; right: calc(max(6px, env(safe-area-inset-right)) + 84px) !important; gap: 5px !important; }
-  #top #where { display: none !important; }
-  #top button, #gBtns button { width: 38px; height: 38px; padding: 0 !important; border-radius: 11px !important; font-size: 18px !important; line-height: 38px; text-align: center; overflow: hidden; }
+  :root { --st: max(6px, env(safe-area-inset-top)); --sl: max(6px, env(safe-area-inset-left)); --sr: max(6px, env(safe-area-inset-right)); --sb: max(8px, env(safe-area-inset-bottom)); }
+
+  /* ---- top left: map and view (run and the drone are thumb buttons in the game) ---- */
+  #top { top: var(--st) !important; left: var(--sl) !important; right: auto !important; gap: 5px !important; }
+  #top #where, #top #fs, body.game #top #inst, body.fly #top #inst { display: none !important; }
+  #mode { margin-left: 0 !important; }
+  #top button, #gBtns button { width: 36px; height: 36px; padding: 0 !important; border-radius: 11px !important; font-size: 17px !important; line-height: 36px; text-align: center; overflow: hidden; background: rgba(14, 20, 30, 0.62); }
+  #top button.on { background: #2e7d5b; }
   #top button .tx, #gBtns button .tx { display: none !important; }
-  #gBtns { top: max(6px, env(safe-area-inset-top)) !important; right: max(6px, env(safe-area-inset-right)) !important; flex-direction: row !important; gap: 5px !important; }
-  #gHud { top: calc(max(6px, env(safe-area-inset-top)) + 44px) !important; left: max(6px, env(safe-area-inset-left)) !important; max-width: min(210px, 44vw) !important; gap: 4px !important; }
-  .gh-card { padding: 5px 8px !important; font-size: 11px !important; border-radius: 10px !important; }
+
+  /* ---- top right: journal, messages, infected areas, menu ---- */
+  #gBtns { top: var(--st) !important; right: var(--sr) !important; flex-direction: row !important; gap: 5px !important; }
+  #gBtns #gSetBtn { display: none !important; }
+  #gMsgBtn { position: relative; overflow: visible !important; }
+  #gMsgBtn .bd { position: absolute; top: -4px; right: -4px; margin: 0 !important; line-height: 16px; }
+
+  /* ---- top middle: directions, then where you are ---- */
+  #gArrow { top: calc(var(--st) + 3px) !important; font-size: 11.5px !important; padding: 3px 9px 3px 4px !important; gap: 5px !important; }
+  #gArrow i { width: 20px !important; height: 20px !important; font-size: 12px !important; }
+  body.game #wfChip { top: calc(var(--st) + 36px) !important; font-size: 12px !important; padding: 3px 10px 3px 4px !important; gap: 6px !important; max-width: 46vw; white-space: nowrap; }
+  #wfChip small { display: none !important; }
+  #wfChip .sw { width: 18px !important; height: 18px !important; font-size: 11px !important; }
+
+  /* ---- left: time, level, the job ---- */
+  #gHud { top: calc(var(--st) + 42px) !important; left: var(--sl) !important; max-width: 184px !important; gap: 4px !important; }
+  #gClock { font-size: 11px !important; padding: 2px 8px !important; }
+  #gClock span { display: none !important; }
+  #gStat .gh-row, #gStat .gh-zone { display: none !important; }
+  .gh-card { padding: 5px 8px !important; font-size: 11px !important; border-radius: 10px !important; background: rgba(14, 20, 30, 0.62) !important; }
   .gh-card b { font-size: 12px !important; }
   .gh-row { gap: 6px !important; margin-top: 2px !important; font-size: 11px !important; }
-  .gh-bar { height: 4px !important; margin-top: 3px !important; }
+  .gh-bar { height: 3px !important; margin-top: 3px !important; }
   #gQuest span { display: none !important; } #gQuest br { display: none; }
   #gQuest small { font-size: 10.5px !important; margin-top: 2px !important; line-height: 1.25 !important; display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  #gArrow { top: calc(max(6px, env(safe-area-inset-top)) + 3px) !important; font-size: 11.5px !important; padding: 3px 9px 3px 4px !important; gap: 5px !important; }
-  #gArrow i { width: 20px !important; height: 20px !important; font-size: 12px !important; }
-  #coords { top: auto !important; bottom: max(2px, env(safe-area-inset-bottom)) !important; left: max(4px, env(safe-area-inset-left)) !important; transform: none !important; font-size: 9px !important; padding: 1px 5px !important; opacity: .7; }
+
+  /* ---- bottom left: the stick, and Run above it ---- */
+  #stick { width: 100px !important; height: 100px !important; left: calc(var(--sl) + 12px) !important; bottom: calc(var(--sb) + 10px) !important; }
+  #knob { left: 25px !important; top: 25px !important; }
+  body.game #top #run, body.fly #top #run { position: fixed; left: calc(var(--sl) + 12px); bottom: calc(var(--sb) + 122px); width: 44px; height: 44px; border-radius: 50% !important; line-height: 44px; font-size: 19px !important; }
+
+  /* ---- bottom right, under the thumb: attack, jump, E, weapon swap; the drone above them ---- */
+  body.game:not(.fly) #gTouch { display: block !important; position: fixed; right: 0 !important; bottom: 0 !important; width: 0; height: 0; }
+  #gTouch button { position: fixed; border-radius: 50% !important; padding: 0 !important; background: rgba(14, 20, 30, 0.62); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22); }
+  #gTouch #gAtk { right: calc(var(--sr) + 12px); bottom: calc(var(--sb) + 8px); width: 64px !important; height: 64px !important; font-size: 26px !important; background: rgba(150, 30, 45, 0.72); }
+  #gTouch #gJump { right: calc(var(--sr) + 88px); bottom: calc(var(--sb) + 4px); width: 52px !important; height: 52px !important; font-size: 20px !important; }
+  #gTouch #gAct { right: calc(var(--sr) + 18px); bottom: calc(var(--sb) + 84px); width: 50px !important; height: 50px !important; font-size: 18px !important; font-weight: 800; }
+  #gTouch #tWpn { right: calc(var(--sr) + 84px); bottom: calc(var(--sb) + 66px); width: 40px !important; height: 40px !important; font-size: 17px !important; }
+  body.game #top #mode, body.fly #top #mode { position: fixed; right: calc(var(--sr) + 22px); bottom: calc(var(--sb) + 144px); width: 42px; height: 42px; border-radius: 50% !important; line-height: 42px; font-size: 19px !important; }
+  /* in the drone: up and down where attack and jump were; the same button to land */
+  #vert { right: calc(var(--sr) + 12px) !important; bottom: calc(var(--sb) + 8px) !important; gap: 12px !important; }
+  #vert button { width: 56px !important; height: 56px !important; border-radius: 50% !important; font-size: 20px !important; background: rgba(14, 20, 30, 0.62); }
+  body.fly #top #mode { background: #2e7d5b; }
+
+  /* ---- bottom middle: health and the weapons you have ---- */
+  #gCbt { bottom: calc(var(--sb) - 2px) !important; transform: translateX(-50%) scale(.68) !important; transform-origin: 50% 100%; }
+  #gCbt #hbName { display: none !important; }
+  #gCbt .who { width: 190px !important; padding: 4px 9px !important; }
+  #hotbar .hb.lock:not(.on) { display: none !important; }
+
+  /* ---- the rest: small and out of the way ---- */
+  #coords { top: auto !important; bottom: max(2px, env(safe-area-inset-bottom)) !important; left: 50% !important; transform: translateX(-50%) !important; font-size: 9px !important; padding: 1px 5px !important; opacity: .7; }
   #gLabels > div { font-size: 10px !important; padding: 1px 6px !important; }
   #gLabels > div small { display: none !important; }
-  #gPrompt { font-size: 12.5px !important; padding: 6px 10px !important; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 96px) !important; }
-  #gToasts { top: 30% !important; width: min(70vw, 420px) !important; }
+  #gPrompt { font-size: 12.5px !important; padding: 6px 10px !important; bottom: calc(var(--sb) + 92px) !important; }
+  #gToasts { top: 26% !important; width: min(64vw, 400px) !important; }
   .gtoast { font-size: 12px !important; padding: 7px 10px !important; }
   #roomname { font-size: clamp(15px, 3.4vw, 22px) !important; top: 16% !important; }
-  #gCbt { bottom: max(4px, env(safe-area-inset-bottom)) !important; transform: translateX(-50%) scale(.72) !important; transform-origin: 50% 100%; }
-  #gCbt #hbName { display: none !important; }
-  #gTouch { right: max(10px, env(safe-area-inset-right)) !important; bottom: max(14px, env(safe-area-inset-bottom)) !important; gap: 8px !important; }
-  #gTouch button { width: 50px !important; height: 50px !important; font-size: 17px !important; }
-  #stick { width: 100px !important; height: 100px !important; left: max(16px, env(safe-area-inset-left)) !important; bottom: max(18px, env(safe-area-inset-bottom)) !important; }
-  #knob { left: 25px !important; top: 25px !important; }
-  #vert button { width: 48px !important; height: 48px !important; }
+  #cineSkip kbd { display: none !important; }
 }
-/* portrait phones: the arrow under the buttons, so the row of icons and the arrow never meet */
+/* portrait phones: the row of buttons, then the directions, then where you are, then the cards - nothing meets; the thumb
+   buttons sit up off the hotbar */
 @media (hover: none) and (max-width: 540px) {
-  #gArrow { top: calc(max(6px, env(safe-area-inset-top)) + 44px) !important; }
-  #gHud { top: calc(max(6px, env(safe-area-inset-top)) + 78px) !important; }
+  #gArrow { top: calc(var(--st) + 42px) !important; }
+  body.game #wfChip { top: calc(var(--st) + 72px) !important; max-width: 70vw; }
+  #gHud { top: calc(var(--st) + 104px) !important; max-width: 170px !important; }
   #gCbt { transform: translateX(-50%) scale(.6) !important; }
-  #gTouch { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px) !important; }
-  #coords { top: calc(max(6px, env(safe-area-inset-top)) + 80px) !important; bottom: auto !important; left: auto !important; right: max(6px, env(safe-area-inset-right)) !important; }
+  #gTouch #gAtk { bottom: calc(var(--sb) + 70px); }
+  #gTouch #gJump { bottom: calc(var(--sb) + 66px); }
+  #gTouch #gAct { bottom: calc(var(--sb) + 146px); }
+  #gTouch #tWpn { bottom: calc(var(--sb) + 128px); }
+  body.game #top #mode, body.fly #top #mode { bottom: calc(var(--sb) + 206px); }
+  #vert { bottom: calc(var(--sb) + 70px) !important; }
+  body.game #top #run, body.fly #top #run { bottom: calc(var(--sb) + 122px); }
+  #gPrompt { bottom: calc(var(--sb) + 76px) !important; }
 }

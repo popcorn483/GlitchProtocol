@@ -1,11 +1,10 @@
 {
- "version": "v311",
+ "version": "v312",
  "date": "2026-12-14",
  "notes": [
-  "Malware from random outbreaks no longer hangs about: it only breaks out next to an area that's still infected, never in a cleared one, and it leaves when the event ends",
-  "Rugby Pitches area moved onto the pitches themselves - off the Castle Lane houses and away from the pavilion; the Boat Club Shore and the Drive moved off the buildings",
-  "Malware now spawns and wanders only on open ground - clear of houses, sheds, roads, trees and people - and well inside its area; the infected ground stays off yards and gardens",
-  "Five new infected areas, each a side job from someone in the grounds as the story reaches them: GR-8's Lower Lawns (adware), Cox-9's Lough Shore Lawns (worms), Proxy's Top Field (spyware and Trojans), and Scrum-E's Castle Road Meadow (ransomware) and 1st XV Pitch (botnets)",
-  "The Rugby Pitches now really have ransomware, as the story says"
+  "Phone HUD tidied to match the computer's: map and view top left; journal, messages, infected areas and menu top right (Settings is now in the menu)",
+  "The drone button is back on phones - it was hidden under the top-right buttons. It sits with the right-thumb buttons, with up and down beside it when flying",
+  "Thumb buttons laid out round the right thumb (attack, jump, E, weapon swap, drone) and Run just above the stick",
+  "Smaller cards on the left (time, level, current job), the room name without the extra line, and only the weapons you own on the hotbar"
  ]
 }
