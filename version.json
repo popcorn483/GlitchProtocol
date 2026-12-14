@@ -1,8 +1,8 @@
 {
- "version": "v319",
+ "version": "v320",
  "date": "2026-12-14",
  "notes": [
-  "Phones and tablets: the woods (the towpath especially) take about half the work - full-leaf trees only close by, leaf sprays to 46 m, the light version to the far impostors at about 96 m, tree shadows within 30 m, and the bushes' full leaves within 26 m",
-  "When a phone is struggling the trees can step down further, so the frame rate recovers"
+  "Main menu, map, Armoury and the learning games' frames brought into the new clean look",
+  "Phones: the main menu fits without much scrolling (smaller title, year groups side by side, buttons in two columns); the map and the Armoury fill the screen with the floor tabs scrolling along the top"
  ]
 }

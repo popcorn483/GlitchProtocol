@@ -76,3 +76,58 @@ html body #gMsg button:hover { background: rgba(255, 255, 255, 0.06); }
   html body #gStat { border-radius: 0 10px 10px 0 !important; border-left: 1px solid rgba(255, 255, 255, 0.14) !important; }
   html body #gStat .gh-row { display: none !important; }
 }
+
+/* ===== (v320) the main menu, the map and the Armoury in the same look ===== */
+html body #gTitle { background: radial-gradient(ellipse at 50% 28%, rgba(20, 32, 58, 0.9), rgba(5, 8, 15, 0.97)); }
+html body .gt-in { max-width: 640px; }
+html body .gt-in > small { color: #8b9cb0; }
+html body .gt-in h1 { color: #3df5a6; text-shadow: 0 0 22px rgba(61, 245, 166, 0.4); font-weight: 900; }
+html body .gt-in > p { color: #b9c7d5; }
+html body .gt-in p[style*="ffd98a"] { color: #e6c77c !important; background: rgba(232, 179, 63, 0.07) !important; border-color: rgba(232, 179, 63, 0.28) !important; border-radius: 12px !important; }
+html body .gt-lv button { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; transition: border-color .15s, background .15s; }
+html body .gt-lv button:hover { border-color: rgba(255, 255, 255, 0.22); }
+html body .gt-lv button.on { border-color: rgba(61, 245, 166, 0.75); background: rgba(61, 245, 166, 0.08); }
+html body .gt-lv button span { color: #8b9cb0; }
+html body .gt-go button { border-radius: 12px; font-weight: 650; }
+html body .gt-go .pri { background: var(--ui-acc2); color: #04140b; }
+html body .gt-go .pri:hover { background: #34d48b; }
+html body .gt-go .sec { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); color: #dfe7ef; }
+html body .gt-go .sec:hover { background: rgba(255, 255, 255, 0.08); }
+html body .gt-far button, html body .gt-sty button { background: transparent; border: 1px solid rgba(255, 255, 255, 0.12); color: #b9c7d5; border-radius: 9px; }
+html body .gt-far button.on, html body .gt-sty button.on { background: rgba(61, 245, 166, 0.1); border-color: rgba(61, 245, 166, 0.6); color: #fff; }
+html body .gt-far small, html body .gt-sty small { color: #8b9cb0; text-transform: none; letter-spacing: 0; }
+
+html body #mapUI { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); background: rgba(4, 8, 14, 0.6); }
+html body #mapUI .mapBox { background: #0f1622; border: 1px solid var(--ui-bd); border-radius: 18px; padding: 12px 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); }
+html body #mapUI .mapTabs button, html body #mapUI .mapAct button { background: transparent; border: 1px solid rgba(255, 255, 255, 0.12); color: #c3cfdc; border-radius: 9px; font-weight: 550; }
+html body #mapUI .mapTabs button.on, html body #mapUI .mapAct button.go { background: rgba(61, 245, 166, 0.12); border-color: rgba(61, 245, 166, 0.6); color: #fff; }
+html body #mapUI canvas { background: #0b111b; border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 12px; }
+html body #mapUI .mapZoom button { background: rgba(15, 22, 34, 0.9); border: 1px solid rgba(255, 255, 255, 0.12); }
+
+html body .cbt-panel { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); background: rgba(4, 8, 14, 0.6) !important; }
+html body .cbt-panel .jn { background: #0f1622; border: 1px solid var(--ui-bd); border-radius: 18px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); }
+
+/* (a phone: the menu fits without much scrolling - a smaller title, the story in two lines, the year groups side by side, the main buttons
+   in two columns; the map and the Armoury fill the screen) */
+@media (hover: none) and (max-height: 540px), (hover: none) and (max-width: 540px) {
+  html body .gt-in { padding: 14px 16px max(14px, env(safe-area-inset-bottom)); }
+  html body .gt-in > small { font-size: 10px; letter-spacing: .14em; }
+  html body .gt-in h1 { font-size: clamp(24px, 6vw, 34px); margin: .15em 0 .05em; }
+  html body .gt-in > p { font-size: 13px; line-height: 1.4; margin: .4em 0 .6em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  html body .gt-in p[style*="ffd98a"] { font-size: 11px !important; padding: 5px 9px !important; display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 4px !important; }
+  html body .gt-lv { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0 10px; }
+  html body .gt-lv button { padding: 7px 9px; } html body .gt-lv button b { font-size: 13.5px; } html body .gt-lv button span { font-size: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  html body .gt-go { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; } html body .gt-go button { font-size: 14px; padding: 10px; } html body .gt-go .pri { grid-column: 1 / -1; }
+  html body #mapUI .mapBox { width: 100vw; max-height: none; height: 100%; border-radius: 0; border: 0; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+  html body #mapUI .mapHead { flex-wrap: nowrap; } html body #mapUI .mapTabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } html body #mapUI .mapTabs::-webkit-scrollbar { display: none; }
+  html body #mapUI .mapTabs button { white-space: nowrap; flex: none; }
+  html body #mapUI canvas { height: calc(100vh - 128px); }
+  html body .cbt-panel .jn { width: 100vw !important; max-height: 100% !important; height: 100%; border-radius: 0; border: 0; }
+}
+@media (hover: none) and (max-width: 540px) {
+  html body .gt-lv { grid-template-columns: 1fr 1fr; }
+  html body #mapUI canvas { height: calc(100vh - 240px); }
+}
+html body #mapUI .mapHead > :first-child { white-space: nowrap; flex: none; }
+html body .mg-wrap { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); background: rgba(4, 8, 14, 0.6); }
+html body .mg-head { background: #0f1622; }
