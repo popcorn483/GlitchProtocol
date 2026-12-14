@@ -1,10 +1,7 @@
 {
- "version": "v303",
+ "version": "v304",
  "date": "2026-12-14",
  "notes": [
-  "Easter eggs sit on real things in their rooms: the PCs are the rooms' own computers showing the app, the mug, duck and biscuit tin stand on real desks and tables, the printer's note is on the room's own copier; screens and noticeboards hang only on solid walls in their own room - no floating shelves or extra desks",
-  "Furniture no longer runs into other furniture or walls: chairs keep clear of walls, other chairs, cupboards and table tops; plants' leaves stay off the walls; papers and phones fit on their desks; worktops, copiers and kitchen canopies stay out of walls and piers; Portora House's furniture stays out of the chimney breasts",
-  "The east block's courtyard face follows the elevation drawing's windows, each moved clear of the internal walls behind it",
-  "Portora House's period chairs no longer appear in the new build's first-floor ICT room"
+  "Weapons come out by the pitches while malware is about: the players and spectators of a game that is off (the pitch not yet cleared) no longer count as pupils nearby, nor do story characters who are not there"
  ]
 }

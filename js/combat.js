@@ -109,10 +109,12 @@
   }
   function pupilsNear(p, r) {
     function near(q) { return q && Math.abs(q.x - p.x) < r && Math.abs(q.z - p.z) < r && Math.abs((q.y || 0) - p.y) < 3 && Math.hypot(q.x - p.x, q.z - p.z) < r; }
+    // (v304: only people who are really there - not the players and spectators of a game that is off while malware is about the
+    //  pitch, nor anyone js/day.js has sent home; not the story's objects or THE GLITCH, nor a character not about just now)
     var L = BC.life && BC.life.list ? BC.life.list() : [];
-    for (var i = 0; i < L.length; i++) if (near(L[i])) return true;
-    var N = A.people ? A.people() : [];
-    for (var j = 0; j < N.length; j++) if (N[j].kind !== 'robot' && near(N[j])) return true;
+    for (var i = 0; i < L.length; i++) if (!L[i].hide && near(L[i])) return true;
+    var N = A.people ? A.people() : [], vis = BC.game && BC.game.npcVisible;
+    for (var j = 0; j < N.length; j++) { var n = N[j]; if (n.kind === 'robot' || n.kind === 'boss' || n.object || n.hidden || (vis && !vis(n))) continue; if (near(n)) return true; }
     return false;
   }
   function holsterTick(dt) {
