@@ -2415,20 +2415,26 @@
     // inside a footprint is kept below the floor (hidden under it), corners at or outside its edge keep the true ground level, and
     // pieces wholly inside are left out. No trench outside a wall, no hole beside it.
     function interior(x, z) { return inFoot(x + 0.05, z + 0.05) && inFoot(x - 0.05, z + 0.05) && inFoot(x + 0.05, z - 0.05) && inFoot(x - 0.05, z - 0.05); }
-    function quad(T, x, z, step, h00, h10, h01, h11) {
+    // (v321) the open ground lit smoothly: each corner of a 2 m piece takes the slope of the ground round that point (from the heights
+    //  2 m either side), not its own piece's - so a steep bank (the towpath's) is one smooth curve of light, not a patchwork of flat
+    //  facets each lit its own way. Worked once per point and kept. (The small pieces by the buildings keep their own flat light.)
+    var GNC = new Map();
+    function gN(x, z, e, hf) { var k = (Math.round(x * 4) + 40000) * 131072 + Math.round(z * 4) + 60000, n = GNC.get(k); if (n) return n;
+      n = BC.norm([(hf(x - e, z) - hf(x + e, z)) / (2 * e), 1, (hf(x, z - e) - hf(x, z + e)) / (2 * e)]); GNC.set(k, n); return n; }
+    function quad(T, x, z, step, h00, h10, h01, h11, smooth) {
       var xb = x + step, zb = z + step, c = clsAt(x + step / 2, z + step / 2), sf = (c > 2 ? SURF[0] : SURF[c]) || SURF[0];   // (hard surfaces are drawn over it)
       if (Math.max(h00, h10, h01, h11) < LOUGH - 1.5) return;
       var qcx = x + step / 2, qcz = z + step / 2; if (qcx > -77.6 && qcx < -42.5 && qcz > -113.0 && qcz < -93.15) return;   // (v202: no ground inside the sports hall - it sits a storey down, on its own timber floor; a band of the natural ground at Level 00 showed inside it, seen through the dining room's windows)
       var nrm = BC.norm([(h00 - h10 + h01 - h11) / step, 2, (h00 - h01 + h10 - h11) / step]);
       var V = [[x, h00, z], [x, h01, zb], [xb, h11, zb], [x, h00, z], [xb, h11, zb], [xb, h10, z]];
-      for (var q = 0; q < 6; q++) { var p = V[q], cc = vcol(Math.round(p[0]), Math.round(p[2])); T.v(p[0], p[1], p[2], nrm[0], nrm[1], nrm[2], cc[0], cc[1], cc[2], 0, sf[1]); }   // (T.v counts each corner)
+      for (var q = 0; q < 6; q++) { var p = V[q], cc = vcol(Math.round(p[0]), Math.round(p[2])), nv = smooth ? gN(p[0], p[2], step, groundRaw) : nrm; T.v(p[0], p[1], p[2], nv[0], nv[1], nv[2], cc[0], cc[1], cc[2], 0, sf[1]); }   // (T.v counts each corner)
     }
     function tile(T, x0, z0, x1, z1, step) {
       for (var z = z0; z < z1; z += step) for (var x = x0; x < x1; x += step) {
         var near = false;
         for (var a = 0; a <= 4 && !near; a++) for (var b = 0; b <= 4 && !near; b++) if (inFoot(x + a * step / 4, z + b * step / 4)) near = true;
         if (!near && x > -63 && x < 18 && z > -163 && z < -82 && Math.abs(polyDist(x + step / 2, z + step / 2, CY_LOW)) < 2.5) near = true;   // (the lower courtyard's edge: in small pieces, a clean step)
-        if (!near) { quad(T, x, z, step, groundRaw(x, z), groundRaw(x + step, z), groundRaw(x, z + step), groundRaw(x + step, z + step)); continue; }
+        if (!near) { quad(T, x, z, step, groundRaw(x, z), groundRaw(x + step, z), groundRaw(x, z + step), groundRaw(x + step, z + step), true); continue; }
         var n = Math.round(step / 0.25), s = step / n, H = [], I = [], all = true;
         for (var j = 0; j <= n; j++) for (var i = 0; i <= n; i++) { var vx = x + i * s, vz = z + j * s, inn = interior(vx, vz), h = groundRaw(vx, vz); I.push(inn); H.push(inn ? Math.min(h, footY(vx, vz)) : h); all = all && inn; }
         if (all) { var hm = Math.min.apply(null, H); quad(T, x, z, step, hm, hm, hm, hm); continue; }   // (wholly under floors: kept flat below the lowest of them - a 2 m quad from the sports hall's floor up to a Level 00 floor beside it stood up inside the hall as a grass bank)
@@ -2571,11 +2577,20 @@
         for (var t = 0; t <= n; t++) { var x = a[0] + (b[0] - a[0]) * t / n, z = a[1] + (b[1] - a[1]) * t / n;
           for (var gx = Math.floor((x - e + 420) / 8); gx <= Math.floor((x + e + 420) / 8); gx++) for (var gz = Math.floor((z - e + 720) / 8); gz <= Math.floor((z + e + 720) / 8); gz++) OSUB[(gx * 8 - 420) + ',' + (gz * 8 - 720)] = 1; } } });
     if (OSK) { var landIm = new Image(); landIm.onload = function () { R.setLand(landIm, OSK.land); }; landIm.src = 'data/land.jpg'; }
+    // (v321) the strip of the school's ground along the towpath, outside the landscape drawing (east of x 168 and up towards the
+    //  castle): grass like the rest of the grounds, coloured as they are, in 2 m pieces - not the aerial photograph of the
+    //  countryside, which met the grass in a hard straight line beside the path
+    var TOWS = {}; (function () { var TP = BC.GROUNDS2 && BC.GROUNDS2.towpath; if (!TP) return; var e = 44;
+      for (var i = 0; i + 1 < TP.length; i++) { var a = TP[i], b = TP[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4));
+        for (var t = 0; t <= n; t++) { var x = a[0] + (b[0] - a[0]) * t / n, z = a[1] + (b[1] - a[1]) * t / n;
+          for (var gx = Math.floor((x - e + 420) / 8); gx <= Math.floor((x + e + 420) / 8); gx++) for (var gz = Math.floor((z - e + 720) / 8); gz <= Math.floor((z + e + 720) / 8); gz++) {
+            var cx = gx * 8 - 420 + 4, cz = gz * 8 - 720 + 4; if (Math.hypot(cx - x, cz - z) < e) TOWS[(gx * 8 - 420) + ',' + (gz * 8 - 720)] = 1; } } } })();
+    function TOWC(x2, z2) { return !!TOWS[x2 + ',' + z2]; }
     var FSUB = {};
     function farSub(x2, z2) { var k = x2 + ',' + z2; if (FSUB[k] !== undefined) return FSUB[k];
       var rq = roadNear(x2 + 4, z2 + 4), a00 = terrain(x2, z2), a10 = terrain(x2 + 8, z2), a01 = terrain(x2, z2 + 8), a11 = terrain(x2 + 8, z2 + 8);
       var lo = Math.min(a00, a10, a01, a11), hi = Math.max(a00, a10, a01, a11);
-      return (FSUB[k] = !!((rq && rq[0] < rq[2].hw + 16) || OSUB[k] || (lo < LOUGH + 0.5 && hi > LOUGH - 1.5) || ESTF(x2 + 4, z2 + 4))); }
+      return (FSUB[k] = !!((rq && rq[0] < rq[2].hw + 16) || OSUB[k] || (lo < LOUGH + 0.5 && hi > LOUGH - 1.5) || ESTF(x2 + 4, z2 + 4) || TOWS[k])); }
     function ESTF(x, z) { return x > -200 && x < 250 && z > -720 && z < -464; }   // (the castle's fields, north of the landscape drawing: in 2 m pieces, grass like the rest of the grounds)
     function farH(x, z) {
       var x2 = -420 + Math.floor((x + 420) / 8) * 8, z2 = -720 + Math.floor((z + 720) / 8) * 8, st = 8;
@@ -2594,15 +2609,15 @@
       if (x2 >= -176 && x2 + 8 <= 168 && z2 >= -464 && z2 + 8 <= 248) continue;
       var c2 = clsAt(x2 + 4, z2 + 4), sf2 = (c2 > 2 && c2 !== 7 ? SURF[0] : SURF[c2]) || SURF[0], a00 = terrain(x2, z2), a10 = terrain(x2 + 8, z2), a01 = terrain(x2, z2 + 8), a11 = terrain(x2 + 8, z2 + 8);
       if (Math.max(a00, a10, a01, a11) < LOUGH - 1.5) continue;
-      if (OSK && !ESTF(x2 + 4, z2 + 4)) sf2 = [sf2[0], MT.land];
+      var TWC = TOWC(x2, z2); if (OSK && !ESTF(x2 + 4, z2 + 4) && !TWC) sf2 = [sf2[0], MT.land];
       if (farSub(x2, z2)) {   // (by a road or a street, or at the water: in 2 m pieces, so the graded verges, the streets and the shore lie true)
         for (var sz2 = 0; sz2 < 8; sz2 += 2) for (var sx2 = 0; sx2 < 8; sx2 += 2) { var X0 = x2 + sx2, Z0 = z2 + sz2, e00 = terrain(X0, Z0) - SK(X0, Z0), e10 = terrain(X0 + 2, Z0) - SK(X0 + 2, Z0), e01 = terrain(X0, Z0 + 2) - SK(X0, Z0 + 2), e11 = terrain(X0 + 2, Z0 + 2) - SK(X0 + 2, Z0 + 2);
-          var nn = BC.norm([e00 - e10 + e01 - e11, 4, e00 - e01 + e10 - e11]);
-          if (sf2[1] === MT.land) Tf.add({ p: [[X0, e00, Z0], [X0, e01, Z0 + 2], [X0 + 2, e11, Z0 + 2], [X0, e00, Z0], [X0 + 2, e11, Z0 + 2], [X0 + 2, e10, Z0]], n: [nn, nn, nn, nn, nn, nn] }, M4.ident(), sf2[0], sf2[1]);
+          var n00 = gN(X0, Z0, 2, terrain), n01 = gN(X0, Z0 + 2, 2, terrain), n11 = gN(X0 + 2, Z0 + 2, 2, terrain), n10 = gN(X0 + 2, Z0, 2, terrain);   // (v321: lit smoothly too)
+          if (sf2[1] === MT.land) Tf.add({ p: [[X0, e00, Z0], [X0, e01, Z0 + 2], [X0 + 2, e11, Z0 + 2], [X0, e00, Z0], [X0 + 2, e11, Z0 + 2], [X0 + 2, e10, Z0]], n: [n00, n01, n11, n00, n11, n10] }, M4.ident(), sf2[0], sf2[1]);
           else {   // (v215: the woodland floor's tint at each corner, blended across the piece - not a 2 m staircase of flat squares)
-            var k00 = woodCol(sf2[0], X0, Z0), k01 = woodCol(sf2[0], X0, Z0 + 2), k11 = woodCol(sf2[0], X0 + 2, Z0 + 2), k10 = woodCol(sf2[0], X0 + 2, Z0);
-            [[X0, e00, Z0, k00], [X0, e01, Z0 + 2, k01], [X0 + 2, e11, Z0 + 2, k11], [X0, e00, Z0, k00], [X0 + 2, e11, Z0 + 2, k11], [X0 + 2, e10, Z0, k10]].forEach(function (v) {
-              Tf.p.push(v[0], v[1], v[2]); Tf.n.push(nn[0], nn[1], nn[2]); Tf.c.push(v[3][0], v[3][1], v[3][2], v[3][3] || 0); Tf.m.push(sf2[1]); }); Tf.count += 6; } }
+            var k00 = TWC ? vcol(X0, Z0) : woodCol(sf2[0], X0, Z0), k01 = TWC ? vcol(X0, Z0 + 2) : woodCol(sf2[0], X0, Z0 + 2), k11 = TWC ? vcol(X0 + 2, Z0 + 2) : woodCol(sf2[0], X0 + 2, Z0 + 2), k10 = TWC ? vcol(X0 + 2, Z0) : woodCol(sf2[0], X0 + 2, Z0);
+            [[X0, e00, Z0, k00, n00], [X0, e01, Z0 + 2, k01, n01], [X0 + 2, e11, Z0 + 2, k11, n11], [X0, e00, Z0, k00, n00], [X0 + 2, e11, Z0 + 2, k11, n11], [X0 + 2, e10, Z0, k10, n10]].forEach(function (v) {
+              Tf.p.push(v[0], v[1], v[2]); Tf.n.push(v[4][0], v[4][1], v[4][2]); Tf.c.push(v[3][0], v[3][1], v[3][2], v[3][3] || 0); Tf.m.push(sf2[1]); }); Tf.count += 6; } }
         continue; }
       var n2 = BC.norm([a00 - a10 + a01 - a11, 16, a00 - a01 + a10 - a11]);
       if (x2 < 168 && x2 + 8 > -176 && z2 < 248 && z2 + 8 > -464) {   // (a piece half over the fine grounds: in quarters on its own surface)
@@ -2612,7 +2627,8 @@
             q01 = PH8(a00, a10, a01, a11, qx / 8, (qz + 4) / 8) - SK(QX, QZ + 4), q11 = PH8(a00, a10, a01, a11, (qx + 4) / 8, (qz + 4) / 8) - SK(QX + 4, QZ + 4);
           Tf.add({ p: [[QX, q00, QZ], [QX, q01, QZ + 4], [QX + 4, q11, QZ + 4], [QX, q00, QZ], [QX + 4, q11, QZ + 4], [QX + 4, q10, QZ]], n: [n2, n2, n2, n2, n2, n2] }, M4.ident(), k2, sf2[1]); }
         continue; }
-      Tf.add({ p: [[x2, a00, z2], [x2, a01, z2 + 8], [x2 + 8, a11, z2 + 8], [x2, a00, z2], [x2 + 8, a11, z2 + 8], [x2 + 8, a10, z2]], n: [n2, n2, n2, n2, n2, n2] }, M4.ident(), sf2[1] === MT.land ? sf2[0] : woodCol(sf2[0], x2 + 4, z2 + 4), sf2[1]);
+      var m00 = gN(x2, z2, 8, terrain), m01 = gN(x2, z2 + 8, 8, terrain), m11 = gN(x2 + 8, z2 + 8, 8, terrain), m10 = gN(x2 + 8, z2, 8, terrain);   // (v321: lit smoothly)
+      Tf.add({ p: [[x2, a00, z2], [x2, a01, z2 + 8], [x2 + 8, a11, z2 + 8], [x2, a00, z2], [x2 + 8, a11, z2 + 8], [x2 + 8, a10, z2]], n: [m00, m01, m11, m00, m11, m10] }, M4.ident(), sf2[1] === MT.land ? sf2[0] : woodCol(sf2[0], x2 + 4, z2 + 4), sf2[1]);
     }
     // the roads themselves: asphalt on the graded ground, the Lough Shore Road with white edge lines and a dashed centre line and a
     //  footway on its school side behind a kerb; Castle Lane plain, narrower (OpenStreetMap traces)

@@ -220,10 +220,29 @@
     //  station... - that it is attacking. While malware is loose in the zone the node's integrity drains; at nothing it is infected,
     //  and every infected node feeds THE GLITCH (more of its shield to break in the final battle). Clear the zone to restore it.
     var NK = [['📡', 'Wi-Fi mast'], ['📷', 'CCTV camera'], ['🌦️', 'weather station'], ['💡', 'floodlight controller'], ['🔆', 'solar inverter'], ['🚧', 'gate controller'], ['📶', 'network cabinet']];
-    zones.forEach(function (z, i) { var q = null; for (var k = 0; k < 20 && !q; k++) { var pq = zonePoint({ cx: z.cx, cz: z.cz, r0: 0, r1: Math.min(6, z.r1) }); if (pq) q = pq; }
-      if (!q) q = [z.cx, z.cz]; var nk = z.nk || NK[i % NK.length], saved = g0.nodes && g0.nodes[z.id];
+    // (v321) never on a pitch: a scoreboard, a mast or a floodlight box stands off the lines, not where the game is played - near the
+    //  area's middle if that is clear of every pitch, otherwise the nearest open ground round it that is (the sports pitches come from
+    //  js/life.js, which may set them out after this: then the devices are looked at again - nodeFix - the first moment they are there)
+    zones.forEach(function (z, i) { var nk = z.nk || NK[i % NK.length], saved = g0.nodes && g0.nodes[z.id], q = nodeSpot(z);
       z.node = { x: q[0], z: q[1], y: A.W.groundAt(q[0], q[1]), icon: nk[0], kind: nk[1], hp: z.cleared ? 100 : saved != null ? saved : 100, inf: !z.cleared && saved === 0, warned: false }; });
+    NFIX = !(BC.life && BC.life.games && BC.life.games().length);
   }
+  var NFIX = false;
+  function fields() { var FLD = []; try { (BC.ESTATE_SITES && BC.ESTATE_SITES.pitches || []).forEach(function (P) { FLD.push({ x: P.x, z: P.z, ux: [Math.cos(P.a), -Math.sin(P.a)], uz: [Math.sin(P.a), Math.cos(P.a)], hx: P.X + 5, hz: P.Z + (P.G || 0) + 5 }); });
+      (BC.life && BC.life.games ? BC.life.games() : []).forEach(function (G9) { var F = G9.F; if (!F || !F.w) return; var c = F.w(0, 0), ex = F.w(1, 0), ey = F.w(0, 1);
+        FLD.push({ x: c[0], z: c[1], ux: [ex[0] - c[0], ex[1] - c[1]], uz: [ey[0] - c[0], ey[1] - c[1]], hx: F.HL + 5, hz: F.HW + 5 }); }); } catch (er) { } return FLD; }
+  function nodeSpot(z) { var FLD = fields(), q = null;
+    function onField(x, zz) { return FLD.some(function (f) { var dx = x - f.x, dz = zz - f.z; return Math.abs(dx * f.ux[0] + dz * f.ux[1]) < f.hx && Math.abs(dx * f.uz[0] + dz * f.uz[1]) < f.hz; }); }
+    for (var k = 0; k < 20 && !q; k++) { var pq = zonePoint({ cx: z.cx, cz: z.cz, r0: 0, r1: Math.min(6, z.r1) }); if (pq && !onField(pq[0], pq[1])) q = pq; }
+    for (var k2 = 0; k2 < 60 && !q; k2++) { var pr = zonePoint({ cx: z.cx, cz: z.cz, r0: 0, r1: Math.min(z.r1 + 14, 6 + k2) }); if (pr && !onField(pr[0], pr[1])) q = pr; }
+    if (!q) FLD.some(function (f) { var dx = z.cx - f.x, dz = z.cz - f.z, lx = dx * f.ux[0] + dz * f.ux[1], lz = dx * f.uz[0] + dz * f.uz[1]; if (Math.abs(lx) >= f.hx || Math.abs(lz) >= f.hz) return false;
+      // (the area is the pitch itself: just off its side, level with the area's middle, on whichever side is open - the ends only if neither is)
+      var sides = f.hx < f.hz ? [[1, 0], [-1, 0], [0, 1], [0, -1]] : [[0, 1], [0, -1], [1, 0], [-1, 0]];
+      return sides.some(function (sd) { var tx = sd[0] ? sd[0] * (f.hx + 2) : lx, tz = sd[1] ? sd[1] * (f.hz + 2) : lz, x = f.x + f.ux[0] * tx + f.uz[0] * tz, zz = f.z + f.ux[1] * tx + f.uz[1] * tz;
+        if (onField(x, zz) || wet(x, zz, 4) || onRoad(x, zz, 2) || inTown(x, zz, 6)) return false; q = [x, zz]; return true; }); });
+    return q || [z.cx, z.cz]; }
+  function nodeFix() { if (!NFIX || !(BC.life && BC.life.games && BC.life.games().length)) return; NFIX = false;
+    zones.forEach(function (z) { if (!z.node) return; var q = nodeSpot(z); z.node.x = q[0]; z.node.z = q[1]; z.node.y = A.W.groundAt(q[0], q[1]); }); }
   function infected() { return zones.filter(function (z) { return z.node && z.node.inf; }).length; }
   function zoneAlive(z) { return enemies.filter(function (e) { return e.zone === z && e.alive && !e.t.minion; }).length; }
 
@@ -530,6 +549,7 @@
       if (e.type === 'worm') { var t0 = e.trail[0]; if (!t0 || Math.hypot(e.x - t0[0], e.z - t0[2]) > 0.1) { e.trail.unshift([e.x, e.y, e.z]); if (e.trail.length > 30) e.trail.pop(); } else t0[1] = e.y; }   // (by distance: the body lies along the ground it crossed)
     }
     bossOn = bossNear;
+    nodeFix();
     // respawn
     zones.forEach(function (z) {
       var nd = z.node, dn = nd ? Math.hypot(nd.x - p.x, nd.z - p.z) : 1e9;

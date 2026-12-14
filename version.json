@@ -1,8 +1,9 @@
 {
- "version": "v320",
+ "version": "v321",
  "date": "2026-12-14",
  "notes": [
-  "Main menu, map, Armoury and the learning games' frames brought into the new clean look",
-  "Phones: the main menu fits without much scrolling (smaller title, year groups side by side, buttons in two columns); the map and the Armoury fill the screen with the floor tabs scrolling along the top"
+  "Towpath banks now shade smoothly - no more faceted triangles or dark seam beside the path",
+  "The ground along the towpath is grass like the rest of the grounds, not the aerial photo",
+  "Area devices (like the 1st XV scoreboard) are kept off the rugby and sports pitches"
  ]
 }
