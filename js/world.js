@@ -1009,7 +1009,22 @@
           });
         });
         // over each door opening (door tags on the plans) the wall carries on above the door head
+        // (v323) a lintel carried on to the wall each side of its opening: the plans' door widths and wall ends do not always meet, and
+        //  the gap - a few centimetres to a quarter of a metre, from the door head to the ceiling - showed as a slit, or left the wall
+        //  over the door hanging free at one end. Not across glass beside the door (a sidelight) or into another opening.
+        function lintelReach(d0) { var d = d0.slice(), ax = (d[2] - d[0]) >= (d[3] - d[1]), R2 = 0.3, GL = (L.glass || []).concat(L.doors || []);
+          function clear(r) { return !GL.some(function (g) { return g[0] < r[2] - 0.005 && g[2] > r[0] + 0.005 && g[1] < r[3] - 0.005 && g[3] > r[1] + 0.005; }); }
+          [0, 1].forEach(function (e) { var best = null;
+            WL.forEach(function (w) { if (w === d0) return;
+              if (ax) { if (!(w[1] < d[3] - 0.02 && w[3] > d[1] + 0.02)) return; var edge = e ? w[0] : w[2], gap = e ? edge - d[2] : d[0] - edge; if (gap < -0.002 && (e ? w[2] > d[2] : w[0] < d[0])) { best = 0; return; } if (gap >= -0.002 && gap <= R2 && (best === null || (best !== 0 && gap < best.g))) best = { g: gap, v: edge }; }
+              else { if (!(w[0] < d[2] - 0.02 && w[2] > d[0] + 0.02)) return; var edge = e ? w[1] : w[3], gap = e ? edge - d[3] : d[1] - edge; if (gap < -0.002 && (e ? w[3] > d[3] : w[1] < d[1])) { best = 0; return; } if (gap >= -0.002 && gap <= R2 && (best === null || (best !== 0 && gap < best.g))) best = { g: gap, v: edge }; } });
+            if (!best || best.g <= 0.002) return;
+            var r = ax ? (e ? [d[2], d[1], best.v, d[3]] : [best.v, d[1], d[0], d[3]]) : (e ? [d[0], d[3], d[2], best.v] : [d[0], best.v, d[2], d[1]]);
+            if (!clear(r)) return;
+            if (ax) { if (e) d[2] = best.v; else d[0] = best.v; } else { if (e) d[3] = best.v; else d[1] = best.v; } });
+          return d; }
         (L.lintels || []).forEach(function (d0) { if (shVoid(d0)) return; var hb = typeof d0[4] === 'number' ? d0[4] : 2.15;   // (v267: a lintel may give its own soffit height - the stage's proscenium, the doors onto it)
+          d0 = lintelReach(d0);
           zsplit(d0, 0.3).forEach(function (pc) { var d = pc[0], t2 = pc[1]; if (pc[2]) RAISED.push([d, pc[2]]); if (t2 - (y + hb) <= 0.05) return;
           // (in an outside wall - a wall either side of the opening faces out - the lintel is the outside finish, lined inside)
           var nb = WL.filter(function (w) { return w[4] && w[0] < d[2] + 0.08 && w[2] > d[0] - 0.08 && w[1] < d[3] + 0.08 && w[3] > d[1] - 0.08; })[0], f = nb ? nb[4] : 0, yb = y + hb, t = 0.015;
@@ -2181,6 +2196,10 @@
           cols.add(c5[0], c5[1], 0.025, 0.08, a, y0, y1, 1); }
         var c6 = at(L / 2, 0.09); B.add(BC.P.box(), M4f.trs(c6[0], y1 + 0.04, c6[1], a, L, 0.08, 0.2), TIM, MT.wood); }
     });
+    // (v323) wall joins (data/joins.js): the slits left between wall pieces in line - beside a door head, between a wall's segments, in
+    //  Portora House's stone - closed with a piece of the wall's own core and of the plaster on its faces, measured on the built school
+    if (BC.JOINS && !/[?&]joins=0/.test(location.search)) BC.JOINS.forEach(function (q) {
+      B.add(BC.P.box(), BC.M4.trs(q[0], q[1], q[2], q[3], q[4], q[5], q[6]), [q[7], q[8], q[9]], q[10]); });
     // (v273) the floor patches (data/patch.js): the strips left open between a floor's edge and its walls, found storey by storey on the
     //  game's own colliders - a slab just under the floor, so that where there is floor the floor shows and where there was a gap it is closed
     if (BC.PATCH && !/[?&]patch=0/.test(location.search)) BC.PATCH.forEach(function (q) {

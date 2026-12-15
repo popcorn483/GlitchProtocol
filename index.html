@@ -83,7 +83,7 @@
 <script>
 /* (v314) the loading bar: it fills as the game's scripts arrive (each one is a step), then says the school is being built - js/app.js
    sets that last step just before the build, which holds everything up until the school is there */
-(function () { var N = 68, bar = document.getElementById('ldBar'), st = document.getElementById('ldStage'), L = document.getElementById('load');
+(function () { var N = 69, bar = document.getElementById('ldBar'), st = document.getElementById('ldStage'), L = document.getElementById('load');
   var STG = [[0, 'Booting up'], [0.12, 'Loading the engine'], [0.3, 'Reading the plans'], [0.5, 'Fitting out the rooms'], [0.7, 'Planting the trees'], [0.85, 'Waking up the pupils']];
   function tick() { if (BCL.done) return; var n = Math.max(0, document.querySelectorAll('script[src]').length - 1), p = Math.min(1, n / N), t = STG[0][1];
     STG.forEach(function (q) { if (p >= q[0]) t = q[1]; }); bar.style.transform = 'scaleX(' + (0.04 + 0.84 * p).toFixed(3) + ')'; if (st.textContent !== t) st.textContent = t; }
@@ -110,6 +110,7 @@
 <script src="js/steele.js"></script>
 <script src="data/school.js"></script>
 <script src="data/seal.js"></script>
+<script src="data/joins.js"></script>
 <script src="data/patch.js"></script>
 <script src="data/facade.js"></script>
 <script src="data/furn_plan.js"></script>
