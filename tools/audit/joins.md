@@ -17,3 +17,7 @@ To regenerate after a change to the walls: empty `BC.JOINS` in `data/joins.js`, 
 
 v323 results: 166 see-through slits (mostly 2-5 cm, beside door heads; a few 10-30 cm, and a 12 cm one in Portora House's
 stone) - door heads now carried to the wall each side in js/world.js (`lintelReach`), the rest closed by 188 join pieces.
+
+- `joins/zf.js` (v324) - faces that flicker: every face of every box-like piece, grouped by plane (within 1.5 mm), overlapping
+  faces facing the same way with a different colour or material. The record is taken before `BC.unfightAll` parts faces laid
+  flush (signs on walls and so on), so flush fittings show up here and are fine; look at what is left on stairs, floors and walls.
