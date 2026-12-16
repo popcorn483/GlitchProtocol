@@ -5,7 +5,9 @@
    - Bottom left: the stick, and Run just above it. Bottom right, under the right thumb: A and B (v313) - A attacks, or talks or uses
      whatever is in reach (v314: no separate E) - B jumps; the weapon swap and the drone. In the drone: up and down where attack and jump were, and the same button to land.
    - Bottom middle: health and the weapons you have (the locked ones are in the Armoury, B). */
-@media (hover: none) and (max-height: 540px), (hover: none) and (max-width: 540px) {
+/* (v326) tablets - touch, and bigger than 540 px both ways - take the same layout: the thumbs' buttons where the thumbs are, no keyboard
+   letters; the block at the end sizes it up for the bigger screen */
+@media (hover: none) {
   :root { --st: max(6px, env(safe-area-inset-top)); --sl: max(6px, env(safe-area-inset-left)); --sr: max(6px, env(safe-area-inset-right)); --sb: max(8px, env(safe-area-inset-bottom)); }
 
   /* ---- top left: map and view (run and the drone are thumb buttons in the game) ---- */
@@ -15,6 +17,7 @@
   #top button, #gBtns button { width: 36px; height: 36px; padding: 0 !important; border-radius: 11px !important; font-size: 17px !important; line-height: 36px; text-align: center; overflow: hidden; background: rgba(14, 20, 30, 0.62); }
   #top button.on { background: #2e7d5b; }
   #top button .tx, #gBtns button .tx { display: none !important; }
+  #top button[data-k]::after { display: none !important; }   /* (no keyboard letters on a touch screen) */
 
   /* ---- top right: journal, messages, infected areas, menu ---- */
   #gBtns { top: var(--st) !important; right: var(--sr) !important; flex-direction: row !important; gap: 5px !important; }
@@ -109,4 +112,43 @@
   #vert { bottom: calc(var(--sb) + 70px) !important; }
   body.game #top #run, body.fly #top #run { bottom: calc(var(--sb) + 122px); }
   #gPrompt { bottom: calc(var(--sb) + 196px) !important; max-width: 62vw; text-align: center; }   /* (v314: above the A and B buttons, not on them) */
+}
+
+/* (v326) tablets: the phone's layout at a tablet's size - bigger buttons, cards and text; the stick and A and B sized for thumbs
+   on a screen held in two hands */
+@media (hover: none) and (min-width: 541px) and (min-height: 541px) {
+  :root { --st: max(10px, env(safe-area-inset-top)); --sl: max(12px, env(safe-area-inset-left)); --sr: max(12px, env(safe-area-inset-right)); --sb: max(14px, env(safe-area-inset-bottom)); }
+  #top { gap: 8px !important; }
+  #top button, #gBtns button { width: 48px; height: 48px; border-radius: 14px !important; font-size: 22px !important; line-height: 48px; }
+  #gBtns { gap: 8px !important; }
+  #gMsgBtn .bd { top: -5px; right: -5px; }
+  #gArrow { top: calc(var(--st) + 5px) !important; font-size: 14.5px !important; padding: 5px 13px 5px 6px !important; gap: 7px !important; }
+  #gArrow i { width: 26px !important; height: 26px !important; font-size: 15px !important; }
+  body.game #wfChip { top: calc(var(--st) + 50px) !important; font-size: 14.5px !important; padding: 5px 13px 5px 6px !important; max-width: 50vw; }
+  #wfChip .sw { width: 24px !important; height: 24px !important; font-size: 14px !important; }
+  #gHud { top: calc(var(--st) + 58px) !important; width: 290px !important; max-width: 290px !important; row-gap: 6px !important; }
+  #gClock { font-size: 14px !important; padding: 5px 11px !important; }
+  #gStat { padding: 5px 12px !important; min-width: 64px; }
+  #gStat .gs-lv { font-size: 14px; }
+  #gQuest { padding: 6px 12px !important; }
+  #gQuest b { font-size: 14px !important; } #gQuest::before { font-size: 13px; }
+  #gQuest small, #gQuest .gh-trk { font-size: 12.5px !important; }
+  .gh-card { font-size: 13px !important; }
+  #stick { width: 140px !important; height: 140px !important; left: calc(var(--sl) + 18px) !important; bottom: calc(var(--sb) + 16px) !important; }
+  #knob { left: 45px !important; top: 45px !important; }
+  body.game #top #run, body.fly #top #run { left: calc(var(--sl) + 18px); bottom: calc(var(--sb) + 172px); width: 58px; height: 58px; line-height: 58px; font-size: 25px !important; }
+  #gTouch #gAtk { right: calc(var(--sr) + 16px); bottom: calc(var(--sb) + 66px); width: 92px !important; height: 92px !important; }
+  #gTouch #gJump { right: calc(var(--sr) + 116px); bottom: calc(var(--sb) + 12px); width: 82px !important; height: 82px !important; }
+  #gTouch .pad b { font-size: 34px !important; } #gTouch .pad small { font-size: 9.5px !important; }
+  #gTouch #tWpn { right: calc(var(--sr) + 128px); bottom: calc(var(--sb) + 112px); width: 54px !important; height: 54px !important; font-size: 23px !important; }
+  body.game #top #mode, body.fly #top #mode { right: calc(var(--sr) + 34px); bottom: calc(var(--sb) + 176px); width: 56px; height: 56px; line-height: 56px; font-size: 25px !important; }
+  #vert { right: calc(var(--sr) + 18px) !important; bottom: calc(var(--sb) + 14px) !important; gap: 16px !important; }
+  #vert button { width: 74px !important; height: 74px !important; font-size: 26px !important; }
+  #gCbt { bottom: calc(var(--sb) - 4px) !important; transform: translateX(-50%) scale(.86) !important; }
+  #gCbt .who { width: 250px !important; }
+  #gLabels > div { font-size: 12.5px !important; padding: 2px 8px !important; }
+  #gPrompt { font-size: 15.5px !important; padding: 8px 14px !important; bottom: calc(var(--sb) + 132px) !important; }
+  #gToasts { width: min(52vw, 480px) !important; }
+  .gtoast { font-size: 14px !important; padding: 9px 13px !important; }
+  #roomname { font-size: clamp(20px, 3vw, 30px) !important; }
 }

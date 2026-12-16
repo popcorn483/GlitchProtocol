@@ -1,10 +1,9 @@
 {
- "version": "v326",
+ "version": "v327",
  "date": "2026-12-16",
  "notes": [
-  "Phone speed: about half the draw calls at Portora House, the rugby pitches and along the towpath",
-  "People, effects, moving pads and infected-ground marks out of view are no longer drawn; distant people are drawn simpler",
-  "Distant trees are drawn in a few batches instead of hundreds of separate calls",
-  "On phones and tablets, room furniture outdoors is only drawn near windows you can see into, and the shadow map does less work"
+  "Tablets now get the touch layout: icon buttons along the top, the stick and Run on the left, big A and B under the right thumb, no keyboard letters",
+  "Everything on a tablet is sized for the bigger screen - buttons, the job card, directions and the health bar",
+  "Held upright, a tablet or phone shows a wider view instead of a narrow slot, so your robot no longer fills the screen"
  ]
 }

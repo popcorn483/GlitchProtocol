@@ -327,7 +327,10 @@
     }
     me.third = third;
     var tgt = [eye[0] + dir[0], eye[1] + dir[1], eye[2] + dir[2]];
-    var cam = { eye: eye, target: tgt, fov: window.__fov || 1.15 };
+    // (v326: a screen held upright - a tablet or phone in portrait - keeps the view nearly as wide as it is in landscape, taller instead:
+    //  at the same height of view the sides were cut to a slot, and in third person the robot filled the screen)
+    var fv0 = window.__fov || 1.15, cva = R.canvas && R.canvas.height ? R.canvas.width / R.canvas.height : 1.6;
+    var cam = { eye: eye, target: tgt, fov: cva >= 1 ? fv0 : Math.min(1.65, Math.max(fv0, 2 * Math.atan(Math.tan(fv0 / 2) * 0.92 / cva))) };
     if (BC.replica) BC.replica.cam = cam;
     coordsTick(T);
     hook('update', me, dt, T);

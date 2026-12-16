@@ -70,8 +70,8 @@ html body #gMsg .hd { background: #121b29; } html body #gMsg .ck { background: #
 html body #gMsg button { background: transparent; border-color: rgba(255, 255, 255, 0.14); border-radius: 10px; }
 html body #gMsg button:hover { background: rgba(255, 255, 255, 0.06); }
 
-/* (on a phone the time and the level are one pill, joined - js/css/phone.css - so the line between them stays a single hairline) */
-@media (hover: none) and (max-height: 540px), (hover: none) and (max-width: 540px) {
+/* (on a phone or tablet the time and the level are one pill, joined - js/css/phone.css - so the line between them stays a single hairline) */
+@media (hover: none) {
   html body #gClock { border-right: 0 !important; border-radius: 10px 0 0 10px !important; }
   html body #gStat { border-radius: 0 10px 10px 0 !important; border-left: 1px solid rgba(255, 255, 255, 0.14) !important; }
   html body #gStat .gh-row { display: none !important; }
