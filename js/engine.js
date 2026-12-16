@@ -309,7 +309,14 @@
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
     WIND,
     'void main(){ vec4 w; vec3 nn; vC = aC;',
-    '  if (uInst > 0.5) { float ic = cos(aJ.x), is = sin(aJ.x); vec3 p = aP * aI.w; w = vec4(aI.xyz + vec3(p.x*ic + p.z*is, p.y, -p.x*is + p.z*ic), 1.0); nn = vec3(aN.x*ic + aN.z*is, aN.y, -aN.x*is + aN.z*ic); vC.rgb *= aJ.y; }',
+    '  if (uInst > 0.5) { float ic = cos(aJ.x), is = sin(aJ.x); vec3 p = aP * aI.w;',
+    // (v332) the animals' own motion (js/living.js), in the material's fraction on fabric (31): wings beat (31.14 a butterfly's, 31.25 steadily, 31.35 a gull's
+    //  glide broken by a few beats) - more the further out along the wing - and a head dips to peck or dabble (30.7 - the fraction stays inside half a unit, so the material is still fabric)
+    '    float fm = aM - floor(aM + 0.5);',
+    '    if (fm > 0.1 && fm < 0.18) p.y += sin(uTime * 24.0 + aI.x * 3.1 + aI.z * 1.7) * abs(aP.z) * aI.w * 1.3;',
+    '    if (fm > 0.2 && fm < 0.42) { bool gli = fm > 0.28; float fl = gli ? smoothstep(0.55, 0.9, sin(uTime * 0.45 + aI.x * 0.37 + aI.z * 0.21)) : 1.0; p.y += sin(uTime * (gli ? 6.0 : 13.0) + aI.x * 1.7 + aI.z * 2.3) * max(abs(aP.z) - 0.04, 0.0) * aI.w * 0.8 * fl; }',
+    '    if (fm < -0.2 && fm > -0.4) { float pk = max(0.0, sin(uTime * 2.6 + aI.x * 2.1 + aI.z * 1.3)); pk = pk * pk * pk; p.y -= pk * 0.08 * aI.w; p.x += pk * 0.035 * aI.w; }',
+    '    w = vec4(aI.xyz + vec3(p.x*ic + p.z*is, p.y, -p.x*is + p.z*ic), 1.0); nn = vec3(aN.x*ic + aN.z*is, aN.y, -aN.x*is + aN.z*ic); vC.rgb *= aJ.y; }',
     '  else { w = uM * vec4(aP,1.0); nn = uNM * aN; }',
     '  vM = uMatO >= 0.0 ? uMatO : aM; w.xyz = wind(w.xyz, vM); vW = w.xyz; vN = normalize(nn); vL = uLPV * vec4(w.xyz + vN * uNOff, 1.0); gl_Position = uPV * w; }'
   ].join('\n');
@@ -331,7 +338,7 @@
   var FWU_DD = '#define FWU(u) length(fwidth(u))\n#define DDB 1\n', FWU_NO = '#define FWU(u) (length(uCam - vW) * 0.0016)\n';
   var FSMAIN = [
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
-    'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith; uniform float uCloud; uniform vec4 uPit[3]; uniform vec4 uPitX; uniform vec4 uPitY; uniform sampler2D uAtA; uniform sampler2D uAtB; uniform float uAtOn;',
+    'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith; uniform float uCloud; uniform vec4 uPit[3]; uniform vec4 uPitX; uniform vec4 uPitY; uniform sampler2D uAtA; uniform sampler2D uAtB; uniform float uAtOn; uniform vec3 uClk; uniform vec3 uClkC;',
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip; uniform vec2 uFade;',
     'uniform float uReal; uniform sampler2D uMk; uniform sampler2D uMk2; uniform sampler2D uMk3; uniform vec4 uMkR; uniform vec4 uMkR3; uniform float uMkOn;',
     'uniform sampler2D uDet1; uniform sampler2D uDet2; uniform sampler2D uDet3; uniform float uDetN;',   // (v263: the photo-real look's maps - js/realism.js)
@@ -599,9 +606,14 @@
     //  colour carries its place in the picture (red, green) and one number (blue): for print, a strip repeated along its length
     //  (a display board's scalloped border); for the screen, which lesson and when - the slides change, ink is drawn on, a timer runs down
     '  } else if (m > 35.5 && m < 38.5) {',
-    '    if (m < 37.5) { vec2 au = vC.rg; if (vC.b > 0.5) au = vec2(fract(vC.r) * 0.125, (1536.0 + (vC.b - 1.0) * 32.0 + vC.g * 31.0) / 2048.0);',
+    '    if (m < 37.5) { vec2 au = vC.rg; if (vC.b > 0.5 && vC.b < 40.0) au = vec2(fract(vC.r) * 0.125, (1536.0 + (vC.b - 1.0) * 32.0 + vC.g * 31.0) / 2048.0);',
     '      vec4 tx = uAtOn > 0.5 ? texture2D(uAtB, au) : vec4(0.85, 0.85, 0.82, 1.0); if (tx.a < 0.5) discard;',
     '      base = toLin(tx.rgb); flat0 = base; ao *= 1.0;',
+    // (v332) a wall clock's face: its hands drawn here, at the game's own time - hour and minute - and a red second hand ticking
+    '      if (vC.b > 49.5) { vec2 q = (au - uClkC.xy) / uClkC.z; q.y = -q.y;',
+    '        for (int i = 0; i < 3; i++) { float A = i == 0 ? uClk.x : i == 1 ? uClk.y : uClk.z, L = i == 0 ? 0.5 : i == 1 ? 0.78 : 0.86, Wd = i == 0 ? 0.05 : i == 1 ? 0.034 : 0.013; vec2 d = vec2(sin(A), cos(A));',
+    '          float t = clamp(dot(q, d), i == 2 ? -0.22 : -0.1, L); if (length(q - d * t) < Wd) base = i == 2 ? toLin(vec3(0.8, 0.1, 0.1)) : toLin(vec3(0.07)); }',
+    '        if (length(q) < 0.06) base = toLin(vec3(0.07)); flat0 = base; }',
     '      if (m == 36.0) { base *= 0.97 + 0.05*mix(n2(p.xz*160.0 + p.y*140.0), 0.5, lodF); spec = 0.08; shin = 12.0; wrap = 0.1; }',   // (paper and card: matt, a faint tooth)
     '      else { spec = 0.9; shin = 90.0; refl = 0.08; wrap = 0.05; } }',   // (laminated: a glossy sheen over the print)
     '    else { float q = floor(vC.b * 512.0 + 0.5), sj = floor(q / 16.0), sd = q - sj * 16.0, tt = mod(uTime + sd * 7.3 + sj * 2.1, 42.0);',
@@ -958,7 +970,7 @@
     var ca = gl.getContextAttributes ? gl.getContextAttributes() : null; this.msaa = !!(ca && ca.antialias && gl.getParameter(gl.SAMPLES) > 1) && !/[?&]msaa=0/.test(location.search);
     var dd = gl.getExtension('OES_standard_derivatives'), FS = (dd ? DD_ON : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN;
     var MAINU = ['uPCF', 'uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
-    MAINU.push('uAtA', 'uAtB', 'uAtOn', 'uCloud', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
+    MAINU.push('uClk', 'uClkC', 'uAtA', 'uAtB', 'uAtOn', 'uCloud', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
     try { this.main = compile(gl, VS, FS, MA, MAINU); } catch (e) { this.mainFallback = String(e && e.message || e).slice(0, 400); if (window.console) console.warn('main shader: plain version', this.mainFallback); FS = HP + FWU_NO + FSMAIN; this.main = null; }
     if (!this.main) this.main = compile(gl, VS, FS, MA, MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC', 'aI', 'aJ'], ['uLPV', 'uM', 'uTime', 'uMatO', 'uInst']);
@@ -1206,6 +1218,7 @@
       gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.mkC); gl.uniform1i(M.u.uMk3, 6);
       gl.uniform4f(M.u.uMkR, this.mkR.x0, this.mkR.z0, 1 / this.mkR.w, 1 / this.mkR.h); gl.uniform4f(M.u.uMkR3, this.mkR3.x0, this.mkR3.z0, 1 / this.mkR3.w, 1 / this.mkR3.h); }
     var atOn = !!(this.atl && this.atl[0] && this.atl[1]); gl.uniform1f(M.u.uAtOn, atOn ? 1 : 0);
+    var ck = this.clk || [0, 0, 0], cc = this.clkC || [0, 0, 1]; gl.uniform3f(M.u.uClk, ck[0], ck[1], ck[2]); gl.uniform3f(M.u.uClkC, cc[0], cc[1], cc[2]);
     if (atOn) { gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, this.atl[0]); gl.uniform1i(M.u.uAtA, 10); gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, this.atl[1]); gl.uniform1i(M.u.uAtB, 11); }
     else { gl.uniform1i(M.u.uAtA, 3); gl.uniform1i(M.u.uAtB, 3); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sTex || null); gl.uniform1i(M.u.uShadow, 0);

@@ -377,9 +377,7 @@
       B.add(prim(P, NN), IDM, hex('#2b2d31'), MT.plastic);
       var ring = [], rn = []; for (s2 = 0; s2 < segs; s2++) { var b0 = s2 / segs * 6.2832, b1 = (s2 + 1) / segs * 6.2832; [[rC, b0], [rC, b1], [rC * 0.9, b1], [rC, b0], [rC * 0.9, b1], [rC * 0.9, b0]].forEach(function (q) { ring.push(wp(F, cc + Math.cos(q[1]) * q[0], cy2 + Math.sin(q[1]) * q[0], 0.046)); rn.push(Ndir); }); }
       B.add(prim(ring, rn), IDM, hex('#2b2d31'), MT.plastic);
-      face(B, F, cc, cy2, rC * 1.84, rC * 1.84, 0.03, shapeUV(SHAPES.indexOf('clock')), MT.print);
-      var hr2 = R() * 6.2832; [[hr2, rC * 0.5, 0.008, 0.036], [hr2 * 12 % 6.2832, rC * 0.74, 0.005, 0.039]].forEach(function (hd) { var ca = Math.cos(hd[0]), sa = Math.sin(hd[0]), hl = hd[1], hw = hd[2];
-        var Pq = [[-hw, -0.02], [hw, -0.02], [hw, hl], [-hw, hl]].map(function (q) { return wp(F, cc + q[0] * ca + q[1] * sa, cy2 - q[0] * sa + q[1] * ca, hd[3]); }); B.add(prim([Pq[0], Pq[1], Pq[2], Pq[0], Pq[2], Pq[3]], [0, 1, 2, 3, 4, 5].map(function () { return Ndir; })), IDM, hex('#111111'), MT.plastic); }); }
+      face(B, F, cc, cy2, rC * 1.84, rC * 1.84, 0.03, shapeUV(SHAPES.indexOf('clock')), MT.print, 0, 0, 50); }   // (v332: its hands drawn on the face at the game's time - engine.js)
   }
 
   // ---- will it fit? (v331) ----
@@ -443,6 +441,7 @@
       if (!small) return cv; var c2 = document.createElement('canvas'); c2.width = c2.height = AW / 2; var g2 = c2.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(cv, 0, 0, AW / 2, AW / 2); cv.width = cv.height = 1; return c2; }
     var A = mk(drawSlides), Bc = mk(drawPrints);
     var ok = R.setAtlas(0, A) && R.setAtlas(1, Bc); A.width = A.height = 1; Bc.width = Bc.height = 1;
+    var cu = shapeUV(SHAPES.indexOf('clock')); R.clkC = [(cu[0] + cu[2]) / 2, (cu[1] + cu[3]) / 2, (cu[2] - cu[0]) / 2 * 0.97];   // (the clock face's centre and radius in the atlas, for its hands)
     BC.__atlas = { ok: ok, ms: Math.round(performance.now() - t0), small: !!small };
   }
   // (the letters' widths are wanted before the atlas is drawn: measured once on a scratch canvas)

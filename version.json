@@ -1,11 +1,11 @@
 {
- "version": "v331",
+ "version": "v332",
  "date": "2026-12-16",
  "notes": [
-  "Classroom display boards are centred where they were checked (they had been built half a board to one side) and only go up where all of the board has solid wall behind it - never over a window, across or beside a doorway, where an opening door would hit it, over a wall's end or a cupboard, or out in the air",
-  "Boards go up after all the furniture, lockers and signs, so nothing stands through them",
-  "Touch screens hang on the wall's real face, fit wholly on solid wall, and drop to a 75 inch screen where an 86 inch won't fit; the lift's rails and cable cover stay clear of units under the screen",
-  "Side whiteboards are checked the same way",
-  "Corridor notice boards, framed posters and direction signs sit on the wall instead of floating off it or sinking into it, and any that would cross a doorway, a window or a wall's end are left out"
+  "Wildlife: a flock of rooks wheels over the grounds, gulls glide over the lough, and swans with grey cygnets and mallards swim near the boat club and along the river, leaving ripples behind them",
+  "Jackdaws peck about the lawns near you and fly off if you get too close or run at them",
+  "Butterflies flit over the grass by day; bats hunt overhead after dark; fish rise in rings on the water",
+  "Classroom wall clocks now show the game's real time, with a ticking red second hand",
+  "Ready for real models: a converter (tools/models) turns free Sketchfab/Poly Haven models into the game's animals"
  ]
 }
