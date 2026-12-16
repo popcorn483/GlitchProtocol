@@ -324,7 +324,7 @@
   var FWU_DD = '#define FWU(u) length(fwidth(u))\n#define DDB 1\n', FWU_NO = '#define FWU(u) (length(uCam - vW) * 0.0016)\n';
   var FSMAIN = [
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
-    'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith;',
+    'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith; uniform float uCloud; uniform vec4 uPit[3]; uniform vec4 uPitX; uniform vec4 uPitY;',
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip; uniform vec2 uFade;',
     'uniform float uReal; uniform sampler2D uMk; uniform sampler2D uMk2; uniform sampler2D uMk3; uniform vec4 uMkR; uniform vec4 uMkR3; uniform float uMkOn;',
     'uniform sampler2D uDet1; uniform sampler2D uDet2; uniform sampler2D uDet3; uniform float uDetN;',   // (v263: the photo-real look's maps - js/realism.js)
@@ -421,9 +421,13 @@
     '    g *= 1.0 + (grain - 0.5) * 0.34 * (1.0 - lodF);',
     '    float clover = smoothstep(0.72, 0.8, n2(uv*2.3 + 11.0)) * (1.0 - lodM);',
     '    g = mix(g, base*vec3(0.7,0.95,0.62), clover*0.5);',
-    '    g = mix(vec3(dot(g, vec3(0.3,0.59,0.11))), g, 0.82 - 0.16*uReal) * (0.74 - 0.07*uReal);',   // natural, slightly muted turf rather than toy green
+    '    g = mix(vec3(dot(g, vec3(0.3,0.59,0.11))), g, 0.82 - 0.04*uReal) * (0.74 - 0.03*uReal);',   // natural turf rather than toy green (v327: in the photo-real look a living green, not the washed-out one it had been)
     '    float mown = smoothstep(-2.5, -0.5, p.y) * smoothstep(-1.5, -0.6, -p.y);',   // the level school lawns
     '    g *= 1.0 + mown * (step(0.5, fract(uv.x/5.0)) - 0.5) * 0.12;',
+    // (v327) the rugby pitches mown in broad stripes across the field, try line to try line, as a groundsman leaves them: each pitch's own frame
+    '    if (abs(p.y + 25.1) < 1.0) { for (int i = 0; i < 3; i++) { vec2 dd = p.xz - uPit[i].xy; float ly = dd.x*uPit[i].z - dd.y*uPit[i].w, lx = dd.x*uPit[i].w + dd.y*uPit[i].z;',
+    '      float hx = i == 0 ? uPitX.x : i == 1 ? uPitX.y : uPitX.z, hy = i == 0 ? uPitY.x : i == 1 ? uPitY.y : uPitY.z;',
+    '      if (abs(lx) < hx && abs(ly) < hy) { float sb = fract(ly / 8.4 + 0.5), se = smoothstep(0.0, 0.03, sb) * smoothstep(1.0, 0.97, sb); g *= 1.0 + (step(0.5, sb) - 0.5) * 0.3 * mix(1.0, se, 0.4); } } }',
     '    base = g; spec = 0.04; shin = 6.0; wrap = 0.15;',
     '  } else if (m == 17.0) {', // grass blades: dark roots, sunlit tips
     '    float tip = clamp(p.y / 0.7, 0.0, 1.0);',
@@ -665,6 +669,8 @@
     '  col += tl * base * uSunCol * (pow(max(dot(-v, uSun), 0.0), 3.0) * 0.7 + 0.12) * (0.35 + 0.65*sh);',
     '  if (refl > 0.0) { vec3 r = reflect(-v, inF > 0.5 ? vec3(0.0, 1.0, 0.0) : n);',
     '    vec3 rc = skyCol(vec3(r.x, abs(r.y), r.z));',
+    '    if (m == 8.0 && r.y > 0.0) { vec2 cq = r.xz / (r.y + 0.08) * 1.6 + vec2(uTime*0.012, uTime*0.004); float cr = fbm(cq)*1.1 + fbm(cq*2.3 + 4.0)*0.35;',   // (v327: the clouds mirrored too - the water had shown a clear blue sky under a cloudy one)
+    '      float cc = smoothstep(0.55 - uCloud*0.25, 0.95, cr) * smoothstep(0.0, 0.18, r.y), th = smoothstep(0.85, 1.35, cr); rc = mix(rc, mix(vec3(0.97, 0.97, 1.0), uFog*0.85, 0.3) * (1.0 - 0.32*th) * (1.0 - 0.6*uNight), cc*0.85); }',
     '    float az = atan(r.z, r.x);',
     '    float sky = smoothstep(0.02 + 0.16*n2(vec2(az*9.0, 1.0)) * (0.6 + 0.4*n2(vec2(az*31.0, 3.0))), 0.25, r.y);',   // a skyline of trees and buildings
     '    rc = mix(mix(uGround*0.35, vec3(0.05,0.07,0.05), smoothstep(-0.05, 0.05, r.y)), rc, sky);',
@@ -776,7 +782,11 @@
     '    float cr = fbm(cp) * 1.1 + fbm(cp*2.3 + 4.0)*0.35 + fbm(cp*6.1 + 9.0)*0.12;',
     '    float c = smoothstep(0.55 - uCloud*0.25, 0.95, cr) * smoothstep(0.0, 0.18, d.y);',
     '    float th = smoothstep(0.85, 1.35, cr);',   // (thick cloud: a grey, shaded underside; thin edges bright, silvered towards the sun)
-    '    vec3 cc = mix(mix(vec3(0.97,0.97,1.0), uFog*0.85, 0.3) * (1.0 - 0.32*th), uFog*1.6 + 0.02, uNight) + uSunCol*(0.12*pow(s,4.0) + 0.25*pow(s,24.0)*(1.0 - th));',
+    // (v327) each cloud lit from the sun's side: the cloud a step towards the sun thinner than here is this side's sunlit face, thicker
+    //  is its shadowed side - the clouds take on shape, bright tops and grey-blue undersides, instead of flat white smudges
+    '    vec2 sd = normalize(uSun.xz + vec2(1e-4)); float cr2 = fbm(cp + sd*0.32) * 1.1 + fbm((cp + sd*0.32)*2.3 + 4.0)*0.35;',
+    '    float lk = clamp((cr - cr2) * 2.2 + 0.5, 0.0, 1.0) * (1.0 - uNight);',
+    '    vec3 cc = mix(mix(vec3(0.97,0.97,1.0), uFog*0.85, 0.3) * (1.0 - 0.32*th) * mix(vec3(0.76, 0.8, 0.88), vec3(1.1, 1.08, 1.05), lk), uFog*1.6 + 0.02, uNight) + uSunCol*(0.12*pow(s,4.0) + 0.25*pow(s,24.0)*(1.0 - th));',
     '    col = mix(col, cc, c*0.85);',
     '  }',
     '  col = mix(col, uFog * 1.04 + uSunCol * 0.03 * pow(s, 2.0), exp(-max(d.y, 0.0) * 14.0) * 0.35);',   // (a pale band of haze along the horizon, warmer towards the sun)
@@ -859,7 +869,7 @@
     '  c += bl * uBloom;',
     '  vec3 tm = (c*(2.51*c + 0.03))/(c*(2.43*c + 0.59) + 0.14); c = mix(c, tm, 0.28 + 0.12*uReal);',   // (v192) a filmic shoulder: bright walls and sky roll off instead of clipping flat
     '  float l = dot(c, LU); c = mix(vec3(l), c, uSat);',   // saturation
-    '  c = c*c*(3.0-2.0*c)*(0.35 - 0.12*uReal) + c*(0.65 + 0.12*uReal);',                  // gentle S-curve contrast
+    '  c = c*c*(3.0-2.0*c)*(0.35 - 0.04*uReal) + c*(0.65 + 0.04*uReal);',                  // gentle S-curve contrast (v327: a little more in the photo-real look - it had looked washed out, as through haze)
     '  vec2 q = vU - 0.5; c *= 1.0 - dot(q, q) * uVig;',      // vignette
     '  if (uCine > 0.0) {',   // the films: a filmic shoulder on the highlights, a touch less saturation, warmer, fine moving grain, a deeper vignette
     '    vec3 fc = (c*(2.51*c + 0.03))/(c*(2.43*c + 0.59) + 0.14); c = mix(c, fc, 0.45*uCine);',
@@ -913,7 +923,7 @@
     var ca = gl.getContextAttributes ? gl.getContextAttributes() : null; this.msaa = !!(ca && ca.antialias && gl.getParameter(gl.SAMPLES) > 1) && !/[?&]msaa=0/.test(location.search);
     var dd = gl.getExtension('OES_standard_derivatives'), FS = (dd ? DD_ON : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN;
     var MAINU = ['uPCF', 'uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
-    MAINU.push('uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
+    MAINU.push('uCloud', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
     try { this.main = compile(gl, VS, FS, MA, MAINU); } catch (e) { this.mainFallback = String(e && e.message || e).slice(0, 400); if (window.console) console.warn('main shader: plain version', this.mainFallback); FS = HP + FWU_NO + FSMAIN; this.main = null; }
     if (!this.main) this.main = compile(gl, VS, FS, MA, MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC', 'aI', 'aJ'], ['uLPV', 'uM', 'uTime', 'uMatO', 'uInst']);
@@ -961,7 +971,7 @@
     sky: [0.29, 0.38, 0.55], sunCol: [1.92, 1.74, 1.5], zenith: [0.2, 0.41, 0.78], fog: [0.7, 0.78, 0.88], haze: [230, 1900] });
   // (v263) the default now: photo-real - the natural daylight look with the rooms lit by their own LED ceilings, a soft darkening into
   //  every corner and edge and at the foot of the walls outside (js/realism.js's maps), a neutral filmic tone curve, less glow
-  BC.STYLES.push({ id: 9, name: 'Photo-real', d: 'As close to real as it gets: rooms lit by their ceiling lights, soft shading in corners, natural colour and tone', toon: 0, flat: 0, rim: 0.02, ink: 0, sat: 1.06, bloom: 0.26, vig: 0.3, cool: 0.18, paint: 0, real: 1,
+  BC.STYLES.push({ id: 9, name: 'Photo-real', d: 'As close to real as it gets: rooms lit by their ceiling lights, soft shading in corners, natural colour and tone', toon: 0, flat: 0, rim: 0.02, ink: 0, sat: 1.12, bloom: 0.26, vig: 0.3, cool: 0.18, paint: 0, real: 1,
     sky: [0.29, 0.38, 0.55], sunCol: [1.95, 1.78, 1.55], zenith: [0.22, 0.43, 0.8], fog: [0.72, 0.79, 0.88], haze: [260, 2100] });
   BC.STYLE_DEFAULT = 9;
   Renderer.prototype.setStyle = function (n) { var st = BC.STYLES.filter(function (q) { return q.id === n; })[0] || BC.STYLES[0], e = this.env;
@@ -1151,6 +1161,9 @@
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.landTex || null); gl.uniform1i(M.u.uLand, 3); gl.uniform1f(M.u.uLandOn, this.landTex ? 1 : 0);
     if (this.landR) gl.uniform4f(M.u.uLandR, this.landR.x0, this.landR.z0, 1 / this.landR.w, 1 / this.landR.h);
     gl.uniform1f(M.u.uReal, e.real || 0); gl.uniform1f(M.u.uMkOn, this.mkA && e.real ? 1 : 0);
+    gl.uniform1f(M.u.uCloud, e.cloud || 0);
+    if (BC.PITCHES && !this._pitU) { var PU = new Float32Array(12), PX = [0, 0, 0, 0], PY = [0, 0, 0, 0]; BC.PITCHES.slice(0, 3).forEach(function (q, i) { PU.set([q.x, q.z, Math.cos(q.a), Math.sin(q.a)], i * 4); PX[i] = q.X + 3; PY[i] = q.Z + (q.G || 0) + 3; }); this._pitU = [PU, PX, PY, BC.PITCHES[0].y]; }
+    if (this._pitU) { gl.uniform4fv(M.u.uPit, this._pitU[0]); gl.uniform4fv(M.u.uPitX, this._pitU[1]); gl.uniform4fv(M.u.uPitY, this._pitU[2]); }
     var nd = this.det && e.real ? this.det.length : 0; gl.uniform1f(M.u.uDetN, nd);
     for (var di = 0; di < 3; di++) { gl.activeTexture(gl.TEXTURE7 + di); if (di < nd) gl.bindTexture(gl.TEXTURE_2D, this.det[di]); }
     if (nd) { gl.uniform1i(M.u.uDet1, 7); gl.uniform1i(M.u.uDet2, nd > 1 ? 8 : 7); gl.uniform1i(M.u.uDet3, nd > 2 ? 9 : 7); }

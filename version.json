@@ -1,9 +1,10 @@
 {
- "version": "v327",
+ "version": "v328",
  "date": "2026-12-16",
  "notes": [
-  "Tablets now get the touch layout: icon buttons along the top, the stick and Run on the left, big A and B under the right thumb, no keyboard letters",
-  "Everything on a tablet is sized for the bigger screen - buttons, the job card, directions and the health bar",
-  "Held upright, a tablet or phone shows a wider view instead of a narrow slot, so your robot no longer fills the screen"
+  "Richer picture: the photo-real look has more colour and contrast - it had looked washed out, as if through haze",
+  "Grass is a living green, and the rugby pitches are mown in broad stripes",
+  "The river and the lough mirror the clouds, so the water is no longer a flat bright blue",
+  "Clouds have shape: bright sunlit tops and grey-blue undersides"
  ]
 }
