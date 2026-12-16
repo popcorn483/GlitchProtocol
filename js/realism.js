@@ -4,6 +4,7 @@
      A  r, g, b - the new build's floors at Level B1, 00 and 01: rooms under the LED ceiling grid, lit by its panels
         a       - indoors anywhere (the new build and Portora House): the light in there is the rooms' own, not the sky's
      C  r, g, b - (1 m to a pixel) the height of the ceiling over each storey's floor: where the panels hang
+        a       - (v328) daylight from the outside windows, spread a few metres into the rooms
      B  r, g, b - how close the walls (and, less, glazing and standing furniture) are, storey by storey, blurred over ~60 cm: floors
                   darken into their edges and corners, ceilings along their walls, walls into their internal corners
         a       - the buildings' footprints, blurred over ~1.2 m: the ground outside darkens towards the foot of every wall */
@@ -45,7 +46,13 @@
         g[j * CW + i] = best < 1e8 ? best - y : 3.9; }
       return g; });
     A.forEach(function (a) { blur(a, W, H, 1, 1); });
-    var dC = new Uint8Array(CW * CH * 4); for (var ci = 0; ci < CW * CH; ci++) { for (var li = 0; li < 3; li++) dC[ci * 4 + li] = Math.round(Math.max(0, Math.min(1, (CHT[li][ci] - 0.08 - 2.0) / 8.5)) * 255); dC[ci * 4 + 3] = 255; }
+    // (v328) C's a: daylight from the windows - the outside glazing, every storey, spread a few metres into the rooms: the light in a
+    //  classroom is brightest along its windows and falls away across the room, as it does in a real one, not the same everywhere
+    var WN = layer(function () { parts.forEach(function (p) { if (p.kind !== 'nb' && p.kind !== 'ph') return; (p.levels || []).forEach(function (L) { (L.glass || []).forEach(function (g) {
+      if (g[4] !== 1 && g[5] !== 'full') return; var ax = (g[2] - g[0]) >= (g[3] - g[1]); rectL(p, ax ? [g[0], g[1] - 0.5, g[2], g[3] + 0.5] : [g[0] - 0.5, g[1], g[2] + 0.5, g[3]]); }); }); }); });
+    blur(WN, W, H, 8, 3);
+    var dC = new Uint8Array(CW * CH * 4); for (var ci = 0; ci < CW * CH; ci++) { for (var li = 0; li < 3; li++) dC[ci * 4 + li] = Math.round(Math.max(0, Math.min(1, (CHT[li][ci] - 0.08 - 2.0) / 8.5)) * 255);
+      var wi = Math.min(W - 1, Math.floor(((ci % CW) + 0.5) / RES)), wj = Math.min(H - 1, Math.floor((Math.floor(ci / CW) + 0.5) / RES)); dC[ci * 4 + 3] = Math.round(Math.min(1, WN[wj * W + wi] * 2.2) * 255); }
     // B: the walls close by, storey by storey (glazing and standing furniture count for less); the footprints, softly
     var Bm = LV.map(function (y) {
       var wl = layer(function () { cols.list.forEach(function (c) { if (c.dead || c.off || c.game || c.kind !== 1 || c.y0 > y + 1.0 || c.y1 < y + 1.0) return; if (c.cx < x0 || c.cx > x1 || c.cz < z0 || c.cz > z1) return; colRect(c, 0.02); }); });
@@ -58,7 +65,8 @@
       dA[k] = Math.round(Math.min(1, A[0][i]) * 255); dA[k + 1] = Math.round(Math.min(1, A[1][i]) * 255); dA[k + 2] = Math.round(Math.min(1, A[2][i]) * 255); dA[k + 3] = Math.round(Math.min(1, IN[i]) * 255);
       dB[k] = Math.round(Math.min(1, Bm[0][i]) * 255); dB[k + 1] = Math.round(Math.min(1, Bm[1][i]) * 255); dB[k + 2] = Math.round(Math.min(1, Bm[2][i]) * 255); dB[k + 3] = Math.round(Math.min(1, FP[i]) * 255); }
     R.setMasks(dA, dB, W, H, { x0: x0, z0: z0, w: W * RES, h: H * RES }, dC, CW, CH, { x0: x0, z0: z0, w: CW, h: CH });
-    BC.__realMasks = { w: W, h: H, x0: +x0.toFixed(1), z0: +z0.toFixed(1), ms: Math.round(performance.now() - t0) };
+    var nWin = 0; for (var wq = 0; wq < CW * CH; wq++) if (dC[wq * 4 + 3] > 40) nWin++;
+    BC.__realMasks = { w: W, h: H, x0: +x0.toFixed(1), z0: +z0.toFixed(1), ms: Math.round(performance.now() - t0), win: nWin, cells: CW * CH };
     if (window.console) console.log('realism maps', JSON.stringify(BC.__realMasks));
   };
 })(window.BC);

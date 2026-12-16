@@ -656,7 +656,11 @@
     '      if (inA < 0.5 && n.y > 0.6 && (m == 1.0 || m == 2.0 || m == 3.0 || m == 7.0 || m == 24.0)) cAO *= 1.0 - 0.36 * smoothstep(0.02, 0.5, texture2D(uMk2, mq).a); }',
     '    cAO = mix(1.0, cAO, uReal); inA *= uReal; inR *= uReal;',
     '    vec3 inAmb = vec3(0.2, 0.198, 0.19) * (0.6 + 0.4 * (n.y * 0.5 + 0.5)) * ao;',
-    '    amb = mix(amb, inAmb, inA * (m == 10.0 ? 0.0 : 1.0)) * cAO; }',   // (a ceiling indoors is lit by the room: the light off the floor and walls, not the grass outside)
+    '    amb = mix(amb, inAmb, inA * (m == 10.0 ? 0.0 : 1.0)) * cAO;',
+    '    if (inA > 0.01 && m != 10.0) { vec2 wq = (p.xz + n.xz * 0.2 - uMkR3.xy) * uMkR3.zw; float wdl = texture2D(uMk3, wq).a;',
+    '      vec2 gw = vec2(texture2D(uMk3, wq + vec2(uMkR3.z, 0.0)).a - texture2D(uMk3, wq - vec2(uMkR3.z, 0.0)).a, texture2D(uMk3, wq + vec2(0.0, uMkR3.w)).a - texture2D(uMk3, wq - vec2(0.0, uMkR3.w)).a);',
+    '      float fw = length(gw) > 0.004 ? dot(n.xz, normalize(gw)) : 0.0;',   // (a face turned towards the windows takes their light; one turned away, little)
+    '      amb += vec3(0.2, 0.225, 0.26) * wdl * (0.42 * max(n.y, 0.0) + 0.45 * max(fw, 0.0) + 0.16) * inA * cAO * ao * (1.0 - uNight); } }',   // (v328: daylight from the windows, brightest along them and falling away across the room - js/realism.js)   // (v328: daylight from the windows, brightest along them and falling away across the room - js/realism.js)   // (a ceiling indoors is lit by the room: the light off the floor and walls, not the grass outside)
     '  vec3 hv = normalize(uSun + v);',
     '  float sp = pow(max(dot(n,hv),0.0), shin) * spec * sh;',
     '  float fres = pow(1.0 - max(dot(n,v),0.0), 5.0);',
