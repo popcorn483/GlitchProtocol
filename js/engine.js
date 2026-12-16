@@ -1049,6 +1049,7 @@
     var md = shadow || !mesh.maxD || window.__allD ? 0 : mesh.maxD, a = -1, z = 0, nd = 0;
     for (var i = 0; i < T.length; i++) { var t = T[i], vis = true;
       if (md) { var dx = t.x - e[0], dy = t.y - e[1], dz = t.z - e[2], R2 = md + t.r; if (dx * dx + dy * dy + dz * dz > R2 * R2) vis = false; }
+      if (vis && shadow && mesh.lowCast && this.shLow) { var hx = t.x - this.shLow[0], hz = t.z - this.shLow[1], hr = this.shLow[2] + t.r; if (hx * hx + hz * hz > hr * hr) vis = false; }   // (v325: low things - cars, benches, lamps - cast no shadow into the map from far off along the sun's line)
       if (vis && mesh.band) { var bx = t.gx - e[0], bz = t.gz - e[2], bd = bx * bx + bz * bz; if (bd < mesh.band[0] * mesh.band[0] || bd >= mesh.band[1] * mesh.band[1]) vis = false; }   // (levels of detail: by the tile's own square)
       if (vis && pl) for (var k = 0; k < 24; k += 4) if (pl[k] * t.x + pl[k + 1] * t.y + pl[k + 2] * t.z + pl[k + 3] < -t.r) { vis = false; break; }
       if (!vis) continue;

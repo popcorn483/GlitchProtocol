@@ -623,12 +623,12 @@
     var ex = A.cam.eye[0], ez = A.cam.eye[2], t = T();
     zones.forEach(function (z, zi) { if (z.secured || Math.abs(z.cx - ex) > z.r1 + 140 || Math.abs(z.cz - ez) > z.r1 + 140) return; var B = blightOf(z, zi);
       var RC = [[0.2, 0.17, 0.11], [0.29, 0.26, 0.15], [0.16, 0.12, 0.16], [0.12, 0.11, 0.09], [0.36, 0.33, 0.18]];   // (dead earth, withered grass, a bruised purple, soot, straw)
-      B.spots.forEach(function (q) { if (Math.abs(q[0] - ex) > 90 || Math.abs(q[2] - ez) > 90) return; R.draw(cyl, M4.trs(q[0], q[1], q[2], q[4], q[3] * 2, 0.02, q[3] * 2 * q[6]), RC[q[5]], 0); });
+      B.spots.forEach(function (q) { if (Math.abs(q[0] - ex) > 90 || Math.abs(q[2] - ez) > 90 || !R.inView(q[0], q[1], q[2], q[3] * 1.2 + 0.2)) return; R.draw(cyl, M4.trs(q[0], q[1], q[2], q[4], q[3] * 2, 0.02, q[3] * 2 * q[6]), RC[q[5]], 0); });
       var pu = 0.55 + 0.45 * Math.sin(t * 2.2 + zi);
-      B.cracks.forEach(function (q) { if (Math.abs(q[0] - ex) > 70 || Math.abs(q[2] - ez) > 70) return; var p2 = 0.5 + 0.5 * Math.sin(t * 2.6 + q[5]);
+      B.cracks.forEach(function (q) { if (Math.abs(q[0] - ex) > 70 || Math.abs(q[2] - ez) > 70 || !R.inView(q[0], q[1], q[2], q[3] + 0.2)) return; var p2 = 0.5 + 0.5 * Math.sin(t * 2.6 + q[5]);
         R.draw(box, M4.trs(q[0], q[1], q[2], q[4], q[3], 0.02, 0.07), [0.85, 0.12, 0.62], 0.4 + 0.9 * p2 * pu);
         R.draw(box, M4.trs(q[0] + Math.cos(q[4]) * q[3] * 0.3, q[1], q[2] - Math.sin(q[4]) * q[3] * 0.3, q[4] + 0.7, q[3] * 0.45, 0.02, 0.05), [0.6, 0.1, 0.85], 0.3 + 0.7 * p2); });
-      B.litter.forEach(function (q) { if (Math.abs(q[0] - ex) > 60 || Math.abs(q[2] - ez) > 60) return; var k = q[4], y = q[1];
+      B.litter.forEach(function (q) { if (Math.abs(q[0] - ex) > 60 || Math.abs(q[2] - ez) > 60 || !R.inView(q[0], q[1], q[2], 0.6)) return; var k = q[4], y = q[1];
         if (k < 3) R.draw(box, M4.trs(q[0], y + 0.01, q[2], q[3], 0.22, 0.008, 0.3), [0.86, 0.84, 0.78], 0);                                   // (a sheet of paper)
         else if (k === 3) R.draw(cyl, M4.trs(q[0], y + 0.05, q[2], q[3], 0.1, 0.12, 0.1, Math.PI / 2), [0.75, 0.15, 0.15], 0);                 // (a can, on its side)
         else if (k === 4) { R.draw(cyl, M4.trs(q[0], y + 0.24, q[2], q[3], 0.48, 0.62, 0.48, Math.PI / 2), [0.18, 0.2, 0.22], 0);             // (a bin knocked over, its rubbish spilt)
@@ -986,7 +986,7 @@
             var mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; if (RW && RW.waterDist && RW.waterDist(mx, mz) <= 0) continue;
             z.ring.push([mx, A.W.groundAt(mx, mz) + 0.07, mz, Math.atan2(x1 - x0, z1 - z0), Math.hypot(x1 - x0, z1 - z0)]); } }
         var ra = Math.min(1, (z.r1 + 80 - d) / 30) * (0.45 + 0.25 * pu), rc = on ? [1, 0.8, 0.3, ra] : [1, 0.22, 0.34, ra];
-        z.ring.forEach(function (q) { R.draw(box, M4.trs(q[0], q[1], q[2], q[3], 0.3, 0.05, q[4]), rc, 1); }); }
+        z.ring.forEach(function (q) { if (R.inView(q[0], q[1], q[2], q[4] * 0.6 + 0.3)) R.draw(box, M4.trs(q[0], q[1], q[2], q[3], 0.3, 0.05, q[4]), rc, 1); }); }
     });
   }
 

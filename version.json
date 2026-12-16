@@ -1,12 +1,10 @@
 {
- "version": "v325",
+ "version": "v326",
  "date": "2026-12-16",
  "notes": [
-  "Top of the curved stair by Technology: the floor now runs right up to the stair head and the odd glass guard panels there are gone",
-  "Door heads reach the walls on both sides, with the jamb beside each door filled - no more floating lintels or slits by doors",
-  "Accessible toilets on the first floor open; the glazed double doors onto a drop on the first floor stay locked",
-  "Whole-school flicker sweep: no two faces now share a plane anywhere - glass included - and overlays stand far enough off their walls not to shimmer across the pitches",
-  "Windows drawn flat against solid walls (lower floor of the new build, beside the Steele Hall and a few others) are now plain wall instead of brick seen through glass",
-  "Wall join fillers rebuilt after the door-head changes"
+  "Phone speed: about half the draw calls at Portora House, the rugby pitches and along the towpath",
+  "People, effects, moving pads and infected-ground marks out of view are no longer drawn; distant people are drawn simpler",
+  "Distant trees are drawn in a few batches instead of hundreds of separate calls",
+  "On phones and tablets, room furniture outdoors is only drawn near windows you can see into, and the shadow map does less work"
  ]
 }

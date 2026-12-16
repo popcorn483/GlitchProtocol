@@ -220,12 +220,20 @@
     if (this.far) return; var CS = 48, cells = {}, self = this;
     this.list.concat(this.farRecs || []).forEach(function (t) {
       var key = Math.floor(t.x / CS) + ',' + Math.floor(t.z / CS);
-      var c = cells[key] || (cells[key] = { t: [], M: new Mesh(), x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y0: 1e9, y1: -1e9 });
-      c.t.push(t); impostor(c.M, t);
+      var c = cells[key] || (cells[key] = { t: [], x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y0: 1e9, y1: -1e9 });
+      c.t.push(t);
       c.x0 = Math.min(c.x0, t.x - t.r); c.x1 = Math.max(c.x1, t.x + t.r); c.z0 = Math.min(c.z0, t.z - t.r); c.z1 = Math.max(c.z1, t.z + t.r); c.y0 = Math.min(c.y0, t.y); c.y1 = Math.max(c.y1, t.y + t.r * 2);
     });
-    this.far = Object.keys(cells).map(function (k) { var c = cells[k], kk = k.split(','); c.mesh = self.R.upload(c.M); c.M = null; c.gx = (+kk[0] + 0.5) * CS; c.gz = (+kk[1] + 0.5) * CS;
+    // (v325: all the patches' impostors in one set of buffers, laid out in blocks of 4 x 4 patches, each patch a tile of it: the
+    //  distant patches in view are drawn as runs - a few dozen calls - not one call each; looking out over the country from the
+    //  pitches that had been five hundred draws a frame)
+    var BS = 4, ALL = new Mesh(), keys = Object.keys(cells).map(function (k) { var kk = k.split(','); return [k, +kk[0], +kk[1]]; });
+    keys.sort(function (a, b) { return (Math.floor(a[2] / BS) - Math.floor(b[2] / BS)) || (Math.floor(a[1] / BS) - Math.floor(b[1] / BS)) || (a[2] - b[2]) || (a[1] - b[1]); });
+    this.far = keys.map(function (q) { var c = cells[q[0]]; c.s = ALL.count; c.t.forEach(function (t) { impostor(ALL, t); }); c.n = ALL.count - c.s;
+      c.gx = (q[1] + 0.5) * CS; c.gz = (q[2] + 0.5) * CS;
       c.x = (c.x0 + c.x1) / 2; c.z = (c.z0 + c.z1) / 2; c.y = (c.y0 + c.y1) / 2; c.rad = Math.hypot(c.x1 - c.x0, c.z1 - c.z0, c.y1 - c.y0) / 2; return c; });
+    this.farAll = this.R.upload(ALL); ALL = null;
+    this.farAll.tiles = this.far.map(function (c) { return { s: c.s, n: c.n, x: c.x, y: c.y, z: c.z, r: c.rad + 0.01, gx: c.gx, gz: c.gz }; });
   };
   var ID = M4.ident(); ID._n3 = M4.normal3(ID);
   // near: full leaves; to 160 m bigger leaf sprays; beyond, the light version
@@ -259,11 +267,12 @@
       var C = this.far[c], cx = C.gx - eye[0], cz = C.gz - eye[2], cd = Math.sqrt(cx * cx + cz * cz), j, u, lod;
       if (shadow) { var bx = C.x - eye[0], bz = C.z - eye[2]; if (Math.sqrt(bx * bx + bz * bz) > SHR + C.rad) continue;   // (shadows: the lighter versions - their outline is all a shadow shows)
         for (j = 0; j < C.t.length; j++) { u = C.t[j]; var sd = Math.hypot(u.x - eye[0], u.z - eye[2]); if (sd < SHR + u.r) { lod = sd < 30 ? 1 : 2; if (inst) this.batch(u.v, lod, u); else R.draw(M[u.v][lod], u.m); } } continue; }
-      if (cd - C.rad > 1700 || !R.inView(C.x, C.y, C.z, C.rad)) continue;
-      if (cd < NEAR) { for (j = 0; j < C.t.length; j++) { u = C.t[j]; var ux = u.x - eye[0], uz = u.z - eye[2], uy = u.cy - eye[1], ud = Math.sqrt(ux * ux + uz * uz + uy * uy);
+      if (cd >= NEAR) continue;   // (further off: in the one draw of the patches' impostors, below)
+      if (!R.inView(C.x, C.y, C.z, C.rad)) continue;
+      { for (j = 0; j < C.t.length; j++) { u = C.t[j]; var ux = u.x - eye[0], uz = u.z - eye[2], uy = u.cy - eye[1], ud = Math.sqrt(ux * ux + uz * uz + uy * uy);
           if (!R.inView(u.x, u.cy, u.z, u.r * 1.2)) continue; lod = ud < L0 ? 0 : ud < L1 ? 1 : 2; if (inst) this.batch(u.v, lod, u); else R.draw(M[u.v][lod], u.m, u.tint); } }
-      else R.draw(C.mesh, ID);
     }
+    if (!shadow && this.farAll) { this.farAll.band = [NEAR, 1730]; R.draw(this.farAll, ID); }
     if (inst) this.flush(eye);
     gl.enable(gl.CULL_FACE); if (shadow) gl.cullFace(gl.FRONT);
   };

@@ -719,6 +719,7 @@
   }
   function moversDraw() { var mc = R.meshCache; if (!mc.box) return;
     MOVERS.forEach(function (m) { var c = m.c, y = c.y1, AMB = [1.0, 0.66, 0.12];   // (v228: a hovering tech pad like the rest, its glow amber: a pad that moves)
+      if (!R.inView(c.cx, y, c.cz, Math.max(m.w, m.d) * 0.75 + 0.3) || (R.camEye && Math.hypot(c.cx - R.camEye[0], c.cz - R.camEye[2]) > 230)) return;   // (v325: fifty pads, nine pieces each, were drawn every frame wherever they were)
       R.draw(mc.box, M4.trs(c.cx, y - 0.085, c.cz, 0, m.w, 0.15, m.d), [0.105, 0.135, 0.19], 0);
       R.draw(mc.box, M4.trs(c.cx, y - 0.006, c.cz, 0, m.w - 0.24, 0.012, m.d - 0.24), [0.16, 0.21, 0.29], 0);
       [-1, 1].forEach(function (s) { R.draw(mc.box, M4.trs(c.cx + s * (m.w / 2 - 0.035), y - 0.025, c.cz, 0, 0.07, 0.05, m.d), AMB, 1); R.draw(mc.box, M4.trs(c.cx, y - 0.025, c.cz + s * (m.d / 2 - 0.035), 0, m.w, 0.05, 0.07), AMB, 1); });
@@ -2575,7 +2576,7 @@
     var hw = el('div', { id: 'gCbt', style: 'position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:auto' },
       '<div class="who" style="width:220px;background:rgba(14,20,30,.78);border-radius:12px;padding:6px 10px;color:#fff;font-size:12px"><b>Health</b> <span id="hudHpT" style="float:right">100 / 100</span><div class="hp"><i id="hudHp"></i></div></div><div id="hotwrap"><div id="hbName" style="text-align:center;color:#fff;font:600 12px system-ui;text-shadow:0 1px 2px #000"></div><div id="hotbar"></div></div>');
     if (!R.meshCache.beam && BC.P) R.prim('beam', BC.P.cyl(14));
-    var FX = { spawn: function (o) { if (FXP.length < 900) { o.age = 0; o.life = o.life || 0.5; o.size = o.size || 0.12; FXP.push(o); } }, dust: function (x, y, z, n) { for (var i = 0; i < (n || 8); i++) { var a = Math.random() * 6.283, v = 1 + Math.random() * 3; FXP.push({ x: x, y: y + 0.1, z: z, vx: Math.cos(a) * v, vy: 1 + Math.random() * 2, vz: Math.sin(a) * v, g: 6, life: 0.5, size: 0.14, col: [0.75, 0.72, 0.66], age: 0 }); } } };
+    var FXCAP = (window.matchMedia && matchMedia('(hover: none)').matches) ? 420 : 900, FX = { spawn: function (o) { if (FXP.length < FXCAP) { o.age = 0; o.life = o.life || 0.5; o.size = o.size || 0.12; FXP.push(o); } }, dust: function (x, y, z, n) { for (var i = 0; i < (n || 8) && FXP.length < FXCAP + 60; i++) { var a = Math.random() * 6.283, v = 1 + Math.random() * 3; FXP.push({ x: x, y: y + 0.1, z: z, vx: Math.cos(a) * v, vy: 1 + Math.random() * 2, vz: Math.sin(a) * v, g: 6, life: 0.5, size: 0.14, col: [0.75, 0.72, 0.66], age: 0 }); } } };
     var CW = {
       groundAt: function (x, z) { return W.groundAt(x, z); },
       inLough: function (x, z) { return W.groundAt(x, z) < W.lough + 0.6 || (W.waterDist && W.waterDist(x, z) < 0); },
@@ -2634,7 +2635,8 @@
     BC.Combat.overlay();
   }
   function combatDraw(R2) { if (!cbtOn || !G || !started || !gameOn || me.fly) return; BC.Combat.draw(false);
-    var bx = R.meshCache.box, sp = R.meshCache.sphere || bx; FXP.forEach(function (p) { var k = 1 - p.age / p.life, sz = p.size * (1 + (p.grow || 0) * (1 - k)) * Math.min(1, k / 0.3), r = (p.spin || 0) * p.age;   // (v202: drag, spin, a shrink away at the end of life, soft round motes as well as pixels)
+    var bx = R.meshCache.box, sp = R.meshCache.sphere || bx; FXP.forEach(function (p) { var k = 1 - p.age / p.life, sz = p.size * (1 + (p.grow || 0) * (1 - k)) * Math.min(1, k / 0.3), r = (p.spin || 0) * p.age;
+      if (!R.inView(p.x, p.y, p.z, sz + 0.1)) return;   // (v325: a mote out of the picture is not drawn - a fight by the pitches had a thousand alive)   // (v202: drag, spin, a shrink away at the end of life, soft round motes as well as pixels)
       R.draw(p.sh === 'sph' ? sp : bx, M4.trs(p.x, p.y, p.z, r, sz, sz * (p.sy || 1), sz, r * 0.7), p.col || [1, 1, 1], p.glow === undefined ? 1 : p.glow); }); }
   function combatAlpha() { if (!cbtOn || !G || !started || !gameOn || me.fly) return; if (BC.Combat.drawAlpha) BC.Combat.drawAlpha(); }
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: function (m, dt, t) { moversUpdate(m, dt, t); update(m, dt, t); combatUpdate(dt); }, draw: function (R2, c, t) { draw(R2, c, t); combatDraw(R2); }, alpha: combatAlpha, shadow: shadow, fly: fly, key: key });

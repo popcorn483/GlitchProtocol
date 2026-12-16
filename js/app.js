@@ -339,7 +339,8 @@
     //  is what keeps movement smooth - a heavy frame four times a second was a judder, and moving things' shadows stepped behind them)
     shAge += dt;
     if (R.shadowsOn) {
-      var shR = me.fly ? 90 : 45 * Math.min(1.5, BC.farMul || 1);   // (v234: shadows reach further with the draw distance)
+      var shR = me.fly ? 90 : (TOUCHA ? 34 : 45) * Math.min(1.5, BC.farMul || 1);   // (v234: shadows reach further with the draw distance; v325: on a phone or tablet, 34 m - the shadow map's draw was a fifth of the frame)
+      R.shLow = TOUCHA ? [me.x, me.z, shR + 14] : null; if (W.props) W.props.lowCast = true; if (W.propsFine) W.propsFine.lowCast = true;   // (v325: on a phone or tablet the grounds' dressing casts into the shadow map only from round about you)
       if (R.beginShadow(me.x, me.y, me.z, shR, T)) { R.draw(W.mesh, IDM); R.draw(W.meshFine, IDM); R.draw(W.props, IDM); R.draw(W.propsFine, IDM); W.forest.draw(eye, true, shR); hook('shadow', R); R.endShadow(); }
       shAt = [me.x, me.y, me.z, me.fly]; shAge = 0; }
     // (indoors - under a ceiling - the cool outdoor shade of the painted look is eased off, so rooms stay warm and their colours true)
@@ -431,7 +432,10 @@
     if (DK > kMax) DK = kMax;
     var sp = me.speed || 0, ks = film || sp < 5 ? 1 : Math.max(0.7, 1 - (sp - 5) * 0.025); KSP += (ks - KSP) * Math.min(1, dt * 1.5);
     var kz = Math.max(0.8, Math.min(2.5, 1.15 / (window.__fov || 1.15))), K = DK * kz, KF = K * KSP;
-    if (W.furnFine) W.furnFine.maxD = D.ff * KF; if (W.furn) W.furn.maxD = D.f * K; if (W.propsFine) W.propsFine.maxD = D.pf * KF;
+    // (v325: on a phone or tablet out in the grounds the rooms' furniture is only ever seen through a window close by: it is drawn to
+    //  30 m there, not 75 - outside Portora House it had been three and a half million corners a frame, all behind walls)
+    var KO = TOUCHA && !(W.inFoot && W.inFoot(me.x, me.z) && me.y < 12) ? Math.min(1, 30 / Math.max(1, D.f * K)) : 1;
+    if (W.furnFine) W.furnFine.maxD = D.ff * KF * Math.max(KO, 0.7); if (W.furn) W.furn.maxD = D.f * K * KO; if (W.propsFine) W.propsFine.maxD = D.pf * KF;
     if (W.meshFine) W.meshFine.maxD = D.mf * KF; if (W.props) W.props.maxD = D.p * K;
     BC.farDyn = DK; BC.farK = K;
     var tm = (BC.farMul || 1) * (TOUCHA ? Math.max(0.6, K) : Math.max(0.8, K)); if (W.forest && W.forest.setFar && Math.abs(tm - DKT) > 0.04 * DKT) { DKT = tm; W.forest.setFar(tm); } }

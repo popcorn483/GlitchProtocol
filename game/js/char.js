@@ -604,10 +604,14 @@
     return L;
   }
   function draw(R, look, pose, x, y, z, ry) {
+    // (v325: anyone out of the picture - behind you, off to the side, or so far off they would be a couple of pixels - is not drawn
+    //  at all: on a phone by the pitches and Portora House a thousand draws a frame went on people who could not be seen)
+    if (R.pass !== 'shadow' && R.camEye && R.inView && (Math.abs(x - R.camEye[0]) > 190 || Math.abs(z - R.camEye[2]) > 190 || !R.inView(x, y + 0.9 * ((look && look.scale) || 1), z, 1.5 * ((look && look.scale) || 1)))) { pose.handW = null; pose.handMW = null; pose.handsW = null; return; }
     if (look && look.human) {   // (people: no toy shading and no ink line - the realistic look)
       var shP = R.pass === 'shadow', dst = R.camEye ? Math.hypot(x - R.camEye[0], z - R.camEye[2]) : 0;
       pose.detail = !shP && dst < 30; pose.fine = dst < 12;
       var lean2 = Math.min(0.12, (pose.walk || 0) * 0.07), W2 = M4.trs(x, y, z, ry, 1, 1, 1, lean2), H = humanParts(look, pose);
+      if (!shP && dst > 38 && H.length > 9) H = H.map(function (q) { var m = q[1]; return [Math.hypot(m[0], m[1], m[2]) * Math.hypot(m[4], m[5], m[6]) * Math.hypot(m[8], m[9], m[10]), q]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 9).map(function (q) { return q[1]; });   // (v325: past 38 m, the nine biggest parts - the rest are a pixel each)
       for (var hi = 0; hi < H.length; hi++) { var hp = H[hi], hm = R.meshCache[hp[0]]; if (!hm) continue; TMP[0] = hp[2][0]; TMP[1] = hp[2][1]; TMP[2] = hp[2][2]; TMP[3] = 1; R.draw(hm, M4.mul(W2, hp[1]), TMP, hp[3], hp[4]); }
       pose.handW = null; pose.handMW = null; return; }
     var s = (look.scale || 1), shadowPass = R.pass === 'shadow', GLOSS = !!(BC.MAT && BC.MAT.gloss), REAL = !!(R.env && R.env.real), TOY = !!(BC.MAT && BC.MAT.toy) && !REAL;   // (v265: in the realistic look the robots are real machines - painted metal shells, polished joints, no cartoon outline)
