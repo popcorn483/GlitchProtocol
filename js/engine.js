@@ -204,6 +204,7 @@
   function unfightAll(list, opt) {   // (opt.dry: nothing moved - a count of the faces that still meet, within opt.tol, and where, for testing)
     opt = opt || {}; var dry = !!opt.dry, TOL = opt.tol || 0.0035, EX = dry ? [] : null, DEDUP = !!opt.dedupe;   // (opt.dedupe: a face lying wholly on one just like it is a double - taken out: two panes of glass in one place showed twice as dark)
     var t0 = (window.performance || Date).now(), BL = []; list.forEach(function (b) { if (!b) return; [b, b.fine].forEach(function (q) { if (q && (dry || !q._unf) && BL.indexOf(q) < 0) { if (!dry) q._unf = true; BL.push(q); } }); });
+    if (!dry && window.__ufc0) window.__ufc0(BL);   // (a test's hook: what was there before)
     // (each face of a box is six corners in a row - two triangles a b c, a c d - all with one normal: read straight from the arrays)
     var cap = 0; BL.forEach(function (b) { var T = b.trk; if (T) for (var t = 1; t < T.length; t += 2) cap += (T[t] / 6) | 0; });
     if (cap < 2) return 0;
@@ -234,14 +235,14 @@
         var x = D[f + 3] + D[f + 6] * su + D[f + 10] * sv - D[g + 3], y = D[f + 4] + D[f + 7] * su + D[f + 11] * sv - D[g + 4], z = D[f + 5] + D[f + 8] * su + D[f + 12] * sv - D[g + 5];
         if (Math.abs(x * D[g + 6] + y * D[g + 7] + z * D[g + 8]) < D[g + 9] && Math.abs(x * D[g + 10] + y * D[g + 11] + z * D[g + 12]) < D[g + 13]) hit++; }
       return hit / 36 * D[f + 14]; }
-    // (largest first: a face that lies within 4 mm of one already placed - and overlaps it - is lifted to stand 4.5 mm in front of it,
+    // (largest first: a face that lies within 6.5 mm (v325; was 4) of one already placed - and overlaps it - is lifted to stand 8 mm in front of it (v325: 4.5 mm was a single step of the depth buffer 100 m off - the far side of the pitches shimmered),
     //  and again if that brings it onto another: the overlay in front of what it is laid on. A face is filed by the plane it ends in.
     //  Within a plane, faces are filed by 4 m squares of ground: a whole storey's floor is one plane, and its thousands of pieces need
     //  not all meet; a face over 48 squares - a whole floor, a field, a long strip - goes on its plane's list of large ones instead,
     //  which every face looks through, and itself looks through the whole plane)
     var order = new Array(nF); for (var i = 0; i < nF; i++) order[i] = i; order.sort(function (a, b) { return D[b * 16 + 14] - D[a * 16 + 14] || a - b; });
-    var n = 0, A = new Float64Array(nF), seen = new Int32Array(nF).fill(-1), GS = 4, H = new Map(), CT = dry ? TOL : 0.004, STEP = 0.0045, stamp = 0;
-    function range(f) { var ex = Math.abs(D[f + 6]) * D[f + 9] + Math.abs(D[f + 10]) * D[f + 13], ez = Math.abs(D[f + 8]) * D[f + 9] + Math.abs(D[f + 12]) * D[f + 13];
+    var n = 0, A = new Float64Array(nF), seen = new Int32Array(nF).fill(-1), GS = 4, H = new Map(), CT = dry ? TOL : 0.0065, STEP = 0.008, stamp = 0;
+    function range(f) { var ex = Math.abs(D[f + 6]) * D[f + 9] + Math.abs(D[f + 10]) * D[f + 13] + 0.06, ez = Math.abs(D[f + 8]) * D[f + 9] + Math.abs(D[f + 12]) * D[f + 13] + 0.06;   // (v325: 6 cm over - a face on a wall standing on a square's edge, x = 8 say, lifted off it crossed into the next square and missed what it was lifted onto)
       var r = [Math.floor((D[f + 3] - ex) / GS), Math.floor((D[f + 3] + ex) / GS), Math.floor((D[f + 5] - ez) / GS), Math.floor((D[f + 5] + ez) / GS)];
       return (r[1] - r[0] + 1) * (r[3] - r[2] + 1) > 48 ? null : r; }
     var dups = 0;

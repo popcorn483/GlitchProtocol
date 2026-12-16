@@ -577,10 +577,14 @@
           out.push([xa, c[1] + zi, xb, c[1] + zo]); out.push([xa, c[1] - zo, xb, c[1] - zi]); }
         if (st.xb != null) out.shift();   // (legs of different lengths: the first, long leg is still low under the floor above - only the turn and the second leg open it)
         if (st.rot) {   // (turned by an odd angle: the floor opened in 0.2 m squares of the part's frame over those treads)
+          // (v325: a square is opened if its middle is within 0.16 m of the treads - the legs' rectangles, and the true ring of the turn,
+          //  not the rectangles sliced round it, whose corners stood out past the ring of floor laid back round the turn and left holes)
+          var legs = out.slice(0, st.xb != null ? 1 : 2), inStair = function (lq) { if (legs.some(function (r) { return lq[0] >= r[0] - 0.16 && lq[0] <= r[2] + 0.16 && lq[1] >= r[1] - 0.16 && lq[1] <= r[3] + 0.16; })) return true;
+            var dx = lq[0] - c[0], dz = lq[1] - c[1], rr = Math.hypot(Math.max(0, dx), dz); return dx >= -0.16 && rr <= ro + 0.16 && rr >= ri - 0.16; };
           var G = 0.2, RG = [], cnr = []; out.forEach(function (r) { [[r[0], r[1]], [r[2], r[1]], [r[0], r[3]], [r[2], r[3]]].forEach(function (p) { cnr.push(ucF(st, p[0], p[1])); }); });
           var bx0 = Math.min.apply(null, cnr.map(function (p) { return p[0]; })), bx1 = Math.max.apply(null, cnr.map(function (p) { return p[0]; })), bz0 = Math.min.apply(null, cnr.map(function (p) { return p[1]; })), bz1 = Math.max.apply(null, cnr.map(function (p) { return p[1]; }));
           for (var gz = Math.floor(bz0 / G) * G; gz < bz1; gz += G) { var run = null;
-            for (var gx = Math.floor(bx0 / G) * G; gx < bx1 + G; gx += G) { var lq = ucInv(st, gx + G / 2, gz + G / 2), on = gx < bx1 && out.some(function (r) { return lq[0] >= r[0] - 0.12 && lq[0] <= r[2] + 0.12 && lq[1] >= r[1] - 0.12 && lq[1] <= r[3] + 0.12; });
+            for (var gx = Math.floor(bx0 / G) * G; gx < bx1 + G; gx += G) { var lq = ucInv(st, gx + G / 2, gz + G / 2), on = gx < bx1 && inStair(lq);
               if (on && run === null) run = gx; else if (!on && run !== null) { RG.push([run, gz, gx, gz + G]); run = null; } } }
           return RG; }
         return out.map(function (r) { return ucRect(st, r); }); }
@@ -940,6 +944,31 @@
           if (nS) { WL = WL.filter(function (w, i) { return !dropW[i]; }); L.__glassBuilt = GLS.filter(function (g, i) { return !dropG[i]; }); BC.__slivers = (BC.__slivers || 0) + nS; }
           else L.__glassBuilt = GLS;
         })();
+        // (v325) a thin wall traced along a window's own line - the drawings' glazing drawn twice, once as a 6 cm wall - stood in the
+        //  window: brick through the glass both sides, the pane flickering on it. The stretch of it the glazing covers is not built
+        (function () { var GL2 = (L.__glassBuilt || []).filter(function (g) { return g[5] !== 'full'; }); if (!GL2.length) return; var nD = 0;
+          // (first, a pane drawn flat against a solid wall - on its face or in it, the wall not opened for it: the new build's lower floor,
+          //  the walk by the Steele Hall - was brick seen through glass from both sides: the pane is not built, the wall stands plain)
+          var back = GL2.filter(function (g) { var gax = (g[2] - g[0]) >= (g[3] - g[1]), gl = gax ? (g[1] + g[3]) / 2 : (g[0] + g[2]) / 2, gL = gax ? g[2] - g[0] : g[3] - g[1], g0 = gax ? g[0] : g[1], g1 = gax ? g[2] : g[3];
+            if (gL < 0.3) return false; var cov = 0;
+            WL.forEach(function (w) { var ax = (w[2] - w[0]) >= (w[3] - w[1]); if (ax !== gax) return; var th = ax ? w[3] - w[1] : w[2] - w[0]; if (th <= 0.08) return;
+              var ln = ax ? (w[1] + w[3]) / 2 : (w[0] + w[2]) / 2; if (Math.abs(gl - ln) > th / 2 + 0.035) return;
+              cov += Math.max(0, Math.min(g1, ax ? w[2] : w[3]) - Math.max(g0, ax ? w[0] : w[1])); });
+            return cov >= 0.8 * gL; });
+          if (back.length) { L.__glassBuilt = L.__glassBuilt.filter(function (g) { return back.indexOf(g) < 0; });
+            back.forEach(function (g) { var c = W((g[0] + g[2]) / 2, (g[1] + g[3]) / 2); (BC.__glassBack = BC.__glassBack || []).push([part.id, y, +c[0].toFixed(2), +c[1].toFixed(2), +Math.max(g[2] - g[0], g[3] - g[1]).toFixed(2)]); }); GL2 = GL2.filter(function (g) { return back.indexOf(g) < 0; }); }
+          WL = [].concat.apply([], WL.map(function (w) { var ax = (w[2] - w[0]) >= (w[3] - w[1]), th = ax ? w[3] - w[1] : w[2] - w[0], ln = ax ? (w[1] + w[3]) / 2 : (w[0] + w[2]) / 2;
+            if (th > 0.08 || typeof w[5] === 'string') return [w];
+            var a0 = ax ? w[0] : w[1], a1 = ax ? w[2] : w[3], cut = [];
+            GL2.forEach(function (g) { var gax = (g[2] - g[0]) >= (g[3] - g[1]); if (gax !== ax) return; var gl = gax ? (g[1] + g[3]) / 2 : (g[0] + g[2]) / 2; if (Math.abs(gl - ln) > 0.03) return;
+              var b0 = Math.max(a0, gax ? g[0] : g[1]), b1 = Math.min(a1, gax ? g[2] : g[3]); if (b1 - b0 > 0.05) cut.push([b0, b1]); });
+            if (!cut.length) return [w];
+            cut.sort(function (p, q) { return p[0] - q[0]; }); var out = [], pos = a0;
+            cut.forEach(function (c) { if (c[0] - pos > 0.03) out.push(ax ? [pos, w[1], c[0], w[3]].concat(w.slice(4)) : [w[0], pos, w[2], c[0]].concat(w.slice(4))); pos = Math.max(pos, c[1]); });
+            if (a1 - pos > 0.03) out.push(ax ? [pos, w[1], a1, w[3]].concat(w.slice(4)) : [w[0], pos, w[2], a1].concat(w.slice(4)));
+            nD++; var wcD = W((w[0] + w[2]) / 2, (w[1] + w[3]) / 2); (BC.__glassDupL = BC.__glassDupL || []).push([part.id, y, +wcD[0].toFixed(2), +wcD[1].toFixed(2), +(a1 - a0).toFixed(2), out.length]); return out; }));
+          if (nD) { BC.__glassDup = (BC.__glassDup || 0) + nD; }
+          })();
         WL.forEach(function (w0) {
           if ((stairAt(L, w0) && !(Math.max(w0[2] - w0[0], w0[3] - w0[1]) > 0.6 && (w0[4] || Math.min(w0[2] - w0[0], w0[3] - w0[1]) > 0.12) && stairEdge(L, w0))) || inShaft(L, w0)) return;
           if (!w0[4] && Math.min(w0[2] - w0[0], w0[3] - w0[1]) <= 0.1) { var wx0 = (w0[0] + w0[2]) / 2, wz0 = (w0[1] + w0[3]) / 2;   // (a drawn line standing out past the floor's edge - a fin, a reveal - is no wall)
@@ -1013,19 +1042,32 @@
         // (v323) a lintel carried on to the wall each side of its opening: the plans' door widths and wall ends do not always meet, and
         //  the gap - a few centimetres to a quarter of a metre, from the door head to the ceiling - showed as a slit, or left the wall
         //  over the door hanging free at one end. Not across glass beside the door (a sidelight) or into another opening.
-        function lintelReach(d0) { var d = d0.slice(), ax = (d[2] - d[0]) >= (d[3] - d[1]), R2 = 0.3, GL = (L.glass || []).concat(L.doors || []);
+        function lintelReach(d0) { var d = d0.slice(), ax = (d[2] - d[0]) >= (d[3] - d[1]), R2 = 0.3, GL = (L.glass || []).concat((L.doors || []).filter(function (g) { return !(g[0] < d0[2] + 0.01 && g[2] > d0[0] - 0.01 && g[1] < d0[3] + 0.01 && g[3] > d0[1] - 0.01); }));   // (v325: not its own door - the opening it heads, often drawn a little wider than it)
           function clear(r) { return !GL.some(function (g) { return g[0] < r[2] - 0.005 && g[2] > r[0] + 0.005 && g[1] < r[3] - 0.005 && g[3] > r[1] + 0.005; }); }
-          [0, 1].forEach(function (e) { var best = null;
-            WL.forEach(function (w) { if (w === d0) return;
-              if (ax) { if (!(w[1] < d[3] - 0.02 && w[3] > d[1] + 0.02)) return; var edge = e ? w[0] : w[2], gap = e ? edge - d[2] : d[0] - edge; if (gap < -0.002 && (e ? w[2] > d[2] : w[0] < d[0])) { best = 0; return; } if (gap >= -0.002 && gap <= R2 && (best === null || (best !== 0 && gap < best.g))) best = { g: gap, v: edge }; }
-              else { if (!(w[0] < d[2] - 0.02 && w[2] > d[0] + 0.02)) return; var edge = e ? w[1] : w[3], gap = e ? edge - d[3] : d[1] - edge; if (gap < -0.002 && (e ? w[3] > d[3] : w[1] < d[1])) { best = 0; return; } if (gap >= -0.002 && gap <= R2 && (best === null || (best !== 0 && gap < best.g))) best = { g: gap, v: edge }; } });
+          // (v325: the wall it reaches is the nearest that covers most of its depth - a stub at one corner of its end does not stop it
+          //  short of the wall just past; failing one, any wall that touches its line - a wall turning the corner beside the door; and
+          //  where its own door does not reach under the new length, the gap below is walled too, floor to door head - a jamb)
+          var dep0 = ax ? d[1] : d[0], dep1 = ax ? d[3] : d[2], dep = dep1 - dep0, FILL = [], OWN = (L.doors || []).filter(function (g) { return g[0] < d0[2] + 0.01 && g[2] > d0[0] - 0.01 && g[1] < d0[3] + 0.01 && g[3] > d0[1] - 0.01; });
+          [0, 1].forEach(function (e) {
+            var end = e ? (ax ? d[2] : d[3]) : (ax ? d[0] : d[1]);
+            var pick = function (minCov) { var best = null;
+              WL.forEach(function (w) { if (w === d0) return; var w0 = ax ? w[1] : w[0], w1 = ax ? w[3] : w[2], ov = Math.min(w1, dep1) - Math.max(w0, dep0);
+                if (minCov > 0 ? ov < minCov * dep : ov < -0.005) return;
+                var lo = ax ? w[0] : w[1], hi = ax ? w[2] : w[3];
+                if (e ? (lo < end - 0.002 && hi > end) : (hi > end + 0.002 && lo < end)) { if (minCov > 0) best = 0; return; }   // (a wall already over its end)
+                var edge = e ? lo : hi, gap = e ? edge - end : end - edge; if (gap >= -0.002 && gap <= R2 && best !== 0 && (best === null || gap < best.g)) best = { g: gap, v: edge }; });
+              return best; };
+            var best = pick(0.6); if (best === null) best = pick(0);
             if (!best || best.g <= 0.002) return;
             var r = ax ? (e ? [d[2], d[1], best.v, d[3]] : [best.v, d[1], d[0], d[3]]) : (e ? [d[0], d[3], d[2], best.v] : [d[0], best.v, d[2], d[1]]);
             if (!clear(r)) return;
+            if (!OWN.some(function (g) { return g[0] <= r[0] + 0.01 && g[2] >= r[2] - 0.01 && g[1] <= r[1] + 0.01 && g[3] >= r[3] - 0.01; })) FILL.push(r);
             if (ax) { if (e) d[2] = best.v; else d[0] = best.v; } else { if (e) d[3] = best.v; else d[1] = best.v; } });
+          d.fill = FILL;
           return d; }
         (L.lintels || []).forEach(function (d0) { if (shVoid(d0)) return; var hb = typeof d0[4] === 'number' ? d0[4] : 2.15;   // (v267: a lintel may give its own soffit height - the stage's proscenium, the doors onto it)
           d0 = lintelReach(d0);
+          (d0.fill || []).forEach(function (r) { box(B, r[0], r[1], r[2], r[3], y, y + hb, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); });   // (v325: the jamb beside its door)
           zsplit(d0, 0.3).forEach(function (pc) { var d = pc[0], t2 = pc[1]; if (pc[2]) RAISED.push([d, pc[2]]); if (t2 - (y + hb) <= 0.05) return;
           // (in an outside wall - a wall either side of the opening faces out - the lintel is the outside finish, lined inside)
           var nb = WL.filter(function (w) { return w[4] && w[0] < d[2] + 0.08 && w[2] > d[0] - 0.08 && w[1] < d[3] + 0.08 && w[3] > d[1] - 0.08; })[0], f = nb ? nb[4] : 0, yb = y + hb, t = 0.015;
@@ -1582,7 +1624,7 @@
               var Sg = Sm.filter(function (q) { return !(q.A && q.x < foot); });
               band(Sg, lo(0.0, 0.02), hi(0.0, 0.02), function (q) { return hP(q.tau) + 0.03; }, function (q) { return hP(q.tau) + 1.01; }, COL.glass, MT.glass, 1, false);
               band(Sg, lo(-0.02, 0.05), hi(-0.02, 0.05), function (q) { return hP(q.tau) + 1.0; }, function (q) { return hP(q.tau) + 1.06; }, COL.rail, MT.metal, 8, true);
-              if (topmost) { var Sa = path(r, 1);
+              if (topmost) { var Sa = k > 0 ? Sm.filter(function (q) { return !q.A || q.x >= c[0] - 1e-6; }) : path(r, 1);   // (v325: round the turn and on along the second leg, where the floor runs beside it)
                 band(Sa, lo(0.0, 0.02), hi(0.0, 0.02), function (q) { return Math.max(y1, hP(q.tau) + 1.06); }, function () { return y1 + 1.0; }, COL.glass, MT.glass, 1, false);
                 band(Sa, lo(-0.02, 0.05), hi(-0.02, 0.05), function (q) { return hP(q.tau) + 1.06 < y1 + 0.96 ? y1 + 0.96 : y1 + 2; }, function () { return y1 + 1.02; }, COL.rail, MT.metal, 8, true); } });
           })();
@@ -2479,7 +2521,7 @@
     info.lifts = LIFTS;
     if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, G: G, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
     if (BC.realMasks) try { BC.realMasks({ S: S, cols: cols, R: R }); } catch (e) { if (window.console) console.error('realism maps', e); }   // (v263: js/realism.js - the photo-real look's light and shade maps)
-    BC.unfightAll([B, DB, FB]); BC.unfightAll([G], { dedupe: true });   // (v257: faces laid flush on one another - a sign on a wall, a panel on a pier - parted, across all three)
+    BC.unfightAll([G], { dedupe: true }); [G, G.fine].forEach(function (q) { if (q) q._unf = false; }); BC.unfightAll([B, DB, FB, G]);   // (v257: faces laid flush on one another - a sign on a wall, a panel on a pier - parted, across all three; v325: the glass too, once its doubles are out - a pane flush with a door or a frame shimmered)
     info.mesh = R.uploadTiles(B, 32); info.props = R.uploadTiles(DB, 32, 220); info.glass = R.uploadTiles(G, 32); info.furn = R.uploadTiles(FB, 24, 75);   // (drawn tile by tile: what is in view; the fittings only within 75 m)
     info.meshFine = R.uploadTiles(B.fine, 24, 110); info.propsFine = R.uploadTiles(DB.fine, 24, 80); info.furnFine = R.uploadTiles(FB.fine, 16, 35);   // (fine detail only near by)
     // ---------- the grounds ----------

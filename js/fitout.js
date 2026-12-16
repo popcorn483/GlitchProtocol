@@ -1087,7 +1087,7 @@
       var sd = aA <= aB ? 1 : -1, nm = BC.roomAt(d.x + nx * sd * 0.9, d.y + 0.3, d.z + nz * sd * 0.9) || 'Cupboard';
       // (v254: a small space with another door off it is a lobby - the changing rooms' entrance lobbies had both their doors shut, and
       //  the changing rooms with them - and a stair's or a lift's space is never a cupboard, however little floor its flights leave)
-      if (/stair|lift|circ|corridor|lobby|chang/i.test(nm) || side(d, sd, 8).other) return;
+      if (/stair|lift|circ|corridor|lobby|chang|\bwc\b|toilet|shower|hyg/i.test(nm) || side(d, sd, 8).other) return;   // (v325: nor a toilet - the accessible WCs, small as they are, had been shut as cupboards)
       d.store = { name: nm, side: sd, late: true }; d.glass = false; d.t = 0; W.cols.add(d.x, d.z, d.len / 2, 0.05, d.a, d.y, d.y + 2.1, 1); ns++; });
     if (window.console) console.log('fit-out: small rooms shut', ns);
     // (v278) and any door into a room named as a store, a cupboard, a cleaner's cupboard, a plant room or a riser, whatever its size -
@@ -1143,7 +1143,8 @@
     (BC.__phShut || []).forEach(function (q) { DL.forEach(function (d) { if (Math.abs(d.y - q[2]) < 0.35 && Math.hypot(d.x - q[0], d.z - q[1]) < 0.3) { d.locked = true; d.t = 0; } }); });   // (v286: locked, see world.js)
     // (v286) an upper-floor door that, as built, open straight onto a drop - the east end of Level 01's corridor over the porch roof
     //  (its escape stair is not part of the drawings) - kept locked, a leaf in the way (and Steele Hall's door at gallery height where there is no gallery, and Portora House's top-storey door to a second floor of the extension that is not built: walled up, data/school.js)
-    [[24.31, -60.62, 4.15]].forEach(function (q) { DL.forEach(function (d) { if (Math.abs(d.y - q[2]) < 0.35 && Math.hypot(d.x - q[0], d.z - q[1]) < 0.3 && !d.locked) {
+    // (v325: and the glazed double doors at the north end of Level 01's corridor by the lift, which open onto the drop too)
+    [[24.31, -60.62, 4.15], [14.82, -107.04, 4.15]].forEach(function (q) { DL.forEach(function (d) { if (Math.abs(d.y - q[2]) < 0.35 && Math.hypot(d.x - q[0], d.z - q[1]) < 0.3 && !d.locked) {
       d.locked = true; d.t = 0; W.cols.add(d.x, d.z, d.len / 2, 0.06, d.a, d.y, d.y + 2.2, 1); } }); });
     DL.forEach(function (d) { if (d.store || d.slide || d.glass) return; if (OLDH.some(function (b) { return d.x > b[0] && d.x < b[2] && d.z > b[1] && d.z < b[3]; })) return;
       var nx = Math.sin(d.a), nz = Math.cos(d.a);
