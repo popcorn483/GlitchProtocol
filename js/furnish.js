@@ -6,6 +6,7 @@
 (function (BC) {
   'use strict';
   BC.furnish = function (ctx) {
+    var DISPQ = [];
     BC.PROPS = [];
     var S = ctx.S, info = ctx.info, FB = ctx.FB, cols = ctx.cols, PRIMS = ctx.PRIMS, hex = ctx.hex, MT = ctx.MT, P = ctx.P, M4 = BC.M4;
     var WOOD = hex('#c9b48e'), WOOD2 = hex('#b9a27c'), LEG = hex('#555a60'), GREYT = hex('#3d4248'), WHITE = hex('#eceae4'), BLACK = hex('#121416'),
@@ -421,7 +422,8 @@
       var CPT = { 'class': '#c99a64', ict: '#8a9fb0', music: '#a7845f', ensemble: '#a7845f', group: '#c99a64', office: '#b5835a', staff: '#c4724f', library: '#8f9a5c', board: '#a35d45' }[kind];   // (warm floors under the painted walls: the room's colour reads on the walls, the floor keeps it homely)
       if (CPT) FB.add(PRIMS.top, M4.trs(cx, y + 0.008, cz, ang, wX - 0.04, 0.012, wZ - 0.04), hex(CPT), MT.carpet);
       var rmName = schedName(o, y) || name;
-      if (BC.wallDisplays && /^(class|ict|lab|art|food|hekitchen|music|group|workshop|sysdesign)$/.test(kind)) BC.wallDisplays({ FB: FB, cols: cols, MT: MT, hex: hex, o: o, L: Lr, W: Wd, y: y, at: at, name: rmName + ' ' + name, kind: kind });
+      // (v331: the displays go up once every room is furnished - a bookcase or cupboard put against the wall later had stood through a board)
+      if (BC.wallDisplays && /^(class|ict|lab|art|food|hekitchen|music|group|workshop|sysdesign)$/.test(kind)) DISPQ.push({ FB: FB, cols: cols, MT: MT, hex: hex, o: o, L: Lr, W: Wd, y: y, at: at, name: rmName + ' ' + name, kind: kind, dways: ctx.dways });
       drums.y = y;
       stats.rooms++; var n0 = stats.items; (BC.__furn = BC.__furn || []).push(RMlog = { name: name, kind: kind, x: +cx.toFixed(1), z: +cz.toFixed(1), y: y, wX: +wX.toFixed(1), wZ: +wZ.toFixed(1), n: 0, f: [+f[0].toFixed(3), +f[1].toFixed(3)], L: +Lr.toFixed(1), W: +Wd.toFixed(1) });
       var ci = Math.round(Math.abs(x * 7 + z * 3)) % 4;
@@ -1577,6 +1579,7 @@
       FB.add(PRIMS.topSides, M4.trs(cx - v[1] * 0.68, y + 0.55, cz + v[0] * 0.68, a, 0.32, 0.4, 0.5), hex('#cfcfca'), MT.paint);
       cols.add(cx, cz, 0.53, 0.34, a, y, y + 1.15, 7); stats.items++;
     });
+    BC.__DISPQ = DISPQ;   // (put up by js/fitout.js once the corridors' lockers and the signs are in too)
     if (window.console) console.log('furnished rooms', stats.rooms, 'pieces', stats.items);
   };
 })(window.BC = window.BC || {});

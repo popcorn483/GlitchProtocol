@@ -322,8 +322,10 @@
   function board(B, opt) {
     // (the walls' plaster stands a little in front of where their colliders end: the board is set 35 mm out from that and its frame and
     //  felt run back into the wall, so it sits on the plaster whatever the lining's depth, with nothing of it inside the wall's face)
-    var nl = Math.hypot(opt.n[0], opt.n[1]) || 1, F = Fr([opt.o[0] + opt.n[0] / nl * 0.035, opt.o[1] + opt.n[1] / nl * 0.035], opt.n, opt.y0), w = opt.w, h = opt.h, S = SUBJ[opt.sj], R = RNG((opt.seed || 1) * 2654435761 + opt.sj * 97), MT = MAT;
-    var PR = PAIRS[Math.floor(R() * PAIRS.length)], back = PR[0], bi = PR[1]; (BC.__boards = BC.__boards || []).push([+opt.o[0].toFixed(2), +opt.o[1].toFixed(2), +opt.n[0].toFixed(2), +opt.n[1].toFixed(2), +opt.y0.toFixed(2), +w.toFixed(2), back, bi]);
+    // (v331: centred on the point it was given - the point displays.js checked - not starting from it)
+    var nl = Math.hypot(opt.n[0], opt.n[1]) || 1, nnx = opt.n[0] / nl, nnz = opt.n[1] / nl, w = opt.w, h = opt.h;
+    var F = Fr([opt.o[0] + nnx * 0.035 - nnz * w / 2, opt.o[1] + nnz * 0.035 + nnx * w / 2], opt.n, opt.y0), S = SUBJ[opt.sj], R = RNG((opt.seed || 1) * 2654435761 + opt.sj * 97), MT = MAT;
+    var PR = PAIRS[Math.floor(R() * PAIRS.length)], back = PR[0], bi = PR[1]; (BC.__boards = BC.__boards || []).push([+opt.o[0].toFixed(3), +opt.o[1].toFixed(3), +nnx.toFixed(3), +nnz.toFixed(3), +opt.y0.toFixed(2), +w.toFixed(2), +h.toFixed(2), opt.clock ? 1 : 0]);
     // the aluminium frame and the felt inside it
     var FW = 0.026, FD = 0.024;
     slab(B, F, 0, h - FW, w, h, -0.05, FD, '#c2c6cb', MT.steel); slab(B, F, 0, 0, w, FW, -0.05, FD, '#c2c6cb', MT.steel);
@@ -351,7 +353,7 @@
     if (w > 1.5) { postAt(X0 + PW / 2); xa = X0 + PW + 0.06; }
     if (w > 3.0) { postAt(X1 - PW / 2); xb = X1 - PW - 0.06; }
     // a speech bubble or a star by the title, if there is room
-    if (w > 2.2) { var sk = Math.floor(R() * SHAPES.length); if (SHAPES[sk] === 'clock') sk = 0; var ss = 0.2; face(B, F, (X0 + X1) / 2 + tw / 2 + ss * 0.7 < X1 - ss / 2 ? (X0 + X1) / 2 + tw / 2 + ss * 0.7 : X1 - ss / 2, Y1 - LH * 0.55, ss, ss, D2, shapeUV(sk), MT.print, (R() - 0.5) * 0.3); }
+    if (w > 2.2) { var sk = Math.floor(R() * SHAPES.length); if (SHAPES[sk] === 'clock') sk = 0; var ss = 0.2; face(B, F, Math.min(X1 - ss * 0.62, (X0 + X1) / 2 + tw / 2 + ss * 0.7), Y1 - ss * 0.62, ss, ss, D2, shapeUV(sk), MT.print, (R() - 0.5) * 0.3); }   // (v331: wholly inside the border, tilted or not)
     // the work: two rows of A4 (portrait), each on a card mount a little bigger, a pin at its top corners
     var SW = 0.21, SH = 0.297, MW = 0.24, MH = 0.33, rowsN = Math.max(1, Math.min(2, Math.floor((top - foot) / (MH + 0.03)))), colsN = Math.max(0, Math.floor((xb - xa) / (MW + 0.035)));
     if (colsN > 0) { var gx = (xb - xa - colsN * MW) / (colsN + 1), gy = (top - foot - rowsN * MH) / (rowsN + 1);
@@ -380,22 +382,48 @@
         var Pq = [[-hw, -0.02], [hw, -0.02], [hw, hl], [-hw, hl]].map(function (q) { return wp(F, cc + q[0] * ca + q[1] * sa, cy2 - q[0] * sa + q[1] * ca, hd[3]); }); B.add(prim([Pq[0], Pq[1], Pq[2], Pq[0], Pq[2], Pq[3]], [0, 1, 2, 3, 4, 5].map(function () { return Ndir; })), IDM, hex('#111111'), MT.plastic); }); }
   }
 
+  // ---- will it fit? (v331) ----
+  // A rectangle on a wall - centred at o (just in front of the wall's collider face), facing n, w wide, from ya to yb - fits if behind
+  //  every part of it is solid wall (not glazing, not a doorway, not open air), nothing (a wall's end, a cupboard, glass) stands within
+  //  10 cm in front of it, and no doorway or door is within 30 cm of its ends. Returns '' or why not.
+  function kindAt(cols, x, z, yh) { var L = cols.near(x, z); for (var k = 0; k < L.length; k++) { var q = L[k]; if (q.off || q.y0 > yh || q.y1 < yh) continue; var l = cols.local(q, x, z);
+      if (Math.abs(l[0]) <= q.hw && Math.abs(l[1]) <= q.hd) return q.kind; } return 0; }
+  function fits(cols, dways, o, n, w, ya, yb, yF, opt) {
+    opt = opt || {}; var nl = Math.hypot(n[0], n[1]) || 1, nx = n[0] / nl, nz = n[1] / nl, ux = nz, uz = -nx, ns = Math.max(2, Math.ceil(w / 0.08)), hs = Math.max(2, Math.ceil((yb - ya) / 0.1));
+    var back = opt.back || 0.035, front = opt.front || [0.012, 0.04, 0.07, 0.1], TS = [];
+    for (var i = 0; i <= ns; i++) TS.push(-w / 2 + w * i / ns); TS.push(-w / 2 + 0.025, w / 2 - 0.025);   // (and close in from each end, where a pier or a corner's wall would be)
+    for (var ti = 0; ti < TS.length; ti++) { var t = TS[ti], px = o[0] + ux * t, pz = o[1] + uz * t;
+      for (var j = 0; j <= hs + 2; j++) { var yh = j > hs ? (j === hs + 1 ? ya + 0.025 : yb - 0.025) : ya + (yb - ya) * j / hs, k = kindAt(cols, px - nx * back, pz - nz * back, yh);   // (and just in from its top and bottom edges)
+        if (k !== 1) return k === 2 ? 'window' : k ? 'kind' + k : 'air';
+        for (var f = 0; f < front.length; f++) { k = kindAt(cols, px + nx * front[f], pz + nz * front[f], yh); if (k && k !== 3) return k === 7 ? 'furniture' : k === 2 ? 'window' : 'wall'; } } }
+    var ax = o[0] - ux * w / 2, az = o[1] - uz * w / 2;
+    for (var d = 0; d < (dways || []).length; d++) { var D = dways[d]; if (Math.abs(D[2] - yF) > 0.6) continue;
+      var vx = D[0] - ax, vz = D[1] - az, tt = Math.max(0, Math.min(w, vx * ux + vz * uz)), dist = Math.hypot(D[0] - (ax + ux * tt), D[1] - (az + uz * tt));
+      if (dist < D[3] + (opt.dpad == null ? 0.3 : opt.dpad)) return 'door';
+      if (D[4] != null) { var ca = Math.cos(D[4]), sa = Math.sin(D[4]);   // (a hung door: a leaf opened right back must not meet it - a hinge close to this wall, the leaf's length along it)
+        for (var e = -1; e <= 1; e += 2) { var hx = D[0] + ca * e * D[3], hz = D[1] - sa * e * D[3], px2 = hx - ax, pz2 = hz - az, al = px2 * ux + pz2 * uz, pr = Math.abs(px2 * nx + pz2 * nz);
+          if (pr < 0.25 && al > -(D[3] * 2 + 0.15) && al < w + D[3] * 2 + 0.15) return 'door'; } } }
+    return ''; }
+
   // ---- the front wall's interactive touch screen, on its wall lift ----
   // opt: { o (on the wall's face), n (into the room), y (the floor), sj, seed }
   function panel(B, opt) {
-    var F = Fr(opt.o, opt.n, opt.y), MT = MAT, W = 1.96, H = 1.16, Y = 0.94, D = 0.075, BZ = 0.035, BB = 0.06, x0 = -W / 2, x1 = W / 2;
-    // the lift: two rails down the wall, a cable cover to the floor box
-    [-0.42, 0.42].forEach(function (x) { slab(B, F, x - 0.035, 0.32, x + 0.035, Y + 0.3, 0, 0.03, '#3a3d42', MT.metal); });
-    slab(B, F, -0.5, 0.32, 0.5, 0.38, 0, 0.034, '#3a3d42', MT.metal);
-    slab(B, F, 0.62, 0.06, 0.68, Y, 0, 0.022, '#e9e9e6', MT.plastic); slab(B, F, 0.56, 0.06, 0.74, 0.2, 0, 0.05, '#e9e9e6', MT.plastic);
+    var F = Fr(opt.o, opt.n, opt.y), MT = MAT, W = opt.W || 1.96, H = opt.H || 1.16, Y = 0.94, D = 0.075, BZ = 0.035, BB = 0.06, x0 = -W / 2, x1 = W / 2, GR = W * 0.316;   // (86 inch; 75 or 65 where the wall is narrower)
+    // the lift: two rails down the wall below the screen, and - where nothing stands against the wall under it - their foot plate, a
+    //  cable cover to a floor box (v331: a teacher's wall unit under the screen had had the rails and the cover through its back)
+    var low = opt.low !== false, rb = low ? 0.32 : Y - 0.12;
+    [-W * 0.21, W * 0.21].forEach(function (x) { slab(B, F, x - 0.035, rb, x + 0.035, Y + 0.3, -0.02, 0.03, '#3a3d42', MT.metal); });
+    if (low) { slab(B, F, -W * 0.255, 0.32, W * 0.255, 0.38, -0.02, 0.034, '#3a3d42', MT.metal);
+      slab(B, F, W * 0.316, 0.06, W * 0.316 + 0.06, Y, -0.02, 0.022, '#e9e9e6', MT.plastic); slab(B, F, W * 0.316 - 0.06, 0.06, W * 0.316 + 0.12, 0.2, -0.02, 0.05, '#e9e9e6', MT.plastic); }
+    (BC.__panels = BC.__panels || []).push([+opt.o[0].toFixed(3), +opt.o[1].toFixed(3), +F.nx.toFixed(3), +F.nz.toFixed(3), +opt.y.toFixed(2), low ? 1 : 0, W, H]);
     // the body, and the bezel round the glass
     slab(B, F, x0 + 0.01, Y + 0.01, x1 - 0.01, Y + H - 0.01, 0.03, 0.03 + D - 0.015, '#2a2c30', MT.plastic);
     var dF = 0.03 + D;
     slab(B, F, x0, Y + H - BZ, x1, Y + H, 0.03, dF, '#18191c', MT.plastic);
     slab(B, F, x0, Y + BB, x0 + BZ, Y + H - BZ, 0.03, dF, '#18191c', MT.plastic); slab(B, F, x1 - BZ, Y + BB, x1, Y + H - BZ, 0.03, dF, '#18191c', MT.plastic);
     // the bottom bezel: speaker grilles each side, the control strip in the middle with its buttons and a small badge
-    slab(B, F, x0, Y, x0 + 0.62, Y + BB, 0.03, dF + 0.004, '#2c2f33', MT.fabric); slab(B, F, x1 - 0.62, Y, x1, Y + BB, 0.03, dF + 0.004, '#2c2f33', MT.fabric);
-    slab(B, F, x0 + 0.62, Y, x1 - 0.62, Y + BB, 0.03, dF, '#18191c', MT.plastic);
+    slab(B, F, x0, Y, x0 + GR, Y + BB, 0.03, dF + 0.004, '#2c2f33', MT.fabric); slab(B, F, x1 - GR, Y, x1, Y + BB, 0.03, dF + 0.004, '#2c2f33', MT.fabric);
+    slab(B, F, x0 + GR, Y, x1 - GR, Y + BB, 0.03, dF, '#18191c', MT.plastic);
     for (var b = 0; b < 5; b++) slab(B, F, -0.11 + b * 0.05, Y + 0.022, -0.095 + b * 0.05, Y + 0.037, dF - 0.004, dF + 0.005, '#8d939a', MT.plastic);
     slab(B, F, 0.17, Y + 0.024, 0.26, Y + 0.034, dF - 0.004, dF + 0.005, '#c9ccd0', MT.steel);
     slab(B, F, -0.2, Y + 0.026, -0.185, Y + 0.032, dF - 0.004, dF + 0.005, '#39d353', MT.plastic);   // (its power light)
@@ -421,5 +449,5 @@
   (function () { if (typeof document === 'undefined') return; try { var g = document.createElement('canvas').getContext('2d'); g.font = '900 64px "Arial Black", "Helvetica Neue", Arial, sans-serif';
     for (var i = 0; i < GLYPHS.length; i++) { var w = g.measureText(GLYPHS[i]).width * 62 / 64; GADV[GLYPHS[i]] = Math.min(1, (Math.min(50, w) + 12) / 64); } } catch (e) { } })();
 
-  BC.CLS = { ready: typeof document !== 'undefined', subj: subj, SUBJ: SUBJ, board: board, panel: panel, upload: upload, draw: [drawSlides, drawPrints], AW: AW };
+  BC.CLS = { ready: typeof document !== 'undefined', subj: subj, SUBJ: SUBJ, board: board, panel: panel, fits: fits, kindAt: kindAt, upload: upload, draw: [drawSlides, drawPrints], AW: AW };
 })(window.BC = window.BC || {});

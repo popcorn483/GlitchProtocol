@@ -57,6 +57,7 @@
     function face(x, z, dx, dz) { var t0 = null;
       for (var t = 0.3; t < 14; t += 0.02) { var k = solidAt(x + dx * t, z + dz * t, y + 1.6); if (k === 1) { t0 = t; break; } if (k === 2 || k === 7) return null; }
       if (t0 === null) return null;
+      var lo = Math.max(0.3, t0 - 0.02), hi = t0; for (var bs = 0; bs < 7; bs++) { var mdl = (lo + hi) / 2; if (solidAt(x + dx * mdl, z + dz * mdl, y + 1.6) === 1) hi = mdl; else lo = mdl; } t0 = hi;   // (v331: the face to 3 mm, not 2 cm)
       for (var j = 0; j < 2; j++) { var yh = j ? y + 1.05 : y + 2.15; if (solidAt(x + dx * (t0 + 0.03), z + dz * (t0 + 0.03), yh) !== 1) return null; }
       return t0; }
     // a quad on the wall (centre p, along u, facing n), w x h from y0
@@ -190,10 +191,10 @@
         default: t(kind.toUpperCase(), mid, 0.015, sub[2]);
       }
     }
-    var CL = BC.CLS && BC.CLS.ready ? BC.CLS : null, sj = CL ? CL.subj(c.name) : 0;
+    var CL = BC.CLS && BC.CLS.ready ? BC.CLS : null, sj = CL ? CL.subj(c.name) : 0; var clockOK = false;
     function board(base, nx, nz, w, title, list) {
       if (CL) {   // (v330) a real board: framed felt, a scalloped border, cut-out letters, laminated posters, pupils' work pinned up - js/classroom.js
-        CL.board(FB, { o: base, n: [nx, nz], y0: y + 0.95, w: w, h: 1.2, sj: sj, title: title ? CL.SUBJ[sj][1] : null, side: !title, seed: seed * 31 + made + 1, clock: !!title && w > 2.5 }); made++; return; }
+        CL.board(FB, { o: base, n: [nx, nz], y0: y + 0.95, w: w, h: 1.2, sj: sj, title: title ? CL.SUBJ[sj][1] : null, side: !title, seed: seed * 31 + made + 1, clock: clockOK && !!title && w > 2.5 }); made++; return; }
       var h = 1.15, y0 = y + 1.0, Bd = new Board(base, nx, nz, w, h, y0);
       Bd.rect(0, 0, w, h, '#1e2127', 0);                        // the border
       Bd.rect(0.03, 0.03, w - 0.03, h - 0.03, title ? '#e9e4d6' : '#d9d2c0', 1);   // the pinboard
@@ -209,20 +210,27 @@
     (function () { var tb = face(mid[0], mid[1], o.f[0], o.f[1]); if (tb === null) return;
       var w = Math.min(4.2, Wd - 1.4); if (w < 1.4) return;
       var nx = -o.f[0], nz = -o.f[1], ux = o.s[0], uz = o.s[1];
-      for (var tries = 0; tries < 3 && w >= 1.4; tries++, w -= 0.8) {
-        var ok = [-w / 2, -w / 4, 0, w / 4, w / 2].every(function (dv) { var t = face(mid[0] + ux * dv, mid[1] + uz * dv, o.f[0], o.f[1]); return t !== null && Math.abs(t - tb) < 0.06; });
+      // (v331: every width from the widest down, at the middle and then shifted along the wall, until one sits wholly on solid wall -
+      //  clear of windows, doorways, the corners' walls and anything standing against it)
+      for (; w >= 1.4; w -= 0.4) for (var oi = 0; oi < 9; oi++) {
+        var off = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2][oi]; if (Math.abs(off) + w / 2 > Wd / 2 - 0.25) continue;
+        var m2 = [mid[0] + ux * off, mid[1] + uz * off], tb2 = face(m2[0], m2[1], o.f[0], o.f[1]); if (tb2 === null) continue;
+        var ok = [-w / 2, -w / 4, 0, w / 4, w / 2].every(function (dv) { var t = face(m2[0] + ux * dv, m2[1] + uz * dv, o.f[0], o.f[1]); return t !== null && Math.abs(t - tb2) < 0.04; });
         if (!ok) continue;
-        var base = [mid[0] + o.f[0] * (tb - 0.005), mid[1] + o.f[1] * (tb - 0.005)];
-        board(base, nx, nz, w, sub[1], sub[3]); return; }
+        var base = [m2[0] + o.f[0] * (tb2 - 0.005), m2[1] + o.f[1] * (tb2 - 0.005)];
+        if (CL && CL.fits(cols, c.dways, base, [nx, nz], w + 0.08, y + 0.95, y + 2.15, y)) continue;
+        clockOK = !CL || !CL.fits(cols, c.dways, base, [nx, nz], 0.4, y + 2.3, y + 2.66, y, { dpad: 0.05 });
+        board(base, nx, nz, w, sub[1], sub[3]); clockOK = false; return; }
     })();
     // side walls: boards 1.9 m wide, wherever a stretch of solid wall takes one
     [1, -1].forEach(function (sg) {
       var dx = o.s[0] * sg, dz = o.s[1] * sg, nx = -dx, nz = -dz, ux = o.f[0], uz = o.f[1], placed = 0;
-      for (var u = 1.6; u + 1.1 < Lr - 0.4 && placed < 2; u += 0.5) {
+      for (var u = 1.6; u + 1.1 < Lr - 0.4 && placed < 2; u += 0.25) {
         var c0 = at(o, u, 0), tc = face(c0[0], c0[1], dx, dz); if (tc === null) continue;
-        var ok = [-0.95, -0.5, 0, 0.5, 0.95].every(function (du) { var p = at(o, u + du, 0), t = face(p[0], p[1], dx, dz); return t !== null && Math.abs(t - tc) < 0.06; });
+        var ok = [-0.95, -0.5, 0, 0.5, 0.95].every(function (du) { var p = at(o, u + du, 0), t = face(p[0], p[1], dx, dz); return t !== null && Math.abs(t - tc) < 0.04; });
         if (!ok) continue;
         var base = [c0[0] + dx * (tc - 0.005), c0[1] + dz * (tc - 0.005)];
+        if (CL && CL.fits(cols, c.dways, base, [nx, nz], 1.98, y + 0.95, y + 2.15, y)) continue;   // (v331: wholly on solid wall, clear of windows, doors, corners and cupboards)
         // (the board's x runs along +u when the wall is on the -s side; flip so posters read left to right from inside)
         board(base, nx, nz, 1.9, placed === 0 && sg > 0 ? sub[1] : null, sub[3]);
         placed++; u += 2.4;

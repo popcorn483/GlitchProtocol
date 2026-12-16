@@ -182,6 +182,21 @@
         var blat2 = clearLat(blat, 2.05); if (blat2 === null) stats.noBoard = (stats.noBoard || 0) + 1; else blat = blat2;
         var noBoard = blat2 === null;
         var fw = [fr[0] + inn[0] * 0.03 + sx * blat, fr[1] + inn[1] * 0.03 + sz * blat];
+        // (v331) the touch screen hangs on the real face of the wall - found by feeling for it, not taken from the room's drawn outline,
+        //  which can lie a few centimetres in the wall or out in the room - and only where all of it, rails and all, has solid wall
+        //  behind it, nothing standing in front of it and no doorway beside it: tried along the wall from the drawn spot outwards
+        var CLf = BC.CLS && BC.CLS.ready ? BC.CLS : null, panelAt = null, panelLow = true;
+        function faceAt(px, pz) { var hit = null; for (var t = -0.3; t < 0.9; t += 0.01) { var qx = px + inn[0] * (0.6 - t), qz = pz + inn[1] * (0.6 - t);
+            if (CLf.kindAt(cols, qx, qz, y + 1.5) === 1 && CLf.kindAt(cols, qx, qz, y + 1.0) === 1) { hit = [qx + inn[0] * 0.01, qz + inn[1] * 0.01]; break; } } return hit; }
+        if (CLf && !noBoard) {
+          var lims = Math.max(0, wid / 2 - 1.08), latTry = [blat]; for (var lk = 0.25; lk <= 2 * lims + 1e-6; lk += 0.25) { latTry.push(blat + lk, blat - lk); }
+          var panelSz = null;
+          [[1.96, 1.16], [1.74, 1.03], [1.52, 0.91]].some(function (SZ) { return latTry.some(function (lat) { if (Math.abs(lat) > lims + (1.96 - SZ[0]) / 2 + 1e-6) return false; var f0 = faceAt(fr[0] + sx * lat, fr[1] + sz * lat); if (!f0) return false;
+            if (CLf.fits(cols, DWAYS, f0, inn, SZ[0] + 0.06, y + 0.8, y + 0.94 + SZ[1] + 0.03, y, { front: [0.012, 0.04, 0.07, 0.1, 0.13], back: 0.03 })) return false;
+            panelAt = f0; panelSz = SZ; blat = lat; return true; }); });   // (86 inch where it fits, else a 75 or a 65)
+          if (!panelAt) { noBoard = true; stats.noPanel = (stats.noPanel || 0) + 1; (BC.__noPanel = BC.__noPanel || []).push([name, +cx.toFixed(1), +cz.toFixed(1), y]); }
+          else { fw = [panelAt[0] + inn[0] * 0.03, panelAt[1] + inn[1] * 0.03];
+            [-0.66, -0.42, 0, 0.42, 0.66].forEach(function (k) { for (var hy = 0.1; hy < 0.8; hy += 0.15) if (CLf.kindAt(cols, panelAt[0] + sx * k + inn[0] * 0.12, panelAt[1] + sz * k + inn[1] * 0.12, y + hy)) panelLow = false; }); } }
         if (TW) {   // the teacher's wall unit itself, as long and deep as drawn (kept out of any doorway's way)
           var tL = Math.min(TW.t[4], wid - 0.3), tS = Math.max(0.3, Math.min(0.6, TW.t[5])), tl = Math.max(-(wid / 2 - tL / 2 - 0.1), Math.min(wid / 2 - tL / 2 - 0.1, (TW.t[0] - cx) * sx + (TW.t[1] - cz) * sz));
           var tc = [fr[0] + inn[0] * (tS / 2 + 0.02) + sx * tl, fr[1] + inn[1] * (tS / 2 + 0.02) + sz * tl], tda = Math.atan2(-sz, sx);
@@ -197,7 +212,7 @@
         }
         if (!noBoard) {
         if (BC.CLS && BC.CLS.ready) {   // (v330) the interactive touch screen on its wall lift, its slides running through the lesson: js/classroom.js
-          BC.CLS.panel(FB, { o: [fr[0] + inn[0] * 0.0 + sx * blat, fr[1] + inn[1] * 0.0 + sz * blat], n: inn, y: y, sj: BC.CLS.subj(name), seed: Math.abs(Math.round(fw[0] * 3 + fw[1] * 7)) });
+          BC.CLS.panel(FB, { o: panelAt, n: inn, y: y, sj: BC.CLS.subj(name), seed: Math.abs(Math.round(fw[0] * 3 + fw[1] * 7)), low: panelLow, W: panelSz[0], H: panelSz[1] });
         } else {
         quad(FB, fw, sx, sz, 1.95, 1.12, y + 0.98, BLACK, MT.glass, inn[0], inn[1]);                                   // interactive display
         // (switched on: a lit lesson slide with its title bar, and a pen tray under it - walk up to it to use it: js/play.js)
@@ -211,6 +226,7 @@
         if (!(BC.CLS && BC.CLS.ready)) quad(FB, [fw[0] + inn[0] * 0.003, fw[1] + inn[1] * 0.003], sx, sz, 2.03, 1.2, y + 0.94, DARK, MT.paint, inn[0], inn[1]);
         }
         if (wid > 5.5 && !noBoard) [-1, 1].forEach(function (s) { var p = [fw[0] + sx * s * 1.75, fw[1] + sz * s * 1.75]; if (Math.abs(blat + s * 1.75) + 0.75 > wid / 2 || !spanOK(blat + s * 1.75, 1.4)) return;
+          if (CLf) { var fq = faceAt(fr[0] + sx * (blat + s * 1.75), fr[1] + sz * (blat + s * 1.75)); if (!fq || CLf.fits(cols, DWAYS, fq, inn, 1.42, y + 0.92, y + 2.13, y, { front: [0.02, 0.05], back: 0.03 })) return; p = [fq[0] + inn[0] * 0.03, fq[1] + inn[1] * 0.03]; }   // (v331: on the wall's real face, all of it on solid wall)
           quad(FB, p, sx, sz, 1.3, 1.15, y + 0.95, WHITE, MT.paint, inn[0], inn[1]); quad(FB, [p[0] - inn[0] * 0.004, p[1] - inn[1] * 0.004], sx, sz, 1.38, 1.23, y + 0.91, FRAME, MT.metal, inn[0], inn[1]);
           BC.WBOARDS.push({ x: p[0], z: p[1], y: y, n: [inn[0], inn[1]], u: [sx, sz], s: s, room: name }); });   // (v262: the side whiteboards, for the homework written on them - js/lore.js)
         // the teacher's desk at the front, to one side, its monitor and chair
@@ -713,6 +729,7 @@
       BC.__phTrims = nPh;
     })();
     info.doors = { list: DOORS, mesh: MESH }; info.rooms = ROOMS;
+    ctx.dways = DWAYS.concat(DOORS.map(function (d) { return [d.x, d.z, d.y, d.len / 2, d.a]; })); BC.__DWAYS = ctx.dways;   // (v331: every doorway and door, for the wall displays to keep clear of)
     if (BC.furnish) BC.furnish(ctx);   // (js/furnish.js: standard furniture in every room)
     // ---- the corridors dressed (cartoon-bright, as a lived-in school): potted plants, banks of lockers, benches and notice boards
     //      along their long walls, kept clear of every doorway, stair and lift, and only where there is wall to stand against ----
@@ -769,6 +786,16 @@
             if (kind !== 'board' && kind !== 'poster' && (!free(ix + A[0] * len / 2, iz + A[1] * len / 2, y, 0.05) || !free(ix - A[0] * len / 2, iz - A[1] * len / 2, y, 0.05))) continue;
             var ry = Math.atan2(A[0], A[1]) + Math.PI / 2;   // (the piece's width along the corridor)
             var ra = Math.atan2(-A[1], A[0]);
+            // (v331) a notice board, a framed poster or a direction sign goes on the wall's real face - felt for, not taken from the
+            //  corridor's measured width, which left them floating off the wall or sunk into it - and only where all of it has solid
+            //  wall behind it, clear of glazing, doorways and the ends of walls; each is built back into the wall so it sits on the
+            //  plaster however deep that is
+            if ((kind === 'board' || kind === 'poster' || kind === 'sign') && BC.CLS) {
+              var nnx = -Bv[0] * side, nnz = -Bv[1] * side, fP = null, CLK = BC.CLS.kindAt;
+              for (var ft = -0.35; ft < 0.6; ft += 0.005) { var fqx = wx - nnx * ft, fqz = wz - nnz * ft; if (CLK(cols, fqx, fqz, y + 1.5) === 1 && CLK(cols, fqx, fqz, y + 1.1) === 1) { fP = [fqx + nnx * 0.005, fqz + nnz * 0.005]; break; } }
+              var wI = kind === 'board' ? 1.56 : kind === 'poster' ? 0.72 : 1.86, yA = y + (kind === 'board' ? 0.98 : kind === 'poster' ? 1.1 : 1.4), yB = y + (kind === 'sign' ? 2.08 : 2.06);
+              if (!fP || BC.CLS.fits(cols, DWAYS, fP, [nnx, nnz], wI, yA, yB, y, { front: [0.05, 0.09], back: 0.035 })) { n.skipped = (n.skipped || 0) + 1; continue; }
+              wx = fP[0]; wz = fP[1]; }
             (BC.DRESS = BC.DRESS || []).push({ k: kind, ci: kind === 'lock' ? n.lock : n.board, x: ix, z: iz, y: y, a: ra, len: len, dep: dep, ux: A[0], uz: A[1], nx: -Bv[0] * side, nz: -Bv[1] * side, wx: wx, wz: wz });   // (v234: for the wayfinding signs to keep clear of, and the game's lockers and notice boards)
             if (kind === 'plant') {   // a round pot and a bushy plant of soft balls of leaves
               var pk = ['palm', 'rubber', 'snake'][n.plant % 3], pst = pk === 'palm' ? 'cyl' : ['cyl', 'bowl', 'taper'][(n.plant >> 1) % 3];   // (v269: a real plant, grown leaf by leaf, in a glazed pot)
@@ -788,7 +815,8 @@
                   box(fx, fz, y + hy + 0.17, y + hy + 0.21, ra, 0.07, 0.008, hex('#d9dde0'), MT.metal); }); }
               cols.add(ix, iz, len / 2, dep / 2, ra, y, y + 1.8, 7); n.lock++;
             } else if (kind === 'poster') {   // (v269) a framed poster: a school campaign, its title on a coloured band, a picture and a few lines of text
-              var pnx = -Bv[0] * side, pnz = -Bv[1] * side, pux = pnz, puz = -pnx, pbx = wx + pnx * 0.014, pbz = wz + pnz * 0.014, PS = POSTERS[(n.poster = (n.poster || 0) + 1) % POSTERS.length];
+              var pnx = -Bv[0] * side, pnz = -Bv[1] * side, pux = pnz, puz = -pnx, pbx = wx + pnx * 0.036, pbz = wz + pnz * 0.036, PS = POSTERS[(n.poster = (n.poster || 0) + 1) % POSTERS.length];
+              box(wx + pnx * 0.012, wz + pnz * 0.012, y + 1.12, y + 2.04, ra, 0.66, 0.044, hex('#2a2d31'), MT.paint);   // (v331: its frame, back to the wall)
               quadW(pbx, pbz, pux, puz, 0.66, 0.92, y + 1.12, hex('#2a2d31'), pnx, pnz);
               quadW(pbx + pnx * 0.003, pbz + pnz * 0.003, pux, puz, 0.6, 0.86, y + 1.15, hex('#f6f4ee'), pnx, pnz);
               quadW(pbx + pnx * 0.005, pbz + pnz * 0.005, pux, puz, 0.6, 0.17, y + 1.84, hex(PS[1]), pnx, pnz);
@@ -803,18 +831,19 @@
               [-1, 1].forEach(function (e) { box(ix + A[0] * e * (len / 2 - 0.12), iz + A[1] * e * (len / 2 - 0.12), y, y + 0.42, ra, 0.05, 0.34, hex('#3a3d42'), MT.metal); });
               cols.add(ix, iz, len / 2, 0.2, ra, y, y + 0.47, 7); n.bench++;
             } else if (kind === 'sign') {   // a direction board: the floor's name, and each department - this way or that, or up / down the stairs
-              var snx = -Bv[0] * side, snz = -Bv[1] * side, sux = snz, suz = -snx, sbx = wx + snx * 0.025, sbz = wz + snz * 0.025;
+              var snx = -Bv[0] * side, snz = -Bv[1] * side, sux = snz, suz = -snx, sbx = wx + snx * 0.03, sbz = wz + snz * 0.03;
               var lines = wayLines(sbx, sbz, y, sux, suz); if (!lines.length) { n.board++; continue; }
               var bh = 0.34 + lines.length * 0.165;
+              box(wx + snx * 0.009, wz + snz * 0.009, y + 2.05 - bh, y + 2.05, ra, len, 0.038, hex('#1f3a5f'), MT.paint);   // (v331: the sign's body, back to the wall)
               quadW(sbx, sbz, sux, suz, len, bh, y + 2.05 - bh, hex('#1f3a5f'), snx, snz); quadW(sbx + snx * 0.004, sbz + snz * 0.004, sux, suz, len - 0.06, bh - 0.06, y + 2.08 - bh, hex('#f4f6f8'), snx, snz);
               quadW(sbx + snx * 0.006, sbz + snz * 0.006, sux, suz, len - 0.06, 0.2, y + 1.82, hex('#1f3a5f'), snx, snz);
               text(FB, storeyTag(y), [sbx + snx * 0.009, sbz + snz * 0.009], sux, suz, snx, snz, y + 1.85, 0.026, hex('#ffffff'), MT);
               lines.forEach(function (ln, li) { text(FB, ln, [sbx + snx * 0.009, sbz + snz * 0.009], sux, suz, snx, snz, y + 1.6 - li * 0.165, 0.022, hex('#1b2a38'), MT); });
               n.board++;
             } else {   // a notice board with bright papers pinned to it
-              var bc = BOARD[n.board % 3], bx = wx - Bv[0] * side * 0.03, bz = wz - Bv[1] * side * 0.03;
-              box(bx, bz, y + 1.0, y + 2.0, ra, len, 0.03, bc, MT.paint);
-              for (var pq = 0; pq < 5; pq++) { var u2 = -len / 2 + 0.2 + (pq % 3) * (len - 0.4) / 2, v2 = pq < 3 ? 1.62 : 1.22, fx2 = bx + A[0] * u2 - Bv[0] * side * 0.02, fz2 = bz + A[1] * u2 - Bv[1] * side * 0.02;
+              var bc = BOARD[n.board % 3], bx = wx - Bv[0] * side * 0.0125, bz = wz - Bv[1] * side * 0.0125;
+              box(bx, bz, y + 1.0, y + 2.0, ra, len, 0.045, bc, MT.paint);   // (v331: from inside the wall's face out to 35 mm)
+              for (var pq = 0; pq < 5; pq++) { var u2 = -len / 2 + 0.2 + (pq % 3) * (len - 0.4) / 2, v2 = pq < 3 ? 1.62 : 1.22, fx2 = bx + A[0] * u2 - Bv[0] * side * 0.026, fz2 = bz + A[1] * u2 - Bv[1] * side * 0.026;
                 box(fx2, fz2, y + v2, y + v2 + 0.3, ra + (pq % 2 ? 0.05 : -0.04), 0.24, 0.006, PAPER[(pq + n.board) % 5], MT.paint); }
               n.board++; }
           }
@@ -854,6 +883,8 @@
       if (window.console) console.log('painted wall pieces', nP);
     })();
     if (BC.wayfind) try { BC.wayfind({ S: S, info: info, FB: FB, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, doors: DOORS }); } catch (e) { if (window.console) console.error('wayfinding', e); } 
+    // (v331) the classrooms' display boards last of all, so they can see every wall, window, door, cupboard and bank of lockers
+    (BC.__DISPQ || []).forEach(function (q) { try { BC.wallDisplays(q); } catch (e) { if (window.console) console.error('wall displays', e); } }); BC.__DISPQ = null;
     try { clearDoorways(); } catch (e) { if (window.console) console.error('doorways', e); }
     try { snapToWalls(); } catch (e) { if (window.console) console.error('snap', e); }
     if (/floatchk/.test(location.search)) BC.__REC = REC;   // (for the floating-pieces check: tools/checks)
