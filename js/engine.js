@@ -135,7 +135,7 @@
   // Materials (procedural textures in the shader):
   // 0 painted/plastic 1 grass 2 asphalt 3 paving 4 brick 5 plaster 6 wood 7 sand 8 water 9 metal
   // 10 glass 11 roof tiles 12 rock 13 foliage 14 bark 15 dark glossy tiles 16 concrete
-  var MAT = { toy: 28, toyMetal: 29, stone: 27, chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 , veneer: 30, fabric: 31, steel: 32, plastic: 33, ceramic: 34, mirror: 35 };
+  var MAT = { toy: 28, toyMetal: 29, stone: 27, chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 , veneer: 30, fabric: 31, steel: 32, plastic: 33, ceramic: 34, mirror: 35, print: 36, laminate: 37, screen: 38 };   // (v330: 36-38 read a picture from an atlas - js/classroom.js)
   // (v215: a builder's vertices kept in growable Float32Arrays, not plain arrays pushed one number at a time - the school's ten million
   //  corners went in four times faster, in half the memory, and go to the graphics card as they are. GA.push still takes any
   //  number of values, for the few places that add their own triangles)
@@ -155,6 +155,13 @@
   // (a builder can set its fine detail aside - anything no thicker than 12 cm across its second-largest side and under 3 m long:
   //  glazing bars, rails, pipes, trims, handles - into a second builder, drawn only near by: from further off it is under a pixel)
   BC.GA = GA;
+  // (v330) a piece that shows part of a picture atlas (js/classroom.js): its corners carry their place in the picture in the colour's
+  //  red and green (u, v) and one more number in blue; the material says which atlas and how it is shown (print, laminate, screen)
+  Builder.prototype.addUV = function (prim, m, uv, extra, mat) {
+    var f = this.fine, f0 = f ? f.c.n : 0; this.add(prim, m, [0, 0, extra || 0, 0], mat);
+    var tg = f && f.c.n > f0 ? f : this, C = tg.c.a, K = prim.p.length, ic = tg.c.n - K * 4;
+    for (var i = 0; i < K; i++) { C[ic + i * 4] = uv[i][0]; C[ic + i * 4 + 1] = uv[i][1]; }
+    return this; };
   Builder.prototype.splitDetail = function (thick) { this.fine = new Builder(); this.fine._parent = this; this.fineT = thick || 0.12; return this; };
   function primExt(prim) { if (prim._ext) return prim._ext; var p = prim.p, a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
     for (var i = 0; i < p.length; i++) for (var k = 0; k < 3; k++) { if (p[i][k] < a[k]) a[k] = p[i][k]; if (p[i][k] > b[k]) b[k] = p[i][k]; }
@@ -324,7 +331,7 @@
   var FWU_DD = '#define FWU(u) length(fwidth(u))\n#define DDB 1\n', FWU_NO = '#define FWU(u) (length(uCam - vW) * 0.0016)\n';
   var FSMAIN = [
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
-    'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith; uniform float uCloud; uniform vec4 uPit[3]; uniform vec4 uPitX; uniform vec4 uPitY;',
+    'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith; uniform float uCloud; uniform vec4 uPit[3]; uniform vec4 uPitX; uniform vec4 uPitY; uniform sampler2D uAtA; uniform sampler2D uAtB; uniform float uAtOn;',
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip; uniform vec2 uFade;',
     'uniform float uReal; uniform sampler2D uMk; uniform sampler2D uMk2; uniform sampler2D uMk3; uniform vec4 uMkR; uniform vec4 uMkR3; uniform float uMkOn;',
     'uniform sampler2D uDet1; uniform sampler2D uDet2; uniform sampler2D uDet3; uniform float uDetN;',   // (v263: the photo-real look's maps - js/realism.js)
@@ -408,7 +415,7 @@
     '  float fwv = FWU(uv);',   // world units covered by one pixel: fine patterns fade out before they can shimmer
     '  float lodF = smoothstep(0.035, 0.12, fwv), lodM = smoothstep(0.09, 0.3, fwv);',
     '  vec3 flat0 = toLin(vC.rgb * uTint.rgb);',
-    '  float spec = 0.12; float shin = 24.0; float refl = 0.0; float ao = 1.0; float wrap = 0.0; vec3 emis = vec3(0.0); float tl = 0.0; float inF = 0.0;',
+    '  float spec = 0.12; float shin = 24.0; float refl = 0.0; float ao = 1.0; float wrap = 0.0; vec3 emis = vec3(0.0); float tl = 0.0; float inF = 0.0; float eM = 0.0;',
     '  if (m == 24.0) { vec3 lc = uLandOn > 0.5 ? texture2D(uLand, (p.xz - uLandR.xy) * uLandR.zw).rgb : vC.rgb;',   // the country round about: its ground's colour from the aerial photograph (data/land.jpg)
     '    float gq = smoothstep(-0.02, 0.035, lc.g - max(lc.r, lc.b)); base = toLin(lc * uTint.rgb) * vec3(1.06, 1.04, 1.06); flat0 = base; m = gq > 0.45 ? 1.0 : 2.0; }',
     '  if (m == 1.0) {', // grass: mixed sward, dry and lush patches, clover, blade grain, mowing stripes on the school lawns
@@ -588,6 +595,30 @@
     '    base *= 0.97 + 0.05*mix(n2(p.xz*90.0 + p.y*70.0), 0.5, lodF); spec = 0.32; shin = 30.0; wrap = 0.08;',
     '  } else if (m == 34.0) {', // glazed ceramic (pans, basins, plant pots): smooth and glossy, a crisp highlight, a little reflection
     '    spec = 1.0; shin = 110.0; refl = 0.18; wrap = 0.05;',
+    // (v330) printed paper and card, a laminated print, a touch screen: their colour from a picture atlas (js/classroom.js). The corner's
+    //  colour carries its place in the picture (red, green) and one number (blue): for print, a strip repeated along its length
+    //  (a display board's scalloped border); for the screen, which lesson and when - the slides change, ink is drawn on, a timer runs down
+    '  } else if (m > 35.5 && m < 38.5) {',
+    '    if (m < 37.5) { vec2 au = vC.rg; if (vC.b > 0.5) au = vec2(fract(vC.r) * 0.125, (1536.0 + (vC.b - 1.0) * 32.0 + vC.g * 31.0) / 2048.0);',
+    '      vec4 tx = uAtOn > 0.5 ? texture2D(uAtB, au) : vec4(0.85, 0.85, 0.82, 1.0); if (tx.a < 0.5) discard;',
+    '      base = toLin(tx.rgb); flat0 = base; ao *= 1.0;',
+    '      if (m == 36.0) { base *= 0.97 + 0.05*mix(n2(p.xz*160.0 + p.y*140.0), 0.5, lodF); spec = 0.08; shin = 12.0; wrap = 0.1; }',   // (paper and card: matt, a faint tooth)
+    '      else { spec = 0.9; shin = 90.0; refl = 0.08; wrap = 0.05; } }',   // (laminated: a glossy sheen over the print)
+    '    else { float q = floor(vC.b * 512.0 + 0.5), sj = floor(q / 16.0), sd = q - sj * 16.0, tt = mod(uTime + sd * 7.3 + sj * 2.1, 42.0);',
+    '      float seg = tt < 6.0 ? 0.0 : tt < 18.0 ? 1.0 : tt < 28.0 ? 2.0 : tt < 36.0 ? 3.0 : 4.0, s0 = seg == 0.0 ? 0.0 : seg == 1.0 ? 6.0 : seg == 2.0 ? 18.0 : seg == 3.0 ? 28.0 : 36.0, lt = tt - s0;',
+    '      float cell = seg == 0.0 ? 0.0 : seg == 1.0 ? 5.0 + sj : seg == 2.0 ? 1.0 : seg == 3.0 ? 2.0 : 3.0;',
+    '      vec2 su = clamp(vC.rg, 0.002, 0.998), cxy = vec2(mod(cell, 4.0), floor(cell / 4.0));',
+    '      vec3 sc = uAtOn > 0.5 ? texture2D(uAtA, (cxy * vec2(512.0, 288.0) + su * vec2(512.0, 288.0)) / 2048.0).rgb : vec3(0.2, 0.3, 0.45);',
+    '      if (seg == 0.0) { sc *= 1.0 + 0.06 * sin(su.x * 6.0 - uTime * 0.7 + su.y * 3.0); }',   // (the home screen's wallpaper, slowly shimmering)
+    '      if (seg == 1.0) { vec2 dq = (su - vec2(0.205, 0.335)) / vec2(0.165, 0.07); float an = atan(dq.y, dq.x) / 6.2832 + 0.5, rv = clamp((lt - 2.0) / 1.4, 0.0, 1.0);',   // (the teacher rings a word in red ink, then underlines another)
+    '        float ring = abs(length(dq) - 1.0) * 0.07; if (ring < 0.0045 && an < rv) sc = vec3(0.86, 0.1, 0.1);',
+    '        float ux = clamp((lt - 5.0) / 1.0, 0.0, 1.0) * 0.36; if (su.x > 0.06 && su.x < 0.06 + ux && abs(su.y - 0.638 - 0.005 * sin(su.x * 60.0)) < 0.004) sc = vec3(0.86, 0.1, 0.1);',
+    '        float tk = clamp((lt - 8.0) / 0.6, 0.0, 1.0); vec2 tq = su - vec2(0.46, 0.73); if (tk > 0.0 && ((tq.x > 0.0 && tq.x < 0.025 * min(tk * 2.0, 1.0) && abs(tq.y + tq.x * 0.9) < 0.006) || (tk > 0.5 && tq.x > 0.02 && tq.x < 0.02 + 0.05 * (tk - 0.5) * 2.0 && abs(tq.y + 0.018 - (tq.x - 0.02) * 1.6) < 0.006))) sc = vec3(0.1, 0.62, 0.2); }',
+    '      if (seg == 2.0) { float k = clamp(1.0 - lt / 10.0, 0.0, 1.0); if (su.y > 0.87 && su.y < 0.92 && su.x > 0.06 && su.x < 0.94) sc = su.x < 0.06 + 0.88 * k ? mix(vec3(0.9, 0.2, 0.15), vec3(0.2, 0.75, 0.3), smoothstep(0.15, 0.6, k)) : vec3(0.82, 0.84, 0.87); }',   // (the Do Now timer running down)
+    '      if (seg == 3.0) { float ok = floor(lt / 1.6); for (int i = 0; i < 4; i++) { float fi = float(i), y0 = 0.36 + fi * 0.135; if (su.y > y0 && su.y < y0 + 0.11 && su.x > 0.08 && su.x < 0.92) { if (lt > 6.4 && i == 2) sc = mix(sc, vec3(0.2, 0.75, 0.35), 0.45); else if (lt <= 6.4 && ok == fi) sc = mix(sc, vec3(0.25, 0.55, 0.95), 0.35); } } }',   // (a quiz: each answer lit in turn, then the right one green)
+    '      if (seg == 4.0 && su.y > 0.9 && su.y < 0.92 && su.x > 0.05 && su.x < 0.95) sc = su.x < 0.05 + 0.9 * (lt / 6.0) ? vec3(0.9, 0.15, 0.15) : vec3(0.5);',   // (a clip playing: its progress bar)
+    '      float fe = min(1.0, min(lt, (seg == 0.0 ? 6.0 : seg == 1.0 ? 12.0 : seg == 2.0 ? 10.0 : seg == 3.0 ? 8.0 : 6.0) - lt) / 0.35); sc *= 0.15 + 0.85 * fe;',   // (slides fade through dark)
+    '      base = toLin(sc) * 0.74; flat0 = base; eM = 0.86; spec = 1.4; shin = 180.0; refl = 0.05; wrap = 0.0; }',   // (lit from within, under glass)
     '  } else if (m == 35.0) {', // a mirror: silvered glass - a crisp highlight and the room in it
     '    base = toLin(vec3(0.3, 0.32, 0.33)); flat0 = base; spec = 1.5; shin = 260.0; refl = 1.0; wrap = 0.0;',
     '  } else {',
@@ -688,7 +719,7 @@
     '  col = mix(col, col * vec3(0.9, 0.95, 1.08), uCool * (1.0 - lit) * (m == 2.0 ? 0.2 : 0.45));',
     '  col += uRim * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16 * ao * (1.0 - abs(n.y)) * (vec3(0.9) + uSky);',
     '  col += ct * pow(1.0 - max(dot(n, v), 0.0), 2.4) * 0.38 * ao * (vec3(0.85, 0.9, 1.0) + uSky*0.6) * (0.55 + 0.45*sh);',   // (their rim of light)   // (a soft rim light on the edges of things)
-    '  float e = max(m == 13.0 ? 0.0 : vC.a, uGlow);',
+    '  float e = max(max(m == 13.0 ? 0.0 : vC.a, uGlow), eM);',
     '  col = mix(col, base*2.2 + base*0.3, clamp(e,0.0,1.0));',
     '  float dist = length(uCam - vW);',
     '  float f = clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0);',
@@ -927,7 +958,7 @@
     var ca = gl.getContextAttributes ? gl.getContextAttributes() : null; this.msaa = !!(ca && ca.antialias && gl.getParameter(gl.SAMPLES) > 1) && !/[?&]msaa=0/.test(location.search);
     var dd = gl.getExtension('OES_standard_derivatives'), FS = (dd ? DD_ON : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN;
     var MAINU = ['uPCF', 'uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
-    MAINU.push('uCloud', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
+    MAINU.push('uAtA', 'uAtB', 'uAtOn', 'uCloud', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
     try { this.main = compile(gl, VS, FS, MA, MAINU); } catch (e) { this.mainFallback = String(e && e.message || e).slice(0, 400); if (window.console) console.warn('main shader: plain version', this.mainFallback); FS = HP + FWU_NO + FSMAIN; this.main = null; }
     if (!this.main) this.main = compile(gl, VS, FS, MA, MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC', 'aI', 'aJ'], ['uLPV', 'uM', 'uTime', 'uMatO', 'uInst']);
@@ -1174,6 +1205,9 @@
     if (this.mkA) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.mkA); gl.uniform1i(M.u.uMk, 4); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.mkB); gl.uniform1i(M.u.uMk2, 5);
       gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.mkC); gl.uniform1i(M.u.uMk3, 6);
       gl.uniform4f(M.u.uMkR, this.mkR.x0, this.mkR.z0, 1 / this.mkR.w, 1 / this.mkR.h); gl.uniform4f(M.u.uMkR3, this.mkR3.x0, this.mkR3.z0, 1 / this.mkR3.w, 1 / this.mkR3.h); }
+    var atOn = !!(this.atl && this.atl[0] && this.atl[1]); gl.uniform1f(M.u.uAtOn, atOn ? 1 : 0);
+    if (atOn) { gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, this.atl[0]); gl.uniform1i(M.u.uAtA, 10); gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, this.atl[1]); gl.uniform1i(M.u.uAtB, 11); }
+    else { gl.uniform1i(M.u.uAtA, 3); gl.uniform1i(M.u.uAtB, 3); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sTex || null); gl.uniform1i(M.u.uShadow, 0);
   };
   // (v266) the HD detail maps: drawn once into three repeating, mipmapped textures (texture units 7, 8, 9 - or just the first, on a
@@ -1198,6 +1232,15 @@
     for (var i = 0; i < 4; i++) gl.disableVertexAttribArray(i); this.cur = null;
     this.det = out; return out.length; };
   // (v263) the photo-real look's two maps over the buildings (js/realism.js): RGBA bytes, w x h, over the rectangle r (x0, z0, w, h metres)
+  // (v330) the picture atlases (js/classroom.js): 0 = the touch screens' slides, 1 = the wall displays' prints - mipmapped, sharp at a slant
+  Renderer.prototype.setAtlas = function (i, cv) {
+    var gl = this.gl; try { if (gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 12) return false;
+      var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE10 + i); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      var an = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      (this.atl = this.atl || [])[i] = t; } catch (e) { return false; } finally { gl.activeTexture(gl.TEXTURE0); } return true; };
   Renderer.prototype.setMasks = function (a, b, w, h, r, c, cw, chh, r3) {
     var gl = this.gl, self = this; function tx(d, u, w, h) { var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);

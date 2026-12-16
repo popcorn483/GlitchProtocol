@@ -196,6 +196,9 @@
           }
         }
         if (!noBoard) {
+        if (BC.CLS && BC.CLS.ready) {   // (v330) the interactive touch screen on its wall lift, its slides running through the lesson: js/classroom.js
+          BC.CLS.panel(FB, { o: [fr[0] + inn[0] * 0.0 + sx * blat, fr[1] + inn[1] * 0.0 + sz * blat], n: inn, y: y, sj: BC.CLS.subj(name), seed: Math.abs(Math.round(fw[0] * 3 + fw[1] * 7)) });
+        } else {
         quad(FB, fw, sx, sz, 1.95, 1.12, y + 0.98, BLACK, MT.glass, inn[0], inn[1]);                                   // interactive display
         // (switched on: a lit lesson slide with its title bar, and a pen tray under it - walk up to it to use it: js/play.js)
         var fs = [fw[0] + inn[0] * 0.006, fw[1] + inn[1] * 0.006];   // (v235: 3 mm clear of its frame, not 1 - layers that close flickered from the back of a room)
@@ -203,8 +206,9 @@
         quad(FB, [fs[0] + inn[0] * 0.002, fs[1] + inn[1] * 0.002], sx, sz, 1.83, 0.16, y + 1.87, hex('#1f5fa8', 0.6), MT.paint, inn[0], inn[1]);
         [-0.5, 0.1].forEach(function (k) { quad(FB, [fs[0] + inn[0] * 0.002 + sx * k, fs[1] + inn[1] * 0.002 + sz * k], sx, sz, 0.7, 0.05, y + 1.55, hex('#5b6b7c', 0.4), MT.paint, inn[0], inn[1]); quad(FB, [fs[0] + inn[0] * 0.002 + sx * k, fs[1] + inn[1] * 0.002 + sz * k], sx, sz, 0.55, 0.04, y + 1.4, hex('#8a98a6', 0.4), MT.paint, inn[0], inn[1]); });
         FB.add(PRIMS.topSides, M4.trs(fw[0] + inn[0] * 0.05, y + 0.95, fw[1] + inn[1] * 0.05, Math.atan2(-sz, sx), 1.6, 0.04, 0.09), DARK, MT.metal);
+        }
         (BC.BOARDS = BC.BOARDS || []).push({ x: fw[0] + inn[0] * 1.0, z: fw[1] + inn[1] * 1.0, y: y, fx: fw[0], fz: fw[1], room: name });
-        quad(FB, [fw[0] + inn[0] * 0.003, fw[1] + inn[1] * 0.003], sx, sz, 2.03, 1.2, y + 0.94, DARK, MT.paint, inn[0], inn[1]);
+        if (!(BC.CLS && BC.CLS.ready)) quad(FB, [fw[0] + inn[0] * 0.003, fw[1] + inn[1] * 0.003], sx, sz, 2.03, 1.2, y + 0.94, DARK, MT.paint, inn[0], inn[1]);
         }
         if (wid > 5.5 && !noBoard) [-1, 1].forEach(function (s) { var p = [fw[0] + sx * s * 1.75, fw[1] + sz * s * 1.75]; if (Math.abs(blat + s * 1.75) + 0.75 > wid / 2 || !spanOK(blat + s * 1.75, 1.4)) return;
           quad(FB, p, sx, sz, 1.3, 1.15, y + 0.95, WHITE, MT.paint, inn[0], inn[1]); quad(FB, [p[0] - inn[0] * 0.004, p[1] - inn[1] * 0.004], sx, sz, 1.38, 1.23, y + 0.91, FRAME, MT.metal, inn[0], inn[1]);

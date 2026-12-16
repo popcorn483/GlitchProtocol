@@ -2520,6 +2520,7 @@
     if (BC.dressing) BC.dressing({ FOREST: FOREST, S: S, info: info, B: DB, G: G, cols: cols, P: P, M4: M4, MT: MT, hex: hex, groundAt: groundAt, clsAt: clsAt, inFoot: inFoot, PRIMS: PRIMS, meshH: function (x, z) { return meshH(x, z); } });   // (meshH: the drawn ground, so paint lies flush on the tarmac laid over it)   // (js/dressing.js: the renders' cars, letters, benches, rooflights)
     info.lifts = LIFTS;
     if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, G: G, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
+    if (BC.CLS && BC.CLS.upload) try { BC.CLS.upload(R); } catch (e) { if (window.console) console.error('classroom atlases', e); }   // (v330: the touch screens' slides and the displays' prints - js/classroom.js)
     if (BC.realMasks) try { BC.realMasks({ S: S, cols: cols, R: R }); } catch (e) { if (window.console) console.error('realism maps', e); }   // (v263: js/realism.js - the photo-real look's light and shade maps)
     BC.unfightAll([G], { dedupe: true }); [G, G.fine].forEach(function (q) { if (q) q._unf = false; }); BC.unfightAll([B, DB, FB, G]);   // (v257: faces laid flush on one another - a sign on a wall, a panel on a pier - parted, across all three; v325: the glass too, once its doubles are out - a pane flush with a door or a frame shimmered)
     info.mesh = R.uploadTiles(B, 32); info.props = R.uploadTiles(DB, 32, 220); info.glass = R.uploadTiles(G, 32); info.furn = R.uploadTiles(FB, 24, 75);   // (drawn tile by tile: what is in view; the fittings only within 75 m)

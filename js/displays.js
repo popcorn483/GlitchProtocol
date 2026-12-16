@@ -190,7 +190,10 @@
         default: t(kind.toUpperCase(), mid, 0.015, sub[2]);
       }
     }
+    var CL = BC.CLS && BC.CLS.ready ? BC.CLS : null, sj = CL ? CL.subj(c.name) : 0;
     function board(base, nx, nz, w, title, list) {
+      if (CL) {   // (v330) a real board: framed felt, a scalloped border, cut-out letters, laminated posters, pupils' work pinned up - js/classroom.js
+        CL.board(FB, { o: base, n: [nx, nz], y0: y + 0.95, w: w, h: 1.2, sj: sj, title: title ? CL.SUBJ[sj][1] : null, side: !title, seed: seed * 31 + made + 1, clock: !!title && w > 2.5 }); made++; return; }
       var h = 1.15, y0 = y + 1.0, Bd = new Board(base, nx, nz, w, h, y0);
       Bd.rect(0, 0, w, h, '#1e2127', 0);                        // the border
       Bd.rect(0.03, 0.03, w - 0.03, h - 0.03, title ? '#e9e4d6' : '#d9d2c0', 1);   // the pinboard
