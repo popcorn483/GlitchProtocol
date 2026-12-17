@@ -440,7 +440,7 @@
     //  seam, and easing to the plain colour where a tile shrinks to a few pixels
     '  float phK = -1.0; vec4 phC = vec4(0.0), phP = vec4(0.0), phR = vec4(0.0); vec3 phM = vec3(1.0);',
     '#ifdef PHOTO',
-    '  if (uPhOn > 0.5) phK = phSel(m, n, phC, phP, phR, phM);',
+    '  if (uPhOn > 0.5) phK = phSel(m, n, dot(base, vec3(0.3, 0.59, 0.11)), phC, phP, phR, phM);',
     '  if (phK >= 0.0) {',
     '    vec2 tu = (m == 14.0 ? vec2(atan(n.z, n.x) * 0.3183 * phC.z, p.y) : uv) / phC.zw, gx = dFdx(tu), gy = dFdy(tu);',   // (bark wraps round the trunk, twice)
     '    if (m == 14.0) { vec2 tw = vec2(atan(-n.z, -n.x) * 0.3183, 0.0), wx = dFdx(tw), wy = dFdy(tw); if (abs(wx.x) < abs(gx.x)) gx.x = wx.x; if (abs(wy.x) < abs(gy.x)) gy.x = wy.x; }',   // (no seam where the angle wraps)
@@ -1339,9 +1339,9 @@
   function photoTouch() { return !!(window.matchMedia && window.matchMedia('(hover: none)').matches); }
   function photoSel(P) {
     var t = photoTouch(), f = function (v) { v = +v; return (Math.round(v * 1e6) / 1e6).toString().indexOf('.') < 0 && !/e/.test(String(v)) ? v.toFixed(1) : String(Math.round(v * 1e6) / 1e6); };
-    var W = { floor: ' && n.y > 0.9', wall: ' && abs(n.y) < 0.6', pitched: ' && n.y <= 0.985' };
+    var W = { floor: ' && n.y > 0.9', wall: ' && abs(n.y) < 0.6', pitched: ' && n.y <= 0.985', dark: ' && lum < 0.1', light: ' && lum >= 0.1' };
     var cs = t ? P.contentS : P.content, o = "const vec4 PHS = vec4(" + [t ? P.pxS : P.px, t ? 3 : 4, cs[0], cs[1]].map(f).join(', ') + ");\n";
-    o += "float phSel(float m, vec3 n, out vec4 c, out vec4 q, out vec4 r, out vec3 mn){ c = vec4(0.0); q = vec4(0.0); r = vec4(0.0); mn = vec3(1.0);\n";
+    o += "float phSel(float m, vec3 n, float lum, out vec4 c, out vec4 q, out vec4 r, out vec3 mn){ c = vec4(0.0); q = vec4(0.0); r = vec4(0.0); mn = vec3(1.0);\n";
     Object.keys(P.sets).forEach(function (k, i) { var e = P.sets[k], cl = t ? P.cellS[e.srcKey || k] || P.cellS[k] : e.cell; if (!cl) return;
       o += "  if (m == " + f(e.mat) + (W[e.where] || '') + ") { c = vec4(" + [cl[0], cl[1], e.size[0], e.size[1]].map(f).join(', ') + "); q = vec4(" + [e.height, e.rough[0], e.rough[1], e.ao].map(f).join(', ') +
         "); r = vec4(" + [e.mix, e.chroma, 0, 0].map(f).join(', ') + "); mn = vec3(" + e.mean.map(f).join(', ') + "); return " + f(i) + "; }\n"; });

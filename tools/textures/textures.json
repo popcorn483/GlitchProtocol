@@ -1,5 +1,5 @@
 {
- "note": "Photo-scanned surfaces from ambientCG (CC0). mat: the engine material it dresses; where: floor / wall / pitched (roof slopes) to limit it; size: metres one tile covers [across, up]; height: metres of relief for the displacement map's full range; rough: the roughness map's range [min, max]; ao: how much ambient occlusion; mix: how much of the photograph's light and dark (1 = all); chroma: how much of its hue (0 = none); cellOf: reuse another set's photograph; bark (14) is wrapped round the trunk: size[0] is the trunk's girth per two tiles",
+ "note": "Photo-scanned surfaces from ambientCG (CC0). mat: the engine material it dresses; where: floor / wall / pitched (roof slopes) to limit it; size: metres one tile covers [across, up]; height: metres of relief for the displacement map's full range; rough: the roughness map's range [min, max]; ao: how much ambient occlusion; mix: how much of the photograph's light and dark (1 = all); chroma: how much of its hue (0 = none); cellOf: reuse another set's photograph; bark (14) is wrapped round the trunk: size[0] is the trunk's girth per two tiles; where dark / light: by the surface's own colour (a planting bed's mulch, a gravel path)",
  "sets": {
   "brick": {
    "repo": "bricks",
@@ -221,7 +221,8 @@
     1.0
    ],
    "ao": 0.8,
-   "chroma": 0.5
+   "chroma": 0.5,
+   "where": "dark"
   },
   "rock": {
    "repo": "rock",
@@ -252,6 +253,23 @@
     1.0
    ],
    "ao": 0.9,
+   "chroma": 0.3
+  },
+  "gravel": {
+   "repo": "gravel",
+   "asset": "Gravel002",
+   "mat": 7,
+   "where": "light",
+   "size": [
+    1.6,
+    1.6
+   ],
+   "height": 0.01,
+   "rough": [
+    0.75,
+    1.0
+   ],
+   "ao": 0.8,
    "chroma": 0.3
   }
  }
