@@ -761,8 +761,9 @@
     '  if (inA > inR && m != 10.0) col += base * vec3(1.0, 0.965, 0.9) * (inA - inR) * (0.26 + 0.3 * max(n.y, 0.0)) * cAO * ao;',   // (Portora House and the rooms off the LED grid: their own lights, an even overhead light)
     '  col += tl * base * uSunCol * (pow(max(dot(-v, uSun), 0.0), 3.0) * 0.7 + 0.12) * (0.35 + 0.65*sh);',
     '  if (refl > 0.0) { vec3 r = reflect(-v, inF > 0.5 ? vec3(0.0, 1.0, 0.0) : n);',
+    '    if (m == 10.0) { vec2 pid = vec2(floor(p.y / 1.35), floor((p.x + p.z) / 1.1)); r = normalize(r + vec3(h21(pid) - 0.5, 0.0, h21(pid + 7.7) - 0.5) * 0.05); }',   // (v341: no two panes quite flat or quite in line - the reflections step from pane to pane)
     '    vec3 rc = skyCol(vec3(r.x, abs(r.y), r.z));',
-    '    if (m == 8.0 && r.y > 0.0) { vec2 cq = r.xz / (r.y + 0.08) * 1.6 + vec2(uTime*0.012, uTime*0.004); float cr = fbm(cq)*1.1 + fbm(cq*2.3 + 4.0)*0.35;',   // (v327: the clouds mirrored too - the water had shown a clear blue sky under a cloudy one)
+    '    if ((m == 8.0 || m == 10.0) && r.y > 0.0) { vec2 cq = r.xz / (r.y + 0.08) * 1.6 + vec2(uTime*0.012, uTime*0.004); float cr = fbm(cq)*1.1 + fbm(cq*2.3 + 4.0)*0.35;',   // (v327: the clouds mirrored too - the water had shown a clear blue sky under a cloudy one)
     '      float cc = smoothstep(0.55 - uCloud*0.25, 0.95, cr) * smoothstep(0.0, 0.18, r.y), th = smoothstep(0.85, 1.35, cr); rc = mix(rc, mix(vec3(0.97, 0.97, 1.0), uFog*0.85, 0.3) * (1.0 - 0.32*th) * (1.0 - 0.6*uNight), cc*0.85); }',
     '    float az = atan(r.z, r.x);',
     '    float sky = smoothstep(0.02 + 0.16*n2(vec2(az*9.0, 1.0)) * (0.6 + 0.4*n2(vec2(az*31.0, 3.0))), 0.25, r.y);',   // a skyline of trees and buildings
