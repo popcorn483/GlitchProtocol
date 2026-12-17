@@ -1,8 +1,8 @@
 {
- "version": "v341",
+ "version": "v342",
  "date": "2026-12-17",
  "notes": [
-  "Windows now reflect the moving clouds, not a plain blue sky",
-  "Each pane sits very slightly differently, so reflections step from pane to pane as in real glazing"
+  "Ceilings indoors take the light thrown back off floors, desks and walls - pale, not dark grey",
+  "Puddles on the tarmac and paving reflect the clouds as well as the sky"
  ]
 }
