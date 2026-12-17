@@ -290,15 +290,18 @@
   // density in the colour's alpha); leaves smaller than a pixel give way to the card's ragged outline so nothing shimmers
   var LEAFFN = [
     'float hL(vec2 p){ p = fract(p*vec2(233.34, 851.73)); p += dot(p, p+23.45); return fract(p.x*p.y); }',
+    'float LV = 0.0, LT = 0.5;',   // (v340: the leaf just hit - its veins, and how far out across it, for the colour pass)
     'float leafCard(vec2 uv, float cells, float px, out float sh){',
-    '  vec2 q = uv * cells; vec2 id = floor(q); float hit = 0.0; sh = 0.5;',
+    '  vec2 q = uv * cells; vec2 id = floor(q); float hit = 0.0; sh = 0.5; LV = 0.0; LT = 0.5;',
     '  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {',
     '    vec2 c = id + vec2(float(i), float(j)); float h = hL(c), h2 = hL(c + 17.31);',
     '    vec2 d = q - (c + 0.5 + (vec2(h, h2) - 0.5) * 0.8);',
     '    float a = h * 6.2832; vec2 r = vec2(cos(a)*d.x + sin(a)*d.y, -sin(a)*d.x + cos(a)*d.y);',
     '    float L = 0.62 + 0.32*h2; float t = clamp(r.x / L * 0.5 + 0.5, 0.0, 1.0);',
-    '    float w = L * (0.4 + px*0.3) * sin(3.1416 * pow(t, 0.75)) + px*0.15;',
-    '    if (abs(r.x) < L + px*0.2 && abs(r.y) < w) { hit = 1.0; sh = h2; }',
+    '    float w = L * (0.4 + px*0.3) * sin(3.1416 * pow(t, 0.75)) * (1.0 - 0.1 * (1.0 - min(px, 1.0)) * step(0.3, sin(t * 46.0 + h * 9.0))) + px*0.15;',   // (v340: a toothed edge, close to)
+    '    if (abs(r.x) < L + px*0.2 && abs(r.y) < w) { hit = 1.0; sh = h2; float ay = abs(r.y);',
+    '      LV = max(1.0 - smoothstep(0.0, 0.035 + px * 0.2, ay), (1.0 - smoothstep(0.0, 0.1, abs(fract(r.x * 3.2 - ay * 2.4) - 0.5))) * 0.45 * (1.0 - min(px, 1.0)) * step(0.06, ay));',   // (the midrib and side veins)
+    '      LT = ay / max(w, 1e-3); }',
     '  }',
     '  float rr = length(uv - 0.5) * 2.0, edge = 0.8 + 0.2 * hL(floor(uv * 3.0) + 5.1);',
     '  return max(hit, step(1.2, px)) * step(rr, edge);',
@@ -610,7 +613,9 @@
     '        if (rr > 0.8 + 0.09 * sin(an * 5.0 + p.x) + 0.06 * sin(an * 9.0 + p.z) + (cl - 0.5) * 0.3) discard; lsh = cl; px = 0.5; }',
     '      else if (leafCard(lu, cells, px, lsh) < 0.5) discard;',
     '      float lk = 1.0 - smoothstep(0.3, 1.0, px);',
-    '      base *= 1.0 + (lsh - 0.5) * 0.24 * lk; n = normalize(n + vec3(lsh - 0.5, 0.15, fract(lsh*7.31) - 0.5) * 0.3 * lk); }',   // (each leaf only a touch lighter or darker than its neighbours: the puffs stay clean)
+    '      base *= 1.0 + (lsh - 0.5) * 0.3 * lk; n = normalize(n + vec3(lsh - 0.5, 0.15, fract(lsh*7.31) - 0.5) * 0.36 * lk);',
+    '      base = mix(base, base * vec3(1.12, 1.06, 0.72), step(0.82, fract(lsh * 13.7)) * 0.45 * lk * uReal);',   // (v340: here and there an older, yellower leaf)
+    '      base *= (1.0 + LV * 0.14 * lk) * (1.0 - 0.14 * LT * LT * lk); spec *= 1.0 + 0.8 * lk * (1.0 - LT); }',   // (pale veins, the edges a touch darker, the waxy middle catching the light)   // (each leaf only a touch lighter or darker than its neighbours: the puffs stay clean)
     '  } else if (m == 27.0) {', // natural stone (boulders): weathered sandstone - its grain and bedding, pits, grey-green lichen, moss on the tops
     '    vec2 su = abs(n.y) > 0.6 ? p.xz : (abs(n.x) > abs(n.z) ? p.zy : p.xy);',
     '    float g1 = fbm(su*1.1), g2 = n2(su*6.0), g3 = n2(su*23.0), bed = sin(p.y*7.0 + g1*5.0)*0.5 + 0.5;',
