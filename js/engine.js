@@ -553,7 +553,23 @@
     '  } else if (m == 10.0) {', // glass: tinted pane over a dim interior; reflections are added below
     '    base = vec3(0.025, 0.035, 0.045); spec = 1.4; shin = 120.0; refl = 0.85 * (1.0 - uNight*0.7); wrap = 0.0;',
     '    float lit = step(0.45, h21(vec2(floor(p.y/5.4), floor((p.x + p.z)/3.3))));',   // one value per window, so panes never flicker
-    '    emis += uNight * lit * vec3(1.0, 0.82, 0.55) * 0.9;',
+    '    vec3 rmE = vec3(1.0);',
+    // (v344) behind glass with no real room modelled (the houses round the school, the far buildings): a room drawn in the pane by
+    //  following the eye's ray into a box - its side walls, floor, ceiling and back wall - so each window has depth that shifts as you
+    //  walk past; rooms differ in their wall colour and floor, some with blinds half down; dim by day, lit warm by night
+    '    if (uTint.a > 0.99 && abs(n.y) < 0.3) { vec3 vd = normalize(p - uCam); vec3 nn = normalize(vec3(n.x, 0.0, n.z)); if (dot(vd, nn) > 0.0) nn = -nn; vec3 tg = vec3(-nn.z, 0.0, nn.x);',
+    '      float RW = 3.4, RH = 2.8, RD = 3.6, la = dot(p.xz, tg.xz), ra = mod(la, RW), ry = mod(p.y - 0.25, RH);',
+    '      vec2 rid = vec2(floor(la / RW), floor((p.y - 0.25) / RH) + floor(dot(p.xz, nn.xz) * 0.37)); float h1 = h21(rid), h2 = h21(rid + 3.1), h3 = h21(rid + 9.7);',
+    '      vec3 rd = vec3(dot(vd, tg), vd.y, max(-dot(vd, nn), 0.05));',
+    '      float tx = rd.x > 0.0 ? (RW - ra) / max(rd.x, 1e-4) : ra / max(-rd.x, 1e-4), ty = rd.y > 0.0 ? (RH - ry) / max(rd.y, 1e-4) : ry / max(-rd.y, 1e-4), tz = RD / rd.z, tt = min(min(tx, ty), tz);',
+    '      vec3 hp = vec3(ra, ry, 0.0) + rd * tt;',
+    '      vec3 wallC = mix(vec3(0.62, 0.58, 0.5), vec3(0.5, 0.56, 0.58), h1) * (0.85 + 0.3 * h2), floorC = mix(vec3(0.28, 0.2, 0.14), vec3(0.3, 0.3, 0.32), step(0.5, h3)), ceilC = vec3(0.78, 0.77, 0.74);',
+    '      vec3 rc2 = tt == tz ? wallC * (0.9 + 0.1 * step(0.5, fract(hp.x * 0.9 + h2))) * mix(1.0, 0.55, step(abs(hp.x - RW * 0.5), 0.5) * step(hp.y, 1.0) * step(0.4, h1)) : tt == tx ? wallC * 0.82 : rd.y > 0.0 ? ceilC : floorC;',   // (the back wall: a cupboard or sofa against some)
+    '      float dk = 1.0 - smoothstep(0.0, RD, hp.z) * 0.45;',   // (deeper into the room, darker)
+    '      float bl = step(ry, RH - (0.35 + 0.9 * h2 * step(0.45, h3)) ) ;',   // (a blind let down part way in some rooms)
+    '      vec3 room = mix(vec3(0.72, 0.7, 0.66), rc2 * dk, bl);',
+    '      base = mix(base, room * 0.07, 0.85); rmE = mix(vec3(0.9, 0.85, 0.75), room * (rd.y > 0.0 && tt == ty ? 1.6 : 1.0) * dk, bl) * 1.4; }',
+    '    emis += uNight * lit * vec3(1.0, 0.82, 0.55) * 0.9 * rmE;',
     '  } else if (m == 11.0 && n.y > 0.985) {', // (v258) a flat roof: a grey single-ply membrane, its laps every 1.5 m, faint weathering - not tiles
     '    float lw = smoothstep(0.012, 0.035, fwv), lp = fract(p.x / 1.5);',
     '    base *= (0.93 + 0.07*mix(n2(uv*0.6), 0.5, lw)) * (1.0 - 0.07*smoothstep(0.6, 0.85, fbm(uv*0.12))) * mix(mix(0.9, 1.0, smoothstep(0.0, 0.015, lp)*smoothstep(1.0, 0.985, lp)), 0.98, lw);',

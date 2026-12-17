@@ -1,7 +1,8 @@
 {
- "version": "v343",
+ "version": "v344",
  "date": "2026-12-17",
  "notes": [
-  "Gravel paths, the towpath, tracks and verges now have real fine gravel; planting beds keep their bark mulch"
+  "Windows of buildings without modelled rooms (the houses round the school, the far buildings) now show a room behind the glass - walls, floor, ceiling and a back wall that shift with depth as you walk past",
+  "Rooms differ: wall colours, floors, some blinds part-way down; dim by day, lit warm at night"
  ]
 }
