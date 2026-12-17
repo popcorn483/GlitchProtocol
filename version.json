@@ -1,12 +1,10 @@
 {
- "version": "v336",
+ "version": "v337",
  "date": "2026-12-17",
  "notes": [
-  "Grass overhaul: lawns are now thick with fine blades a few millimetres wide, with a much denser layer round your feet",
-  "The lawn's surface shows real blades from above, with dark gaps between them, instead of a flat green",
-  "Mowing stripes on the lawns and rugby pitches now change with where you look from, light one way and dark the other, as on a real lawn",
-  "The long grass along the towpath and in the fields is knee-high with pale seed heads, and now carries on into the distance instead of stopping at a flat green floor",
-  "Daisies and the odd dandelion in the lawns, buttercups and clover in the long grass",
-  "Pitch lines are now flat white paint on the turf, not raised strips"
+  "Real photo-scanned textures (ambientCG, free CC0) on the brickwork, slate and tiled roofs, paving, tarmac, concrete and carpets - real joints, grain and wear instead of drawn patterns",
+  "Each surface keeps the school's own colours: the photographs add the detail, relief and shine",
+  "The bricks, flags and carpet tiles catch the light in relief, and tarmac and paving show their true roughness",
+  "Phones load a half-size set (under 300 KB); the Credits tab lists the textures"
  ]
 }

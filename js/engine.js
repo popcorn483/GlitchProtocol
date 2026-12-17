@@ -341,7 +341,10 @@
     'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith; uniform float uCloud; uniform vec4 uPit[3]; uniform vec4 uPitX; uniform vec4 uPitY; uniform sampler2D uAtA; uniform sampler2D uAtB; uniform float uAtOn; uniform vec3 uClk; uniform vec3 uClkC; uniform sampler2D uAtC; uniform float uAtCOn;',
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip; uniform vec2 uFade;',
     'uniform float uReal; uniform sampler2D uMk; uniform sampler2D uMk2; uniform sampler2D uMk3; uniform vec4 uMkR; uniform vec4 uMkR3; uniform float uMkOn;',
-    'uniform sampler2D uDet1; uniform sampler2D uDet2; uniform sampler2D uDet3; uniform float uDetN;',   // (v263: the photo-real look's maps - js/realism.js)
+    'uniform sampler2D uDet1; uniform sampler2D uDet2; uniform sampler2D uDet3; uniform float uDetN;',
+    '#ifdef PHOTO',   // (v337) the photo-scanned surfaces (data/photos.js): colour and relief / roughness / occlusion atlases, each surface's cell and size
+    'uniform sampler2D uPhA; uniform sampler2D uPhD; uniform float uPhOn; uniform vec4 uPhC[8]; uniform vec4 uPhP[8]; uniform vec3 uPhM[8]; uniform vec4 uPhS;',
+    '#endif',   // (v263: the photo-real look's maps - js/realism.js)
     'uniform sampler2D uShadow; uniform sampler2D uLand; uniform vec4 uLandR; uniform float uLandOn; uniform float uShadowOn; uniform float uPCF; uniform float uShadowTexel; uniform float uNight; uniform float uSK; uniform float uToon; uniform float uFlat; uniform float uRim; uniform float uWall; uniform float uCool; uniform float uPaint;',
     NOISE, LEAFFN,
     'float hgt(float m, vec2 u){',
@@ -409,6 +412,11 @@
     'vec3 bumpN(vec3 n, float h, float k){ vec3 dpx = dFdx(vW), dpy = dFdy(vW); float dhx = dFdx(h), dhy = dFdy(h); vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1);',
     '  if (abs(det) < 1e-9) return n; vec3 g = sign(det) * (dhx * r1 + dhy * r2); return normalize(abs(det) * n - k * g); }',
     '#endif',
+    '#ifdef PHOTO',
+    'void phGet(float k, out vec4 c, out vec4 q, out vec3 mn){ c = uPhC[0]; q = uPhP[0]; mn = uPhM[0];',
+    '  if (k > 0.5) { c = uPhC[1]; q = uPhP[1]; mn = uPhM[1]; } if (k > 1.5) { c = uPhC[2]; q = uPhP[2]; mn = uPhM[2]; } if (k > 2.5) { c = uPhC[3]; q = uPhP[3]; mn = uPhM[3]; }',
+    '  if (k > 3.5) { c = uPhC[4]; q = uPhP[4]; mn = uPhM[4]; } if (k > 4.5) { c = uPhC[5]; q = uPhP[5]; mn = uPhM[5]; } if (k > 5.5) { c = uPhC[6]; q = uPhP[6]; mn = uPhM[6]; } }',
+    '#endif',
     'void main(){ if (vW.y > uClip) discard; if (uFade.y > 0.0) { float fq = (length(vW - uCam) - uFade.x) / (uFade.y - uFade.x); if (fq > 0.0 && fq > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard; } if (uClip < 1e4 && !gl_FrontFacing) { gl_FragColor = vec4(0.09, 0.09, 0.11, 1.0); return; }',
     '  vec3 n = normalize(vN);',
     '  vec3 base = toLin(vC.rgb * uTint.rgb);',
@@ -425,6 +433,30 @@
     '  float spec = 0.12; float shin = 24.0; float refl = 0.0; float ao = 1.0; float wrap = 0.0; vec3 emis = vec3(0.0); float tl = 0.0; float inF = 0.0; float eM = 0.0;',
     '  if (m == 24.0) { vec3 lc = uLandOn > 0.5 ? texture2D(uLand, (p.xz - uLandR.xy) * uLandR.zw).rgb : vC.rgb;',   // the country round about: its ground's colour from the aerial photograph (data/land.jpg)
     '    float gq = smoothstep(-0.02, 0.035, lc.g - max(lc.r, lc.b)); base = toLin(lc * uTint.rgb) * vec3(1.06, 1.04, 1.06); flat0 = base; m = gq > 0.45 ? 1.0 : 2.0; }',
+    // (v337) photo-scanned surfaces: brick, slate and tiled roofs, paving, tarmac, concrete and carpet take their grain, joints and
+    //  variation from real photographs (ambientCG, CC0) - each keeps its own colour, the photograph's divided by its average - with the
+    //  photograph's relief bending the light and its roughness setting the shine; read with explicit gradients so the repeat has no
+    //  seam, and easing to the plain colour where a tile shrinks to a few pixels
+    '  float phK = -1.0; vec4 phC = vec4(0.0), phP = vec4(0.0); vec3 phM = vec3(1.0);',
+    '#ifdef PHOTO',
+    '  if (uPhOn > 0.5) { phK = m == 4.0 ? 0.0 : m == 20.0 ? 1.0 : (m == 11.0 && n.y <= 0.985) ? 2.0 : m == 3.0 ? 3.0 : m == 2.0 ? 4.0 : m == 16.0 ? 5.0 : m == 21.0 ? 6.0 : -1.0;',
+    '    if (phK >= 0.0) { phGet(phK, phC, phP, phM); if (phC.z <= 0.0) phK = -1.0; } }',
+    '  if (phK >= 0.0) {',
+    '    vec2 tu = uv / phC.zw, gx = dFdx(tu), gy = dFdy(tu);',
+    '    float lod = 0.5 * log2(max(max(dot(gx, gx), dot(gy, gy)) * uPhS.x * uPhS.x, 1e-8)), sc = exp2(min(0.0, uPhS.y - lod));',
+    '    float pw = 1.0 - smoothstep(uPhS.y - 0.6, uPhS.y + 0.9, lod);',
+    '    vec2 at = phC.xy + fract(tu) * uPhS.zw; gx *= sc * uPhS.zw; gy *= sc * uPhS.zw;',
+    '    vec3 pal = texture2DGradEXT(uPhA, at, gx, gy).rgb, pdq = texture2DGradEXT(uPhD, at, gx, gy).rgb;',
+    '    vec3 prt = toLin(pal) / max(phM, vec3(0.002)); prt = mix(vec3(dot(prt, vec3(0.3, 0.59, 0.11))), prt, 0.4);',   // (the photograph's light and dark in full, its hues only in part: a buff brick stays buff)
+    '    base *= mix(vec3(1.0), prt, pw);',
+    '    base *= 0.93 + 0.14 * fbm(uv * 0.07);',   // (big soft patches: no two tiles of a wall or a car park quite alike)
+    '    n = bumpN(n, (pdq.r - 0.5) * phP.x * pw, 1.0);',
+    '    float prg = mix(phP.y, phP.z, pdq.g); spec = mix(0.45, 0.015, prg); shin = mix(60.0, 5.0, prg); ao *= mix(1.0, pdq.b, phP.w * pw);',
+    '    if (m == 4.0 && abs(n.y) < 0.6) { base *= 1.0 - 0.18*smoothstep(0.45, 0.85, fbm(vec2(uvW.x*0.5, uvW.y*0.05))) * smoothstep(3.0, 0.0, fract(p.y/5.4)*5.4 - 0.2); }',   // rain run-off below the sills
+    '    if (m == 21.0) { vec2 ct = floor(uv / 0.5); base *= 1.0 + (mod(ct.x + ct.y, 2.0) - 0.5) * 0.07 * (1.0 - lodM); }',   // carpet tiles laid with their pile turned each to each
+    '    if (m == 3.0 || m == 2.0) { spec *= 1.4; }',
+    '  } else',
+    '#endif',
     '  if (m == 1.0) {', // grass: mixed sward, dry and lush patches, clover, blade grain, mowing stripes on the school lawns
     '    float big = fbm(uv*0.03), mid = fbm(uv*0.22), patchy = n2(uv*0.9);',
     '    vec3 lush = base*vec3(0.9,1.02,0.86), dry = base*vec3(1.38,1.14,0.6), dark = base*vec3(0.55,0.72,0.62);',
@@ -646,7 +678,7 @@
     // (v266, realistic) the HD detail on the surface, fading with its mipmaps into the distance; a grime of big soft blotches on the walls
     //  and paths outside; and the wet: on tarmac and paving outdoors, dark damp patches and puddles that mirror the sky
     '  if (uReal > 0.0 && uDetN > 0.5) { vec3 dq = detailAt(m, uv, vec3(qPr.x, p.y, qPr.y), n);',
-    '    if (dq.y > 0.0) { float dv = dq.x - 0.5; base *= 1.0 + dv * dq.y * uReal * 1.6; flat0 *= 1.0 + dv * dq.y * uReal * 0.6;',
+    '    if (dq.y > 0.0 && phK < 0.0) { float dv = dq.x - 0.5; base *= 1.0 + dv * dq.y * uReal * 1.6; flat0 *= 1.0 + dv * dq.y * uReal * 0.6;',
     '#ifdef DDB',
     '      n = bumpN(n, dq.x * 0.012 * dq.z * uReal, 1.0);',
     '#endif',
@@ -661,6 +693,7 @@
     // HD relief: mortar joints, stone courses, slate edges, paving and tarmac grain catch the light (fades out before it can shimmer)
     '  float bk = (m == 4.0 || m == 18.0) ? 0.035 : (m == 3.0 || m == 15.0) ? 0.03 : (m == 20.0 || m == 11.0) ? 0.05 : m == 6.0 ? 0.02 : m == 2.0 ? 0.004 : (m == 5.0 || m == 16.0 || m == 19.0) ? 0.003 : 0.0;',
     '  bk *= (1.0 - lodM) * (1.0 - 0.65*uFlat) * (m == 4.0 ? 1.0 - smoothstep(0.006, 0.02, fwv) : m == 11.0 ? (n.y > 0.985 ? 0.0 : 1.0 - smoothstep(0.012, 0.035, fwv)) : m == 20.0 ? 1.0 - smoothstep(0.009, 0.025, fwv) : m == 18.0 ? 1.0 - smoothstep(0.01, 0.03, fwv) : (m == 3.0 || m == 15.0) ? 1.0 - smoothstep(0.015, 0.045, fwv) : m == 6.0 ? 1.0 - smoothstep(0.008, 0.025, fwv) : 1.0);',   // (v258: tile, slate, stone, paving and board relief gone before its joints are a few pixels apart - thin joints bent the light into glittering dots that flickered as you moved; none on a membrane)
+    '  if (phK >= 0.0) bk = 0.0;',
     '  if (bk > 0.0) {',
     '    bool vert = abs(n.y) <= 0.6; vec2 ub = vert ? uvW : uvH; float ee = 0.015;',
     '    float h0 = hgt(m, ub), hu = hgt(m, ub + vec2(ee, 0.0)), hv = hgt(m, ub + vec2(0.0, ee));',
@@ -1006,9 +1039,10 @@
     if (!gl) throw new Error('WebGL not available');
     this.gl = gl; this.canvas = canvas;
     var ca = gl.getContextAttributes ? gl.getContextAttributes() : null; this.msaa = !!(ca && ca.antialias && gl.getParameter(gl.SAMPLES) > 1) && !/[?&]msaa=0/.test(location.search);
-    var dd = gl.getExtension('OES_standard_derivatives'), FS = (dd ? DD_ON : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN;
+    var dd = gl.getExtension('OES_standard_derivatives'), tl = gl.getExtension('EXT_shader_texture_lod'); this.phOK = !!(dd && tl && (gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) || 8) >= 15 && !/[?&]photo=0/.test(location.search));
+    var FS = (dd ? DD_ON : '') + (this.phOK ? '#extension GL_EXT_shader_texture_lod : enable\n#define PHOTO 1\n' : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN;   // (v337: the photo surfaces need gradient lookups and two more texture units)
     var MAINU = ['uPCF', 'uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
-    MAINU.push('uClk', 'uClkC', 'uAtC', 'uAtCOn', 'uAtA', 'uAtB', 'uAtOn', 'uCloud', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
+    MAINU.push('uClk', 'uClkC', 'uAtC', 'uAtCOn', 'uAtA', 'uAtB', 'uAtOn', 'uCloud', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uPhA', 'uPhD', 'uPhOn', 'uPhC', 'uPhP', 'uPhM', 'uPhS', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
     try { this.main = compile(gl, VS, FS, MA, MAINU); } catch (e) { this.mainFallback = String(e && e.message || e).slice(0, 400); if (window.console) console.warn('main shader: plain version', this.mainFallback); FS = HP + FWU_NO + FSMAIN; this.main = null; }
     if (!this.main) this.main = compile(gl, VS, FS, MA, MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC', 'aI', 'aJ'], ['uLPV', 'uM', 'uTime', 'uMatO', 'uInst']);
@@ -1227,6 +1261,7 @@
     var nr = Math.max(0.15, Math.min(4, (cam.eye[1] - 1) * 0.035)); if (cam.eye[1] > 300) nr = cam.eye[1] * 0.6; this.P = M4.persp(cam.fov || 1.0, asp, nr, Math.max(2600, cam.eye[1] * 1.3)); this.V = M4.lookAt(cam.eye, cam.target, [0, 1, 0]);
     if (this.jitter) { this.P[8] += this.jitter[0]; this.P[9] += this.jitter[1]; }   // (a sub-pixel shift of the picture, for the film renderer's averaged frames: tools/film)
     this.PV = M4.mul(this.P, this.V); this.vPlanes = planes(this.PV); this.camEye = cam.eye; this.t = t || 0;
+    if (!this.phReq && this.env.real && this.phOK && BC.PHOTOS) this.loadPhotos();   // (v337: the photo surfaces, once, the first frame they are wanted)
     if (!this.detDone && this.env.real) this.makeDetail();   // (v266: the HD detail maps, the first frame they are wanted)
     // sky
     var S = this.skyP; this.use(S);
@@ -1261,6 +1296,10 @@
     else { gl.uniform1i(M.u.uAtA, 3); gl.uniform1i(M.u.uAtB, 3); }
     var atC = !!(this.atl && this.atl[2]); gl.uniform1f(M.u.uAtCOn, atC ? 1 : 0);   // (v333: the models' own textures - js/props.js)
     if (atC) { gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, this.atl[2]); gl.uniform1i(M.u.uAtC, 12); } else gl.uniform1i(M.u.uAtC, 3);
+    if (M.u.uPhOn) { var phO = !!(this.phReady && this.env.real); gl.uniform1f(M.u.uPhOn, phO ? 1 : 0);   // (v337: the photo surfaces)
+      if (phO) { gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, this.atl[3]); gl.uniform1i(M.u.uPhA, 13); gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, this.atl[4]); gl.uniform1i(M.u.uPhD, 14);
+        var U = this.phU; gl.uniform4fv(M.u.uPhC, U[0]); gl.uniform4fv(M.u.uPhP, U[1]); gl.uniform3fv(M.u.uPhM, U[2]); gl.uniform4fv(M.u.uPhS, U[3]); gl.activeTexture(gl.TEXTURE0); }
+      else { gl.uniform1i(M.u.uPhA, 3); gl.uniform1i(M.u.uPhD, 3); } }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sTex || null); gl.uniform1i(M.u.uShadow, 0);
   };
   // (v266) the HD detail maps: drawn once into three repeating, mipmapped textures (texture units 7, 8, 9 - or just the first, on a
@@ -1285,6 +1324,18 @@
     for (var i = 0; i < 4; i++) gl.disableVertexAttribArray(i); this.cur = null;
     this.det = out; return out.length; };
   // (v263) the photo-real look's two maps over the buildings (js/realism.js): RGBA bytes, w x h, over the rectangle r (x0, z0, w, h metres)
+  // (v337) the photo-scanned surfaces (data/photos.js, tools/textures/build.py): the colour and the relief / roughness / occlusion
+  //  atlases - half size on a phone - into picture atlases 3 and 4, and each surface's cell, size, relief, shine and average colour
+  Renderer.prototype.loadPhotos = function () {
+    this.phReq = true; var P = BC.PHOTOS, self = this; if (!P || !this.phOK) return;
+    var touch = !!(window.matchMedia && window.matchMedia('(hover: none)').matches), KEYS = ['brick', 'slate', 'roof', 'paving', 'asphalt', 'concrete', 'carpet'];
+    var C = new Float32Array(32), Q = new Float32Array(32), Mn = new Float32Array(24);
+    KEYS.forEach(function (k, i) { var e = P.sets[k]; if (!e) return; var c = touch ? P.cellS[k] : e.cell; C.set([c[0], c[1], e.size[0], e.size[1]], i * 4); Q.set([e.height, e.rough[0], e.rough[1], e.ao], i * 4); Mn.set(e.mean, i * 3); });
+    var cs = touch ? P.contentS : P.content; this.phU = [C, Q, Mn, new Float32Array([touch ? P.pxS : P.px, touch ? 3 : 4, cs[0], cs[1]])];
+    var ims = [new Image(), new Image()], n = 0;
+    function done() { if (++n < 2) return; if (self.setAtlas(3, ims[0]) && self.setAtlas(4, ims[1])) { self.phReady = true; BC.__photos = { touch: touch, w: ims[0].width }; } }
+    ims.forEach(function (im, i) { im.onload = done; im.onerror = function () { if (window.console) console.warn('photo surfaces', im.src); }; im.src = i ? (touch ? P.Ds : P.D) : (touch ? P.As : P.A); });
+  };
   // (v330) the picture atlases (js/classroom.js): 0 = the touch screens' slides, 1 = the wall displays' prints - mipmapped, sharp at a slant
   Renderer.prototype.setAtlas = function (i, cv) {
     var gl = this.gl; try { if (gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 12 + Math.max(0, i - 1)) return false;

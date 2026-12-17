@@ -101,6 +101,7 @@
       function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
       return '<h4>3D models</h4><p class="hint">Furniture, fittings and wildlife from free model libraries. Thank you to the creators.</p><div class="cred">' +
         (rows.length ? rows.map(function (m) { return '<div>' + (m.url ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.credit) + '</a>' : esc(m.credit)) + '</div>'; }).join('') : '<div>Loading…</div>') + '</div>' +
+        (BC.PHOTOS ? '<h4>Surfaces</h4><p class="hint">Brick, roofs, paving, tarmac, concrete and carpet from photo-scanned textures by ambientCG (CC0).</p><div class="cred">' + Object.keys(BC.PHOTOS.sets).map(function (k) { return '<div>' + esc(BC.PHOTOS.sets[k].src) + '</div>'; }).join('') + '</div>' : '') +
         '<p class="hint">CC BY 4.0: creativecommons.org/licenses/by/4.0 · CC0: no rights reserved.</p>'; }
     if (TAB === 'snd') return '<h4>Voices</h4>' +
       seg('Character voices', 'Chatter gives everyone a babble of their own; device voices read the lines aloud' + (BC.Babble && BC.Babble.count ? ' (' + BC.Babble.count() + ' on this device)' : '') + '.',
