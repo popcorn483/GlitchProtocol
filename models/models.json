@@ -245,5 +245,300 @@
   "kind": "prop",
   "tex": 256,
   "finish": 0.35
+ },
+ "car_hatch": {
+  "src": "models/src/2017_allerauto_wolf_interior_coming_soon.glb",
+  "kind": "prop",
+  "yaw": 180,
+  "length": 4.05,
+  "tex": 256,
+  "finish": 0.5,
+  "paint": {
+   "parts": [
+    5
+   ]
+  },
+  "variants": {
+   "white": "#e8e8e5",
+   "silver": "#9ea5ac",
+   "black": "#141518",
+   "blue": "#1f3a8f",
+   "red": "#8c1515",
+   "grey": "#4b5056"
+  },
+  "credit": "\"2017 Allerauto Wolf\" by NNXST, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/2017-allerauto-wolf-interior-coming-soon-1f216b6075e34ec19b1a05a96add8f4d",
+  "opaque": true
+ },
+ "car_old": {
+  "src": "models/src/1999_allerauto_wolf.glb",
+  "kind": "prop",
+  "yaw": 90,
+  "length": 3.95,
+  "tex": 256,
+  "finish": 0.45,
+  "paint": {
+   "parts": [
+    7
+   ]
+  },
+  "variants": {
+   "red": "#8c1515",
+   "green": "#22402f",
+   "silver": "#9ea5ac",
+   "white": "#e8e8e5"
+  },
+  "credit": "\"1999 Allerauto Wolf\" by NNXST, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/1999-allerauto-wolf-92766c632ee14d21ab8aef3bf5c89f15",
+  "opaque": true
+ },
+ "car_sedan": {
+  "src": "models/src/generic_sedan.glb",
+  "kind": "prop",
+  "yaw": 90,
+  "length": 4.6,
+  "tex": 512,
+  "finish": 0.5,
+  "paint": {
+   "img": [
+    0
+   ],
+   "hue": 225
+  },
+  "variants": {
+   "blue": "#1f3a8f",
+   "black": "#141518",
+   "silver": "#9ea5ac",
+   "white": "#e8e8e5"
+  },
+  "credit": "\"Generic Sedan\" by ahadika, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/generic-sedan-7f0b6a69c76141418f1a0b695eee22ee",
+  "opaque": true
+ },
+ "car_suv": {
+  "src": "models/src/lowpoly_generic_suv.glb",
+  "kind": "prop",
+  "yaw": 90,
+  "drop": [
+   8
+  ],
+  "length": 4.7,
+  "tex": 512,
+  "finish": 0.5,
+  "paint": {
+   "img": [
+    1
+   ],
+   "hue": 0
+  },
+  "variants": {
+   "red": "#8a1616",
+   "white": "#e8e8e5",
+   "black": "#141518",
+   "grey": "#5a5f66"
+  },
+  "credit": "\"Lowpoly Generic SUV\" by mk2design, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/lowpoly-generic-suv-edc994ad28ed438cb365c0e0389ac177",
+  "opaque": true
+ },
+ "van": {
+  "src": "models/src/van.glb",
+  "kind": "prop",
+  "yaw": 180,
+  "length": 5.4,
+  "tex": 512,
+  "finish": 0.45,
+  "patch": [
+   {
+    "img": 0,
+    "box": [
+     0.693,
+     0.835,
+     0.793,
+     0.882
+    ],
+    "from": [
+     -0.1,
+     0
+    ]
+   },
+   {
+    "img": 0,
+    "box": [
+     0.5,
+     0.062,
+     0.57,
+     0.092
+    ]
+   },
+   {
+    "img": 0,
+    "box": [
+     0.825,
+     0.058,
+     0.918,
+     0.088
+    ]
+   },
+   {
+    "img": 0,
+    "box": [
+     0.166,
+     0.17,
+     0.205,
+     0.195
+    ]
+   },
+   {
+    "img": 0,
+    "box": [
+     0.164,
+     0.5,
+     0.203,
+     0.524
+    ]
+   }
+  ],
+  "credit": "\"Van\" by AxiØm, CC BY 4.0 (maker's badges painted out)",
+  "url": "https://sketchfab.com/3d-models/van-0e1844fca8194c0a89c157be9a35270f",
+  "opaque": true
+ },
+ "coach": {
+  "src": "models/src/temsa_bus.zip",
+  "kind": "prop",
+  "yaw": 0,
+  "length": 11.0,
+  "tex": 256,
+  "finish": 0.45,
+  "credit": "\"Temsa TS 35 Bus - Low-Poly PS1 Style\" by Valtiel, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/temsa-ts-35-bus-low-poly-ps1-style-e829d7a77076466d8e824b800cb64359",
+  "opaque": true
+ },
+ "car_hatchb": {
+  "src": "models/src/2017_allerauto_wolf_interior_coming_soon.glb",
+  "kind": "prop",
+  "yaw": 180,
+  "length": 4.05,
+  "tex": 256,
+  "finish": 0.5,
+  "paint": {
+   "parts": [
+    5
+   ]
+  },
+  "credit": "\"2017 Allerauto Wolf\" by NNXST, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/2017-allerauto-wolf-interior-coming-soon-1f216b6075e34ec19b1a05a96add8f4d",
+  "opaque": true,
+  "drop": [
+   9,
+   10
+  ],
+  "framefull": 1,
+  "preload": 1,
+  "variants": {
+   "red": "#8c1515",
+   "silver": "#9ea5ac",
+   "blue": "#1f3a8f"
+  }
+ },
+ "car_hatchw_fl": {
+  "src": "models/src/2017_allerauto_wolf_interior_coming_soon.glb",
+  "kind": "prop",
+  "yaw": 180,
+  "length": 4.05,
+  "tex": 256,
+  "finish": 0.5,
+  "credit": "\"2017 Allerauto Wolf\" by NNXST, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/2017-allerauto-wolf-interior-coming-soon-1f216b6075e34ec19b1a05a96add8f4d",
+  "opaque": true,
+  "keep": [
+   9,
+   10
+  ],
+  "framefull": 1,
+  "preload": 1,
+  "cropx": [
+   0,
+   0.5
+  ],
+  "cropz": [
+   0,
+   0.5
+  ]
+ },
+ "car_hatchw_fr": {
+  "src": "models/src/2017_allerauto_wolf_interior_coming_soon.glb",
+  "kind": "prop",
+  "yaw": 180,
+  "length": 4.05,
+  "tex": 256,
+  "finish": 0.5,
+  "credit": "\"2017 Allerauto Wolf\" by NNXST, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/2017-allerauto-wolf-interior-coming-soon-1f216b6075e34ec19b1a05a96add8f4d",
+  "opaque": true,
+  "keep": [
+   9,
+   10
+  ],
+  "framefull": 1,
+  "preload": 1,
+  "cropx": [
+   0,
+   0.5
+  ],
+  "cropz": [
+   0.5,
+   1
+  ]
+ },
+ "car_hatchw_rl": {
+  "src": "models/src/2017_allerauto_wolf_interior_coming_soon.glb",
+  "kind": "prop",
+  "yaw": 180,
+  "length": 4.05,
+  "tex": 256,
+  "finish": 0.5,
+  "credit": "\"2017 Allerauto Wolf\" by NNXST, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/2017-allerauto-wolf-interior-coming-soon-1f216b6075e34ec19b1a05a96add8f4d",
+  "opaque": true,
+  "keep": [
+   9,
+   10
+  ],
+  "framefull": 1,
+  "preload": 1,
+  "cropx": [
+   0.5,
+   1
+  ],
+  "cropz": [
+   0,
+   0.5
+  ]
+ },
+ "car_hatchw_rr": {
+  "src": "models/src/2017_allerauto_wolf_interior_coming_soon.glb",
+  "kind": "prop",
+  "yaw": 180,
+  "length": 4.05,
+  "tex": 256,
+  "finish": 0.5,
+  "credit": "\"2017 Allerauto Wolf\" by NNXST, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/2017-allerauto-wolf-interior-coming-soon-1f216b6075e34ec19b1a05a96add8f4d",
+  "opaque": true,
+  "keep": [
+   9,
+   10
+  ],
+  "framefull": 1,
+  "preload": 1,
+  "cropx": [
+   0.5,
+   1
+  ],
+  "cropz": [
+   0.5,
+   1
+  ]
  }
 }

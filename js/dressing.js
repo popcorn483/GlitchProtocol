@@ -34,7 +34,19 @@
       q(D, C, c, d); q(Bq, A, a, b); q(C, Bq, b, c); q(A, D, d, a); q(a, d, c, b);
       return (CABC[k] = o);
     }
+    // (v335) real cars where the free models are here (js/props.js): hatchbacks, saloons, SUVs, an older hatchback, the odd white van -
+    //  each in one of the colours British cars mostly come in. Near you the model, further off the game's own lofted car in its colour
+    var PSC = BC.PROPSYS, CARK = [['car_hatch', ['white', 'silver', 'black', 'grey', 'blue', 'red'], 'hatch', 34], ['car_sedan', ['silver', 'black', 'white', 'blue'], 'saloon', 22],
+      ['car_suv', ['grey', 'white', 'black', 'red'], 'saloon', 20], ['car_old', ['silver', 'red', 'white', 'green'], 'hatch', 10], ['van', [''], 'saloon', 6]].filter(function (k) { return PSC && PSC.has(k[0] + (k[1][0] ? '_' + k[1][0] : '')); }),
+      CARHEX = { white: '#e8e8e5', silver: '#9ea5ac', black: '#141518', grey: '#4b5056', blue: '#1f3a8f', red: '#8c1515', green: '#22402f', '': '#eeeeec' }, CARW = CARK.reduce(function (a, k) { return a + k[3]; }, 0);
+    function modelCar(x, z, ry) {
+      var r = rnd() * CARW, K = CARK[0]; for (var i = 0; i < CARK.length; i++) { r -= CARK[i][3]; if (r < 0) { K = CARK[i]; break; } }
+      var cl = K[1][Math.floor(Math.pow(rnd(), 1.4) * K[1].length)], key = K[0] + (cl ? '_' + cl : ''); if (!PSC.has(key)) return false;
+      if (!PSC.__carFar) PSC.__carFar = {}; var fk = key + '#far';
+      if (!PSC.__carFar[fk]) { PSC.__carFar[fk] = 1; var FBc = new BC.Builder(); BC.addCar(FBc, M4, P, MT, hex, 0, 0, 0, Math.PI / 2, hex(CARHEX[cl]), K[2]); PSC.far(fk, FBc); PSC.near(key, 40, 140); }
+      var y = gA(x, z), sz = PSC.size(key); PSC.put(key, x, y, z, ry - Math.PI / 2, 1, fk); cols.add(x, z, sz[2] / 2, sz[0] / 2, ry, y, y + sz[1], 7); return true; }
     function car(x, z, ry, bayL) {
+      if (CARK.length && modelCar(x, z, ry)) return;
       // (v181: the lofted car of js/cars.js - one continuous body, glasshouse, arches with the wheels in them, bumpers, lamps and plates)
       var y = gA(x, z), col = CARC[Math.floor(rnd() * CARC.length)], L0 = rnd(), hb0 = rnd(), hatch = rnd() < 0.55;
       var C = BC.addCar ? BC.addCar(B, M4, P, MT, hex, x, y, z, ry, col, hatch ? 'hatch' : 'saloon') : null;
@@ -146,6 +158,7 @@
     [-173.5, -159.5].forEach(function (ub, i) {
       var x = BU[0] * ub + BN[0] * -99.2, z = BU[1] * ub + BN[1] * -99.2, y = gA(x, z), ry = Math.atan2(-BU[0], -BU[1]), col = hex(i === 1 ? '#f0f0ec' : '#e8b818');
       if (c.inFoot(x, z)) return;
+      if (PSC && PSC.has('coach')) { var csz = PSC.size('coach'); PSC.put('coach', x, y, z, ry + Math.PI / 2, 1); cols.add(x, z, csz[2] / 2, csz[0] / 2, ry, y, y + csz[1], 7); return; }   // (v335: the coach model, its front the way the traffic runs)
       function bl(lx, yy, lz, w, h, d, cl, mt, kind) { var p = at(x, z, ry, lx, lz); bx(p[0], yy, p[1], w, h, d, ry, cl, mt, kind); }
       bl(0, y + 1.85, 0, 2.5, 2.4, 11.5, col, MT.gloss, 7);
       bl(0, y + 0.55, 0, 2.46, 0.5, 11.3, hex('#2b2f35'), MT.paint);                                   // (the skirt and bumpers)

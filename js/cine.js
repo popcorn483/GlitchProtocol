@@ -227,7 +227,10 @@
   function drawCar(R2, shadow) {
     if (!on || !car) return; var mc = R2.meshCache; if (!mc.box || !BC.Builder) return;
     var x = car[0], z = car[1], y = car[3], hd = car[2], pit = car[4];
-    R2.draw(carMesh(R2), M4.trs(x, y, z, hd, 1, 1, 1, -pit, 0), [1, 1, 1, 1], 0);
+    var CMM = BC.PROPSYS && BC.PROPSYS.mesh('car_hatchb_blue'), CTT = M4.trs(x, y, z, hd, 1, 1, 1, -pit, 0);   // (v335: the free car model, its wheels on, once loaded)
+    if (CMM) { var MCc = M4.trs(0, 0, 0, -Math.PI / 2, 1, 1, 1); R2.draw(CMM, M4.mul(CTT, MCc), [1, 1, 1, 1], 0);
+      ['fl', 'fr', 'rl', 'rr'].forEach(function (k) { var wmh = BC.PROPSYS.mesh('car_hatchw_' + k); if (wmh) R2.draw(wmh, M4.mul(CTT, MCc), [1, 1, 1, 1], 0); }); }
+    else R2.draw(carMesh(R2), CTT, [1, 1, 1, 1], 0);
     if (shadow) return;
     function lamp(lx, ly, lz, sx, sy, col, glow) { var ca = Math.cos(hd), sa = Math.sin(hd), wx = x + sa * lz + ca * lx, wz = z + ca * lz - sa * lx, wy = y + ly + Math.sin(pit) * lz;
       R2.draw(mc.box, M4.trs(wx, wy, wz, hd, sx, sy, 0.03, -pit, 0), col, glow); }

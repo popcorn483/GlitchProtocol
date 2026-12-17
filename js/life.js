@@ -447,7 +447,7 @@
     for (var c = 0; c < 2; c++) { var B = new BC.Builder(), kd = c ? 'saloon' : 'hatch', CP = BC.addCar(B, M4, BC.P, BC.MAT, BC.hex, 0, 0, 0, 0, BC.hex(COLS[(c * 2 + 1) % COLS.length]), kd, { noWheels: true });
       var WM = CP.wheels.map(function (wh, wi) { var BW = new BC.Builder(); BC.addWheel(BW, M4, BC.P, BC.MAT, BC.hex, kd, wi); return R.upload(BW); });   // (v269: the wheels apart, to turn as it rolls)
       CARS.push({ mesh: R.upload(B), wheels: WM, wpos: CP.wheels, WR: CP.WR, roll: 0, s: c * 160, dir: 1, wait: 0, sp: 6.5 }); }
-    routeInit();
+    routeInit(); BC.__driveCars = CARS; BC.__driveCar = function (i) { var cr = CARS[i]; if (!cr) return null; var q = pt(cr.s); return [q[0], q[1], cr.dir > 0 ? q[2] : q[2] + Math.PI, !!cr.mc]; };   // (for the checks)
   }
   var ROUTE = [[-6.5, 261.4], [-11.0, 251.4], [-15.4, 241.3], [-19.3, 235.5], [-22.6, 226.0], [-23.3, 215.0], [-23.5, 209.8], [-24.3, 203.4], [-26.0, 198.8], [-27.6, 195.4], [-31.5, 191.5], [-36.5, 186.5],
     [-40.5, 180.5], [-45.5, 175.5], [-50.5, 171.5], [-56.5, 167.5], [-60.5, 162.5], [-64.5, 157.5], [-68.5, 151.5], [-71.5, 145.5], [-74.5, 139.5], [-78.5, 133.5], [-80.5, 127.5], [-81.5, 121.5],
@@ -585,7 +585,14 @@
       if (!sh) held(p, pose); });
     if (!sh) drawGames(e);
     drawLamps(e, sh);
-    CARS.forEach(function (cr) { var q = pt(cr.s); if (Math.hypot(q[0] - e[0], q[1] - e[2]) > 220) return; var hd = cr.dir > 0 ? q[2] : q[2] + Math.PI, gy = W.groundAt(q[0], q[1]);
+    CARS.forEach(function (cr, ci) { var q = pt(cr.s); if (Math.hypot(q[0] - e[0], q[1] - e[2]) > 220) return; var hd = cr.dir > 0 ? q[2] : q[2] + Math.PI, gy = W.groundAt(q[0], q[1]);
+      // (v335) once the free car model has loaded (js/props.js): its body, in this car's colour, and its four wheels, each turning about its own
+      //  axle. The model faces +x; the car here faces +z, so the model is turned a quarter round onto it
+      if (!cr.mc && BC.PROPSYS) { var PSL = BC.PROPSYS, bk = 'car_hatchb_' + (ci ? 'silver' : 'red'), bm = PSL.mesh(bk), WK = ['fl', 'fr', 'rl', 'rr'], wm = WK.map(function (k) { return PSL.mesh('car_hatchw_' + k); });
+        if (bm && wm.every(function (m) { return m; })) { var MC = M4.trs(0, 0, 0, -Math.PI / 2, 1, 1, 1);
+          var wc = WK.map(function (k) { var P0 = BC.PROPMODELS['car_hatchw_' + k]; return [P0.lo[0] + P0.size[0] / 2, P0.lo[1] + P0.size[1] / 2, P0.lo[2] + P0.size[2] / 2]; });
+          cr.mesh = bm; cr.wheels = wm; cr.mc = MC; cr.wc = wc; cr.WR = BC.PROPMODELS.car_hatchw_fl.size[1] / 2;
+          cr.wpos = wc.map(function (c) { return { x: -c[2], y: c[1], z: c[0] }; }); } }   // (the wheel centres in the car's own frame: the model's x forward is its z, its z its -x)
       if (!R.inView(q[0], gy + 1, q[1], 4)) return;
       // (v269) the car sits on the road as it lies: each wheel on the ground under it - the body pitched to the slope between its axles
       //  and rolled to the camber across them - and the wheels turn on their axles as it rolls
@@ -593,7 +600,11 @@
       var zF = 1.32, zR = -1.38, xS = 0.8; if (WP.length) { zF = Math.max.apply(null, WP.map(function (w) { return w.z; })); zR = Math.min.apply(null, WP.map(function (w) { return w.z; })); xS = Math.abs(WP[0].x); }
       var gF = (gAt(-xS, zF) + gAt(xS, zF)) / 2, gR = (gAt(-xS, zR) + gAt(xS, zR)) / 2, gL = (gAt(xS, zF) + gAt(xS, zR)) / 2, gRt = (gAt(-xS, zF) + gAt(-xS, zR)) / 2;
       var pitch = Math.atan2(gF - gR, zF - zR), rollA = Math.atan2(gL - gRt, 2 * xS), ymid = gR + (gF - gR) * (-zR / (zF - zR));
-      var TC = M4.trs(q[0], ymid + 0.02, q[1], hd, 1, 1, 1, -pitch, rollA); R.draw(cr.mesh, TC, [1, 1, 1, 1], 0);
+      var TC = M4.trs(q[0], ymid + 0.02, q[1], hd, 1, 1, 1, -pitch, rollA);
+      if (cr.mc) { R.draw(cr.mesh, M4.mul(TC, cr.mc), [1, 1, 1, 1], 0);
+        if (!sh) cr.wheels.forEach(function (wm, wi) { var wp = WP[wi], c = cr.wc[wi]; R.draw(wm, M4.mul(TC, M4.mul(M4.trs(wp.x, wp.y, wp.z, 0, 1, 1, 1, cr.roll, 0), M4.mul(cr.mc, M4.trs(-c[0], -c[1], -c[2], 0, 1, 1, 1)))), [1, 1, 1, 1], 0); });
+        return; }
+      R.draw(cr.mesh, TC, [1, 1, 1, 1], 0);
       if (cr.wheels && !sh) cr.wheels.forEach(function (wm, wi) { var wp = WP[wi]; R.draw(wm, M4.mul(TC, M4.trs(wp.x, wp.y, wp.z, 0, 1, 1, 1, cr.roll, 0)), [1, 1, 1, 1], 0); }); });
   }
   BC.hooks = BC.hooks || []; BC.hooks.push({ update: update, draw: function (R2, c, t) { draw(R2, c, t, false); }, shadow: function (R2, c, t) { draw(R2, c, t, true); } });

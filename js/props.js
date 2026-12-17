@@ -7,24 +7,37 @@
 (function (BC) {
   'use strict';
   var Q = {}, FAR = {}, FQ = {}, MESH = {}, INST = {}, FINST = {}, R = null, ready = false, atlasOK = false, CELL = 16;
-  var TOUCH = !!(window.matchMedia && window.matchMedia('(hover: none)').matches), NEAR = TOUCH ? 10 : 24, OUTK = { bench: 1, picnic: 1, wheelies: 1, bikerack: 1 };
+  var TOUCH = !!(window.matchMedia && window.matchMedia('(hover: none)').matches), NEAR = TOUCH ? 10 : 24, OUTK = { bench: 1, picnic: 1, wheelies: 1, bikerack: 1 }, NEARK = {};
+  function isOut(k) { return OUTK[k] || /^(car|van|coach)/.test(k); }   // (outside: seen from further off, and casting shadows)
+  // (vehicles come in many colours, each its own mesh: they are sorted into 32 m squares rather than 16 m ones, near and far alike, so a car
+  //  park costs a few draw calls a colour, not one for every little square it covers)
+  function cellOf(k) { return /^(car|van|coach)/.test(k) ? 32 : CELL; }
   BC.PROPSYS = {
-    has: function (key) { return !!(BC.PROPMODELS && BC.PROPMODELS[key] && BC.PROPMODELS[key].len); },
+    has: function (key) { var P = BC.PROPMODELS && BC.PROPMODELS[key]; return !!(P && (P.len || (P.of && BC.PROPMODELS[P.of] && BC.PROPMODELS[P.of].len))); },
     put: function (key, x, y, z, a, s, far) { (Q[key] = Q[key] || []).push([x, y, z, s || 1, a || 0, 1, 2]); if (far) (FQ[far] = FQ[far] || []).push([x, y, z, s || 1, a || 0, 1, 2]); },
     far: function (name, b) { if (!FAR[name]) FAR[name] = b; },
     size: function (key) { var P = BC.PROPMODELS && BC.PROPMODELS[key]; return P ? P.size : null; },
     count: function () { var o = {}; for (var k in Q) o[k] = Q[k].length; return o; },
-    list: function (key) { return Q[key] || []; }
+    list: function (key) { return Q[key] || []; },
+    mesh: function (key) { return MESH[key] || null; },   // (a model's own mesh, once loaded - for things drawn one at a time, like the cars on the drive)
+    near: function (key, touch, desk) { NEARK[key] = TOUCH ? touch : desk; },   // (how near a kind shows its model rather than its simpler shape)
+    load: function (key) { if (!(key in Q)) Q[key] = []; }   // (load a model with none placed - drawn by whoever asks for its mesh)
   };
-  function decode(P, textured, BIN) {
+  function decode(P0, textured, BIN) {
+    // (a second colour of a model shares its mesh: its paint recoloured, or its paint's picture cells swapped for its own)
+    var P = P0.of ? BC.PROPMODELS[P0.of] : P0, PAINT = P0.paint, SW = P0.swap || [];
     var u8 = new Uint8Array(BIN, P.off, P.len), i;
     var dv = new DataView(BIN, P.off, P.len), nv = dv.getUint32(4, true), ni = dv.getUint32(8, true), bb = [], o = 12; for (i = 0; i < 6; i++) { bb.push(dv.getFloat32(o, true)); o += 4; }
     var ST = 17, vo = o; o += nv * ST; o += (4 - o % 4) % 4; var big = nv >= 65536, fin = P.finish == null ? 0.3 : P.finish;
     var p = new Float32Array(ni * 3), n = new Float32Array(ni * 3), c = new Float32Array(ni * 4), m = new Float32Array(ni);
     for (var k = 0; k < ni; k++) { var v = big ? dv.getUint32(o + k * 4, true) : dv.getUint16(o + k * 2, true), b = vo + v * ST;
       for (var a = 0; a < 3; a++) { p[k * 3 + a] = bb[a] + dv.getUint16(b + a * 2, true) / 65535 * (bb[a + 3] - bb[a]); n[k * 3 + a] = dv.getInt8(b + 6 + a) / 127; }
-      if (textured && u8[b + 16]) { c[k * 4] = dv.getUint16(b + 9, true) / 65535; c[k * 4 + 1] = dv.getUint16(b + 11, true) / 65535; c[k * 4 + 2] = fin; m[k] = 39; }
-      else { c[k * 4] = u8[b + 13] / 255; c[k * 4 + 1] = u8[b + 14] / 255; c[k * 4 + 2] = u8[b + 15] / 255; m[k] = fin > 0.5 ? 9 : 33; }
+      var fl = u8[b + 16];   // (1: its own texture; 2: car paint, glossy; 0: plain, satin)
+      if (textured && fl === 1) { var tu = dv.getUint16(b + 9, true) / 65535, tv = dv.getUint16(b + 11, true) / 65535;
+        for (var q = 0; q < SW.length; q++) { var w = SW[q]; if (tu >= w[0] - 1e-4 && tu <= w[0] + w[2] + 1e-4 && tv >= w[1] - 1e-4 && tv <= w[1] + w[3] + 1e-4) { tu += w[4] - w[0]; tv += w[5] - w[1]; break; } }
+        c[k * 4] = tu; c[k * 4 + 1] = tv; c[k * 4 + 2] = fin; m[k] = 39; }
+      else if (fl === 2 && PAINT) { c[k * 4] = PAINT[0]; c[k * 4 + 1] = PAINT[1]; c[k * 4 + 2] = PAINT[2]; m[k] = BC.MAT.gloss || 33; }
+      else { c[k * 4] = u8[b + 13] / 255; c[k * 4 + 1] = u8[b + 14] / 255; c[k * 4 + 2] = u8[b + 15] / 255; m[k] = fl === 2 ? (BC.MAT.gloss || 33) : fl === 1 ? (fin > 0.5 ? 9 : 33) : 33; }
       c[k * 4 + 3] = 0; }
     return { p: p, n: n, c: c, m: m, count: ni }; }
   // (v333) outside: by the doors out of the school, benches with a bin beside them on the paving, two rows of Sheffield cycle stands,
@@ -74,24 +87,26 @@
   BC.hooks.push({
     ready: function (rp) { try { R = rp.R; if (!R || !R.drawInst || !R.instX) return;
       // (the far shapes go up at once; the models when their pictures have loaded - or, if they can't, in their own colours)
-      for (var f in FQ) if (FAR[f] && FQ[f].length) { FAR[f] = R.upload(FAR[f]); FINST[f] = R.uploadInst(FQ[f], CELL); FINST[f].band = [0, 1e9]; FINST[f].maxD = TOUCH ? 90 : 160; }
+      for (var f in FQ) if (FAR[f] && FQ[f].length) { FAR[f] = R.upload(FAR[f]); FINST[f] = R.uploadInst(FQ[f], cellOf(f.split('#')[0])); FINST[f].band = [0, 1e9]; FINST[f].maxD = TOUCH ? 90 : 160; }
       var BINB = null, imgDone = false;
       // (a kind with no simpler shape for further off: the model itself, out to 32 m on a phone, 64 m otherwise)
-      function done() { if (!BINB || !imgDone) return; for (var k in Q) { var P = BC.PROPMODELS && BC.PROPMODELS[k]; if (!P || !P.len) continue; try { MESH[k] = R.upload(decode(P, atlasOK, BINB)); INST[k] = R.uploadInst(Q[k], CELL); var hf = !!FINST[k + '#far']; INST[k].band = hf ? [0, NEAR] : [0, 1e9]; INST[k].maxD = hf ? NEAR + CELL : OUTK[k] ? (TOUCH ? 60 : 110) : (TOUCH ? 32 : 64); } catch (e) { if (window.console) console.error('props', k, e); } }
-        for (var f in FINST) FINST[f].band = [MESH[f.split('#')[0]] ? NEAR : 0, 1e9];
+      function done() { if (!BINB || !imgDone) return; for (var k in Q) { var P = BC.PROPMODELS && BC.PROPMODELS[k]; if (!BC.PROPSYS.has(k)) continue; try { MESH[k] = R.upload(decode(P, atlasOK, BINB)); if (!Q[k].length) continue; var nk = NEARK[k] || NEAR, hf = Object.keys(FINST).some(function (f) { return f.split('#')[0] === k; }); INST[k] = R.uploadInst(Q[k], cellOf(k)); INST[k].band = hf ? [0, nk] : [0, 1e9]; INST[k].maxD = hf ? nk + cellOf(k) : isOut(k) ? (TOUCH ? 60 : 110) : (TOUCH ? 32 : 64); } catch (e) { if (window.console) console.error('props', k, e); } }
+        for (var pk in BC.PROPMODELS) { var PP = BC.PROPMODELS[pk]; if (PP && PP.preload && !MESH[pk] && BC.PROPSYS.has(pk)) try { MESH[pk] = R.upload(decode(PP, atlasOK, BINB)); } catch (e) { } }   // (models drawn one at a time - the cars on the drive)
+        for (var f in FINST) { var fk = f.split('#')[0]; FINST[f].band = [MESH[fk] ? (NEARK[fk] || NEAR) : 0, 1e9]; }
         BC.__props = { kinds: Object.keys(MESH), far: Object.keys(FINST), atlas: atlasOK, near: NEAR, count: BC.PROPSYS.count() }; }
       var PM = BC.PROPMODELS, A = PM && PM._atlas; ready = true; if (!PM || !PM._bin) return;
       try { BC.__outdoor = outdoor(rp.W || BC.replica.W); } catch (e) { if (window.console) console.error('props outdoor', e); }
       fetch(PM._bin).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(function (b) { BINB = b; done(); }).catch(function (e) { if (window.console) console.error('props', e); });
       if (!A) { imgDone = true; done(); return; }
-      var img = new Image(); img.onload = function () { try { var src = img; if (TOUCH && img.width > 1024) { var cv = document.createElement('canvas'); cv.width = cv.height = 1024; cv.getContext('2d').drawImage(img, 0, 0, 1024, 1024); src = cv; }
+      var img = new Image(); img.onload = function () { try { var src = img; if (TOUCH && img.width > 2048) { var cv = document.createElement('canvas'); cv.width = cv.height = img.width / 2; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); src = cv; }
+          var mts = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE); if (src.width > mts) { var cv2 = document.createElement('canvas'); cv2.width = cv2.height = mts; cv2.getContext('2d').drawImage(src, 0, 0, mts, mts); src = cv2; }
           atlasOK = R.setAtlas(2, src); } catch (e) { atlasOK = false; } imgDone = true; done(); };
       img.onerror = function () { atlasOK = false; imgDone = true; done(); }; img.src = A;
     } catch (e) { if (window.console) console.error('props', e); } },
     // (indoor pieces go no further than the game's own furniture does - on a phone out in the grounds that is 30 m - and, like it, cast no
     //  shadows; the things outside are seen from further off and do)
     draw: function () { try { if (!ready) return; var fd = BC.__furnD || 75;
-        for (var k in INST) { var I = INST[k]; if (!OUTK[k]) I.maxD = I.band[1] > 1e8 ? Math.min(64, fd) : Math.min(NEAR + CELL, fd + CELL); R.drawInst(MESH[k], I); }
-        for (var f in FINST) { FINST[f].maxD = fd; R.drawInst(FAR[f], FINST[f]); } } catch (e) { if (window.console) console.error('props', e); ready = false; } },
-    shadow: function () { try { if (!ready) return; for (var k in INST) if (OUTK[k]) R.drawInst(MESH[k], INST[k]); } catch (e) { ready = false; } } });
+        for (var k in INST) { var I = INST[k]; if (!isOut(k)) I.maxD = I.band[1] > 1e8 ? Math.min(64, fd) : Math.min(I.band[1] + CELL, fd + CELL); R.drawInst(MESH[k], I); }
+        for (var f in FINST) { var fk2 = f.split('#')[0]; FINST[f].maxD = isOut(fk2) ? (TOUCH ? 140 : 260) : fd; R.drawInst(FAR[f], FINST[f]); } } catch (e) { if (window.console) console.error('props', e); ready = false; } },
+    shadow: function () { try { if (!ready) return; for (var k in INST) if (isOut(k)) R.drawInst(MESH[k], INST[k]); } catch (e) { ready = false; } } });
 })(window.BC = window.BC || {});
