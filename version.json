@@ -1,10 +1,9 @@
 {
- "version": "v337",
+ "version": "v338",
  "date": "2026-12-17",
  "notes": [
-  "Real photo-scanned textures (ambientCG, free CC0) on the brickwork, slate and tiled roofs, paving, tarmac, concrete and carpets - real joints, grain and wear instead of drawn patterns",
-  "Each surface keeps the school's own colours: the photographs add the detail, relief and shine",
-  "The bricks, flags and carpet tiles catch the light in relief, and tarmac and paving show their true roughness",
-  "Phones load a half-size set (under 300 KB); the Credits tab lists the textures"
+  "More photo-scanned surfaces: Portora House's sandstone blocks, the white render, painted plaster walls, the speckled vinyl corridor floors and the timber floorboards",
+  "Polished floors and vinyl show a soft sheen of the room's lights",
+  "The surface table is now built into the shader itself, leaving phones' limited settings slots free"
  ]
 }

@@ -1,103 +1,17 @@
 {
- "note": "Photo-scanned surfaces from ambientCG (CC0). size: metres one tile covers [across, up]; height: metres of relief for the full range of the displacement map; rough: the roughness map's range [min, max] as used; ao: how much of the ambient-occlusion map to apply.",
+ "note": "Photo-scanned surfaces from ambientCG (CC0). mat: the engine material it dresses; where: floor / wall / pitched (roof slopes) to limit it; size: metres one tile covers [across, up]; height: metres of relief for the displacement map's full range; rough: the roughness map's range [min, max]; ao: how much ambient occlusion; mix: how much of the photograph's light and dark (1 = all); chroma: how much of its hue (0 = none); cellOf: reuse another set's photograph",
  "sets": {
-  "brick": {
-   "repo": "bricks",
-   "asset": "Bricks017",
-   "size": [
-    1.35,
-    1.35
-   ],
-   "height": 0.014,
-   "rough": [
-    0.55,
-    1.0
-   ],
-   "ao": 0.8
-  },
-  "slate": {
-   "repo": "roofing-tiles",
-   "asset": "RoofingTiles003",
-   "size": [
-    3.6,
-    3.6
-   ],
-   "height": 0.02,
-   "rough": [
-    0.35,
-    0.9
-   ],
-   "ao": 0.7
-  },
-  "roof": {
-   "repo": "roofing-tiles",
-   "asset": "RoofingTiles014A",
-   "size": [
-    3.6,
-    3.6
-   ],
-   "height": 0.03,
-   "rough": [
-    0.45,
-    0.95
-   ],
-   "ao": 0.8
-  },
-  "paving": {
-   "repo": "paving-stones",
-   "asset": "PavingStones017",
-   "size": [
-    3.6,
-    3.6
-   ],
-   "height": 0.008,
-   "rough": [
-    0.6,
-    1.0
-   ],
-   "ao": 0.7
-  },
-  "asphalt": {
-   "repo": "asphalt",
-   "asset": "Asphalt004",
-   "size": [
-    2.0,
-    2.0
-   ],
-   "height": 0.004,
-   "rough": [
-    0.6,
-    1.0
-   ],
-   "ao": 0.6
-  },
-  "concrete": {
-   "repo": "concrete",
-   "asset": "Concrete006",
-   "size": [
-    2.5,
-    2.5
-   ],
-   "height": 0.003,
-   "rough": [
-    0.6,
-    1.0
-   ],
-   "ao": 0.6
-  },
-  "carpet": {
-   "repo": "carpet",
-   "asset": "Carpet012",
-   "size": [
-    0.6,
-    0.6
-   ],
-   "height": 0.002,
-   "rough": [
-    0.9,
-    1.0
-   ],
-   "ao": 0.7
-  }
+  "brick":    { "repo": "bricks",          "asset": "Bricks017",         "mat": 4,  "size": [1.35, 1.35], "height": 0.014, "rough": [0.55, 1.0], "ao": 0.8 },
+  "slate":    { "repo": "roofing-tiles",   "asset": "RoofingTiles003",   "mat": 20, "size": [3.6, 3.6],   "height": 0.02,  "rough": [0.35, 0.9], "ao": 0.7 },
+  "roof":     { "repo": "roofing-tiles",   "asset": "RoofingTiles014A",  "mat": 11, "where": "pitched", "size": [3.6, 3.6], "height": 0.03, "rough": [0.45, 0.95], "ao": 0.8 },
+  "paving":   { "repo": "paving-stones",   "asset": "PavingStones017",   "mat": 3,  "size": [3.6, 3.6],   "height": 0.008, "rough": [0.6, 1.0], "ao": 0.7 },
+  "asphalt":  { "repo": "asphalt",         "asset": "Asphalt004",        "mat": 2,  "size": [2.0, 2.0],   "height": 0.004, "rough": [0.6, 1.0], "ao": 0.6 },
+  "concrete": { "repo": "concrete",        "asset": "Concrete006",       "mat": 16, "size": [2.5, 2.5],   "height": 0.003, "rough": [0.6, 1.0], "ao": 0.6 },
+  "carpet":   { "repo": "carpet",          "asset": "Carpet012",         "mat": 21, "size": [0.6, 0.6],   "height": 0.002, "rough": [0.9, 1.0], "ao": 0.7 },
+  "ashlar":   { "repo": "bricks-3",        "asset": "Bricks063",         "mat": 18, "size": [3.0, 3.0],   "height": 0.016, "rough": [0.6, 1.0], "ao": 0.8, "chroma": 0.3 },
+  "render":   { "repo": "painted-plaster", "asset": "PaintedPlaster017", "mat": 19, "size": [3.0, 3.0],   "height": 0.004, "rough": [0.7, 1.0], "ao": 0.5, "mix": 0.8, "chroma": 0.1 },
+  "plaster":  { "cellOf": "render",                                      "mat": 5,  "size": [1.6, 1.6],   "height": 0.0015, "rough": [0.65, 0.95], "ao": 0.3, "mix": 0.4, "chroma": 0.0 },
+  "vinyl":    { "repo": "terrazzo",        "asset": "Terrazzo017",       "mat": 15, "where": "floor", "size": [1.0, 1.0], "height": 0.0005, "rough": [0.35, 0.6], "ao": 0.0, "mix": 0.35, "chroma": 0.25 },
+  "boards":   { "repo": "wood-floor",      "asset": "WoodFloor007",      "mat": 6,  "where": "floor", "size": [1.4, 1.4], "height": 0.002, "rough": [0.35, 0.8], "ao": 0.6, "chroma": 0.5 }
  }
 }
