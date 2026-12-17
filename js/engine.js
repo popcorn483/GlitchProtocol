@@ -439,7 +439,8 @@
     '#ifdef PHOTO',
     '  if (uPhOn > 0.5) phK = phSel(m, n, phC, phP, phR, phM);',
     '  if (phK >= 0.0) {',
-    '    vec2 tu = uv / phC.zw, gx = dFdx(tu), gy = dFdy(tu);',
+    '    vec2 tu = (m == 14.0 ? vec2(atan(n.z, n.x) * 0.3183 * phC.z, p.y) : uv) / phC.zw, gx = dFdx(tu), gy = dFdy(tu);',   // (bark wraps round the trunk, twice)
+    '    if (m == 14.0) { vec2 tw = vec2(atan(-n.z, -n.x) * 0.3183, 0.0), wx = dFdx(tw), wy = dFdy(tw); if (abs(wx.x) < abs(gx.x)) gx.x = wx.x; if (abs(wy.x) < abs(gy.x)) gy.x = wy.x; }',   // (no seam where the angle wraps)
     '    float lod = 0.5 * log2(max(max(dot(gx, gx), dot(gy, gy)) * PHS.x * PHS.x, 1e-8)), sc = exp2(min(0.0, PHS.y - lod));',
     '    float pw = 1.0 - smoothstep(PHS.y - 0.6, PHS.y + 0.9, lod);',
     '    vec2 at = phC.xy + fract(tu) * PHS.zw; gx *= sc * PHS.zw; gy *= sc * PHS.zw;',
@@ -454,6 +455,7 @@
     '    if (m == 4.0 && abs(n.y) < 0.6) { base *= 1.0 - 0.18*smoothstep(0.45, 0.85, fbm(vec2(uvW.x*0.5, uvW.y*0.05))) * smoothstep(3.0, 0.0, fract(p.y/5.4)*5.4 - 0.2); }',   // rain run-off below the sills
     '    if (m == 21.0) { vec2 ct = floor(uv / 0.5); base *= 1.0 + (mod(ct.x + ct.y, 2.0) - 0.5) * 0.07 * (1.0 - lodM); }',   // carpet tiles laid with their pile turned each to each
     '    if (m == 3.0 || m == 2.0) { spec *= 1.4; }',
+    '    if (m == 27.0 || m == 12.0) { float mo = smoothstep(0.35, 0.9, n.y) * smoothstep(0.45, 0.75, fbm(p.xz * 1.7 + p.y)); base = mix(base, base * vec3(0.55, 0.72, 0.42), mo * 0.7); }',   // (moss and lichen on the stones' tops)
     '  } else',
     '#endif',
     '  if (m == 1.0) {', // grass: mixed sward, dry and lush patches, clover, blade grain, mowing stripes on the school lawns
@@ -466,7 +468,7 @@
     '    g *= 1.0 + (grain - 0.5) * 0.34 * (1.0 - lodF) * (1.0 - 0.75 * uReal * step(0.5, uDetN));',   // (v336: the detail map's blades do this in the photo-real look)
     '    float clover = smoothstep(0.72, 0.8, n2(uv*2.3 + 11.0)) * (1.0 - lodM);',
     '    g = mix(g, base*vec3(0.7,0.95,0.62), clover*0.5);',
-    '    g = mix(vec3(dot(g, vec3(0.3,0.59,0.11))), g, 0.82 - 0.04*uReal) * (0.74 - 0.03*uReal);',   // natural turf rather than toy green (v327: in the photo-real look a living green, not the washed-out one it had been)
+    '    g = mix(vec3(dot(g, vec3(0.3,0.59,0.11))), g, 0.82 - 0.06*uReal) * (0.74 - 0.08*uReal) * mix(vec3(1.0), vec3(0.97, 1.0, 1.06), uReal);',   // natural turf rather than toy green (v339: in the photo-real look a deep living green, not lime)   // natural turf rather than toy green (v327: in the photo-real look a living green, not the washed-out one it had been)
     '    float mown = smoothstep(-2.5, -0.5, p.y) * smoothstep(-1.5, -0.6, -p.y);',   // the level school lawns
     // (v336) mowing stripes as a real lawn shows them: the mower lays each strip's blades one way and the next strip's the other, so
     //  a strip looks light from one end and dark from the other - strongest looking along the strips, low over the grass
@@ -842,7 +844,7 @@
     '      g = (tall > 0.5 ? r1 < 0.3 : r1 >= 0.22) ? vec3(0.95, 0.94, 0.9) : vec3(0.97, 0.8, 0.12); }',
     '    else { float ws = max(0.0011, dc * uPx * 0.35); p = vec3(root.x + sd.x*ws*aG.w + bf.x, gy + Hf*ts, root.y + sd.y*ws*aG.w + bf.y); } }',
     '  vW = p;',
-    '  g *= mix(1.0, 0.88, uReal); vCol = g*g;',
+    '  g *= mix(vec3(1.0), vec3(0.84, 0.85, 0.87), uReal); vCol = g*g;',
     '  vLP = uLPV * vec4(p + vec3(0.0, 0.1, 0.0), 1.0);',
     '  gl_Position = H > 0.001 ? uPV * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);',
     '}'].join('\n');
