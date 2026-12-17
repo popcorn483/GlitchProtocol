@@ -1,10 +1,12 @@
 {
- "version": "v335",
+ "version": "v336",
  "date": "2026-12-17",
  "notes": [
-  "Real model cars in the car parks: hatchbacks, saloons, SUVs, an older hatchback and vans, in everyday colours (mostly white, silver, black and grey, with a few blues and reds)",
-  "Coaches now wait in the bus bays",
-  "The cars driving round the grounds and in the opening film are the new model hatchback, with wheels that turn",
-  "Far-off cars still use simple shapes so phones stay smooth; the Credits tab lists the vehicle creators (the van's maker's badges are painted out)"
+  "Grass overhaul: lawns are now thick with fine blades a few millimetres wide, with a much denser layer round your feet",
+  "The lawn's surface shows real blades from above, with dark gaps between them, instead of a flat green",
+  "Mowing stripes on the lawns and rugby pitches now change with where you look from, light one way and dark the other, as on a real lawn",
+  "The long grass along the towpath and in the fields is knee-high with pale seed heads, and now carries on into the distance instead of stopping at a flat green floor",
+  "Daisies and the odd dandelion in the lawns, buttercups and clover in the long grass",
+  "Pitch lines are now flat white paint on the turf, not raised strips"
  ]
 }

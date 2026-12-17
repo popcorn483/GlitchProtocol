@@ -653,11 +653,11 @@
     (function () {
       var WH = hex('#f4f4f0');
       SITES.pitches.forEach(function (S, k) {
-        var F = frame(S), a = S.a, y = S.y + 0.045;
+        var F = frame(S), a = S.a, y = S.y + 0.02;   // (v336: the lines painted on the turf - a hair above it, not 4.5 cm sticks lying on it)
         function ln(lx0, lz0, lx1, lz1, dash) {   // a painted line (dashed if asked)
           var L = Math.hypot(lx1 - lx0, lz1 - lz0), ang = a - Math.atan2(lz1 - lz0, lx1 - lx0) + Math.PI / 2, n = dash ? Math.floor(L / 3) : 1;
           for (var i = 0; i < n; i++) { var t0 = dash ? i / n : 0, t1 = dash ? t0 + 0.5 / n : 1, tm = (t0 + t1) / 2;
-            box(F, ang, lx0 + (lx1 - lx0) * tm, lz0 + (lz1 - lz0) * tm, 0.12, L * (t1 - t0), y - 0.03, y, WH, MT.paint); }
+            box(F, ang, lx0 + (lx1 - lx0) * tm, lz0 + (lz1 - lz0) * tm, 0.12, L * (t1 - t0), y - 0.014, y, WH, MT.grass); }   // (matt: white paint on grass, the blades' grain and the mowing stripes through it)
         }
         var X = S.X, Z = S.Z, G = S.G;   // (senior: 70 m wide, 100 m between the try lines; the middle pitch a junior one)
         ln(-X, -Z - G, -X, Z + G); ln(X, -Z - G, X, Z + G);

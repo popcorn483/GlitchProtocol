@@ -396,7 +396,7 @@
     '  if (m == 2.0) return vec3(texture2D(uDet1, uv / 1.7).a, 0.75, 1.4);',
     '  if (uDetN < 1.5) return vec3(0.5, 0.0, 0.0);',
     '  if (m == 3.0 || m == 18.0 || m == 27.0 || m == 12.0 || m == 7.0 || m == 20.0 || m == 11.0) return vec3(texture2D(uDet2, uv / (m == 20.0 || m == 11.0 ? 0.9 : 1.5)).r, 0.6, 1.0);',
-    '  if (m == 1.0) return vec3(texture2D(uDet2, uv / 1.1).g, 0.55, 0.7);',
+    '  if (m == 1.0) return vec3(texture2D(uDet2, uv / 1.1).g, 0.72, 0.9);',
     '  if (m == 21.0) return vec3(texture2D(uDet2, uv / 0.8).b, 0.5, 0.8);',
     '  if (m == 9.0) return vec3(texture2D(uDet2, uv / 0.7).a, 0.45, 0.5);',
     '  if (uDetN < 2.5) return vec3(0.5, 0.0, 0.0);',
@@ -432,16 +432,20 @@
     '    g = mix(g, dark, smoothstep(0.48,0.85,mid)*0.72);',
     '    g *= 0.74 + 0.4*patchy; g *= 0.84 + 0.3*fbm(uv*0.08 + 5.0);',   // (a real lawn's mottle: drier and lusher patches, darker hollows, at several scales)   // (a real lawn's mottle: drier and lusher patches, darker hollows, at several scales)
     '    float grain = n2(vec2(uv.x*38.0 + n2(uv*3.0)*4.0, uv.y*9.0)) * 0.6 + h21(floor(uv*26.0)) * 0.4;',   // blades
-    '    g *= 1.0 + (grain - 0.5) * 0.34 * (1.0 - lodF);',
+    '    g *= 1.0 + (grain - 0.5) * 0.34 * (1.0 - lodF) * (1.0 - 0.75 * uReal * step(0.5, uDetN));',   // (v336: the detail map's blades do this in the photo-real look)
     '    float clover = smoothstep(0.72, 0.8, n2(uv*2.3 + 11.0)) * (1.0 - lodM);',
     '    g = mix(g, base*vec3(0.7,0.95,0.62), clover*0.5);',
     '    g = mix(vec3(dot(g, vec3(0.3,0.59,0.11))), g, 0.82 - 0.04*uReal) * (0.74 - 0.03*uReal);',   // natural turf rather than toy green (v327: in the photo-real look a living green, not the washed-out one it had been)
     '    float mown = smoothstep(-2.5, -0.5, p.y) * smoothstep(-1.5, -0.6, -p.y);',   // the level school lawns
-    '    g *= 1.0 + mown * (step(0.5, fract(uv.x/5.0)) - 0.5) * 0.12;',
+    // (v336) mowing stripes as a real lawn shows them: the mower lays each strip's blades one way and the next strip's the other, so
+    //  a strip looks light from one end and dark from the other - strongest looking along the strips, low over the grass
+    '    vec3 vdG = normalize(p - uCam); float grz = 1.0 - abs(vdG.y);',
+    '    g *= 1.0 + mown * (step(0.5, fract(uv.x/5.0)) * 2.0 - 1.0) * (0.035 + 0.13 * uReal * vdG.z * grz);',
     // (v327) the rugby pitches mown in broad stripes across the field, try line to try line, as a groundsman leaves them: each pitch's own frame
     '    if (abs(p.y + 25.1) < 1.0) { for (int i = 0; i < 3; i++) { vec2 dd = p.xz - uPit[i].xy; float ly = dd.x*uPit[i].z - dd.y*uPit[i].w, lx = dd.x*uPit[i].w + dd.y*uPit[i].z;',
     '      float hx = i == 0 ? uPitX.x : i == 1 ? uPitX.y : uPitX.z, hy = i == 0 ? uPitY.x : i == 1 ? uPitY.y : uPitY.z;',
-    '      if (abs(lx) < hx && abs(ly) < hy) { float sb = fract(ly / 8.4 + 0.5), se = smoothstep(0.0, 0.03, sb) * smoothstep(1.0, 0.97, sb); g *= 1.0 + (step(0.5, sb) - 0.5) * 0.3 * mix(1.0, se, 0.4); } } }',
+    '      if (abs(lx) < hx && abs(ly) < hy) { float sb = fract(ly / 8.4 + 0.5), se = smoothstep(0.0, 0.03, sb) * smoothstep(1.0, 0.97, sb);',
+    '        g *= 1.0 + (step(0.5, sb) * 2.0 - 1.0) * mix(1.0, se, 0.4) * (0.08 + 0.2 * uReal * dot(vdG.xz, vec2(uPit[i].w, uPit[i].z)) * grz); } } }',
     '    base = g; spec = 0.04; shin = 6.0; wrap = 0.15;',
     '  } else if (m == 17.0) {', // grass blades: dark roots, sunlit tips
     '    float tip = clamp(p.y / 0.7, 0.0, 1.0);',
@@ -750,23 +754,32 @@
   var VSG = HP + [NOISE,
     'attribute vec4 aG; attribute vec3 aR;',
     'uniform vec4 uHB; uniform mat4 uPV; uniform mat4 uLPV; uniform vec2 uOrg; uniform sampler2D uHT; uniform sampler2D uMT; uniform vec4 uMB; uniform vec3 uCam; uniform vec3 uFoc; uniform float uTime; uniform float uRad; uniform float uDen; uniform float uWide; uniform float uReal;',
-    'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT;',
+    'uniform float uSc; uniform float uPx; uniform float uNear; uniform float uRadT;',   // (v336: the patch's scale - the near layer is the same patch shrunk, its blades five times as thick on the ground - one pixel's width at 1 m, near layer or not)
+    'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT; varying float vF;',
     'float hv(vec2 g){ vec4 c = texture2D(uHT, (g + 0.5) / 256.0); return (c.r*65280.0 + c.g*255.0) / 65535.0 * 128.0 - 64.0; }',
     'float hAt(vec2 p){ vec2 q = clamp((p - uHB.xy) / uHB.z, vec2(0.0), vec2(254.0)); vec2 g = floor(q); vec2 f = q - g;',   // (a 256-square of the ground's heights round you, re-laid as you go)
     '  float h0 = hv(g), h1 = hv(g + vec2(0.0,1.0)), h2 = hv(g + vec2(1.0,1.0)), h3 = hv(g + vec2(1.0,0.0));',
     '  return f.y >= f.x ? h0 + f.x*(h2-h1) + f.y*(h1-h0) : h0 + f.x*(h3-h0) + f.y*(h2-h3); }',
     'void main(){',
-    '  vec2 root = uOrg + aG.xy;',
+    '  vec2 root = uOrg + aG.xy * uSc;',
     '  vec2 mu = (root - uMB.xy) / uMB.z;',
     '  vec4 mk = texture2D(uMT, mu);',
     '  float dens = mk.b * step(0.0, mu.x) * step(0.0, mu.y) * step(mu.x, 1.0) * step(mu.y, 1.0);',
     '  float d = length(root - uFoc.xz);',
-    '  float fade = 1.0 - smoothstep(uRad*0.6, uRad, d);',
-    '  float on = step(aR.z, dens * uDen);',
-    '  float H = (0.16 + 0.42*aR.y) * mix(0.42, 1.0, mk.a) * fade * on * mix(1.0, 0.36 + 0.14*mk.a, uReal);',   // (v263 photo-real: a mown school lawn - blades a few centimetres long, not knee-high)
-    '  float a = aR.x * 6.2832; vec2 sd = vec2(cos(a), sin(a)); vec2 lean = vec2(-sd.y, sd.x) * (0.2 + 0.35*fract(aR.x*13.7));',
-    '  float t = aG.z;',
-    '  float w = 0.034 * uWide * (1.0 - t*0.9) * (0.7 + aR.y*0.6) * step(0.001, H) * mix(1.0, 0.62, uReal);',   // (v234: far patches are drawn thinner - fewer blades - and each blade a little wider, so the field still covers the ground)
+    '  float RR = mix(uRad, max(uRad, uRadT), step(0.5, mk.a));',   // (v336: the long grass reaches further than the lawns' - a meadow does not end in a flat green floor 20 m off)
+    '  float fade = uNear > 0.5 ? 1.0 : 1.0 - smoothstep(RR*0.6, RR, d);',   // (the field's blades shrink away at its edge...)
+    '  float thin = uNear > 0.5 ? 1.0 - smoothstep(uRad*0.5, uRad, d) : 1.0;',   // (...the near layer's thin out instead, into the field)
+    '  float on = step(aR.z, dens * uDen * thin);',
+    '  float r1 = fract(aR.x*13.7), r2 = fract(aR.x*7.13), r3 = fract(aR.x*31.7 + aR.y*3.1), tall = mk.a;',
+    // heights: in the stylised looks as they were; photo-real (v336), a mown lawn's 3-9 cm and the long grass 20-80 cm
+    '  float H = mix((0.16 + 0.42*aR.y) * mix(0.42, 1.0, tall), mix(0.03 + 0.065*aR.y, 0.2 + 0.52*aR.y*aR.y + 0.08*r2, tall), uReal) * fade * on;',
+    '  float a = aR.x * 6.2832; vec2 sd = vec2(cos(a), sin(a)); vec2 lean = vec2(-sd.y, sd.x) * (0.2 + 0.35*r1);',
+    '  float t = aG.z, tip = max(step(1.001, abs(aG.w)), step(0.9, t));',   // (the blade's top triangle: its corners marked)
+    '  float dc = length(root - uCam.xz) + 0.3;',
+    // width: photo-real blades a few millimetres across (the stylised looks' broad ones as before), never thinner than about half a
+    //  pixel so far ones do not shimmer; the field's thinned far patches widen each blade to make up
+    '  float w0 = mix(0.034 * (0.7 + aR.y*0.6), mix(0.0023, 0.0042, tall) * (0.75 + 0.5*aR.y), uReal);',
+    '  float w = max(w0, dc * uPx * 0.55) * uWide * (1.0 - t*0.9) * step(0.001, H);',
     // wind: gusts roll across the field as waves (bigger, slower ones and small fast ripples), every blade flutters a little in them
     '  vec2 WD = normalize(vec2(0.82, 0.46)), WP = vec2(-WD.y, WD.x);',
     '  float along = dot(root, WD), across = dot(root, WP);',
@@ -777,19 +790,32 @@
     '  float push = (0.18 + 0.9*gust + sway) * (0.6 + 0.4*aR.y);',
     '  vec2 bend = (lean + WD * push + WP * flutter) * t * t * H;',
     '  float droop = 1.0 - 0.3 * min(1.0, push*push) * t;',   // a bent blade gets lower, its length stays about the same
-    '  vec3 p = vec3(root.x + sd.x*w*aG.w + bend.x, hAt(root) - 0.02 + H*t*droop, root.y + sd.y*w*aG.w + bend.y);',
-    '  vW = p; vT = t;',
-    '  vN = normalize(vec3(-sd.y, 0.0, sd.x));',
+    '  float gy = hAt(root) - 0.02;',
+    '  vec3 p = vec3(root.x + sd.x*w*aG.w + bend.x, gy + H*t*droop, root.y + sd.y*w*aG.w + bend.y);',
+    '  vN = normalize(vec3(-sd.y, 0.0, sd.x)); vT = t; vF = 0.0;',
+    // the lawn's own greens, in the same drier and lusher patches and darker hollows as the ground under them
     '  float patchN = sin(root.x*0.061 + 1.3) * sin(root.y*0.047 + 0.4) * 0.5 + 0.5;',
-    '  vec3 g = mix(vec3(0.27,0.4,0.16), vec3(0.37,0.5,0.22), clamp(aR.y*0.55 + patchN*0.45, 0.0, 1.0));',   // (the lawn's own greens: blades and ground one surface)
+    '  vec3 g = mix(vec3(0.27,0.4,0.16), vec3(0.37,0.5,0.22), clamp(aR.y*0.55 + patchN*0.45, 0.0, 1.0));',
+    '  float big = fbm(root*0.03), mid = fbm(root*0.22);',
+    '  g *= mix(vec3(1.0), vec3(1.17,1.07,0.77), smoothstep(0.42,0.8,big)*0.95*uReal); g *= mix(1.0, 0.82, smoothstep(0.48,0.85,mid)*0.72*uReal);',
     '  g = mix(g, vec3(0.5,0.49,0.32), step(0.96, fract(aR.x*7.13)) * 0.55);',   // the odd dry blade
+    '  g = mix(g, vec3(0.62,0.57,0.37), tall * step(0.55, r2) * smoothstep(0.72, 0.97, t) * uReal * 0.85);',   // (v336) the long grass's seed heads, straw-pale
     '  g *= 1.0 + 0.22 * gust * t;',   // bent blades show their paler undersides: the travelling bright bands of a windy field
+    // (v336) flowers: daisies in patches on the lawns (a dandelion here and there), buttercups and clover in the long grass - a stalk
+    //  and a little flat head facing the sky
+    '  float flw = step(r3, mix(0.03, 0.022, tall) * smoothstep(0.56, 0.8, n2(root*0.33 + 7.0))) * uReal * step(0.001, H);',
+    '  if (flw > 0.5) { float Hf = mix(0.05 + 0.05*aR.y, H * 0.92 + 0.04, tall), ts = min(t / 0.55, 1.0); vec2 bf = (lean * 0.3 + WD * push * 0.5) * ts * ts * Hf;',
+    '    if (tip > 0.5) { float ang = a + (t > 0.9 ? 4.18879 : aG.w > 0.0 ? 2.0944 : 0.0), hr = mix(0.011, 0.009, tall) + dc * uPx * 0.5;',
+    '      p = vec3(root.x + bf.x + cos(ang)*hr, gy + Hf + (t > 0.9 ? 0.003 : 0.0), root.y + bf.y + sin(ang)*hr); vN = vec3(0.0, 1.0, 0.0); vF = 1.0;',
+    '      g = (tall > 0.5 ? r1 < 0.3 : r1 >= 0.22) ? vec3(0.95, 0.94, 0.9) : vec3(0.97, 0.8, 0.12); }',
+    '    else { float ws = max(0.0011, dc * uPx * 0.35); p = vec3(root.x + sd.x*ws*aG.w + bf.x, gy + Hf*ts, root.y + sd.y*ws*aG.w + bf.y); } }',
+    '  vW = p;',
     '  g *= mix(1.0, 0.88, uReal); vCol = g*g;',
     '  vLP = uLPV * vec4(p + vec3(0.0, 0.1, 0.0), 1.0);',
     '  gl_Position = H > 0.001 ? uPV * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);',
     '}'].join('\n');
   var FSG = HP + ['uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform sampler2D uShadow; uniform float uShadowOn; uniform float uShadowTexel;',
-    'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT;',
+    'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT; varying float vF;',
     'vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }',
     'float unpack(vec4 c){ return dot(c, vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)); }',
     'void main(){',
@@ -799,8 +825,8 @@
     '    for (int x = -1; x <= 1; x += 2) for (int y = -1; y <= 1; y += 2) sh += (s.z - 0.002 > unpack(texture2D(uShadow, s.xy + vec2(float(x), float(y)) * uShadowTexel * 0.7))) ? 0.0 : 0.25; } }',
     '  vec3 v = normalize(uCam - vW);',
     '  float dif = max(dot(n, uSun), 0.0);',
-    '  float trans = pow(max(dot(-v, uSun), 0.0), 4.0) * 0.5 * vT;',   // sunlight through the blades
-    '  float ao = mix(0.5, 1.0, vT);',
+    '  float trans = pow(max(dot(-v, uSun), 0.0), 4.0) * 0.5 * vT * (1.0 - vF);',   // sunlight through the blades
+    '  float ao = mix(mix(0.5, 1.0, vT), 1.0, vF);',
     '  vec3 amb = mix(uGround, uSky, 0.75) * ao;',
     '  vec3 col = vCol * (amb + uSunCol * (dif * 0.85 + trans) * sh * ao);',
     '  float dist = length(uCam - vW); float f = clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0);',
@@ -857,6 +883,11 @@
     'vec2 cell(vec2 u, float per){ vec2 q = u * per, i = floor(q), f = fract(q); float d = 9.0, id = 0.0;',
     '  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), c = i + g; vec2 o = vec2(hp(c, vec2(per)), hp(c + 17.0, vec2(per)));',
     '    float dd = length(g + o - f); if (dd < d) { d = dd; id = hp(c + 41.0, vec2(per)); } } return vec2(d, id); }',
+    'float bl(vec2 u, float per, float sd, float W){ vec2 q = u * per, i = floor(q), f = fract(q), P = vec2(per); float v = 0.0;',   // (v336: a layer of blade strokes, tiling)
+    '  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), c = i + g + sd;',
+    '    vec2 r = vec2(hp(c, P), hp(c + 17.0, P)); float a = hp(c + 31.0, P) * 6.2832, ln = 0.45 + 0.5 * hp(c + 47.0, P), br = 0.5 + 0.5 * hp(c + 59.0, P);',
+    '    vec2 dr = vec2(cos(a), sin(a)), pa = f - g - r; float t = clamp(dot(pa, dr) / ln, 0.0, 1.0), dd = length(pa - dr * ln * t), wd = W * (1.0 - 0.7 * t);',
+    '    v = max(v, smoothstep(wd, wd * 0.35, dd) * br * (0.5 + 0.5 * t)); } return v; }',
     'void main(){ vec2 u = vU; vec4 o;',
     '  if (uWhich < 0.5) {',
     '    o.r = 0.5 + 0.16 * (vn(u, vec2(150.0)) - 0.5) + 0.1 * (vn(u, vec2(40.0)) - 0.5) + 0.1 * (fb(u, 3.0) - 0.5);',   // painted plaster: orange peel and the faintest blotches
@@ -869,7 +900,11 @@
     '  else if (uWhich < 1.5) {',
     '    vec2 sc = cell(u, 90.0);',
     '    o.r = 0.5 + 0.2 * (fb(u, 6.0) - 0.5) + 0.14 * (vn(u, vec2(170.0)) - 0.5) - 0.16 * smoothstep(0.1, 0.0, sc.x) * step(0.7, sc.y);',   // stone and paving: grain, mottle, pits
-    '    o.g = 0.5 + 0.2 * (vn(vec2(u.x + 0.08 * vn(u, vec2(12.0)), u.y), vec2(120.0, 30.0)) - 0.5) + 0.16 * (fb(u, 4.0) - 0.5) + 0.1 * (vn(u, vec2(240.0)) - 0.5);',   // turf: blades, clumps, soil
+    // (v336) turf: blades seen from above - four layers of short tapering strokes lying every which way, brighter towards their
+    //  tips, dark gaps of shade and soil between them, thicker in clumps
+    '    float cl = vn(u, vec2(6.0)) * 0.6 + vn(u, vec2(13.0)) * 0.4;',
+    '    float tv = max(max(bl(u, 40.0, 0.0, 0.22), bl(u, 64.0, 5.0, 0.22) * 0.9), max(bl(u, 96.0, 11.0, 0.24) * 0.8, bl(u, 26.0, 23.0, 0.15) * (0.7 + 0.3 * cl)));',
+    '    o.g = clamp(0.5 + 0.95 * (tv * (0.75 + 0.5 * cl) - 0.227), 0.0, 1.0);',
     '    o.b = 0.5 + 0.22 * (vn(u, vec2(230.0)) - 0.5) + 0.12 * (vn(u, vec2(60.0, 240.0)) - 0.5) + 0.08 * (fb(u, 4.0) - 0.5);',   // carpet: loops of fibre
     '    float scr = smoothstep(0.996, 1.0, vn(u, vec2(3.0, 90.0))) + smoothstep(0.994, 1.0, vn(u.yx, vec2(5.0, 70.0)));',
     '    o.a = 0.5 + 0.18 * (vn(u, vec2(2.0, 300.0)) - 0.5) + 0.08 * (vn(u, vec2(20.0)) - 0.5) + 0.25 * scr; }',   // brushed metal: streaks and scratches
@@ -988,7 +1023,7 @@
       this.postOn = true;
     } catch (e) { this.postOn = false; }
     try {   // grass blades need texture reads in the vertex shader (almost every device has them)
-      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uHB', 'uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uWide', 'uReal', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel']);
+      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uHB', 'uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uWide', 'uReal', 'uSc', 'uPx', 'uNear', 'uRadT', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel']);
     } catch (e) { this.grassP = null; if (window.console) console.warn('grass field off', e); }
     this.skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -1312,17 +1347,21 @@
     // one patch of blades: 3 triangles each (tapering two-segment blade), in random order so drawing a prefix thins it evenly
     var S = 10, N = 6400, G = new Float32Array(N * 9 * 4), Rr = new Float32Array(N * 9 * 3), s = 9781;
     function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
-    var V = [[0, -1], [0, 1], [0.55, -1], [0.55, -1], [0, 1], [0.55, 1], [0.55, -1], [0.55, 1], [1, 0]];
+    var V = [[0, -1], [0, 1], [0.55, -1], [0.55, -1], [0, 1], [0.55, 1], [0.55, -1.002], [0.55, 1.002], [1, 0]];   // (v336: the top triangle's corners marked, a hair wider)
     for (var i = 0; i < N; i++) { var x = rnd() * S, z = rnd() * S, ra = rnd(), rh = rnd(), rz = rnd();
       for (var k = 0; k < 9; k++) { var o = (i * 9 + k); G[o * 4] = x; G[o * 4 + 1] = z; G[o * 4 + 2] = V[k][0]; G[o * 4 + 3] = V[k][1]; Rr[o * 3] = ra; Rr[o * 3 + 1] = rh; Rr[o * 3 + 2] = rz; } }
     this.gBufG = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.gBufG); gl.bufferData(gl.ARRAY_BUFFER, G, gl.STATIC_DRAW);
     this.gBufR = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.gBufR); gl.bufferData(gl.ARRAY_BUFFER, Rr, gl.STATIC_DRAW);
+    // (v336) which patches hold long grass: only those are drawn beyond the lawns' reach
+    var TL = new Map(), q = mBox[2] / mRes; for (var mj = 0; mj < mRes; mj += 2) for (var mi = 0; mi < mRes; mi += 2) { var mk = (mj * mRes + mi) * 4; if (mData[mk + 3] < 128 || mData[mk + 2] < 20) continue;
+      var key = Math.floor((mBox[0] + (mi + 0.5) * q) / S) * 4096 + Math.floor((mBox[1] + (mj + 0.5) * q) / S); TL.set(key, 1); }
+    this.gTall = TL;
     this.gS = S; this.gN = N * 9; return true;
   };
   // the heights under the blades: a 256-square, cell metres apart, from x0, z0 (RGBA, height in r and g)
   Renderer.prototype.grassHeights = function (data, x0, z0, cell) {
     if (!this.gHT) return; var gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.gHT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 256, gl.RGBA, gl.UNSIGNED_BYTE, data); this.gHB = [x0, z0, cell]; };
-  Renderer.prototype.drawGrass = function (focus, rad, den) {
+  Renderer.prototype.drawGrass = function (focus, rad, den, nr, nden, radT) {
     if (!this.grassP || !this.gHT || this.pass !== 'main') return;
     var gl = this.gl, P = this.grassP, e = this.env, S = this.gS;
     this.use(P); this.lastMesh = null;
@@ -1330,6 +1369,7 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, this.gBufR); gl.enableVertexAttribArray(P.a.aR); gl.vertexAttribPointer(P.a.aR, 3, gl.FLOAT, false, 0, 0);
     gl.uniformMatrix4fv(P.u.uPV, false, this.PV); gl.uniformMatrix4fv(P.u.uLPV, false, this.LPV);
     gl.uniform3fv(P.u.uCam, this.camEye); gl.uniform3fv(P.u.uFoc, focus); gl.uniform1f(P.u.uTime, this.t); gl.uniform1f(P.u.uRad, rad); gl.uniform1f(P.u.uDen, 1.0); gl.uniform1f(P.u.uReal, this.env.real || 0);
+    radT = Math.max(rad, radT || rad); gl.uniform1f(P.u.uRadT, radT); gl.uniform1f(P.u.uSc, 1); gl.uniform1f(P.u.uNear, 0); gl.uniform1f(P.u.uPx, 2 / ((this.P ? this.P[5] : 1.5) * Math.max(200, gl.drawingBufferHeight)));
     gl.uniform3fv(P.u.uSun, e.sun); gl.uniform3fv(P.u.uSunCol, e.sunCol); gl.uniform3fv(P.u.uSky, e.sky); gl.uniform3fv(P.u.uGround, e.ground); gl.uniform3fv(P.u.uFog, lin(e.fog)); gl.uniform2fv(P.u.uFogR, e.fogR);
     gl.uniform1f(P.u.uShadowOn, this.shadowsOn && this.sTex ? 1 : 0); gl.uniform1f(P.u.uShadowTexel, 1 / this.shadowSize);
     gl.uniform4f(P.u.uMB, this.gMB[0], this.gMB[1], this.gMB[2], 0); var hb = this.gHB || [-800, -800, 8]; gl.uniform4f(P.u.uHB, hb[0], hb[1], hb[2], 0);
@@ -1337,16 +1377,25 @@
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.gHT); gl.uniform1i(P.u.uHT, 1);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.gMT); gl.uniform1i(P.u.uMT, 2);
     gl.disable(gl.CULL_FACE);
-    var n = Math.floor(this.gN * Math.max(0.1, Math.min(1, den)) / 9) * 9, x0 = Math.floor((focus[0] - rad) / S), x1 = Math.floor((focus[0] + rad) / S), z0 = Math.floor((focus[2] - rad) / S), z1 = Math.floor((focus[2] + rad) / S);
+    var n = Math.floor(this.gN * Math.max(0.1, Math.min(1, den)) / 9) * 9, x0 = Math.floor((focus[0] - radT) / S), x1 = Math.floor((focus[0] + radT) / S), z0 = Math.floor((focus[2] - radT) / S), z1 = Math.floor((focus[2] + radT) / S), TL = this.gTall;
     for (var i = x0; i <= x1; i++) for (var j = z0; j <= z1; j++) {
-      var cx = (i + 0.5) * S, cz = (j + 0.5) * S, dx = Math.max(0, Math.abs(cx - focus[0]) - S / 2), dz = Math.max(0, Math.abs(cz - focus[2]) - S / 2);
-      if (dx * dx + dz * dz > rad * rad) continue;
+      var cx = (i + 0.5) * S, cz = (j + 0.5) * S, dx = Math.max(0, Math.abs(cx - focus[0]) - S / 2), dz = Math.max(0, Math.abs(cz - focus[2]) - S / 2), d2 = dx * dx + dz * dz;
+      if (d2 > radT * radT) continue; if (d2 > rad * rad && !(TL && TL.has(i * 4096 + j))) continue;   // (beyond the lawns' reach only where there is long grass)
       if (!this.inView(cx, focus[1], cz, S * 0.9 + 6)) continue;
       // (v234: levels of detail - full density within 14 m, thinning with distance beyond, each blade wider to make up)
       var pd = Math.hypot(cx - focus[0], cz - focus[2]), dp = pd < 14 ? 1 : Math.max(0.05, Math.pow(14 / pd, 1.7)), np = Math.max(9, Math.floor(n * dp / 9) * 9);
       gl.uniform1f(P.u.uWide, Math.min(3.2, Math.pow(1 / dp, 0.6)));
       gl.uniform2f(P.u.uOrg, i * S, j * S); gl.drawArrays(gl.TRIANGLES, 0, np);
     }
+    // (v336) the near layer: the same patch shrunk to 4 m - five times as many blades to the square metre - round your feet, thinning
+    //  out into the field by nr metres: a lawn close to looks thick, not a few blades stuck in a green floor
+    if (nr > 0) { var S2 = S * 0.4, n2 = Math.max(9, Math.floor(this.gN * Math.max(0.1, Math.min(1, nden || 1)) / 9) * 9);
+      gl.uniform1f(P.u.uSc, 0.4); gl.uniform1f(P.u.uNear, 1); gl.uniform1f(P.u.uRad, nr); gl.uniform1f(P.u.uWide, 1);
+      var a0 = Math.floor((focus[0] - nr) / S2), a1 = Math.floor((focus[0] + nr) / S2), b0 = Math.floor((focus[2] - nr) / S2), b1 = Math.floor((focus[2] + nr) / S2);
+      for (var i2 = a0; i2 <= a1; i2++) for (var j2 = b0; j2 <= b1; j2++) {
+        var qx = (i2 + 0.5) * S2, qz = (j2 + 0.5) * S2, ex = Math.max(0, Math.abs(qx - focus[0]) - S2 / 2), ez = Math.max(0, Math.abs(qz - focus[2]) - S2 / 2);
+        if (ex * ex + ez * ez > nr * nr) continue; if (!this.inView(qx, focus[1], qz, S2 * 0.9 + 3)) continue;
+        gl.uniform2f(P.u.uOrg, i2 * S2, j2 * S2); gl.drawArrays(gl.TRIANGLES, 0, n2); } }
     gl.enable(gl.CULL_FACE); gl.activeTexture(gl.TEXTURE0);
     gl.disableVertexAttribArray(P.a.aG); gl.disableVertexAttribArray(P.a.aR);
     this.use(this.main);

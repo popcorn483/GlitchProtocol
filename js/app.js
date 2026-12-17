@@ -364,7 +364,7 @@
     // blades of grass round you on the lawns and meadows (not up in the air, not indoors), the heights under them re-laid every 14 m
     if (GF !== false && W.grassMask && R.setupGrass) { var gy0 = W.groundAt(me.x, me.z);
       if (me.y - gy0 < 18 && !(W.inFoot && W.inFoot(me.x, me.z) && me.y < gy0 + 6)) { grassTick(me.x, me.z);
-        if (GF) R.drawGrass([me.x, gy0, me.z], grassR(), 1); } } if (GF && GP && !GP.done && !GJ && gridWork(GP, 3)) GP.done = true; W.forest.draw(eye, false); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null); if (BC.drawScreen) BC.drawScreen(R, T);
+        if (GF) R.drawGrass([me.x, gy0, me.z], grassR(), 1, GTOUCH ? 3.5 : 6, GTOUCH ? 0.55 : 1, grassR() * (GTOUCH ? 1.5 : 2.2)); } } if (GF && GP && !GP.done && !GJ && gridWork(GP, 3)) GP.done = true; W.forest.draw(eye, false); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null); if (BC.drawScreen) BC.drawScreen(R, T);
     if (droneSeen) drawDrone(R, vw[0], vw[1], vw[2], me.yaw);
     // (in the game the right arm holds the current weapon - posed by js/combat.js - and the weapon is drawn in that hand, in its frame)
     AV.scale = 0.69; me.handW = null; me.handMW = null; me.ry = avRy;
@@ -468,6 +468,7 @@
         else continue;
         var lx = (x - c.cx) * c.ca - (z - c.cz) * c.sa, lz = (x - c.cx) * c.sa + (z - c.cz) * c.ca; if (Math.abs(lx) <= c.hw && Math.abs(lz) <= c.hd) { see = false; break; } } }
     o.__see = see; return see; };
+  var GTOUCH = !!(window.matchMedia && window.matchMedia('(hover: none)').matches);   // (v336: the grass's near layer smaller and thinner on a phone)
   function grassR() { var D = BC.farD || FARD.standard, g = D.g * Math.max(0.6, Math.min(1.15, DK)); return BC.cineQ ? 30 : (R.maxPix < 0.6e6 ? Math.min(g, 18) : g); }   // (v253: the grass's reach breathes with the rest)
   var GC = 0.6;   // (v234: the heights under the blades every 0.6 m - a field 154 m across, so the grass can reach 50 m and more)
   function grassLay(x, z) { var N = 256, cell = GC, x0 = Math.round((x - N * cell / 2) / 3) * 3, z0 = Math.round((z - N * cell / 2) / 3) * 3, d = new Uint8Array(N * N * 4);
