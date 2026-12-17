@@ -810,7 +810,16 @@
   var VSG = HP + [NOISE,
     'attribute vec4 aG; attribute vec3 aR;',
     'uniform vec4 uHB; uniform mat4 uPV; uniform mat4 uLPV; uniform vec2 uOrg; uniform sampler2D uHT; uniform sampler2D uMT; uniform vec4 uMB; uniform vec3 uCam; uniform vec3 uFoc; uniform float uTime; uniform float uRad; uniform float uDen; uniform float uWide; uniform float uReal;',
-    'uniform float uSc; uniform float uPx; uniform float uNear; uniform float uRadT;',   // (v336: the patch's scale - the near layer is the same patch shrunk, its blades five times as thick on the ground - one pixel's width at 1 m, near layer or not)
+    'uniform float uSc; uniform float uPx; uniform float uNear; uniform float uRadT; uniform vec4 uPA[3]; uniform vec4 uPB[3];',   // (v345: the rugby pitches - centre, turn; half width, half length, in-goal depth)
+    'float dash(float t, float L){ float nn = floor(L / 3.0); return step(fract(t * nn), 0.5); }',
+    'float lineAt(vec2 r){ float w = 0.0;',   // (v345: is this blade on a painted line? the same lines as js/estate.js paints - touchlines, the lines across, the dashed ones)
+    '  for (int i = 0; i < 3; i++) { vec4 A = uPA[i], B = uPB[i]; if (B.x <= 0.0) continue; vec2 d = r - A.xy; float lx = d.x*A.z - d.y*A.w, lz = d.x*A.w + d.y*A.z, X = B.x, Z = B.y, G = B.z, hw = 0.065;',
+    '    if (abs(lx) > X + 0.3 || abs(lz) > Z + G + 0.3) continue;',
+    '    w = max(w, step(abs(abs(lx) - X), hw));',
+    '    w = max(w, step(abs(abs(lz) - Z - G), hw)); w = max(w, step(abs(abs(lz) - Z), hw)); w = max(w, step(abs(abs(lz) - 0.56 * Z), hw)); w = max(w, step(abs(lz), hw));',
+    '    w = max(w, step(abs(abs(lz) - 10.0), hw) * dash((lx + X) / (2.0 * X), 2.0 * X));',
+    '    float ax = abs(lx); if (abs(lz) < Z - 5.0) w = max(w, (step(abs(ax - X + 5.0), hw) + step(abs(ax - X + 15.0), hw)) * dash((lz + Z - 5.0) / (2.0 * Z - 10.0), 2.0 * Z - 10.0)); }',
+    '  return min(w, 1.0); }',   // (v336: the patch's scale - the near layer is the same patch shrunk, its blades five times as thick on the ground - one pixel's width at 1 m, near layer or not)
     'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT; varying float vF;',
     'float hv(vec2 g){ vec4 c = texture2D(uHT, (g + 0.5) / 256.0); return (c.r*65280.0 + c.g*255.0) / 65535.0 * 128.0 - 64.0; }',
     'float hAt(vec2 p){ vec2 q = clamp((p - uHB.xy) / uHB.z, vec2(0.0), vec2(254.0)); vec2 g = floor(q); vec2 f = q - g;',   // (a 256-square of the ground's heights round you, re-laid as you go)
@@ -857,6 +866,7 @@
     '  g = mix(g, vec3(0.5,0.49,0.32), step(0.96, fract(aR.x*7.13)) * 0.55);',   // the odd dry blade
     '  g = mix(g, vec3(0.62,0.57,0.37), tall * step(0.55, r2) * smoothstep(0.72, 0.97, t) * uReal * 0.85);',   // (v336) the long grass's seed heads, straw-pale
     '  g *= 1.0 + 0.22 * gust * t;',   // bent blades show their paler undersides: the travelling bright bands of a windy field
+    '  g = mix(g, vec3(0.97, 0.97, 0.93) * (0.9 + 0.1 * aR.y), lineAt(root));',   // (v345: the line markers' white paint is on the blades, not under them)
     // (v336) flowers: daisies in patches on the lawns (a dandelion here and there), buttercups and clover in the long grass - a stalk
     //  and a little flat head facing the sky
     '  float flw = step(r3, mix(0.03, 0.022, tall) * smoothstep(0.56, 0.8, n2(root*0.33 + 7.0))) * uReal * step(0.001, H);',
@@ -1081,7 +1091,7 @@
       this.postOn = true;
     } catch (e) { this.postOn = false; }
     try {   // grass blades need texture reads in the vertex shader (almost every device has them)
-      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uHB', 'uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uWide', 'uReal', 'uSc', 'uPx', 'uNear', 'uRadT', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel']);
+      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uHB', 'uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uWide', 'uReal', 'uSc', 'uPx', 'uNear', 'uRadT', 'uPA', 'uPB', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel']);
     } catch (e) { this.grassP = null; if (window.console) console.warn('grass field off', e); }
     this.skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -1454,7 +1464,9 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, this.gBufR); gl.enableVertexAttribArray(P.a.aR); gl.vertexAttribPointer(P.a.aR, 3, gl.FLOAT, false, 0, 0);
     gl.uniformMatrix4fv(P.u.uPV, false, this.PV); gl.uniformMatrix4fv(P.u.uLPV, false, this.LPV);
     gl.uniform3fv(P.u.uCam, this.camEye); gl.uniform3fv(P.u.uFoc, focus); gl.uniform1f(P.u.uTime, this.t); gl.uniform1f(P.u.uRad, rad); gl.uniform1f(P.u.uDen, 1.0); gl.uniform1f(P.u.uReal, this.env.real || 0);
-    radT = Math.max(rad, radT || rad); gl.uniform1f(P.u.uRadT, radT); gl.uniform1f(P.u.uSc, 1); gl.uniform1f(P.u.uNear, 0); gl.uniform1f(P.u.uPx, 2 / ((this.P ? this.P[5] : 1.5) * Math.max(200, gl.drawingBufferHeight)));
+    radT = Math.max(rad, radT || rad); gl.uniform1f(P.u.uRadT, radT);
+    if (!this._pitG && BC.PITCHES) { var GA = new Float32Array(12), GB = new Float32Array(12); BC.PITCHES.slice(0, 3).forEach(function (q, i) { GA.set([q.x, q.z, Math.cos(q.a), Math.sin(q.a)], i * 4); GB.set([q.X, q.Z, q.G || 0, q.y], i * 4); }); this._pitG = [GA, GB]; }
+    if (this._pitG) { gl.uniform4fv(P.u.uPA, this._pitG[0]); gl.uniform4fv(P.u.uPB, this._pitG[1]); } gl.uniform1f(P.u.uSc, 1); gl.uniform1f(P.u.uNear, 0); gl.uniform1f(P.u.uPx, 2 / ((this.P ? this.P[5] : 1.5) * Math.max(200, gl.drawingBufferHeight)));
     gl.uniform3fv(P.u.uSun, e.sun); gl.uniform3fv(P.u.uSunCol, e.sunCol); gl.uniform3fv(P.u.uSky, e.sky); gl.uniform3fv(P.u.uGround, e.ground); gl.uniform3fv(P.u.uFog, lin(e.fog)); gl.uniform2fv(P.u.uFogR, e.fogR);
     gl.uniform1f(P.u.uShadowOn, this.shadowsOn && this.sTex ? 1 : 0); gl.uniform1f(P.u.uShadowTexel, 1 / this.shadowSize);
     gl.uniform4f(P.u.uMB, this.gMB[0], this.gMB[1], this.gMB[2], 0); var hb = this.gHB || [-800, -800, 8]; gl.uniform4f(P.u.uHB, hb[0], hb[1], hb[2], 0);
