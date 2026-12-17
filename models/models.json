@@ -233,5 +233,17 @@
   "finish": 0.7,
   "credit": "\"Bike Rack #4\" by aecoviz, CC BY 4.0",
   "url": "https://sketchfab.com/3d-models/bike-rack-4-8c8fd4fa06eb4b1c8db5bd3584892f3c"
+ },
+ "firesign": {
+  "gen": "firesign",
+  "kind": "prop",
+  "tex": 256,
+  "finish": 0.35
+ },
+ "firetype": {
+  "gen": "firetype",
+  "kind": "prop",
+  "tex": 256,
+  "finish": 0.35
  }
 }

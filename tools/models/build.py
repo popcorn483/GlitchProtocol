@@ -10,13 +10,14 @@ how to turn it to face +x with +y up ("yaw", "pitch", "roll", degrees, in that o
 "height", or "width" along z), "anim"/"t" (a pose from an animation), "float" (a swimmer's waterline, a fraction of its height),
 "maxtri" (vertex-clustered down to it if over - animals only), "wing"/"glide"/"flutter"/"head" (the motion tags), "tex" (a prop's
 texture cell, px - default 256), "finish" (0 matt .. 1 glossy, over 0.5 metal),
-"credit" and "url" (the author and licence as the model's page gives them).
+"credit" and "url" (the author and licence as the model's page gives them). "gen": a sign drawn by tools/models/signs.py in place of a file.
 """
 import sys, os, json, math, base64, struct, re, io
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 import gltfload as G
+import signs   # (the safety signs drawn here - tools/models/signs.py)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 CFG = json.load(open(os.environ.get('BC_MODELS') or os.path.join(ROOT, 'models', 'models.json')))
@@ -152,10 +153,10 @@ if INFO:
 WILD = read_js(os.path.join(OUT, 'wildlife.js'), 'WILD'); PROPS = {}
 atlas = Atlas()
 # (props always rebuilt together, as they share the atlas)
-pk = [k for k in CFG if not k.startswith('_') and CFG[k].get('kind') == 'prop' and os.path.exists(os.path.join(ROOT, CFG[k]['src']))]
+pk = [k for k in CFG if not k.startswith('_') and CFG[k].get('kind') == 'prop' and (CFG[k].get('gen') or os.path.exists(os.path.join(ROOT, CFG[k]['src'])))]
 pk.sort(key=lambda k: -CFG[k].get('tex', 256))   # (the big pictures first: the shelves pack tighter)
 for k in pk:
-    print(k); c = CFG[k]; M = G.load(os.path.join(ROOT, c['src']), c.get('anim'), c.get('t', 0)); PROPS[k] = build_prop(k, c, M, atlas)
+    print(k); c = CFG[k]; M = signs.plate(c['gen']) if c.get('gen') else G.load(os.path.join(ROOT, c['src']), c.get('anim'), c.get('t', 0)); PROPS[k] = build_prop(k, c, M, atlas)
 for k in keys:
     c = CFG.get(k)
     if not c or c.get('kind') != 'wild': continue

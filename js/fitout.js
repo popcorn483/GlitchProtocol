@@ -869,7 +869,7 @@
           //  nothing stands in its way, and clear of doorways, stairs and lifts
           var PSG = BC.PROPSYS; if (!PSG) return;
           for (var tg = -a2 + 3.0; tg < a1 - 1.4; tg += 3.2) {
-            var gk = ['ext', null, 'cooler', null, 'ext', 'wetsign', null, null][(n.gap = (n.gap || 0) + 1) % 8]; if (!gk) continue;
+            var gk = ['ext', null, 'cooler', 'ext', null, 'wetsign', 'ext', null][(n.gap = (n.gap || 0) + 1) % 8]; if (!gk) continue;
             var gm = gk === 'ext' ? 'extinguisher' : gk; if (!PSG.has(gm)) continue; var gs = PSG.size(gm);
             var gpx = c0[0] + A[0] * tg, gpz = c0[1] + A[1] * tg, gwx = gpx + Bv[0] * side * (half - 0.05), gwz = gpz + Bv[1] * side * (half - 0.05);
             if (!hitWall(gwx + Bv[0] * side * 0.12, gwz + Bv[1] * side * 0.12, y)) continue;
@@ -881,6 +881,15 @@
             if (gk === 'wetsign' ? !free(gix, giz, y, 0.3) : (!free(gix + gnx * (gs[0] / 2 + 0.06), giz + gnz * (gs[0] / 2 + 0.06), y, gs[2] / 2) || !free(gix, giz, y, 0.04))) continue;   // (its own footprint and the floor in front of it clear - the wall behind it is meant to be there)
             if ((BC.DRESS || []).some(function (d) { return Math.abs(d.y - y) < 0.5 && Math.hypot(d.x - gix, d.z - giz) < (d.len || 1) / 2 + gw + 0.15; })) continue;
             var ga = gk === 'wetsign' ? Math.atan2(-A[1], A[0]) : Math.atan2(-gnz, gnx);   // (its front to the corridor; the sign's two faces up and down it)
+            if (gk === 'ext') {   // (v334) on the wall, as the fire regulations have it: hung on its bracket, its handle a metre up; the identification
+              //  sign just above it and the fire-extinguisher sign above that - only where the wall is solid all the way up to the sign
+              if (!(BC.CLS.kindAt(cols, gF[0] - gnx * 0.01, gF[1] - gnz * 0.01, y + 1.75) === 1 && BC.CLS.kindAt(cols, gF[0] - gnx * 0.01, gF[1] - gnz * 0.01, y + 1.25) === 1)) continue;
+              var eo = gs[0] / 2 + 0.05, EY = y + 0.42; PSG.put('extinguisher', gF[0] + gnx * eo, EY, gF[1] + gnz * eo, ga, 1);
+              FB.add(PRIMS.topSides, M4.trs(gF[0] + gnx * 0.02, EY + 0.32, gF[1] + gnz * 0.02, Math.atan2(-A[1], A[0]), 0.09, 0.26, 0.04), hex('#2e3135'), MT.metal);   // (the bracket's back plate)
+              FB.add(PRIMS.topSides, M4.trs(gF[0] + gnx * 0.06, EY + 0.5, gF[1] + gnz * 0.06, Math.atan2(-A[1], A[0]), 0.05, 0.03, 0.08), hex('#2e3135'), MT.metal);    // (its hook, under the valve)
+              if (PSG.has('firetype')) PSG.put('firetype', gF[0] + gnx * 0.01, y + 1.36, gF[1] + gnz * 0.01, ga, 1);   // (above the painted bands)
+              if (PSG.has('firesign')) PSG.put('firesign', gF[0] + gnx * 0.01, y + 1.58, gF[1] + gnz * 0.01, ga, 1);
+              cols.add(gF[0] + gnx * eo, gF[1] + gnz * eo, gs[0] / 2 + 0.03, gs[2] / 2, ga, EY, EY + gs[1], 7); n.ext = (n.ext || 0) + 1; continue; }
             PSG.put(gm, gix, y, giz, ga, 1); cols.add(gix, giz, gs[2] / 2, gs[0] / 2, ga + Math.PI / 2, y, y + gs[1], 7); n[gk] = (n[gk] || 0) + 1; }
         });
       });
