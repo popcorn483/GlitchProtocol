@@ -1,7 +1,8 @@
 {
- "version": "v345",
+ "version": "v346",
  "date": "2026-12-17",
  "notes": [
-  "The rugby pitch lines are now painted on the grass blades themselves, so they stay crisp and white up close instead of green blades growing through them"
+  "Every mown lawn now shows mowing stripes, read from the grass map - not just the level lawns by the buildings",
+  "Long grass seen from afar is olive and tufted rather than lawn-green"
  ]
 }

@@ -345,6 +345,9 @@
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip; uniform vec2 uFade;',
     'uniform float uReal; uniform sampler2D uMk; uniform sampler2D uMk2; uniform sampler2D uMk3; uniform vec4 uMkR; uniform vec4 uMkR3; uniform float uMkOn;',
     'uniform sampler2D uDet1; uniform sampler2D uDet2; uniform sampler2D uDet3; uniform float uDetN;',
+    '#ifdef GMASK',   // (v346) the grass map (lawn or long grass, how thick) - the same one the blades grow from
+    'uniform sampler2D uGM; uniform vec3 uGMB;',
+    '#endif',
     '#ifdef PHOTO',   // (v337) the photo-scanned surfaces (data/photos.js): colour and relief / roughness / occlusion atlases, each surface's cell and size
     'uniform sampler2D uPhA; uniform sampler2D uPhD; uniform float uPhOn;',
     '#endif',   // (v263: the photo-real look's maps - js/realism.js)
@@ -473,6 +476,11 @@
     '    g = mix(g, base*vec3(0.7,0.95,0.62), clover*0.5);',
     '    g = mix(vec3(dot(g, vec3(0.3,0.59,0.11))), g, 0.82 - 0.06*uReal) * (0.74 - 0.08*uReal) * mix(vec3(1.0), vec3(0.97, 1.0, 1.06), uReal);',   // natural turf rather than toy green (v339: in the photo-real look a deep living green, not lime)   // natural turf rather than toy green (v327: in the photo-real look a living green, not the washed-out one it had been)
     '    float mown = smoothstep(-2.5, -0.5, p.y) * smoothstep(-1.5, -0.6, -p.y);',   // the level school lawns
+    '#ifdef GMASK',   // (v346) every mown lawn striped, by the grass map - not the long grass, not the pitches (their own stripes below); the long grass from afar olive and tufted
+    '    if (uReal > 0.5) { vec4 gmk = texture2D(uGM, (p.xz - uGMB.xy) / uGMB.z); float lwn = (1.0 - smoothstep(0.25, 0.6, gmk.a)) * smoothstep(0.4, 0.7, gmk.b), lng = smoothstep(0.5, 0.9, gmk.a) * smoothstep(0.2, 0.5, gmk.b);',
+    '      mown = max(mown, lwn * step(1.0, abs(p.y + 25.1)));',
+    '      g = mix(g, g * vec3(0.95, 0.9, 0.62) * (0.82 + 0.36 * n2(uv * 1.7)) * (0.9 + 0.2 * fbm(uv * 0.21)), lng * 0.75); }',
+    '#endif',
     // (v336) mowing stripes as a real lawn shows them: the mower lays each strip's blades one way and the next strip's the other, so
     //  a strip looks light from one end and dark from the other - strongest looking along the strips, low over the grass
     '    vec3 vdG = normalize(p - uCam); float grz = 1.0 - abs(vdG.y);',
@@ -1074,9 +1082,10 @@
     var ca = gl.getContextAttributes ? gl.getContextAttributes() : null; this.msaa = !!(ca && ca.antialias && gl.getParameter(gl.SAMPLES) > 1) && !/[?&]msaa=0/.test(location.search);
     var dd = gl.getExtension('OES_standard_derivatives'), tl = gl.getExtension('EXT_shader_texture_lod'); this.phOK = !!(dd && tl && (gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) || 8) >= 15 && !/[?&]photo=0/.test(location.search));
     if (this.phOK && !(BC.PHOTOS && BC.PHOTOS.sets)) this.phOK = false;
-    var FS = (dd ? DD_ON : '') + (this.phOK ? '#extension GL_EXT_shader_texture_lod : enable\n#define PHOTO 1\n' : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN.replace("//PHSEL", this.phOK ? photoSel(BC.PHOTOS) : '');   // (v337: the photo surfaces need gradient lookups and two more texture units)
+    this.gmOK = (gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) || 8) >= 16;
+    var FS = (dd ? DD_ON : '') + (this.phOK ? '#extension GL_EXT_shader_texture_lod : enable\n#define PHOTO 1\n' : '') + (this.gmOK ? '#define GMASK 1\n' : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN.replace("//PHSEL", this.phOK ? photoSel(BC.PHOTOS) : '');   // (v337: the photo surfaces need gradient lookups and two more texture units)
     var MAINU = ['uPCF', 'uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
-    MAINU.push('uClk', 'uClkC', 'uAtC', 'uAtCOn', 'uAtA', 'uAtB', 'uAtOn', 'uCloud', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uPhA', 'uPhD', 'uPhOn', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
+    MAINU.push('uClk', 'uClkC', 'uAtC', 'uAtCOn', 'uAtA', 'uAtB', 'uAtOn', 'uCloud', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uPhA', 'uPhD', 'uPhOn', 'uGM', 'uGMB', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
     try { this.main = compile(gl, VS, FS, MA, MAINU); } catch (e) { this.mainFallback = String(e && e.message || e).slice(0, 400); if (window.console) console.warn('main shader: plain version', this.mainFallback); FS = HP + FWU_NO + FSMAIN; this.main = null; }
     if (!this.main) this.main = compile(gl, VS, FS, MA, MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC', 'aI', 'aJ'], ['uLPV', 'uM', 'uTime', 'uMatO', 'uInst']);
@@ -1334,6 +1343,8 @@
       if (phO) { gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, this.atl[3]); gl.uniform1i(M.u.uPhA, 13); gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, this.atl[4]); gl.uniform1i(M.u.uPhD, 14);
         gl.activeTexture(gl.TEXTURE0); }
       else { gl.uniform1i(M.u.uPhA, 3); gl.uniform1i(M.u.uPhD, 3); } }
+    if (M.u.uGM) { if (this.gMT) { gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, this.gMT); gl.uniform1i(M.u.uGM, 15); gl.uniform3f(M.u.uGMB, this.gMB[0], this.gMB[1], this.gMB[2]); gl.activeTexture(gl.TEXTURE0); }
+      else { gl.uniform1i(M.u.uGM, 3); gl.uniform3f(M.u.uGMB, -1e6, -1e6, 1); } }   // (v346: the grass map, for the lawns' stripes and the long grass's look from afar)
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sTex || null); gl.uniform1i(M.u.uShadow, 0);
   };
   // (v266) the HD detail maps: drawn once into three repeating, mipmapped textures (texture units 7, 8, 9 - or just the first, on a
