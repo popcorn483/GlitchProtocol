@@ -41,6 +41,7 @@
     '#gSet label.it{cursor:pointer}#gSet .sw{position:relative;flex:none;width:44px;height:26px}#gSet .sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}' +
     '#gSet .sw i{position:absolute;inset:0;border-radius:99px;background:#2a3546;transition:background .18s}#gSet .sw i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .18s}' +
     '#gSet .sw input:checked+i{background:#2bbf7e}#gSet .sw input:checked+i::after{transform:translateX(18px)}#gSet .sw input:focus-visible+i{outline:2px solid #3df5a6;outline-offset:2px}' +
+    '#gSet .cred{display:grid;gap:6px;margin:6px 0 10px}#gSet .cred div{padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.05);font-size:13px;line-height:1.35}#gSet .cred a{color:inherit;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35)}#gSet p.hint{opacity:.7;font-size:12px;margin:4px 0}' +
     '#gSet .keys{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;margin-top:4px}#gSet .keys div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);color:#c6d1dd;font-size:13.5px}' +
     '#gSet kbd{display:inline-block;min-width:14px;text-align:center;background:#1b2533;border:1px solid rgba(255,255,255,.13);border-bottom-width:2px;border-radius:6px;padding:1px 7px;font:600 12px system-ui,-apple-system,sans-serif;color:#e9eef5;margin-left:3px}' +
     '#gSet .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}' +
@@ -73,8 +74,9 @@
   try { TAB = localStorage.getItem('mbctf-set-tab') || 'gfx'; } catch (e) { }
   var ICON = { gfx: '<path d="M3 5h18v12H3z"/><path d="M8 21h8M12 17v4"/>', disp: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     hud: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h5"/>', snd: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
-    ctl: '<rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r=".6"/><circle cx="18" cy="13" r=".6"/>' };
-  var TABS = [['gfx', 'Graphics'], ['disp', 'Display'], ['hud', 'Interface'], ['snd', 'Audio'], ['ctl', 'Controls']];
+    ctl: '<rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r=".6"/><circle cx="18" cy="13" r=".6"/>',
+    cred: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5a3.5 3.5 0 1 0 0 5"/>' };
+  var TABS = [['gfx', 'Graphics'], ['disp', 'Display'], ['hud', 'Interface'], ['snd', 'Audio'], ['ctl', 'Controls'], ['cred', 'Credits']];
   var HUDN = { top: ['Top buttons', 'Run, first person, drone and map along the top.'], side: ['Journal and menu buttons', 'The buttons down the right-hand side.'],
     dir: ['Directions', 'The arrow and the marker to where you’re going.'], loc: ['Location', 'The room or area you’re in.'], stat: ['Level and XP', 'Your year group, level and progress.'],
     quest: ['Current job', 'The task you’re working on.'], cbt: ['Health and hotbar', 'Your health and your weapons.'], tags: ['Name tags', 'Names over people and places.'], subs: ['Subtitles', 'Lines on screen when people talk.'] };
@@ -92,6 +94,14 @@
       seg('Visual style', 'How the school is drawn.', [[9, 'Realistic'], [8, 'Natural'], [2, 'Animated'], [7, 'Painterly']], look, 'look') +
       seg('Time of day', 'Follow the school day and night, or keep it daytime.', [['live', 'School day'], ['day', 'Always day']], BC.day ? BC.day.mode() : 'live', 'tod');
     if (TAB === 'hud') return '<h4>Show on screen</h4>' + HUD.map(function (h) { var n = HUDN[h[0]] || [h[1], '']; return sw(n[0], n[1], 'data-hud="' + h[0] + '"', S.hud[h[0]]); }).join('');
+    if (TAB === 'cred') {   // (v333) the free 3D models in the game and who made them - Creative Commons Attribution asks for each to be credited
+      var seen = {}, rows = [];
+      [BC.PROPMODELS || {}, BC.WILD || {}].forEach(function (D) { Object.keys(D).forEach(function (k) { var m = D[k]; if (!m || !m.credit || seen[m.url || m.credit]) return; seen[m.url || m.credit] = 1; rows.push(m); }); });
+      rows.sort(function (a, b) { return a.credit < b.credit ? -1 : 1; });
+      function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+      return '<h4>3D models</h4><p class="hint">Furniture, fittings and wildlife from free model libraries. Thank you to the creators.</p><div class="cred">' +
+        (rows.length ? rows.map(function (m) { return '<div>' + (m.url ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.credit) + '</a>' : esc(m.credit)) + '</div>'; }).join('') : '<div>Loading…</div>') + '</div>' +
+        '<p class="hint">CC BY 4.0: creativecommons.org/licenses/by/4.0 · CC0: no rights reserved.</p>'; }
     if (TAB === 'snd') return '<h4>Voices</h4>' +
       seg('Character voices', 'Chatter gives everyone a babble of their own; device voices read the lines aloud' + (BC.Babble && BC.Babble.count ? ' (' + BC.Babble.count() + ' on this device)' : '') + '.',
         [['cartoon', 'Chatter'], ['real', 'Device voices'], ['off', 'Off']], BC.Babble && BC.Babble.style ? BC.Babble.style() : 'cartoon', 'voices');

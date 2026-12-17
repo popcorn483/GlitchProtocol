@@ -1,0 +1,237 @@
+{
+ "_about": "Free models from Sketchfab (CC BY 4.0 - the creators credited in the game) and Poly Haven (CC0), downloaded into models/src. Built by tools/models/build.py; see its notes for the fields.",
+ "swan": {
+  "src": "models/src/swan.zip",
+  "kind": "wild",
+  "anim": 1,
+  "t": 1.0,
+  "yaw": 90,
+  "length": 1.35,
+  "float": 0.33,
+  "maxtri": 2000,
+  "credit": "\"Swan\" by merlincodes, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/swan-56291f4202ba4d6f8755e71109107651"
+ },
+ "mallard": {
+  "src": "models/src/mallard_duck_-_male.glb",
+  "kind": "wild",
+  "yaw": 90,
+  "length": 0.58,
+  "float": 0.3,
+  "head": 0.3,
+  "maxtri": 2400,
+  "credit": "\"Mallard Duck - Male\" by Yvonne DeBandi, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/mallard-duck-male-8e460c98b5364c55b5ac4260ece97114",
+  "pitch": -35
+ },
+ "crow": {
+  "src": "models/src/crow.glb",
+  "kind": "wild",
+  "yaw": 90,
+  "length": 0.6,
+  "wing": 0.16,
+  "maxtri": 2300,
+  "credit": "\"Crow\" by Alexei Ostapenko, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/crow-d5a9b0df4da3493688b63ce42c8a83e2"
+ },
+ "jackdaw": {
+  "src": "models/src/crow.glb",
+  "kind": "wild",
+  "anim": 0,
+  "t": 6.0,
+  "yaw": 90,
+  "length": 0.4,
+  "head": 0.3,
+  "maxtri": 2300,
+  "credit": "\"Crow\" by Alexei Ostapenko, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/crow-d5a9b0df4da3493688b63ce42c8a83e2"
+ },
+ "gull": {
+  "src": "models/src/seagull.glb",
+  "kind": "wild",
+  "anim": 0,
+  "t": 4.0,
+  "yaw": 180,
+  "length": 0.6,
+  "wing": 0.15,
+  "glide": true,
+  "maxtri": 3000,
+  "credit": "\"Seagull\" by Dayvable, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/seagull-dc42ffc81c86480e9e7f7752fa134174"
+ },
+ "butterfly": {
+  "src": "models/src/animated_butterfly.glb",
+  "kind": "wild",
+  "yaw": -90,
+  "width": 0.08,
+  "wing": 0.1,
+  "flutter": true,
+  "maxtri": 1500,
+  "credit": "\"Animated Butterfly\" by Artistic_side, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/animated-butterfly-d4fbcbaab845402999f30c5aa75851e6"
+ },
+ "chair": {
+  "src": "models/src/SchoolChair_01_1k.gltf.zip",
+  "kind": "prop",
+  "yaw": 90,
+  "height": 0.84,
+  "tex": 512,
+  "finish": 0.45,
+  "credit": "\"School Chair 01\" by Ethan Place, Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/SchoolChair_01"
+ },
+ "desk": {
+  "src": "models/src/SchoolDesk_01_1k.gltf.zip",
+  "kind": "prop",
+  "yaw": 90,
+  "height": 0.74,
+  "tex": 512,
+  "finish": 0.35,
+  "credit": "\"School Desk 01\" by Ethan Place, Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/SchoolDesk_01"
+ },
+ "locker": {
+  "src": "models/src/locker.glb",
+  "kind": "prop",
+  "yaw": 90,
+  "cropx": [
+   0,
+   0.66
+  ],
+  "height": 1.8,
+  "tex": 512,
+  "finish": 0.6,
+  "credit": "\"Locker\" by neverfollow81, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/locker-41f55ae53fca41c3b861cebe5244b5dd"
+ },
+ "taskchair": {
+  "src": "models/src/office_chair_modern.glb",
+  "kind": "prop",
+  "yaw": 90,
+  "height": 0.97,
+  "tex": 256,
+  "finish": 0.4,
+  "credit": "\"Office Chair Modern\" by thethieme, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/office-chair-modern-675f34f7304e4d92812a41e9750539aa"
+ },
+ "computer": {
+  "src": "models/src/desktop_computer.glb",
+  "kind": "prop",
+  "yaw": 90,
+  "width": 0.72,
+  "tex": 512,
+  "finish": 0.5,
+  "credit": "\"Desktop Computer\" by Tytan, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/desktop-computer-561abc2fc95941609fc7bc6f232895c2"
+ },
+ "extinguisher": {
+  "src": "models/src/fire_extinguisher.glb",
+  "kind": "prop",
+  "yaw": 90,
+  "height": 0.6,
+  "tex": 256,
+  "finish": 0.62,
+  "credit": "\"Fire Extinguisher\" by Loïc, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/fire-extinguisher-5676b179b3b744c0aaae53a3dcea2300"
+ },
+ "cooler": {
+  "src": "models/src/water_cooler.glb",
+  "kind": "prop",
+  "yaw": 90,
+  "height": 1.32,
+  "tex": 256,
+  "finish": 0.35,
+  "credit": "\"Water cooler\" by tboiston, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/water-cooler-4b88c4c4e94c497ca39f831f374e89fc",
+  "opaque": true
+ },
+ "bin": {
+  "src": "models/src/plastic_trash_bin_free_low_poly.glb",
+  "kind": "prop",
+  "maxpart": 1000,
+  "yaw": 90,
+  "height": 0.6,
+  "tex": 256,
+  "finish": 0.4,
+  "credit": "\"Plastic Trash Bin FREE Low Poly\" by Lady Lion Studios, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/plastic-trash-bin-free-low-poly-13f7b7307ead4c34b28018ded717cb55"
+ },
+ "books": {
+  "src": "models/src/variety_of_books.glb",
+  "kind": "prop",
+  "yaw": 0,
+  "height": 0.24,
+  "tex": 512,
+  "finish": 0.2,
+  "credit": "\"Variety of Books\" by Spookyghostboo, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/variety-of-books-9ecd80af3b7e4cd59efb4c141511a55b"
+ },
+ "globe": {
+  "src": "models/src/desk_globe__world_globe_-_low_poly.glb",
+  "kind": "prop",
+  "yaw": 0,
+  "height": 0.42,
+  "tex": 256,
+  "finish": 0.5,
+  "credit": "\"Desk Globe / World Globe - Low Poly\" by wallstreetgoat, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/desk-globe-world-globe-low-poly-6fd44aa5670a42469d755d679d48cb93"
+ },
+ "wetsign": {
+  "src": "models/src/WetFloorSign_01_1k.gltf.zip",
+  "kind": "prop",
+  "yaw": 90,
+  "height": 0.63,
+  "tex": 256,
+  "finish": 0.5,
+  "credit": "\"Wet Floor Sign 01\" by Fran Calvente, Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/WetFloorSign_01"
+ },
+ "plant": {
+  "src": "models/src/potted_plant_04_1k.gltf.zip",
+  "kind": "prop",
+  "height": 0.27,
+  "tex": 256,
+  "finish": 0.3,
+  "credit": "\"Potted Plant 04\" by James Ray Cock, Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/potted_plant_04"
+ },
+ "bench": {
+  "src": "models/src/park_bench.glb",
+  "kind": "prop",
+  "yaw": 90,
+  "tex": 256,
+  "finish": 0.3,
+  "credit": "\"Park Bench\" by RBG_illustrations, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/park-bench-2ee2bc87756d4bf0932d83ab860ddb8f",
+  "width": 1.8
+ },
+ "picnic": {
+  "src": "models/src/picnic_table_-_low_poly.glb",
+  "kind": "prop",
+  "yaw": 0,
+  "length": 1.8,
+  "tex": 256,
+  "finish": 0.2,
+  "credit": "\"Picnic Table - Low Poly\" by Derek Flanagan, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/picnic-table-low-poly-fe35acda3a5245da8459d1a062e28190"
+ },
+ "wheelies": {
+  "src": "models/src/trash_can.glb",
+  "kind": "prop",
+  "yaw": 0,
+  "height": 1.07,
+  "tex": 256,
+  "finish": 0.35,
+  "credit": "\"Trash Can\" by Lyskilde, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/trash-can-f61aeec14ff441abb0f6add5485a2e90"
+ },
+ "bikerack": {
+  "src": "models/src/bike_rack_4.glb",
+  "kind": "prop",
+  "height": 0.9,
+  "tex": 128,
+  "finish": 0.7,
+  "credit": "\"Bike Rack #4\" by aecoviz, CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/bike-rack-4-8c8fd4fa06eb4b1c8db5bd3584892f3c"
+ }
+}

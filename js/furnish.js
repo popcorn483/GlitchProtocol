@@ -156,6 +156,11 @@
     function at(o, u, v) { return [o.x + o.f[0] * u + o.s[0] * v, o.z + o.f[1] * u + o.s[1] * v]; }   // a room point from (u in from the front, v across)
     // (v267: the pieces modelled as the real thing - js/models.js: a moulded school chair on its steel frame, a lab stool, a desk with
     //  a softened laminate top on a square-tube frame, a slim monitor on its stand with keyboard and mouse)
+    var PS = BC.PROPSYS, MDm = BC.MODELS, M4m = BC.M4;
+    if (PS && PS.has('taskchair')) { var TFB = new BC.Builder(); TFB.add(MDm.officeSeat(), M4m.trs(0, 0, 0, 0, 1, 1, 1), hex('#2b2f36'), BC.MAT.fabric); TFB.add(MDm.officeFrame(), M4m.trs(0, 0, 0, 0, 1, 1, 1), hex('#1d1f22'), BC.MAT.plastic); PS.far('taskchair#far', TFB); }
+    if (PS && PS.has('computer')) { var KFB = new BC.Builder(); KFB.add(MDm.monitorBody(), M4m.trs(-0.135, 0, 0, 0, 1, 1, 1), hex('#1b1d20'), BC.MAT.plastic); KFB.add(MDm.monitorFace(), M4m.trs(-0.135, 0, 0, 0, 1, 1, 1), hex('#0d141c'), BC.MAT.glass);
+      KFB.add(MDm.keyboard(), M4m.trs(0.135, 0, 0, 0, 1, 1, 1), hex('#24272b'), BC.MAT.plastic); KFB.add(MDm.keys(), M4m.trs(0.135, 0, 0, 0, 1, 1, 1), hex('#4a4e54'), BC.MAT.plastic); KFB.add(MDm.mouse(), M4m.trs(0.135, 0, 0.3, 0, 1, 1, 1), hex('#2a2d31'), BC.MAT.plastic); PS.far('computer#far', KFB); }
+    if (PS && PS.has('chair')) { var CFB = new BC.Builder(); CFB.add(BC.MODELS.chairShell(), M4.trs(0, 0, 0, 0, 1, 1, 1), hex('#2c3d63'), BC.MAT.plastic); CFB.add(BC.MODELS.chairFrame(), M4.trs(0, 0, 0, 0, 1, 1, 1), hex('#3b3f45'), BC.MAT.metal); PS.far('chair#far', CFB); }
     var MD = BC.MODELS, CHROME = hex('#8d939a'), FRAMEC = hex('#3b3f45'), MONC = hex('#1b1d20'), SCREENC = hex('#0d141c');
     // (v287) a chair in Portora House's own rooms is a timber dining chair - turned legs, a padded seat, a curved top rail - not a
     //  plastic shell on steel: its pad in the house's green, claret or blue
@@ -183,20 +188,24 @@
     function chpAdd(x, z, y) { var q = [x, z, y]; CHP.push(q); var k = gk(Math.floor(x), Math.floor(z)), L = CHPG.get(k); if (!L) CHPG.set(k, L = []); L.push(q); }
     function chpList(x, z, r) { var out = []; for (var gx = Math.floor(x - r); gx <= Math.floor(x + r); gx++) for (var gz = Math.floor(z - r); gz <= Math.floor(z + r); gz++) { var L = CHPG.get(gk(gx, gz)); if (L) out.push.apply(out, L); } return out; }
     function chpNear(x, z, y, r, dy) { var L = chpList(x, z, r); for (var i = 0; i < L.length; i++) { var q = L[i]; if (Math.abs(q[2] - y) < (dy || 0.05) && Math.hypot(q[0] - x, q[1] - z) < r) return true; } return false; }
-    function placeChair(x, z, y, a, col) { chpAdd(x, z, y); if (CHSTYLE === 'task') { placeTask(x, z, y, a); return; } if (inPH(x, z, y)) { periodChair(x, z, y, a); return; } FB.add(MD.chairShell(), M4.trs(x, y, z, a, 1, 1, 1), col, MT.plastic); FB.add(MD.chairFrame(), M4.trs(x, y, z, a, 1, 1, 1), FRAMEC, MT.metal); stats.items += 2; }
+    function placeChair(x, z, y, a, col) { chpAdd(x, z, y); if (CHSTYLE === 'task') { placeTask(x, z, y, a); return; } if (inPH(x, z, y)) { periodChair(x, z, y, a); return; }
+      if (PS && PS.has('chair')) { PS.put('chair', x, y, z, a, 1, 'chair#far'); stats.items += 2; return; }   // (v333: the school chair from Poly Haven near you - js/props.js; this shape, in its blue, further off)
+      FB.add(MD.chairShell(), M4.trs(x, y, z, a, 1, 1, 1), col, MT.plastic); FB.add(MD.chairFrame(), M4.trs(x, y, z, a, 1, 1, 1), FRAMEC, MT.metal); stats.items += 2; }
     function placeStool(x, z, y, h, col) { chpAdd(x, z, y); FB.add(MD.stoolFrame(h), M4.trs(x, y, z, 0, 1, 1, 1), CHROME, MT.metal);
       FB.add(MD.rbox(0.34, 0.035, 0.34, 0.0165, 1), M4.trs(x, y + h - 0.035, z, 0.4, 1, 1, 1), col || GREYT, MT.plastic); stats.items += 2; }
-    function placeMonitor(x, z, y, a) {   // (a: the way its screen faces, M4.trs's sense; y: the desk top)
-      MONS.push([x, z, y, a, 'mon']); ONTOP.push([x - 0.035 * Math.cos(a), z + 0.035 * Math.sin(a), y, 0.085, 0.28, a]);
+    function placeMonitor(x, z, y, a, bare) {   // (a: the way its screen faces, M4.trs's sense; y: the desk top)
+      MONS.push([x, z, y, a, 'mon']); ONTOP.push([x - 0.035 * Math.cos(a), z + 0.035 * Math.sin(a), y, 0.085, 0.28, a]); if (bare) return;
       FB.add(MD.monitorBody(), M4.trs(x, y, z, a, 1, 1, 1), MONC, MT.plastic); FB.add(MD.monitorFace(), M4.trs(x, y, z, a, 1, 1, 1), SCREENC, MT.glass); stats.items += 2; }
-    function placeKeyboard(x, z, y, a) { FB.add(MD.keyboard(), M4.trs(x, y, z, a, 1, 1, 1), hex('#24272b'), MT.plastic); FB.add(MD.keys(), M4.trs(x, y, z, a, 1, 1, 1), hex('#4a4e54'), MT.plastic);
+    function placeKeyboard(x, z, y, a, bare) { if (bare) { var ca0 = Math.cos(a), sa0 = Math.sin(a); ONTOP.push([x, z, y, 0.075, 0.225, a], [x + sa0 * 0.3, z + ca0 * 0.3, y, 0.065, 0.04, a]); return; } FB.add(MD.keyboard(), M4.trs(x, y, z, a, 1, 1, 1), hex('#24272b'), MT.plastic); FB.add(MD.keys(), M4.trs(x, y, z, a, 1, 1, 1), hex('#4a4e54'), MT.plastic);
       var ca = Math.cos(a), sa = Math.sin(a), mx = x + sa * 0.3, mz = z + ca * 0.3; ONTOP.push([x, z, y, 0.075, 0.225, a], [mx, mz, y, 0.065, 0.04, a]); FB.add(MD.mouse(), M4.trs(mx, y, mz, a, 1, 1, 1), hex('#2a2d31'), MT.plastic); stats.items += 3; }
     // (v269) the rest of the modelled pieces (js/models2.js): set down whole, each part in its own colour and material
     function putM(m, x, z, y, a, opts, s) { MD.place(FB, hex, MT, m, x, y, z, a, opts, s); stats.items++;
       var bb = mbb(m), k3 = s || 1; if ((bb[5] - bb[4]) * k3 > 0.6 && !topAt(x, z, y)) { var c3 = Math.cos(a || 0), s3 = Math.sin(a || 0), mx3 = (bb[0] + bb[2]) / 2 * k3, mz3 = (bb[1] + bb[3]) / 2 * k3;   // (v303: what stands on the floor, for FOOT)
         footAdd([x + mx3 * c3 + mz3 * s3, z - mx3 * s3 + mz3 * c3, (bb[2] - bb[0]) / 2 * k3, (bb[3] - bb[1]) / 2 * k3, a || 0, y + bb[4] * k3, y + bb[5] * k3, m.open || OPENM.indexOf(m) >= 0 ? 0 : 1]); }
       if (m === MD.copier()) COPIERS.push([x, z, y, a, 1.06]); else if (m === MD.imac()) { MONS.push([x, z, y, a, 'imac']); onTopM(m, x, z, y, a, s); } else onTopM(m, x, z, y, a, s); }
-    function placeTask(x, z, y, a, col) { if (seatInWall(x, z, y, a) || chpNear(x, z, y, 0.66)) return; chpAdd(x, z, y); FB.add(MD.officeSeat(), M4.trs(x, y, z, a, 1, 1, 1), col || hex('#2b2f36'), MT.fabric); FB.add(MD.officeFrame(), M4.trs(x, y, z, a, 1, 1, 1), hex('#1d1f22'), MT.plastic); stats.items += 2; }
+    function placeTask(x, z, y, a, col) { if (seatInWall(x, z, y, a) || chpNear(x, z, y, 0.66)) return; chpAdd(x, z, y);
+      if (PS && PS.has('taskchair')) { PS.put('taskchair', x, y, z, a, 1, 'taskchair#far'); stats.items += 2; return; }   // (v333: the office chair model near you)
+      FB.add(MD.officeSeat(), M4.trs(x, y, z, a, 1, 1, 1), col || hex('#2b2f36'), MT.fabric); FB.add(MD.officeFrame(), M4.trs(x, y, z, a, 1, 1, 1), hex('#1d1f22'), MT.plastic); stats.items += 2; }
     function placeExec(x, z, y, a) { if (seatInWall(x, z, y, a) || chpNear(x, z, y, 0.66)) return; chpAdd(x, z, y); FB.add(MD.execSeat(), M4.trs(x, y, z, a, 1, 1, 1), hex('#1b1c1f'), MT.fabric); FB.add(MD.officeFrame(), M4.trs(x, y, z, a, 1, 1, 1), hex('#2a2c30'), MT.steel); stats.items += 2; }
     var PLT = ['rubber', 'snake', 'palm'], PSTY = ['cyl', 'taper', 'bowl'], POTC = ['#ece8e0', '#2f3236', '#c8663f', '#9aa3a8', '#f2efe6', '#3f5a4c'];
     function plantAt(x, z, y, seed, tx, tz) { seed = Math.abs(Math.round(seed)); var t0 = PLT[seed % 3], rot = seed * 1.37, ca = Math.cos(rot), sa = Math.sin(rot);
@@ -241,6 +250,7 @@
     function stool(o, u, v, y, h) { var c = at(o, u, v); if (!freeRect(c[0], c[1], 0.17, 0.17, 0, y, y + h, true) || seatInWall(c[0], c[1], y) || chpNear(c[0], c[1], y, 0.36)) return; placeStool(c[0], c[1], y, h); }
     function monitor(o, u, v, y, face) {   // (whoever uses it sits on its +face side along the room's front-back axis: the screen faces them, the keyboard before it)
       var c = at(o, u - face * 0.12, v), fx = face * o.f[0], fz = face * o.f[1], a = Math.atan2(-fz, fx), k = at(o, u + face * 0.15, v);
+      if (PS && PS.has('computer')) { var md = at(o, u + face * 0.015, v); placeMonitor(c[0], c[1], y + 0.72, a, true); placeKeyboard(k[0], k[1], y + 0.72, a, true); PS.put('computer', md[0], y + 0.72, md[1], a, 1, 'computer#far'); stats.items += 3; return; }   // (v333: the desktop computer model - screen, keyboard and mouse - near you)
       placeMonitor(c[0], c[1], y + 0.72, a); placeKeyboard(k[0], k[1], y + 0.72, a); }
     function cabinet(o, u, v, w, d, y, h, body, top, hole) {   // (v269 hole: a sink's bowl let into the worktop - the carcass stops short under it)   // (v267: a fitted unit - recessed plinth, carcass with softened edges, a worktop proud of it, door fronts with shadow gaps and bar handles on its long faces)
       var c = at(o, u, v), PL = 0.09, TT = 0.03, A = o.a, ca = Math.cos(A), sa = Math.sin(A), GAP = hex('#26282b'); if (!hole) topAdd(c[0], c[1], y + h, A, w + 0.02, d + 0.03); footAdd([c[0], c[1], (w + 0.02) / 2, (d + 0.03) / 2, A, y, y + h, 1]);

@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Build the game's models from the free downloads in models/src, as models/models.json lists them (v333).
+
+  python3 tools/models/build.py            (everything)    python3 tools/models/build.py chair desk   (just those; the rest kept)
+  python3 tools/models/build.py --info chair                (what a source holds: meshes, animations, size - writes nothing)
+
+Each entry: "src" (a file in models/src), "kind" ("wild": an animal, its colours baked into its vertices, tagged for the wings' beat
+and the head's peck - data/wildlife.js; "prop": a piece of furniture, its texture packed into data/props_atlas.png - data/props.js),
+how to turn it to face +x with +y up ("yaw", "pitch", "roll", degrees, in that order), its size in metres ("length" along x, or
+"height", or "width" along z), "anim"/"t" (a pose from an animation), "float" (a swimmer's waterline, a fraction of its height),
+"maxtri" (vertex-clustered down to it if over - animals only), "wing"/"glide"/"flutter"/"head" (the motion tags), "tex" (a prop's
+texture cell, px - default 256), "finish" (0 matt .. 1 glossy, over 0.5 metal),
+"credit" and "url" (the author and licence as the model's page gives them).
+"""
+import sys, os, json, math, base64, struct, re, io
+import numpy as np
+from PIL import Image
+sys.path.insert(0, os.path.dirname(__file__))
+import gltfload as G
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+CFG = json.load(open(os.environ.get('BC_MODELS') or os.path.join(ROOT, 'models', 'models.json')))
+OUT = os.environ.get('BC_OUT') or os.path.join(ROOT, 'data')   # (the checks build elsewhere)
+args = [a for a in sys.argv[1:] if not a.startswith('--')]; INFO = '--info' in sys.argv
+keys = args or [k for k in CFG if not k.startswith('_')]
+
+
+def placed(M, c):
+    """Turn, size and seat the model as its entry says; drop the triangles an alpha mask cuts away (animals)."""
+    Rm = G.rot('x', c.get('roll', 0)) @ G.rot('z', c.get('pitch', 0)) @ G.rot('y', c.get('yaw', 0))
+    pos = M.pos @ Rm.T; nrm = M.nrm @ Rm.T; idx = M.idx
+    # (parts to leave out: by number ("drop"), or any bigger than "maxpart" in the source's units (a skybox); and a crop, as fractions
+    #  of the source's own extent along its x and z ("cropx", "cropz") - for a file with two objects side by side)
+    keep = np.ones(len(idx), bool); part = M.part[idx[:, 0]]
+    for d in c.get('drop', []): keep &= part != d
+    if 'maxpart' in c:
+        for i in range(len(M.parts)):
+            sel = M.part == i
+            if sel.any() and (M.pos[sel].max(0) - M.pos[sel].min(0)).max() > c['maxpart']: keep &= part != i
+    lo0, hi0 = M.pos[np.unique(idx[keep])].min(0), M.pos[np.unique(idx[keep])].max(0); cen = M.pos[idx].mean(1)
+    for ax, kk in ((0, 'cropx'), (2, 'cropz')):
+        if kk in c: f = (cen[:, ax] - lo0[ax]) / max(1e-9, hi0[ax] - lo0[ax]); keep &= (f >= c[kk][0]) & (f <= c[kk][1])
+    idx = idx[keep]
+    used = np.unique(idx); lo, hi = pos[used].min(0), pos[used].max(0); ext = hi - lo
+    s = c['length'] / ext[0] if 'length' in c else c['height'] / ext[1] if 'height' in c else c['width'] / ext[2] if 'width' in c else c.get('scale', 1.0)
+    fl = c.get('float', -1); base = lo[1] if fl < 0 else lo[1] + ext[1] * fl
+    pos = (pos - np.array([(lo[0] + hi[0]) / 2, base, (lo[2] + hi[2]) / 2])) * s
+    return pos, nrm, idx
+
+
+def weld(cols, idx):
+    """One vertex where several agree in every column given; returns the kept rows and the new indices."""
+    k = np.concatenate([np.round(c).astype(np.int64) for c in cols], axis=1)
+    _, first, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); return first, inv.reshape(-1)[idx]
+
+
+def build_wild(key, c, M):
+    pos, nrm, idx = placed(M, c)
+    col = M.col[:, :3].copy(); alpha = M.col[:, 3].copy()
+    for i in range(len(M.images)):
+        sel = M.img == i
+        if sel.any(): t = G.sample(M.images[i], M.uv[sel]); col[sel] *= t[:, :3]; alpha[sel] *= t[:, 3]
+    keep = np.ones(len(idx), bool); cut = M.cut[idx[:, 0]]; keep &= ~((cut >= 0) & (alpha[idx].mean(1) < cut)); idx = idx[keep]
+    used = np.unique(idx); remap = -np.ones(len(pos), int); remap[used] = np.arange(len(used)); pos, nrm, col, idx = pos[used], nrm[used], col[used], remap[idx]
+    mt = c.get('maxtri', 3000)
+    if len(idx) > mt:
+        g = (pos.max(0) - pos.min(0)).max() / 400.0
+        for it in range(80):
+            q = np.floor((pos - pos.min(0)) / g).astype(np.int64); kk = (q[:, 0] * 4096 + q[:, 1]) * 4096 + q[:, 2]
+            uk, inv = np.unique(kk, return_inverse=True); inv = inv.reshape(-1); t2 = inv[idx]
+            ok = (t2[:, 0] != t2[:, 1]) & (t2[:, 1] != t2[:, 2]) & (t2[:, 0] != t2[:, 2]); t2 = t2[ok]
+            if len(t2) <= mt: break
+            g *= 1.12
+        cnt = np.bincount(inv); P2 = np.zeros((len(uk), 3)); C2 = np.zeros((len(uk), 3)); N2 = np.zeros((len(uk), 3))
+        np.add.at(P2, inv, pos); np.add.at(C2, inv, col); np.add.at(N2, inv, nrm); P2 /= cnt[:, None]; C2 /= cnt[:, None]
+        N2 /= np.maximum(np.linalg.norm(N2, axis=1, keepdims=True), 1e-9); print('  clustered %d -> %d triangles' % (len(idx), len(t2))); pos, col, nrm, idx = P2, C2, N2, t2
+    ext = (pos.max(0) - pos.min(0)).max() or 1
+    first, idx = weld([pos / ext * 4000, nrm * 40, col * 60], idx); pos, nrm, col = pos[first], nrm[first], col[first]
+    lo, hi = pos.min(0), pos.max(0); fl = np.zeros(len(pos), np.uint8); half = max(-lo[2], hi[2])
+    if c.get('wing', -1) >= 0: fl[np.abs(pos[:, 2]) > c['wing'] * half] = 4 if c.get('flutter') else 2 if c.get('glide') else 1
+    if c.get('head', -1) >= 0: fl[(pos[:, 0] > hi[0] - c['head'] * (hi[0] - lo[0])) & (fl == 0)] = 3
+    col = np.clip(col * c.get('shade', 1.0), 0, 1)
+    nv = len(pos); span = np.maximum(hi - lo, 1e-6)
+    V = np.zeros(nv, dtype=[('p', '<u2', 3), ('n', 'i1', 3), ('c', 'u1', 3), ('f', 'u1')])
+    V['p'] = np.round((pos - lo) / span * 65535); V['n'] = np.round(nrm * 127); V['c'] = np.round(col * 255); V['f'] = fl
+    body = V.tobytes(); body += b'\0' * ((4 - len(body) % 4) % 4)
+    blob = b'BCM2' + struct.pack('<II', nv, idx.size) + struct.pack('<6f', *lo, *hi) + body + idx.astype('<u2' if nv < 65536 else '<u4').tobytes()
+    print('  %s: %d triangles, %d vertices, %.2f x %.2f x %.2f m, %d bytes' % (key, len(idx), nv, *(hi - lo), len(blob)))
+    return {'credit': c.get('credit', ''), 'url': c.get('url', ''), 'tris': int(len(idx)), 'data': base64.b64encode(blob).decode()}
+
+
+def build_prop(key, c, M, atlas):
+    pos, nrm, idx = placed(M, c)
+    # (triangles only, each its own corners, so a texture that wraps can be shifted back into 0..1 triangle by triangle)
+    T = idx.reshape(-1); P = pos[T]; Nn = nrm[T]; C = M.col[T]; UV = M.uv[T].copy(); IM = M.img[T]; CUT = M.cut[T]
+    if c.get('opaque'): CUT = np.full_like(CUT, -1)   # (a see-through part - a water bottle - drawn solid)
+    nt = len(idx); uvt = UV.reshape(nt, 3, 2); sh = np.floor(uvt.min(1) + 1e-6); uvt -= sh[:, None, :]; UV = np.clip(uvt.reshape(-1, 2), 0, 1)
+    out_uv = np.zeros((len(T), 2)); tex = IM >= 0
+    for i in range(len(M.images)):
+        sel = IM == i
+        if not sel.any(): continue
+        x0, y0, w, h = atlas.place(key, i, M.images[i], c.get('tex', 256), bool((CUT[sel] >= 0).any()))
+        out_uv[sel, 0] = (x0 + UV[sel, 0] * w) / atlas.S; out_uv[sel, 1] = (y0 + UV[sel, 1] * h) / atlas.S
+    # (the colour for when there is no atlas: the texture's colour where each corner falls)
+    col = C[:, :3].copy()
+    for i in range(len(M.images)):
+        sel = IM == i
+        if sel.any(): col[sel] *= G.sample(M.images[i], UV[sel])[:, :3]
+    fac = C[:, :3]   # (an untextured part keeps its own colour)
+    ext = (P.max(0) - P.min(0)).max() or 1
+    first, idx2 = weld([P / ext * 8000, Nn * 60, out_uv * 32768, col * 60, tex[:, None] * 1], np.arange(len(T)).reshape(-1, 3))
+    P, Nn, out_uv, col, tex = P[first], Nn[first], out_uv[first], col[first], tex[first]
+    lo, hi = P.min(0), P.max(0); nv = len(P); span = np.maximum(hi - lo, 1e-6)
+    V = np.zeros(nv, dtype=[('p', '<u2', 3), ('n', 'i1', 3), ('t', '<u2', 2), ('c', 'u1', 3), ('f', 'u1')])
+    V['p'] = np.round((P - lo) / span * 65535); V['n'] = np.round(Nn * 127); V['t'] = np.round(out_uv * 65535); V['c'] = np.round(np.clip(col, 0, 1) * 255); V['f'] = tex
+    body = V.tobytes(); body += b'\0' * ((4 - len(body) % 4) % 4)
+    blob = b'BCM3' + struct.pack('<II', nv, idx2.size) + struct.pack('<6f', *lo, *hi) + body + idx2.astype('<u2' if nv < 65536 else '<u4').tobytes()
+    print('  %s: %d triangles, %d vertices, %.2f x %.2f x %.2f m, %d bytes, %d textures' % (key, len(idx2), nv, *(hi - lo), len(blob), len(M.images)))
+    return {'credit': c.get('credit', ''), 'url': c.get('url', ''), 'tris': int(len(idx2)), 'size': [round(float(x), 3) for x in (hi - lo)], 'lo': [round(float(x), 3) for x in lo],
+            'finish': c.get('finish', 0.3), 'blob': blob}
+
+
+class Atlas:
+    """Shelves of texture cells in one 2048 picture; each picture gets a 4 px border of its own edge so the mipmaps don't bleed."""
+    def __init__(self, S=2048):
+        self.S = S; self.im = Image.new('RGBA', (S, S), (128, 128, 128, 255)); self.x = 0; self.y = 0; self.rowh = 0; self.cells = {}; self.alpha = False
+    def place(self, key, i, img, size, cutout=False):
+        if (key, i) in self.cells: return self.cells[(key, i)]
+        ar = img.width / img.height; w = size if ar >= 1 else max(16, int(size * ar)); h = size if ar <= 1 else max(16, int(size / ar)); G0 = 4
+        if self.x + w + 2 * G0 > self.S: self.x = 0; self.y += self.rowh; self.rowh = 0
+        if self.y + h + 2 * G0 > self.S: raise SystemExit('the models atlas is full - give some smaller "tex" cells')
+        a = np.asarray(img.resize((w, h), Image.LANCZOS)); a = np.pad(a, ((G0, G0), (G0, G0), (0, 0)), mode='edge')
+        if cutout and (a[..., 3] < 250).any(): self.alpha = True
+        if not cutout: a = a.copy(); a[..., 3] = 255   # (an opaque material keeps none of its picture's transparency)
+        self.im.paste(Image.fromarray(a), (self.x, self.y)); cell = (self.x + G0, self.y + G0, w, h)
+        self.x += w + 2 * G0; self.rowh = max(self.rowh, h + 2 * G0); self.cells[(key, i)] = cell; return cell
+
+
+def read_js(path, var):
+    if not os.path.exists(path): return {}
+    m = re.search(r'BC\.' + var + r' = (\{.*\});', open(path).read(), re.S); return json.loads(m.group(1)) if m else {}
+
+
+def write_js(path, var, D, head):
+    open(path, 'w').write('/* ' + head + ' */\n(function (BC) { BC.' + var + ' = ' + json.dumps(D, separators=(',', ':')) + '; })(window.BC = window.BC || {});\n')
+
+
+if INFO:
+    for k in keys:
+        c = CFG[k]; M = G.load(os.path.join(ROOT, c['src'])); print(k + ':'); print('\n'.join('  ' + x for x in M.info))
+    sys.exit(0)
+WILD = read_js(os.path.join(OUT, 'wildlife.js'), 'WILD'); PROPS = {}
+atlas = Atlas()
+# (props always rebuilt together, as they share the atlas)
+pk = [k for k in CFG if not k.startswith('_') and CFG[k].get('kind') == 'prop' and os.path.exists(os.path.join(ROOT, CFG[k]['src']))]
+pk.sort(key=lambda k: -CFG[k].get('tex', 256))   # (the big pictures first: the shelves pack tighter)
+for k in pk:
+    print(k); c = CFG[k]; M = G.load(os.path.join(ROOT, c['src']), c.get('anim'), c.get('t', 0)); PROPS[k] = build_prop(k, c, M, atlas)
+for k in keys:
+    c = CFG.get(k)
+    if not c or c.get('kind') != 'wild': continue
+    if not os.path.exists(os.path.join(ROOT, c['src'])): print(k, ': no file', c['src']); continue
+    print(k); M = G.load(os.path.join(ROOT, c['src']), c.get('anim'), c.get('t', 0)); WILD[k] = build_wild(k, c, M)
+WILD = {k: v for k, v in WILD.items() if k in CFG}
+write_js(os.path.join(OUT, 'wildlife.js'), 'WILD', WILD, 'Wildlife for js/living.js, from free models (tools/models/build.py, models/models.json). Each "credit": the author and licence.')
+if PROPS:
+    an = 'props_atlas.png' if atlas.alpha else 'props_atlas.jpg'
+    (atlas.im if atlas.alpha else atlas.im.convert('RGB')).save(os.path.join(OUT, an), **({} if atlas.alpha else {'quality': 88}))
+    BIN = b''; META = {}
+    for k, v in PROPS.items():
+        bl = v.pop('blob'); v['off'] = len(BIN); v['len'] = len(bl); BIN += bl + b'\0' * ((4 - len(bl) % 4) % 4); META[k] = v
+    open(os.path.join(OUT, 'props.bin'), 'wb').write(BIN)
+    write_js(os.path.join(OUT, 'props.js'), 'PROPMODELS', {'_atlas': 'data/' + an, '_bin': 'data/props.bin', **META}, 'Furniture and fittings for js/props.js, from free models (tools/models/build.py, models/models.json). Each "credit": the author and licence.')
+print('done')

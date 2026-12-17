@@ -307,7 +307,19 @@
         var pd = [dp[0] + sx * 0.5, dp[1] + sz * 0.5]; FB.add(MD.rbox(0.42, 0.66, 0.68, 0.006, 1), M4.trs(pd[0], y + 0.02, pd[1], dW, 1, 1, 1), hex('#d9d6cf'), MT.paint);      // pedestal drawers
         [0.17, 0.38, 0.6].forEach(function (hy) { var hq = [pd[0] - ix * 0.352, pd[1] - iz * 0.352]; FB.add(P.box(), M4.trs(hq[0], y + hy, hq[1], toT, 0.012, 0.014, 0.12), hex('#8d939a'), MT.metal);
           FB.add(P.box(), M4.trs(pd[0] - ix * 0.342, y + hy - 0.075, pd[1] - iz * 0.342, toT, 0.004, 0.004, 0.38), hex('#9a978f'), MT.paint); });
-        var mp = [dp[0] + ix * 0.2, dp[1] + iz * 0.2], kp = [dp[0] - ix * 0.12, dp[1] - iz * 0.12];
+        var mp = [dp[0] + ix * 0.2, dp[1] + iz * 0.2], kp = [dp[0] - ix * 0.12, dp[1] - iz * 0.12], PSD = BC.PROPSYS;
+        // (v333) the free models where there are any: the computer (screen, keyboard and mouse), the office chair, a bin, and on the desk a
+        //  globe in a geography room or a row of books anywhere else
+        if (PSD && PSD.has('computer') && PSD.has('taskchair')) {
+          PSD.put('computer', dp[0] + ix * 0.04, y + 0.74, dp[1] + iz * 0.04, toT, 1, 'computer#far');
+          var chq = [dp[0] - inn[0] * 0.75, dp[1] - inn[1] * 0.75]; PSD.put('taskchair', chq[0], y, chq[1], toD, 1, 'taskchair#far');
+          if ((/geog/.test(nm) || Math.round(Math.abs(dp[0] * 7 + dp[1] * 3)) % 6 === 0) && PSD.has('globe')) PSD.put('globe', dp[0] + sx * 0.5 + ix * 0.12, y + 0.74, dp[1] + sz * 0.5 + iz * 0.12, toD + 0.6, 1);
+          else if (PSD.has('books')) PSD.put('books', dp[0] + sx * 0.5 + ix * 0.22, y + 0.74, dp[1] + sz * 0.5 + iz * 0.22, toD, 0.9);
+          if (MD.deskClutter) MD.place(FB, hex, MT, MD.deskClutter(Math.round(Math.abs(dp[0] * 3 + dp[1])) % 9), dp[0] - sx * 0.45, y + 0.74, dp[1] - sz * 0.45, toT);
+          var wbq = [dp[0] + sx * 0.98 - inn[0] * 0.2, dp[1] + sz * 0.98 - inn[1] * 0.2];
+          if (PSD.has('bin')) PSD.put('bin', wbq[0], y, wbq[1], toD, 0.7); else if (MD.wasteBin) MD.place(FB, hex, MT, MD.wasteBin(), wbq[0], y, wbq[1], 0);
+          ctx.cols.add(dp[0], dp[1], 0.7, 0.33, dW, y, y + 0.76, 7);
+        } else {
         FB.add(MD.monitorBody(), M4.trs(mp[0], y + 0.74, mp[1], toT, 1, 1, 1), hex('#1b1d20'), MT.plastic); FB.add(MD.monitorFace(), M4.trs(mp[0], y + 0.74, mp[1], toT, 1, 1, 1), hex('#0d141c'), MT.glass);
         FB.add(MD.keyboard(), M4.trs(kp[0], y + 0.74, kp[1], toT, 1, 1, 1), hex('#24272b'), MT.plastic); FB.add(MD.keys(), M4.trs(kp[0], y + 0.74, kp[1], toT, 1, 1, 1), hex('#4a4e54'), MT.plastic);
         var chp = [dp[0] - inn[0] * 0.75, dp[1] - inn[1] * 0.75];
@@ -315,7 +327,7 @@
         if (MD.deskClutter) { var dcp = [dp[0] - sx * 0.45, dp[1] - sz * 0.45]; MD.place(FB, hex, MT, MD.deskClutter(Math.round(Math.abs(dp[0] * 3 + dp[1])) % 9), dcp[0], y + 0.74, dcp[1], toT);   // (v269: the teacher's paperwork, mug and pens)
           MD.place(FB, hex, MT, MD.wasteBin(), dp[0] + sx * 0.98 - inn[0] * 0.2, y, dp[1] + sz * 0.98 - inn[1] * 0.2, 0); }
         ctx.cols.add(dp[0], dp[1], 0.7, 0.33, dW, y, y + 0.76, 7);
-        }
+        } }
       }
       if (isOffice || (isClass && !BC.wallDisplays)) {   // (the teaching rooms' own subject displays: js/displays.js)
         // displays and work on the side walls (framed paintings in the art rooms)
@@ -804,6 +816,11 @@
             } else if (kind === 'lock') {   // a bank of lockers in a bright colour, two tiers
               // (v268: steel lockers as they are - a carcass with softened edges on a dark plinth, each door with its shadow gap, three
               //  vent slits at its head, a number plate and its handle)
+              var PSY = BC.PROPSYS;
+              if (PSY && PSY.has('locker')) {   // (v333) real steel lockers: the locker model, three doors to a unit, as many units as fill the bank - scaled a touch to fit it exactly
+                var lsz = PSY.size('locker'), lk = Math.max(1, Math.round(len / lsz[2])), lsc = len / lk / lsz[2], lnx = -Bv[0] * side, lnz = -Bv[1] * side, la = Math.atan2(-lnz, lnx), lb = -dep / 2 + lsz[0] * lsc / 2;
+                for (var lq = 0; lq < lk; lq++) { var lu = -len / 2 + (lq + 0.5) * len / lk; PSY.put('locker', ix + A[0] * lu + lnx * lb, y, iz + A[1] * lu + lnz * lb, la, lsc); }
+                cols.add(ix, iz, len / 2, dep / 2, ra, y, y + 1.8 * lsc, 7); n.lock++; continue; }
               var lc = LOCK[n.lock % 5], GAPC = hex('#1e2124'), MDL = BC.MODELS; FB.add(MDL.rbox(len, 1.72, dep, 0.006, 1), M4.trs(ix, y + 0.08, iz, ra, 1, 1, 1), lc, MT.metal);
               box(ix, iz, y, y + 0.08, ra, len - 0.04, dep - 0.06, hex('#2a2c30'), MT.paint);
               var fo = dep / 2 + 0.002, fxc = ix - Bv[0] * side * fo, fzc = iz - Bv[1] * side * fo;
@@ -847,6 +864,24 @@
                 box(fx2, fz2, y + v2, y + v2 + 0.3, ra + (pq % 2 ? 0.05 : -0.04), 0.24, 0.006, PAPER[(pq + n.board) % 5], MT.paint); }
               n.board++; }
           }
+          // (v333) between those, now and then: a fire extinguisher on the floor against the wall, a water cooler, a yellow wet-floor sign
+          //  stood out a little from the wall - the free models (js/props.js), each only where its wall is solid, its floor is there,
+          //  nothing stands in its way, and clear of doorways, stairs and lifts
+          var PSG = BC.PROPSYS; if (!PSG) return;
+          for (var tg = -a2 + 3.0; tg < a1 - 1.4; tg += 3.2) {
+            var gk = ['ext', null, 'cooler', null, 'ext', 'wetsign', null, null][(n.gap = (n.gap || 0) + 1) % 8]; if (!gk) continue;
+            var gm = gk === 'ext' ? 'extinguisher' : gk; if (!PSG.has(gm)) continue; var gs = PSG.size(gm);
+            var gpx = c0[0] + A[0] * tg, gpz = c0[1] + A[1] * tg, gwx = gpx + Bv[0] * side * (half - 0.05), gwz = gpz + Bv[1] * side * (half - 0.05);
+            if (!hitWall(gwx + Bv[0] * side * 0.12, gwz + Bv[1] * side * 0.12, y)) continue;
+            var gnx = -Bv[0] * side, gnz = -Bv[1] * side, gF = null;
+            for (var gft = -0.35; gft < 0.6; gft += 0.005) { var gqx = gwx - gnx * gft, gqz = gwz - gnz * gft; if (BC.CLS && BC.CLS.kindAt(cols, gqx, gqz, y + 0.5) === 1 && BC.CLS.kindAt(cols, gqx, gqz, y + 1.1) === 1) { gF = [gqx + gnx * 0.005, gqz + gnz * 0.005]; break; } }
+            if (!gF) continue;   // (solid wall behind, its face found)
+            var gout = gk === 'wetsign' ? 0.55 : gs[0] / 2 + 0.03, gix = gF[0] + gnx * gout, giz = gF[1] + gnz * gout, gw = gk === 'wetsign' ? 0.4 : gs[2] / 2 + 0.04;
+            if (nearDoorway(gix, giz, y, gw + 0.5) || nearStair(gix, giz, y) || nearLift(gix, giz, y) || !onFloor(gix, giz, y)) continue;
+            if (gk === 'wetsign' ? !free(gix, giz, y, 0.3) : (!free(gix + gnx * (gs[0] / 2 + 0.06), giz + gnz * (gs[0] / 2 + 0.06), y, gs[2] / 2) || !free(gix, giz, y, 0.04))) continue;   // (its own footprint and the floor in front of it clear - the wall behind it is meant to be there)
+            if ((BC.DRESS || []).some(function (d) { return Math.abs(d.y - y) < 0.5 && Math.hypot(d.x - gix, d.z - giz) < (d.len || 1) / 2 + gw + 0.15; })) continue;
+            var ga = gk === 'wetsign' ? Math.atan2(-A[1], A[0]) : Math.atan2(-gnz, gnx);   // (its front to the corridor; the sign's two faces up and down it)
+            PSG.put(gm, gix, y, giz, ga, 1); cols.add(gix, giz, gs[2] / 2, gs[0] / 2, ga + Math.PI / 2, y, y + gs[1], 7); n[gk] = (n[gk] || 0) + 1; }
         });
       });
       if (window.console) console.log('corridors dressed', JSON.stringify(n));

@@ -1,11 +1,12 @@
 {
- "version": "v332",
- "date": "2026-12-16",
+ "version": "v333",
+ "date": "2026-12-17",
  "notes": [
-  "Wildlife: a flock of rooks wheels over the grounds, gulls glide over the lough, and swans with grey cygnets and mallards swim near the boat club and along the river, leaving ripples behind them",
-  "Jackdaws peck about the lawns near you and fly off if you get too close or run at them",
-  "Butterflies flit over the grass by day; bats hunt overhead after dark; fish rise in rings on the water",
-  "Classroom wall clocks now show the game's real time, with a ticking red second hand",
-  "Ready for real models: a converter (tools/models) turns free Sketchfab/Poly Haven models into the game's animals"
+  "Real 3D models from Sketchfab and Poly Haven: school chairs, teachers' office chairs, desktop computers (screen, keyboard and mouse), blue steel lockers, books and globes on teachers' desks, bins",
+  "Corridors: fire extinguishers, water coolers and yellow wet-floor signs",
+  "Outside: park benches with bins, Sheffield cycle stands, picnic tables on the lawns and a row of wheelie bins - all solid to walk into",
+  "Wildlife now uses real models: swans with cygnets, mallards, crows wheeling overhead, gliding gulls and butterflies",
+  "Close up you see the detailed model, further off a simpler one, so phones stay smooth",
+  "New Settings > Credits tab thanks the models' creators"
  ]
 }

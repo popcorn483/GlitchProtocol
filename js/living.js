@@ -82,7 +82,7 @@
       var rgb = [u8[b + 9] / 255, u8[b + 10] / 255, u8[b + 11] / 255]; if (recol) rgb = recol(rgb);
       c[k * 4] = rgb[0]; c[k * 4 + 1] = rgb[1]; c[k * 4 + 2] = rgb[2]; c[k * 4 + 3] = 0; m[k] = TAGM[u8[b + 12]] || FAB; }
     return { p: p, n: n, c: c, m: m, count: ni }; }
-  function cygnet(rgb) { var l = 0.3 * rgb[0] + 0.55 * rgb[1] + 0.15 * rgb[2]; return l > 0.55 ? [0.6 * l + 0.02, 0.55 * l, 0.5 * l] : rgb; }   // (a swan's white turned to a cygnet's grey-brown)
+  function cygnet(rgb) { var l = 0.3 * rgb[0] + 0.55 * rgb[1] + 0.15 * rgb[2]; return l > 0.55 ? [0.5 * l + 0.02, 0.48 * l + 0.01, 0.46 * l] : rgb; }   // (a swan's white turned to a cygnet's grey-brown)
   // which of the kinds below a model can stand in for, and how
   var USE = { swan: ['swan'], cyg: ['swan', cygnet], drake: ['mallard'], hen: ['mallard_f'], rook: ['crow'], fly: ['crow'], jack: ['jackdaw'], gull: ['gull'], bat: ['bat'], bfA: ['butterfly'], bfB: ['butterfly2'] };
   function useWild() { for (var k in USE) { var b = wild(USE[k][0], USE[k][1]); if (b && KINDS[k]) { KINDS[k].mesh = R.upload(b); if (k === 'jack') KINDS[k].yo = -0.125 / 0.85; } } }   // (a model stands on its lowest point; the shape stood on its legs 12.5 cm down)
@@ -129,7 +129,7 @@
     var gc = Wp.length ? Wp[Math.min(Wp.length - 1, Math.floor(Wp.length * 0.3))] : [SCH[0] + 200, SCH[1]];
     for (i = 0; i < 7; i++) { var c = Wp.length ? Wp[Math.floor(r() * Math.min(Wp.length, 400))] : gc; GULLS.push({ cx: c[0], cz: c[1], rad: 25 + r() * 45, w: (6 + r() * 3) / (25 + r() * 45) * (r() < 0.5 ? 1 : -1), ph: r() * 6.283, h: 24 + r() * 16, s: 0.95 + r() * 0.2 }); }
     BC.__living = { rooks: ROOKS.length, gulls: GULLS.length, swans: SWANS.length, ducks: DUCKS.length, swanHomes: homes.map(function (h) { return [Math.round(h[0]), Math.round(h[1])]; }), duckHomes: dh.map(function (h) { return [Math.round(h[0]), Math.round(h[1])]; }) };
-    Object.defineProperty(BC.__living, 'live', { value: { swans: SWANS, ducks: DUCKS, gulls: GULLS, ground: GROUND, flock: FL, bats: BATS, flies: FLIES, rip: RIP } });   // (for the checks: where they all are now)
+    Object.defineProperty(BC.__living, 'live', { value: { swans: SWANS, ducks: DUCKS, gulls: GULLS, ground: GROUND, flock: FL, bats: BATS, flies: FLIES, rip: RIP, kinds: KINDS, wild: wild } });   // (for the checks: where they all are now)
   }
   // a swimmer: drifts and turns, keeps to the water and near its home
   function swim(o, dt, roam, keep) {

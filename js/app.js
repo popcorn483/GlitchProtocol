@@ -438,7 +438,7 @@
     // (v325: on a phone or tablet out in the grounds the rooms' furniture is only ever seen through a window close by: it is drawn to
     //  30 m there, not 75 - outside Portora House it had been three and a half million corners a frame, all behind walls)
     var KO = TOUCHA && !(W.inFoot && W.inFoot(me.x, me.z) && me.y < 12) ? Math.min(1, 30 / Math.max(1, D.f * K)) : 1;
-    if (W.furnFine) W.furnFine.maxD = D.ff * KF * Math.max(KO, 0.7); if (W.furn) W.furn.maxD = D.f * K * KO; if (W.propsFine) W.propsFine.maxD = D.pf * KF;
+    if (W.furnFine) W.furnFine.maxD = D.ff * KF * Math.max(KO, 0.7); if (W.furn) W.furn.maxD = D.f * K * KO; BC.__furnD = D.f * K * KO;   /* (v333: the models' furniture goes as far - js/props.js) */ if (W.propsFine) W.propsFine.maxD = D.pf * KF;
     if (W.meshFine) W.meshFine.maxD = D.mf * KF; if (W.props) W.props.maxD = D.p * K;
     BC.farDyn = DK; BC.farK = K;
     var tm = (BC.farMul || 1) * (TOUCHA ? Math.max(0.6, K) : Math.max(0.8, K)); if (W.forest && W.forest.setFar && Math.abs(tm - DKT) > 0.04 * DKT) { DKT = tm; W.forest.setFar(tm); } }

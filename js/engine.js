@@ -135,7 +135,7 @@
   // Materials (procedural textures in the shader):
   // 0 painted/plastic 1 grass 2 asphalt 3 paving 4 brick 5 plaster 6 wood 7 sand 8 water 9 metal
   // 10 glass 11 roof tiles 12 rock 13 foliage 14 bark 15 dark glossy tiles 16 concrete
-  var MAT = { toy: 28, toyMetal: 29, stone: 27, chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 , veneer: 30, fabric: 31, steel: 32, plastic: 33, ceramic: 34, mirror: 35, print: 36, laminate: 37, screen: 38 };   // (v330: 36-38 read a picture from an atlas - js/classroom.js)
+  var MAT = { toy: 28, toyMetal: 29, stone: 27, chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 , veneer: 30, fabric: 31, steel: 32, plastic: 33, ceramic: 34, mirror: 35, print: 36, laminate: 37, screen: 38, model: 39 };   // (v330: 36-38 read a picture from an atlas - js/classroom.js)
   // (v215: a builder's vertices kept in growable Float32Arrays, not plain arrays pushed one number at a time - the school's ten million
   //  corners went in four times faster, in half the memory, and go to the graphics card as they are. GA.push still takes any
   //  number of values, for the few places that add their own triangles)
@@ -338,7 +338,7 @@
   var FWU_DD = '#define FWU(u) length(fwidth(u))\n#define DDB 1\n', FWU_NO = '#define FWU(u) (length(uCam - vW) * 0.0016)\n';
   var FSMAIN = [
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
-    'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith; uniform float uCloud; uniform vec4 uPit[3]; uniform vec4 uPitX; uniform vec4 uPitY; uniform sampler2D uAtA; uniform sampler2D uAtB; uniform float uAtOn; uniform vec3 uClk; uniform vec3 uClkC;',
+    'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith; uniform float uCloud; uniform vec4 uPit[3]; uniform vec4 uPitX; uniform vec4 uPitY; uniform sampler2D uAtA; uniform sampler2D uAtB; uniform float uAtOn; uniform vec3 uClk; uniform vec3 uClkC; uniform sampler2D uAtC; uniform float uAtCOn;',
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip; uniform vec2 uFade;',
     'uniform float uReal; uniform sampler2D uMk; uniform sampler2D uMk2; uniform sampler2D uMk3; uniform vec4 uMkR; uniform vec4 uMkR3; uniform float uMkOn;',
     'uniform sampler2D uDet1; uniform sampler2D uDet2; uniform sampler2D uDet3; uniform float uDetN;',   // (v263: the photo-real look's maps - js/realism.js)
@@ -631,6 +631,9 @@
     '      if (seg == 4.0 && su.y > 0.9 && su.y < 0.92 && su.x > 0.05 && su.x < 0.95) sc = su.x < 0.05 + 0.9 * (lt / 6.0) ? vec3(0.9, 0.15, 0.15) : vec3(0.5);',   // (a clip playing: its progress bar)
     '      float fe = min(1.0, min(lt, (seg == 0.0 ? 6.0 : seg == 1.0 ? 12.0 : seg == 2.0 ? 10.0 : seg == 3.0 ? 8.0 : 6.0) - lt) / 0.35); sc *= 0.15 + 0.85 * fe;',   // (slides fade through dark)
     '      base = toLin(sc) * 0.74; flat0 = base; eM = 0.86; spec = 1.4; shin = 180.0; refl = 0.05; wrap = 0.0; }',   // (lit from within, under glass)
+    '  } else if (m == 39.0) {', // (v333) a model from a free library (js/props.js): its own texture, from the models' atlas; how it shines in blue (0 matt .. 1 glossy, over 0.5 metal)
+    '    vec4 tx = uAtCOn > 0.5 ? texture2D(uAtC, vC.rg) : vec4(0.6, 0.6, 0.6, 1.0); if (tx.a < 0.45) discard; base = toLin(tx.rgb); flat0 = base;',
+    '    float g = clamp(vC.b, 0.0, 1.0); spec = mix(0.05, 1.0, g); shin = mix(8.0, 80.0, g); refl = g > 0.5 ? 0.14 * (g - 0.5) * 2.0 : 0.0; wrap = mix(0.25, 0.05, g);',
     '  } else if (m == 35.0) {', // a mirror: silvered glass - a crisp highlight and the room in it
     '    base = toLin(vec3(0.3, 0.32, 0.33)); flat0 = base; spec = 1.5; shin = 260.0; refl = 1.0; wrap = 0.0;',
     '  } else {',
@@ -970,7 +973,7 @@
     var ca = gl.getContextAttributes ? gl.getContextAttributes() : null; this.msaa = !!(ca && ca.antialias && gl.getParameter(gl.SAMPLES) > 1) && !/[?&]msaa=0/.test(location.search);
     var dd = gl.getExtension('OES_standard_derivatives'), FS = (dd ? DD_ON : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN;
     var MAINU = ['uPCF', 'uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
-    MAINU.push('uClk', 'uClkC', 'uAtA', 'uAtB', 'uAtOn', 'uCloud', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
+    MAINU.push('uClk', 'uClkC', 'uAtC', 'uAtCOn', 'uAtA', 'uAtB', 'uAtOn', 'uCloud', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
     try { this.main = compile(gl, VS, FS, MA, MAINU); } catch (e) { this.mainFallback = String(e && e.message || e).slice(0, 400); if (window.console) console.warn('main shader: plain version', this.mainFallback); FS = HP + FWU_NO + FSMAIN; this.main = null; }
     if (!this.main) this.main = compile(gl, VS, FS, MA, MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC', 'aI', 'aJ'], ['uLPV', 'uM', 'uTime', 'uMatO', 'uInst']);
@@ -1221,6 +1224,8 @@
     var ck = this.clk || [0, 0, 0], cc = this.clkC || [0, 0, 1]; gl.uniform3f(M.u.uClk, ck[0], ck[1], ck[2]); gl.uniform3f(M.u.uClkC, cc[0], cc[1], cc[2]);
     if (atOn) { gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, this.atl[0]); gl.uniform1i(M.u.uAtA, 10); gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, this.atl[1]); gl.uniform1i(M.u.uAtB, 11); }
     else { gl.uniform1i(M.u.uAtA, 3); gl.uniform1i(M.u.uAtB, 3); }
+    var atC = !!(this.atl && this.atl[2]); gl.uniform1f(M.u.uAtCOn, atC ? 1 : 0);   // (v333: the models' own textures - js/props.js)
+    if (atC) { gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, this.atl[2]); gl.uniform1i(M.u.uAtC, 12); } else gl.uniform1i(M.u.uAtC, 3);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sTex || null); gl.uniform1i(M.u.uShadow, 0);
   };
   // (v266) the HD detail maps: drawn once into three repeating, mipmapped textures (texture units 7, 8, 9 - or just the first, on a
@@ -1247,7 +1252,7 @@
   // (v263) the photo-real look's two maps over the buildings (js/realism.js): RGBA bytes, w x h, over the rectangle r (x0, z0, w, h metres)
   // (v330) the picture atlases (js/classroom.js): 0 = the touch screens' slides, 1 = the wall displays' prints - mipmapped, sharp at a slant
   Renderer.prototype.setAtlas = function (i, cv) {
-    var gl = this.gl; try { if (gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 12) return false;
+    var gl = this.gl; try { if (gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 12 + Math.max(0, i - 1)) return false;
       var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE10 + i); gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
