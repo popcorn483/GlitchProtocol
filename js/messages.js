@@ -2,10 +2,12 @@
    time), the Cadet Squad by name, PIXEL, ADA's broken night-time broadcasts, NullSec's taunts and "K" - set off by the jobs you
    finish, the time of day and the choices you make. Some messages ask you to reply: what you choose can start a story (js/chronicle.js
    "The Insider"), earn XP or change what happens later. A new message pops up at the top and the 📱 button shows how many are unread.
-   The phone also lets you wait: till the evening, or the next morning (js/day.js). Everything is saved with your game. */
+   The phone also lets you wait: till the evening, or the next morning (js/day.js). Everything is saved with your game.
+   (v378) Contacts: every teacher, their subject and where to find them (room and floor), searchable, and 🧭 Find - the guide's arrow
+   then leads you along the corridors and up the stairs to them (js/play.js guidePerson). */
 (function (BC) {
   'use strict';
-  var S = BC.Story || {}, DEFS = S.MSGS || [], C = S.CONTACTS || {}, BYID = {}, T = 0, chkT = 0, Q = [], lastAt = -99, EL = null, BTN = null, open = null, busyOn = false, inited = false;
+  var S = BC.Story || {}, DEFS = S.MSGS || [], C = S.CONTACTS || {}, BYID = {}, T = 0, chkT = 0, Q = [], lastAt = -99, EL = null, BTN = null, open = null, busyOn = false, inited = false, tab = 'msg';
   DEFS.forEach(function (d) { BYID[d.id] = d; });
   var TRIG = ['q', 'qs', 'at', 'dark', 'after', 'flag', 'boss'];
   function G() { return BC.game && BC.game.state && BC.game.state(); }
@@ -95,15 +97,20 @@
     '#gMsg .cv{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}#gMsg .bb{max-width:82%;padding:8px 11px;border-radius:14px;background:#1f2c3e;align-self:flex-start}#gMsg .bb.me{background:#2b6cb0;align-self:flex-end}' +
     '#gMsg .bb small{display:block;color:#8aa0b6;font-size:10.5px;margin-top:3px}#gMsg .bb.me small{color:#cfe3ff}#gMsg .bb.ada{font-family:ui-monospace,Consolas,monospace;background:#1b2238;color:#b6c8ff}#gMsg .bb.ns{background:#2a0f17;color:#ffb3c1}' +
     '#gMsg .rp{padding:10px 12px;border-top:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:7px;background:#121b27}#gMsg .rp button{text-align:left;background:#1d3a5f}' +
+    '#gMsg .tb{display:flex;gap:6px;padding:8px 12px;background:#121b27;border-bottom:1px solid rgba(255,255,255,.08)}#gMsg .tb button{flex:1;background:#1a2636}#gMsg .tb button.on{background:#2b6cb0;border-color:#5a9be0}' +
+    '#gMsg .sr{padding:8px 12px;background:#0e1520}#gMsg .sr input{width:100%;box-sizing:border-box;font:inherit;color:#fff;background:#1a2636;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:8px 10px}' +
+    '#gMsg .ct{display:flex;gap:10px;align-items:center;padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.06)}#gMsg .ct .nm{font-weight:700}#gMsg .ct .sb{color:#cfe0f1;font-size:12.5px}#gMsg .ct .wh{color:#8aa0b6;font-size:11.5px}' +
+    '#gMsg .ct button{margin-left:auto;flex:none;background:#1d6b4f;border-color:#39c48a;white-space:nowrap}#gMsg .ct button.st{background:#6b2a1d;border-color:#e0704f}#gMsg .ct .av{font-size:17px}#gMsg .ct.hl{background:#14263a}' +
     '#gMsg .none{padding:30px 18px;color:#9fb3c8;text-align:center}#gMsgBtn .bd{background:#ff4757;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px}'; document.head.appendChild(s); }
   function threads() { var ms = st(); if (!ms) return []; var by = {}; ms.log.forEach(function (e, i) { var t = by[e.c] || (by[e.c] = { c: e.c, last: null, n: 0, i: 0 }); t.last = e; t.i = i; }); return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.i - a.i; }); }
   function when(t) { var n = now(); var d = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][t[0] % 5]; return (t[0] === n.d ? '' : d + ' ') + (BC.day ? BC.day.hm(t[1]) : ''); }
   function render() {
     if (!EL) return; var ms = st(); if (!ms) return; var n = now(), dm = BC.day && BC.day.mode && BC.day.mode() === 'day';
-    var top = '<div class="hd"><b>' + (open ? '<button data-bk>‹</button> ' + '<span class="' + (isCad(open) ? 'cadn' : '') + '" style="' + (isCad(open) ? 'color:#39ff9e' : '') + '">' + esc(cicon(open) + ' ' + cname(open)) + '</span>' : '📱 Messages') + '</b><button data-x>Close</button></div>';
+    var top = '<div class="hd"><b>' + (open ? '<button data-bk>‹</button> ' + '<span class="' + (isCad(open) ? 'cadn' : '') + '" style="' + (isCad(open) ? 'color:#39ff9e' : '') + '">' + esc(cicon(open) + ' ' + cname(open)) + '</span>' : tab === 'con' ? '👥 Contacts' : '📱 Messages') + '</b><button data-x>Close</button></div>';
     var ck = '<div class="ck"><span>🕘 ' + esc(n.day + ' ' + n.hm + ' · ' + n.seg) + '</span>' + (dm || n.m >= 1110 || n.m < 400 ? '' : '<button data-w="1170">🌆 Wait till evening</button>') + (n.m >= 400 && n.m < 495 ? '' : '<button data-w="495">🌅 Wait till morning</button>') + '</div>';
-    var body = '';
-    if (!open) { var TH = threads();
+    var body = '', tabs = open ? '' : '<div class="tb"><button data-t="msg"' + (tab === 'msg' ? ' class="on"' : '') + '>💬 Messages' + (ms.log.some(function (e) { return !e.me && !e.seen; }) ? ' •' : '') + '</button><button data-t="con"' + (tab === 'con' ? ' class="on"' : '') + '>👥 Contacts</button></div>';
+    if (!open && tab === 'con') body = contacts();
+    else if (!open) { var TH = threads();
       body = '<div class="ls">' + (TH.length ? TH.map(function (t) { var un = ms.log.filter(function (e, i) { return e.c === t.c && !e.me && !e.seen; }).length, cad = isCad(t.c);
         return '<div class="th" data-c="' + esc(t.c) + '"><div class="av' + (cad ? ' cad' : '') + '">' + cicon(t.c) + '</div><div style="min-width:0"><div class="nm' + (cad ? ' cad' : '') + '">' + esc(cname(t.c)) + '</div><div class="pv">' + (t.last.me ? 'You: ' : '') + esc(txt(t.last.x).replace(/\n/g, ' ')) + '</div></div><div class="tm">' + when(t.last.t) + (un ? '<br><span class="un">' + un + '</span>' : '') + '</div></div>'; }).join('')
         : '<div class="none">No messages yet. Keep playing - people will text you as the story goes on.</div>') + '</div>';
@@ -113,12 +120,34 @@
       var last = L.filter(function (e) { return !e.me; }).pop(); if (last && last.o && last.a === undefined) body += '<div class="rp">' + last.o.map(function (o, i) { return '<button data-o="' + i + '">' + esc(o) + '</button>'; }).join('') + '</div>';
     }
     ms.unread = ms.log.filter(function (e) { return !e.me && !e.seen; }).length; badge();
-    EL.firstChild.innerHTML = top + ck + body;
+    EL.firstChild.innerHTML = top + ck + tabs + body;
     var cv = EL.querySelector('.cv'); if (cv) cv.scrollTop = cv.scrollHeight;
     EL.querySelector('[data-x]').onclick = close; var bk = EL.querySelector('[data-bk]'); if (bk) bk.onclick = function () { open = null; render(); };
     EL.querySelectorAll('.th').forEach(function (d) { d.onclick = function () { open = d.getAttribute('data-c'); render(); }; });
+    EL.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { tab = b.getAttribute('data-t'); render(); }; });
+    EL.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-f'), on = BC.game.guiding && BC.game.guiding() === 'p:' + id;
+      if (BC.game.guide) BC.game.guide(on ? null : 'p:' + id); if (on) render(); else close(); }; });
+    var sq = EL.querySelector('.sr input'); if (sq) { sq.oninput = function () { var v = sq.value.trim().toLowerCase(); EL.querySelectorAll('.ct').forEach(function (r) { r.style.display = !v || r.getAttribute('data-s').indexOf(v) >= 0 ? '' : 'none'; }); };
+      sq.onkeydown = function (e) { e.stopPropagation(); }; }
     EL.querySelectorAll('[data-w]').forEach(function (b) { b.onclick = function () { var w = +b.getAttribute('data-w'); close(); if (BC.day) BC.day.waitTo(w, w > 900 ? 'You wait for the evening' : 'You sleep till morning'); }; });
     if (open) { var L2 = ms.log.filter(function (e) { return e.c === open && !e.me; }), lst = L2[L2.length - 1]; EL.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { answer(lst, +b.getAttribute('data-o')); }; }); }
+  }
+  // (v378) the contacts: every teacher in the school - title and surname, subject, room and floor - by surname, with 🧭 Find
+  var SUBJ = [[/principal|deputy|senior teacher/i, '🏛️'], [/learning support/i, '🤝'], [/careers/i, '💼'], [/digital|ict|computing/i, '💻'], [/math/i, '📐'], [/physics|chemistry|biology|science/i, '🧪'],
+    [/french|spanish|german|irish|languages/i, '🗣️'], [/drama|performing/i, '🎭'], [/music/i, '🎵'], [/art|moving image/i, '🎨'], [/home economics/i, '🍳'], [/technology|design|engineering/i, '⚙️'],
+    [/\bpe\b|games|sport/i, '🏃'], [/history|politics/i, '🏛️'], [/geography/i, '🌍'], [/religio|\bre\b/i, '🕊️'], [/business|economics|account/i, '📈'], [/english|literature/i, '📚']];
+  function subjIcon(r) { for (var i = 0; i < SUBJ.length; i++) if (SUBJ[i][0].test(r || '')) return SUBJ[i][1]; return '🏫'; }
+  function contacts() {
+    var L = BC.game && BC.game.npcList ? BC.game.npcList().filter(function (n) { return n.kind === 'staff' && n.name; }) : [], gd = BC.game.guiding && BC.game.guiding();
+    function sur(n) { return n.name.replace(/^(Mr|Mrs|Miss|Ms|Dr)\s+/, '').replace(/^([A-Z]|Mark)\s+/, '').toLowerCase(); }
+    L.sort(function (a, b) { return sur(a) < sur(b) ? -1 : sur(a) > sur(b) ? 1 : a.name < b.name ? -1 : 1; });
+    if (!L.length) return '<div class="ls"><div class="none">No contacts yet.</div></div>';
+    return '<div class="sr"><input type="search" placeholder="🔍 Search a name, subject or room" autocomplete="off"></div><div class="ls">' + L.map(function (n) {
+      var z = BC.zoneAt ? BC.zoneAt(n.x, n.y, n.z) : null, D = z && z.dept, fl = z && z.lname && z.lname[1] ? z.lname[1] : '', room = n.room || '', on = gd === 'p:' + n.id;
+      var away = BC.game.npcVisible && !BC.game.npcVisible(n);
+      return '<div class="ct' + (on ? ' hl' : '') + '" data-s="' + esc((n.name + ' ' + (n.role || '') + ' ' + room + ' ' + (D ? D.name : '')).toLowerCase()) + '"><div class="av" style="' + (D ? 'background:' + D.col : '') + '">' + subjIcon(n.role) + '</div>' +
+        '<div style="min-width:0"><div class="nm">' + esc(n.name) + '</div><div class="sb">' + esc(n.role || '') + '</div><div class="wh">📍 ' + esc(room + (fl && !/Portora/.test(room) ? ' · ' + fl : '')) + (away ? ' · ⚠️ area infected' : '') + '</div></div>' +
+        '<button data-f="' + esc(n.id) + '"' + (on ? ' class="st"' : '') + '>' + (on ? '✋ Stop' : '🧭 Find') + '</button></div>'; }).join('') + '</div>';
   }
   function show() { css(); if (!EL) { EL = document.createElement('div'); EL.id = 'gMsg'; EL.hidden = true; EL.innerHTML = '<div class="ph"></div>'; document.body.appendChild(EL); EL.addEventListener('click', function (e) { if (e.target === EL) close(); }); }
     if (!st()) return; render(); EL.hidden = false; if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
@@ -126,7 +155,7 @@
   function close() { if (EL) EL.hidden = true; open = null; if (busyOn && BC.game && BC.game.busy) { BC.game.busy(-1); busyOn = false; } }
   function badge() { if (!BTN) return; var ms = st(), u = ms ? ms.log.filter(function (e) { return !e.me && !e.seen; }).length : 0; var b = BTN.querySelector('.bd'); if (u) { if (!b) { b = document.createElement('span'); b.className = 'bd'; BTN.appendChild(b); } b.textContent = u; } else if (b) b.remove(); }
   function addBtn() { var col = document.getElementById('gBtns'); if (!col) return false; if (document.getElementById('gMsgBtn')) { BTN = document.getElementById('gMsgBtn'); return true; } css();
-    BTN = document.createElement('button'); BTN.id = 'gMsgBtn'; BTN.textContent = '📱 Messages'; BTN.title = 'Messages (N)'; BTN.onclick = function () { show(); };
+    BTN = document.createElement('button'); BTN.id = 'gMsgBtn'; BTN.textContent = '📱 Phone'; BTN.title = 'Phone - messages and contacts (N)'; BTN.onclick = function () { show(); };
     var set = document.getElementById('gSetBtn'); if (set && set.nextSibling) col.insertBefore(BTN, set.nextSibling); else col.appendChild(BTN); badge(); return true; }
   window.addEventListener('keydown', function (e) { var tg = e.target && e.target.tagName; if (/INPUT|TEXTAREA|SELECT/.test(tg || '')) return; if (e.code === 'KeyN' && !e.repeat && BC.gameOn && G()) { if (EL && !EL.hidden) close(); else if (!(BC.uiBusy && BC.uiBusy())) show(); } });
 

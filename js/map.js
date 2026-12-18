@@ -116,7 +116,7 @@
     if (Ls.some(function (L) { return Math.abs(me.y - L.y) < 2.2; })) { var m = P(me.x, me.z);
       g.save(); g.translate(m[0], m[1]); g.rotate(-me.yaw); g.fillStyle = '#ffd23f'; g.strokeStyle = '#1b1b1b'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath(); g.stroke(); g.fill(); g.restore();
       LB.push([m[0], m[1] + 18, 'You', 1000, '#ffd23f', '700 11px system-ui,sans-serif', null]); }
-    var gd = BC.game && BC.game.guiding && BC.game.guiding(); if (gd) { var sp = BC.deptSpot(gd, Ls.length ? Ls[0].y : 0); if (sp) { var q = P(sp.x, sp.z); g.beginPath(); g.arc(q[0], q[1], 9, 0, 6.283); g.lineWidth = 3; g.strokeStyle = '#ffd166'; g.stroke(); } }
+    var gd = BC.game && BC.game.guiding && BC.game.guiding(); if (gd) { var gp = /^p:/.test(gd) && BC.game.npcList ? BC.game.npcList().filter(function (n) { return n.id === gd.slice(2); })[0] : null, sp = gp ? { x: gp.x, z: gp.z } : BC.deptSpot(gd, Ls.length ? Ls[0].y : 0); if (sp) {   /* (v378: or the person you are being guided to) */ var q = P(sp.x, sp.z); g.beginPath(); g.arc(q[0], q[1], 9, 0, 6.283); g.lineWidth = 3; g.strokeStyle = '#ffd166'; g.stroke(); } }
     placeLabels(g, LB, Wd, Hd); legend();
   }
   // labels in order of importance; one that would overlap one already down is left out (zoom in to see it)

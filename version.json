@@ -1,9 +1,9 @@
 {
- "version": "v377",
+ "version": "v378",
  "date": "2026-12-18",
  "notes": [
-  "Mr Gallagher (formerly Business Studies) is now the careers teacher, in the Careers Suite in Portora House, talking about digital careers and your digital footprint",
-  "His story quest is now The Careers Portal: NullSec cracked the careers portal password, and you make him one that would take a million years to brute-force",
-  "The physics teacher is just Mr Gallagher too"
+  "Your phone has Contacts: every teacher in the school by surname - their subject, their room and which floor - with a search box for a name, subject or room",
+  "Tap 🧭 Find beside a teacher and the guide arrow leads you to them: along the corridors to their department, up or down the stairs, then straight to them - it switches off when you reach them, and the map marks where they are",
+  "The 📱 button is now Phone (messages and contacts); N still opens it"
  ]
 }

@@ -939,13 +939,23 @@
   // (v234) the guide: a department chosen at a sign or on the map - the arrow follows the corridors and the stairs there
   //  (BC.wayNext: the walking-distance fields of js/wayfind.js), and lets go when you arrive
   var GW = null;
-  function guideDept() { return G && G.guide && BC.deptById ? BC.deptById(G.guide) : null; }
-  function guideStep() { var D = guideDept(); if (!D) { GW = null; return null; }
+  // (v378) or a person - 'p:<id>', chosen from the phone's Contacts: along the corridors to their department, then straight to them,
+  //  with the stairs called out when they are on another storey; it lets go when you are standing with them
+  function guidePerson() { return G && G.guide && /^p:/.test(G.guide) ? npc(G.guide.slice(2)) : null; }
+  function guideDept() { var P = guidePerson(); if (P) { var zp = BC.zoneAt ? BC.zoneAt(P.x, P.y, P.z) : null, dp = zp && zp.dept; return { id: G.guide, name: P.name, col: dp ? dp.col : '#0f9fa8', person: P, dept: dp }; }
+    return G && G.guide && BC.deptById ? BC.deptById(G.guide) : null; }
+  function guideStep() { var D = guideDept(); if (!D) { if (G && G.guide && /^p:/.test(G.guide)) G.guide = null; GW = null; return null; }
+    if (D.person) { var P = D.person, dh = Math.hypot(P.x - me.x, P.z - me.z), dy = P.y - me.y;
+      if (dh < 2.6 && Math.abs(dy) < 1.6) { G.guide = null; GW = null; save(); toast('📍 <b>You’ve found ' + esc(P.name) + '</b><small>' + esc(P.role || '') + ' · walk up and talk to them.</small>', 3200); sfx('ach'); return null; }
+      var wp = D.dept && BC.wayNext ? BC.wayNext(me.x, me.y, me.z, D.dept.id) : null;
+      if (wp && !wp.arrived && dh > 6) { wp.D = D; GW = wp; return wp; }
+      GW = { x: P.x, y: P.y, z: P.z, d: Math.hypot(dh, dy), straight: true, D: D, stairs: Math.abs(dy) > 2, up: dy > 0 }; return GW; }
     var w = BC.wayNext ? BC.wayNext(me.x, me.y, me.z, D.id) : null;
     if (w && w.arrived) { G.guide = null; GW = null; save(); toast('📍 <b>You’ve reached ' + esc(D.name) + '</b><small>The guide has switched off. Pick another place at any sign.</small>', 3200); sfx('ach'); return null; }
     if (!w) { var sp = BC.deptSpot(D.id, me.y); GW = sp ? { x: sp.x, y: sp.y, z: sp.z, d: Math.hypot(sp.x - me.x, sp.z - me.z), straight: true, D: D } : null; return GW; }
     w.D = D; GW = w; return w; }
   function setGuide(id) { if (!G) return; G.guide = id || null; save(); GW = null; hudT = 0; var D = guideDept();
+    if (D && D.person) { toast('🧭 Guiding you to <b>' + esc(D.name) + '</b><small>' + esc((D.person.role || '') + ' · ' + (D.person.room || '')) + ' · follow the arrow at the top.</small>', 3400); return; }
     if (D) toast('🧭 Guiding you to <b>' + esc(D.name) + '</b><small>Follow the arrow at the top - it keeps to the corridors and the stairs.</small>', 3400); }
   function target() { if (!G) return null; if (RACE) { var rg = RACE.rings[RACE.i]; if (rg) return [rg.x, rg.gy, rg.z]; } if (G.guide) { var gw = guideStep(); if (gw) return [gw.x, gw.y, gw.z]; } var tz = trackedZone(); if (tz) return [tz.cx, W.groundAt(tz.cx, tz.cz), tz.cz]; return targetOf(tracked()); }
   function pendingAll(id) { if (!G) return []; return activeQuests().filter(function (Q) { var s = stepOf(Q); return s && s.npc === id; }); }
@@ -1073,7 +1083,7 @@
     var room = BC.roomAt ? BC.roomAt(q[0], q[2], q[1]) : null, p = spotNear(q[0], q[1], q[2], q[0], q[1], room, 3.5, 0.3) || spotNear(q[0], q[1], q[2], q[0], q[1], null, 5, 0.3);
     if (!p) return null; var best = 0, ry = 0;   // (facing the most open way across the room - towards its middle and its door - not the wall behind)
     for (var k = 0; k < 16; k++) { var a = k / 16 * 6.283, d = 0.4; while (d < 5 && !wallBetween(p[0], p[2], p[0] + Math.sin(a) * d, p[2] + Math.cos(a) * d, p[1] + 1.2)) d += 0.3; if (d > best) { best = d; ry = a; } }
-    return { p: take(p), ry: ry, room: 'Portora House', inside: true }; }
+    return { p: take(p), ry: ry, room: q[3] ? 'Portora House · ' + q[3] : 'Portora House', inside: true }; }
   function outside(x, z) { return { p: take([x, floorAt(x, z, W.groundAt(x, z) + 1.5), z]), ry: 0, room: '', inside: false }; }
   function placeStory() {
     // where the story's places are in the real school
