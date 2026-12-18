@@ -2016,7 +2016,7 @@
         for (var i = 0; i <= n; i++) { var s = s0 + (s1 - s0) * i / n, t = t0 + (t1 - t0) * i / n; if (gapAt && Math.abs(i / n - gapAt) < 0.05) continue; var q = spP(s, t); B.add(P.box(), M4.trs(q[0], h / 2, q[1], 0, 0.08, h, 0.08), FEN, MT.metal); }
         var segs = gapAt ? [[0, gapAt - 0.04], [gapAt + 0.04, 1]] : [[0, 1]];
         segs.forEach(function (g) { var a0 = [s0 + (s1 - s0) * g[0], t0 + (t1 - t0) * g[0]], a1 = [s0 + (s1 - s0) * g[1], t0 + (t1 - t0) * g[1]], LL = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]), q = spP((a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2), a = ANG - Math.atan2(a1[1] - a0[1], a1[0] - a0[0]);
-          G.add(P.box(), M4.trs(q[0], h / 2, q[1], a, LL, h, 0.02), hex('#b9cdbf'), MT.glass); [0.05, h - 0.05].forEach(function (ry) { B.add(P.box(), M4.trs(q[0], ry, q[1], a, LL, 0.06, 0.06), FEN, MT.metal); });
+          G.add(P.box(), M4.trs(q[0], h / 2, q[1], a, LL, h, 0.02), FEN, MT.mesh || MT.glass);   // (v356: weldmesh you can see through, not a green glass sheet) [0.05, h - 0.05].forEach(function (ry) { B.add(P.box(), M4.trs(q[0], ry, q[1], a, LL, 0.06, 0.06), FEN, MT.metal); });
           cols.add(q[0], q[1], LL / 2, 0.06, a, -0.5, h, 1); }); }
       // the 3G pitch
       slab(0, 0, SP_W, SP_L, 0.075, TURF, MT.grass);

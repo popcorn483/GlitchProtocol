@@ -135,7 +135,7 @@
   // Materials (procedural textures in the shader):
   // 0 painted/plastic 1 grass 2 asphalt 3 paving 4 brick 5 plaster 6 wood 7 sand 8 water 9 metal
   // 10 glass 11 roof tiles 12 rock 13 foliage 14 bark 15 dark glossy tiles 16 concrete
-  var MAT = { toy: 28, toyMetal: 29, stone: 27, chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 , veneer: 30, fabric: 31, steel: 32, plastic: 33, ceramic: 34, mirror: 35, print: 36, laminate: 37, screen: 38, model: 39 };   // (v330: 36-38 read a picture from an atlas - js/classroom.js)
+  var MAT = { toy: 28, toyMetal: 29, stone: 27, chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 , veneer: 30, fabric: 31, steel: 32, plastic: 33, ceramic: 34, mirror: 35, print: 36, laminate: 37, screen: 38, model: 39, mesh: 40 };   // (v330: 36-38 read a picture from an atlas - js/classroom.js)
   // (v215: a builder's vertices kept in growable Float32Arrays, not plain arrays pushed one number at a time - the school's ten million
   //  corners went in four times faster, in half the memory, and go to the graphics card as they are. GA.push still takes any
   //  number of values, for the few places that add their own triangles)
@@ -434,6 +434,7 @@
     '  float fwv = FWU(uv);',   // world units covered by one pixel: fine patterns fade out before they can shimmer
     '  float lodF = smoothstep(0.035, 0.12, fwv), lodM = smoothstep(0.09, 0.3, fwv);',
     '  vec3 flat0 = toLin(vC.rgb * uTint.rgb);',
+    '  float wcov = 1.0;',   // (v356: how much of a wire mesh fence's panel is wire, here)
     '  float spec = 0.12; float shin = 24.0; float refl = 0.0; float ao = 1.0; float wrap = 0.0; vec3 emis = vec3(0.0); float tl = 0.0; float inF = 0.0; float eM = 0.0;',
     '  if (m == 24.0) { vec3 lc = uLandOn > 0.5 ? texture2D(uLand, (p.xz - uLandR.xy) * uLandR.zw).rgb : vC.rgb;',   // the country round about: its ground's colour from the aerial photograph (data/land.jpg)
     '    float gq = smoothstep(-0.02, 0.035, lc.g - max(lc.r, lc.b)); base = toLin(lc * uTint.rgb) * vec3(1.06, 1.04, 1.06); flat0 = base; m = gq > 0.45 ? 1.0 : 2.0; }',
@@ -579,6 +580,12 @@
     '      vec3 room = mix(vec3(0.72, 0.7, 0.66), rc2 * dk, bl);',
     '      base = mix(base, room * 0.07, 0.85); rmE = mix(vec3(0.9, 0.85, 0.75), room * (rd.y > 0.0 && tt == ty ? 1.6 : 1.0) * dk, bl) * 1.4; }',
     '    emis += uNight * lit * vec3(1.0, 0.82, 0.55) * 0.9 * rmE;',
+    '  } else if (m == 40.0) {', // (v356) a weldmesh fence panel: upright wires every 50 mm, paired cross wires every 200 mm - see-through between them;
+    //  each wire's share of the pixel worked out, so far off the panel fades to an even green haze rather than shimmering
+    '    vec2 wq = vec2(uvW.x, p.y); vec2 cc = vec2(0.05, 0.2), rr = vec2(0.0025, 0.0045); vec2 aa = max(vec2(FWU(wq.x), FWU(wq.y)), vec2(1e-5));',
+    '    vec2 dd = abs(fract(wq / cc + 0.5) - 0.5) * cc, cv = 1.0 - smoothstep(rr - aa, rr + aa, dd), av = min(vec2(0.9), rr * 2.0 / cc / max(abs(dot(normalize(uCam - p), n)), 0.22));',
+    '    cv = mix(cv, av, smoothstep(0.12, 0.35, aa / cc)); wcov = 1.0 - (1.0 - cv.x) * (1.0 - cv.y);',
+    '    spec = 0.35; shin = 30.0; refl = 0.0; wrap = 0.2;',
     '  } else if (m == 11.0 && n.y > 0.985) {', // (v258) a flat roof: a grey single-ply membrane, its laps every 1.5 m, faint weathering - not tiles
     '    float lw = smoothstep(0.012, 0.035, fwv), lp = fract(p.x / 1.5);',
     '    base *= (0.93 + 0.07*mix(n2(uv*0.6), 0.5, lw)) * (1.0 - 0.07*smoothstep(0.6, 0.85, fbm(uv*0.12))) * mix(mix(0.9, 1.0, smoothstep(0.0, 0.015, lp)*smoothstep(1.0, 0.985, lp)), 0.98, lw);',
@@ -819,7 +826,7 @@
     '  col = mix(col, fogc, f*f*(3.0-2.0*f));',
     '  vec3 rh = col * (1.0 + col / 4.0) / (1.0 + col); rh = mix(rh, vec3(dot(rh, vec3(0.333))), smoothstep(0.75, 1.0, dot(rh, vec3(0.333))) * 0.35);',   // (the toon curve, its brightest highlights eased towards white rather than clipping)
     '  col = mix(aces(col * 0.92), rh * 1.02, uToon * 0.8);',
-    '  float oa = m == 10.0 && uTint.a < 0.99 ? clamp(uTint.a + 0.22 + 0.5*fres, 0.0, 0.92) : uTint.a;',   // (glazing: the sky more and more opaque in it towards a glancing angle)
+    '  float oa = m == 40.0 ? wcov : m == 10.0 && uTint.a < 0.99 ? clamp(uTint.a + 0.22 + 0.5*fres, 0.0, 0.92) : uTint.a;',   // (glazing: the sky more and more opaque in it towards a glancing angle)
     '  gl_FragColor = vec4(sqrt(col), oa);',
     '}'
   ].join('\n');
