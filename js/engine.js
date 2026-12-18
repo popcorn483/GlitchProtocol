@@ -748,7 +748,12 @@
     '  if (abs(n.y) < 0.5 && m != 8.0) ao *= mix(0.62, 1.0, smoothstep(0.0, 1.4, p.y + 0.02));',
     '  vec3 v = normalize(uCam - vW);',
     '  float sh = m == 10.0 ? mix(shadow(n), 1.0, 0.65) : shadow(n);',
-    '  sh = mix(sh, smoothstep(0.42, 0.62, sh), uToon * (m == 10.0 ? 0.0 : 1.0));',   // (cartoon: shadows clean-edged, no speckled light leaking indoors)   // thin glass panes: no self-shadow stripes
+    '  sh = mix(sh, smoothstep(0.42, 0.62, sh), uToon * (m == 10.0 ? 0.0 : 1.0));',
+    // (v350) the clouds' shadows: big soft patches sweeping over the grounds with the wind - the cloud layer taken 1.2 km up, the sun's
+    //  ray from each point followed up to it; three octaves of plain noise are enough for shapes this broad
+    '  if (uReal > 0.0 && uSun.y > 0.05) { vec2 cq = (p.xz + uSun.xz * (1200.0 - p.y) / uSun.y) / 1200.0 * 1.6 + vec2(uTime*0.012, uTime*0.004);',
+    '    float ccr = (n2(cq * 1.7) * 0.55 + n2(cq * 3.9 + 4.0) * 0.3 + n2(cq * 9.1 + 9.0) * 0.15) * 1.18;',
+    '    sh *= 1.0 - 0.72 * smoothstep(0.5 - uCloud * 0.25, 0.85, ccr) * uReal; }',   // (cartoon: shadows clean-edged, no speckled light leaking indoors)   // thin glass panes: no self-shadow stripes
     '  float d = max((dot(n, uSun) + wrap) / (1.0 + wrap), 0.0);',
     '  float hemi = n.y*0.5+0.5;',
     '  vec3 amb = mix(uGround, uSky, hemi) * ao;',
