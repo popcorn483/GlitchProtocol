@@ -578,7 +578,7 @@
     '    vec2 q = p.xz; float t = uTime;',
     '    vec2 d1 = vec2(0.82, 0.57), d2 = vec2(-0.45, 0.89), d3 = vec2(0.17, -0.98), d4 = vec2(-0.93, -0.36);',
     '    float k1 = dot(q, d1)*0.42 + t*1.1, k2 = dot(q, d2)*0.63 - t*1.4, k3 = dot(q, d3)*1.3 + t*2.1, k4 = dot(q, d4)*2.2 - t*2.7;',
-    '    vec2 sl = d1*cos(k1)*0.42*0.10 + d2*cos(k2)*0.63*0.07 + d3*cos(k3)*1.3*0.025 + d4*cos(k4)*2.2*0.012;',
+    '    vec2 sl = d1*cos(k1)*0.42*0.055 + d2*cos(k2)*0.63*0.04 + d3*cos(k3)*1.3*0.022 + d4*cos(k4)*2.2*0.012;',   // (v366: gentler swells - a lough on a still day, not a sea)
     '    float ff = 1.0 - smoothstep(30.0, 160.0, length(uCam - vW));',   // (the small ripples fade into the distance: no shimmer)
     '    n = normalize(vec3(-sl.x * (0.5 + 0.5*ff), 1.0, -sl.y * (0.5 + 0.5*ff)));',
     '    base = toLin(vec3(0.05, 0.11, 0.12)) * (0.9 + 0.2*n2(q*0.05));',
@@ -854,6 +854,11 @@
     '    float az = atan(r.z, r.x);',
     '    float sky = smoothstep(0.02 + 0.16*n2(vec2(az*9.0, 1.0)) * (0.6 + 0.4*n2(vec2(az*31.0, 3.0))), 0.25, r.y);',   // a skyline of trees and buildings
     '    rc = mix(mix(uGround*0.35, vec3(0.05,0.07,0.05), smoothstep(-0.05, 0.05, r.y)), rc, sky);',
+    '    if (m == 8.0) { vec3 rw = reflect(-v, normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.82))); float aw = atan(rw.z, rw.x);',   // (v366) the lough mirrors its wooded banks: a band of dark trees along the water's far edge,
+    '      float th2 = 0.045 + 0.07 * n2(vec2(aw * 5.0, 2.0)) + 0.035 * n2(vec2(aw * 19.0, 5.0)) + 0.014 * n2(vec2(aw * 61.0, 9.0));',   //  its top ragged with crowns, streaked up and down by the ripples
+    '      float tb = 1.0 - smoothstep(th2 - 0.008, th2 + 0.014, rw.y + (r.y - rw.y) * 0.2);',
+    '      vec3 tcol = mix(vec3(0.03, 0.045, 0.026), vec3(0.075, 0.115, 0.05) * (0.75 + 0.5 * n2(vec2(aw * 40.0, rw.y * 30.0))), smoothstep(th2 * 0.2, th2 * 0.9, rw.y)) * (1.0 - 0.8 * uNight);',
+    '      rc = mix(rc, tcol, tb * 0.92); }',
     '    if (inF > 0.5 && r.y > 0.04) { float hsF = mod(p.y + 0.2, 4.15) - 0.2, tc = (3.9 - hsF) / r.y; vec2 tt = rotQ(p.xz + r.xz * tc) / 0.6, ff = fract(tt), pm2 = mod(floor(tt), vec2(4.0, 3.0));',
     '      float bl = clamp(0.12 + tc * 0.025, 0.12, 0.45), ld = (pm2.x < 0.5 && pm2.y < 1.5) ? smoothstep(0.0, bl, ff.x) * smoothstep(1.0, 1.0 - bl, ff.x) * smoothstep(0.0, bl, ff.y) * smoothstep(1.0, 1.0 - bl, ff.y) : 0.0;',
     '      rc = mix(vec3(0.4, 0.4, 0.41), vec3(1.55, 1.52, 1.46), ld) * mix(1.0, 0.6, smoothstep(6.0, 30.0, tc)); }',   // (the ceiling tiles grey, its LED panels bright; softer and dimmer the further the reflection travels)
