@@ -100,7 +100,7 @@
     '#gMsg .tb{display:flex;gap:6px;padding:8px 12px;background:#121b27;border-bottom:1px solid rgba(255,255,255,.08)}#gMsg .tb button{flex:1;background:#1a2636}#gMsg .tb button.on{background:#2b6cb0;border-color:#5a9be0}' +
     '#gMsg .sr{padding:8px 12px;background:#0e1520}#gMsg .sr input{width:100%;box-sizing:border-box;font:inherit;color:#fff;background:#1a2636;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:8px 10px}' +
     '#gMsg .ct{display:flex;gap:10px;align-items:center;padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.06)}#gMsg .ct .nm{font-weight:700}#gMsg .ct .sb{color:#cfe0f1;font-size:12.5px}#gMsg .ct .wh{color:#8aa0b6;font-size:11.5px}' +
-    '#gMsg .ct button{margin-left:auto;flex:none;background:#1d6b4f;border-color:#39c48a;white-space:nowrap}#gMsg .ct button.st{background:#6b2a1d;border-color:#e0704f}#gMsg .ct .av{font-size:17px}#gMsg .ct.hl{background:#14263a}' +
+    '#gMsg .ct button{margin-left:auto;flex:none;background:#1d6b4f;border-color:#39c48a;white-space:nowrap}#gMsg .ct button.st{background:#6b2a1d;border-color:#e0704f}#gMsg .ct .av{font-size:17px}#gMsg .ct .so{margin-left:auto;flex:none;text-align:center;color:#ffcf6b;font-size:12px;line-height:1.25}#gMsg .ct .so small{color:#9fb3c8;font-size:10.5px}#gMsg .ct.hl{background:#14263a}' +
     '#gMsg .none{padding:30px 18px;color:#9fb3c8;text-align:center}#gMsgBtn .bd{background:#ff4757;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px}'; document.head.appendChild(s); }
   function threads() { var ms = st(); if (!ms) return []; var by = {}; ms.log.forEach(function (e, i) { var t = by[e.c] || (by[e.c] = { c: e.c, last: null, n: 0, i: 0 }); t.last = e; t.i = i; }); return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.i - a.i; }); }
   function when(t) { var n = now(); var d = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][t[0] % 5]; return (t[0] === n.d ? '' : d + ' ') + (BC.day ? BC.day.hm(t[1]) : ''); }
@@ -147,7 +147,7 @@
       var away = BC.game.npcVisible && !BC.game.npcVisible(n);
       return '<div class="ct' + (on ? ' hl' : '') + '" data-s="' + esc((n.name + ' ' + (n.role || '') + ' ' + room + ' ' + (D ? D.name : '')).toLowerCase()) + '"><div class="av" style="' + (D ? 'background:' + D.col : '') + '">' + subjIcon(n.role) + '</div>' +
         '<div style="min-width:0"><div class="nm">' + esc(n.name) + '</div><div class="sb">' + esc(n.role || '') + '</div><div class="wh">📍 ' + esc(room + (fl && !/Portora/.test(room) ? ' · ' + fl : '')) + (away ? ' · ⚠️ area infected' : '') + '</div></div>' +
-        '<button data-f="' + esc(n.id) + '"' + (on ? ' class="st"' : '') + '>' + (on ? '✋ Stop' : '🧭 Find') + '</button></div>'; }).join('') + '</div>';
+        (BC.game.staffOnly && BC.game.staffOnly(n) ? '<span class="so" title="A staff area - out of bounds to pupils">🔒 Staff area<br><small>Ask at Reception</small></span>' : '<button data-f="' + esc(n.id) + '"' + (on ? ' class="st"' : '') + '>' + (on ? '✋ Stop' : '🧭 Find') + '</button>') + '</div>'; }).join('') + '</div>';
   }
   function show() { css(); if (!EL) { EL = document.createElement('div'); EL.id = 'gMsg'; EL.hidden = true; EL.innerHTML = '<div class="ph"></div>'; document.body.appendChild(EL); EL.addEventListener('click', function (e) { if (e.target === EL) close(); }); }
     if (!st()) return; render(); EL.hidden = false; if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();

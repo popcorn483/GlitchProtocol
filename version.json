@@ -1,9 +1,8 @@
 {
- "version": "v378",
+ "version": "v379",
  "date": "2026-12-18",
  "notes": [
-  "Your phone has Contacts: every teacher in the school by surname - their subject, their room and which floor - with a search box for a name, subject or room",
-  "Tap 🧭 Find beside a teacher and the guide arrow leads you to them: along the corridors to their department, up or down the stairs, then straight to them - it switches off when you reach them, and the map marks where they are",
-  "The 📱 button is now Phone (messages and contacts); N still opens it"
+  "Contacts never guides you into a staff area: the senior team's offices in Portora House, the Interview Room and the resource rooms are out of bounds to pupils - those teachers show 🔒 Staff area · Ask at Reception instead of Find",
+  "Teachers added yesterday who stood in staff rooms now teach in their department's classrooms: Mr Finlay (Chemistry), Mr Gallagher (Physics), Miss Johnston (Maths), Mr McMahon (History), Mrs O'Neill (Languages), Mr McCain (Sports Hall), Miss McCabe (Learning Support Classroom) and Mrs Melarkey (Stage)"
  ]
 }
