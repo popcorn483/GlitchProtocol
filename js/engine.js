@@ -491,6 +491,11 @@
     '    if ((m == 4.0 || m == 18.0 || m == 19.0) && abs(n.y) < 0.6) { base *= 1.0 - (m == 19.0 ? 0.14 : 0.18)*smoothstep(0.45, 0.85, fbm(vec2(uvW.x*0.5, uvW.y*0.05))) * smoothstep(3.0, 0.0, fract(p.y/5.4)*5.4 - 0.2); }',   // rain run-off below the sills (v362: on render and sandstone too)
     '    if (m == 21.0) { vec2 ct = floor(uv / 0.5); base *= 1.0 + (mod(ct.x + ct.y, 2.0) - 0.5) * 0.07 * (1.0 - lodM); }',   // carpet tiles laid with their pile turned each to each
     '    if (m == 3.0 || m == 2.0) { spec *= 1.4; }',
+    '    if (m == 14.0 && vC.r > 0.72) { base = mix(base, toLin(vC.rgb) * uTint.rgb * (0.9 + 0.1 * pdq.r), 0.72); n = normalize(mix(n, vN, 0.6)); }',   // (v365: a birch - its smooth white bark, little of the furrowed photograph)
+    '    if (m == 14.0) {',
+    '    if (vC.r > 0.72) { float bA = atan(n.z, n.x), le = step(0.74, n2(vec2(bA * 3.0, p.y * 26.0))) * step(0.45, n2(vec2(bA * 11.0, p.y * 2.5))), dp = smoothstep(0.62, 0.74, fbm(vec2(bA * 1.6, p.y * 0.9) + 3.1));',   // (v365) a birch's bark: dark lenticels in short level dashes, black rough patches here and there
+    '      base *= (1.0 - 0.7 * le * (1.0 - lodF)) * (1.0 - 0.82 * dp); spec = 0.08; }',
+    '    }',
     '    if (m == 27.0 || m == 12.0) { float mo = smoothstep(0.35, 0.9, n.y) * smoothstep(0.45, 0.75, fbm(p.xz * 1.7 + p.y)); base = mix(base, base * vec3(0.55, 0.72, 0.42), mo * 0.7); }',   // (moss and lichen on the stones' tops)
     '  } else',
     '#endif',
@@ -696,7 +701,9 @@
     '    base = c; flat0 = c; spec = 0.07; shin = 9.0;',
     '  } else if (m == 14.0) {', // bark
     '    float ba = atan(n.z, n.x); float fur = n2(vec2(ba*7.0, p.y*1.1))*0.6 + n2(vec2(ba*26.0, p.y*5.0))*0.4;',   // (bark: deep vertical furrows and plates, greener on the shaded side)
-    '    base *= 0.45 + 0.75*fur; base = mix(base, base*vec3(0.75, 0.95, 0.6), smoothstep(0.2, -0.6, n.x*uSun.x + n.z*uSun.z)*0.45); flat0 = base; spec = 0.04;',
+    '    base *= vC.r > 0.72 ? 0.9 + 0.15*fur : 0.45 + 0.75*fur; base = mix(base, base*vec3(0.75, 0.95, 0.6), smoothstep(0.2, -0.6, n.x*uSun.x + n.z*uSun.z)*0.45); flat0 = base; spec = 0.04;',
+    '    if (vC.r > 0.72) { float bA = atan(n.z, n.x), le = step(0.74, n2(vec2(bA * 3.0, p.y * 26.0))) * step(0.45, n2(vec2(bA * 11.0, p.y * 2.5))), dp = smoothstep(0.62, 0.74, fbm(vec2(bA * 1.6, p.y * 0.9) + 3.1));',   // (v365) a birch's bark: dark lenticels in short level dashes, black rough patches here and there
+    '      base *= (1.0 - 0.7 * le * (1.0 - lodF)) * (1.0 - 0.82 * dp); spec = 0.08; }',
     // (v269) the furniture's own materials
     '  } else if (m == 30.0) {', // veneer and laminate (desk, table and cabinet tops): one long sheet - a fine straight grain with a gentle figure, under a satin lacquer
     '    vec2 w = abs(n.y) > 0.6 ? uvH : uvW.yx; float fig = fbm(vec2(w.x*0.45, w.y*3.0));',   // (on an upright face - a door, a cabinet side - the grain runs up it)

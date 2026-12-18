@@ -100,7 +100,7 @@
     //  deep inside so the middle of the crown is not see-through; the clumps vary in green - some yellower in the sun, some bluer
     //  in the shade - and gaps between them show branches and sky
     var CS = [sp.card * (sp.H > 3 ? 0.82 : 1), sp.card * 1.7, sp.card * 3.2][lod], LC = [sp.H > 3 ? 1.45 : 1.3, 1 / 2.9, 1 / 10.24][lod], lev = lod;   // (the bushes - thousands of them - keep their leaf count)
-    var ND = !!sp.needle, sunTop = hx(ND ? '#6f8a5a' : '#8a9e55'), g0 = ND ? NGREENS[(seed * 7) % NGREENS.length] : GREENS[(seed * 7) % GREENS.length], gBlue = hx(ND ? '#2b4636' : '#3d5a3a'), gYel = hx(ND ? '#4f6a3e' : '#6f8a3c');
+    var ND = !!sp.needle, sunTop = hx(ND ? '#6f8a5a' : '#8a9e55'), g0 = ND ? NGREENS[(seed * 7) % NGREENS.length] : sp.pale ? hx('#6a8a3e') : GREENS[(seed * 7) % GREENS.length], gBlue = hx(ND ? '#2b4636' : '#3d5a3a'), gYel = hx(ND ? '#4f6a3e' : '#6f8a3c');
     var BUSH = sp.H <= 3;   // (a bush keeps its dense leafy shell over a dark core - its leaves all on the outside)
     if (BUSH && lod === 2) blob(M, S.C, S.CRX * 0.8, mul(g0, 0.78), 5, 3);
     if (BUSH && lod < 2) for (var bi = 0, bn = lod === 0 ? 44 : 16; bi < bn; bi++) {   // (v265: up close the bush is leaves right through - shaded leaves filling its middle, not a smooth green ball)
@@ -194,9 +194,13 @@
     // (v364) the evergreens: a spruce (a cone of whorled branches - built by buildCon) and a Scots pine (a tall bare stem, its crown of
     //  needle sprays high up, flat-topped)
     spruce: { H: 16, con: true, needle: true, cb: 0.08, cy: 0.54, rx: 0.27, ry: 0.46, rT: 0.02, card: 1.25, bark: '#4f4038' },
+    // (v365) and two more broadleaves: a beech (a broad, spreading dome on heavy low limbs) and a birch (slender, white-barked, its
+    //  crown light and narrow, a paler green)
+    beech: { H: 14, cy: 0.56, rx: 0.52, ry: 0.33, fork: 0.24, rT: 0.03, limbs: 7, el: 0.38, br: 3, leader: false, card: 1.0, clr: 0.13, dens: 30, bark: '#7d7a72' },
+    birch: { H: 12, cy: 0.6, rx: 0.19, ry: 0.38, fork: 0.24, rT: 0.017, limbs: 6, el: 0.85, br: 3, leader: true, card: 0.8, clr: 0.11, dens: 26, bark: '#d9d5cc', pale: true },
     pine:  { H: 15, needle: true, cy: 0.8, rx: 0.27, ry: 0.15, fork: 0.66, rT: 0.024, limbs: 5, el: 0.35, br: 3, leader: false, card: 0.8, clr: 0.13, dens: 30, bark: '#7a5a44' }
   };
-  var KINDS = [['broad', 11], ['broad', 23], ['oval', 5], ['oval', 19], ['young', 3], ['young', 29], ['spruce', 37], ['spruce', 52], ['pine', 43]];
+  var KINDS = [['broad', 11], ['broad', 23], ['oval', 5], ['oval', 19], ['young', 3], ['young', 29], ['spruce', 37], ['spruce', 52], ['pine', 43], ['beech', 61], ['birch', 67]];
 
   // ---- the forest: meshes uploaded once, every tree drawn where it stands ----
   BC.Trees = function (R) {
