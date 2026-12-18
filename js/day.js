@@ -75,6 +75,9 @@
     e.ground = tri(B.ground, [0.2, 0.15, 0.11], [0.05, 0.05, 0.075]);
     if (!B.real && me && W && W.inFoot && W.inFoot(me.x, me.z) && nt > 0) { e.sky = mix(e.sky, B.sky, nt * 0.75); e.ground = mix(e.ground, B.ground, nt * 0.75); }   // (indoors, in the art styles: the room lights)
     e.fogR = [B.fogR[0] * (1 - 0.45 * nt), B.fogR[1] * (1 - 0.5 * nt)];
+    // (v370) mist on the lough: thick at first light, burning off through the morning, gathering again after sunset and lying all night
+    var mm = lightMin(), ss = function (a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    e.mist = B.real && MODE !== 'day' ? Math.max(0.55 * (1 - ss(330, 420, mm)) + 0.75 * ss(330, 420, mm) * (1 - ss(540, 690, mm)), 0.6 * ss(1110, 1260, mm)) : 0;
   }
 
   // ---------------- the bell ----------------
