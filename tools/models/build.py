@@ -100,6 +100,9 @@ def build_prop(key, c, M, atlas):
     # (triangles only, each its own corners, so a texture that wraps can be shifted back into 0..1 triangle by triangle)
     T = idx.reshape(-1); P = pos[T]; Nn = nrm[T]; C = M.col[T]; UV = M.uv[T].copy(); IM = M.img[T]; CUT = M.cut[T]; PAINT = np.isin(M.part[T], c.get('paint', {}).get('parts', []))
     if c.get('opaque'): CUT = np.full_like(CUT, -1)   # (a see-through part - a water bottle - drawn solid)
+    if c.get('partcol'):   # (a part given a colour of its own - a car's windows, which the original draws as mirror chrome, as dark tinted glass)
+        C = C.copy(); PT = M.part[T]
+        for pi, hx in c['partcol'].items(): C[PT == int(pi), :3] = hexrgb(hx)
     nt = len(idx); uvt = UV.reshape(nt, 3, 2); sh = np.floor(uvt.min(1) + 1e-6); uvt -= sh[:, None, :]; UV = np.clip(uvt.reshape(-1, 2), 0, 1)
     out_uv = np.zeros((len(T), 2)); tex = IM >= 0
     for i in range(len(M.images)):

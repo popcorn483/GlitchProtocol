@@ -268,7 +268,10 @@
   },
   "credit": "\"2017 Allerauto Wolf\" by NNXST, CC BY 4.0",
   "url": "https://sketchfab.com/3d-models/2017-allerauto-wolf-interior-coming-soon-1f216b6075e34ec19b1a05a96add8f4d",
-  "opaque": true
+  "opaque": true,
+  "partcol": {
+   "1": "#1d242a"
+  }
  },
  "car_old": {
   "src": "models/src/1999_allerauto_wolf.glb",
@@ -439,6 +442,9 @@
    "red": "#8c1515",
    "silver": "#9ea5ac",
    "blue": "#1f3a8f"
+  },
+  "partcol": {
+   "1": "#1d242a"
   }
  },
  "car_hatchw_fl": {

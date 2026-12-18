@@ -36,7 +36,7 @@
     }
     // (v335) real cars where the free models are here (js/props.js): hatchbacks, saloons, SUVs, an older hatchback, the odd white van -
     //  each in one of the colours British cars mostly come in. Near you the model, further off the game's own lofted car in its colour
-    var PSC = BC.PROPSYS, CARK = [['car_hatch', ['white', 'silver', 'black', 'grey', 'blue', 'red'], 'hatch', 34], ['car_sedan', ['silver', 'black', 'white', 'blue'], 'saloon', 22],
+    var PSC = BC.PROPSYS, CARK = [['car_hatch', ['white', 'silver', 'black', 'grey', 'blue', 'red'], 'hatch', 34], ['car_sedan', ['blue', 'black'], 'saloon', 0],
       ['car_suv', ['grey', 'white', 'black', 'red'], 'saloon', 20], ['car_old', ['silver', 'red', 'white', 'green'], 'hatch', 10], ['van', [''], 'saloon', 6]].filter(function (k) { return PSC && PSC.has(k[0] + (k[1][0] ? '_' + k[1][0] : '')); }),
       CARHEX = { white: '#e8e8e5', silver: '#9ea5ac', black: '#141518', grey: '#4b5056', blue: '#1f3a8f', red: '#8c1515', green: '#22402f', '': '#eeeeec' }, CARW = CARK.reduce(function (a, k) { return a + k[3]; }, 0);
     function modelCar(x, z, ry) {
