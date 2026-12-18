@@ -447,7 +447,8 @@
     '  if (phK >= 0.0) {',
     '    vec2 tu = (m == 14.0 ? vec2(atan(n.z, n.x) * 0.3183 * phC.z, p.y) : uv) / phC.zw, gx = dFdx(tu), gy = dFdy(tu);',   // (bark wraps round the trunk, twice)
     '    if (m == 14.0) { vec2 tw = vec2(atan(-n.z, -n.x) * 0.3183, 0.0), wx = dFdx(tw), wy = dFdy(tw); if (abs(wx.x) < abs(gx.x)) gx.x = wx.x; if (abs(wy.x) < abs(gy.x)) gy.x = wy.x; }',   // (no seam where the angle wraps)
-    '    float lod = 0.5 * log2(max(max(dot(gx, gx), dot(gy, gy)) * PHS.x * PHS.x, 1e-8)), sc = exp2(min(0.0, PHS.y - lod));',
+    '    float gA = sqrt(max(dot(gx, gx), dot(gy, gy))), gB = sqrt(max(min(dot(gx, gx), dot(gy, gy)), 1e-12)), gE = gA / min(gA / gB, 8.0);',   // (v347: the level the 8x anisotropic filter really reads at - a road ahead keeps its grain far longer)
+    '    float lod = log2(max(gE * PHS.x, 1e-4)), sc = exp2(min(0.0, PHS.y - lod));',
     '    float pw = 1.0 - smoothstep(PHS.y - 0.6, PHS.y + 0.9, lod);',
     '    vec2 at = phC.xy + fract(tu) * PHS.zw; gx *= sc * PHS.zw; gy *= sc * PHS.zw;',
     '    vec3 pal = texture2DGradEXT(uPhA, at, gx, gy).rgb, pdq = texture2DGradEXT(uPhD, at, gx, gy).rgb;',

@@ -1,8 +1,7 @@
 {
- "version": "v346",
- "date": "2026-12-17",
+ "version": "v347",
+ "date": "2026-12-18",
  "notes": [
-  "Every mown lawn now shows mowing stripes, read from the grass map - not just the level lawns by the buildings",
-  "Long grass seen from afar is olive and tufted rather than lawn-green"
+  "Photo surfaces keep their grain much further along roads, paths and floors seen at a low angle (they now allow for the graphics card's anisotropic filtering)"
  ]
 }
