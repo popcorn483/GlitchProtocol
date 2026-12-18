@@ -1,7 +1,7 @@
 {
- "version": "v358",
+ "version": "v359",
  "date": "2026-12-18",
  "notes": [
-  "Clipped hedges are now covered in small packed leaves, each turned its own way to the light, with the dark inside of the hedge showing between them - not flat green boxes"
+  "Smoother on phones: the cloud shadows are now worked out once per corner of each surface instead of once per pixel (same look, about 15% faster in a test on a phone-sized screen)"
  ]
 }
