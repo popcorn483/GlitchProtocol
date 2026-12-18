@@ -56,7 +56,7 @@
     var c = ctx; if (!c) return; var now = c.currentTime;
     live.forEach(function (n) { try { if (n.gain) { n.gain.cancelScheduledValues(now); n.gain.setTargetAtTime(0, now, 0.012); } if (n.stop) n.stop(now + 0.06); } catch (e) {} }); live = []; until = 0;
   }
-  function on() { try { return localStorage.getItem('mbctf-voices') !== '0'; } catch (e) { return true; } }
+  function on() { return false; }   // (v381: the characters' voices are gone - no chatter, no device voices: the lines are read on screen)
   function speak(text, who) {
     stop(); if (!on()) return 0; var c = ac(); if (!c) return 0; var V = voice(who), S = syllables(text); if (!S.length) return 0; if (who && who.gain) V.vol *= who.gain;   // (v262: overheard chatter, quieter with distance)
     var t = c.currentTime + 0.05, dur = 1 / V.rate, n = S.length;
@@ -84,7 +84,7 @@
   var SS = window.speechSynthesis || null, POOL = null, CAST = {}, tok = 0, sayUntil = 0;
   var FEMN = /\b(sonia|libby|maisie|emily|hollie|abbi|bella|olivia|ethel|aria|ana|ava|emma|jenny|michelle|natasha|clara|neerja|molly|leah|luna|zira|hazel|susan|karen|moira|tessa|samantha|fiona|kate|serena|martha|victoria|allison|catherine|heera|nora|amy|ellie|isla|veena|yasmin|rosa|elsa|imani|ezinne|jane|nancy|sara|ashley|cora|elizabeth|monica|amber|anna|joanna|kendra|kimberly|salli|ivy|niamh|orla|aoife|siobhan|grace|female|woman)\b/i;
   var MALN = /\b(ryan|thomas|connor|conor|alfie|elliot|ethan|noah|oliver|guy|davis|tony|jason|brian|christopher|eric|roger|steffan|william|mitchell|liam|prabhat|luke|wayne|james|abeo|chilemba|elimu|david|george|mark|daniel|arthur|rishi|aaron|fred|alex|tom|gordon|lee|andrew|matthew|joey|justin|kevin|russell|brandon|ravi|sean|declan|patrick|kai|male|man)\b/i;
-  function style() { try { var v = localStorage.getItem('mbctf-voices'); return v === '0' ? 'off' : v === 'real' ? 'real' : 'cartoon'; } catch (e) { return 'cartoon'; } }   // (v281: the chatter by default - the device voices are there to choose)
+  function style() { return 'off'; try { var v = localStorage.getItem('mbctf-voices'); return v === '0' ? 'off' : v === 'real' ? 'real' : 'cartoon'; } catch (e) { return 'cartoon'; } }   // (v281: the chatter by default - the device voices are there to choose)
   function loadPool() {
     if (!SS) return null; var vs = []; try { vs = SS.getVoices() || []; } catch (e) {} if (!vs.length) return null;
     var P = { f: [], m: [], kid: [], any: [] };

@@ -71,12 +71,12 @@
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: function () { applyPerf(); addBtn(); } });
   // ---- the panel (v316): sections, and in each a row per setting ----
   var EL = null, TAB = 'gfx';
-  try { TAB = localStorage.getItem('mbctf-set-tab') || 'gfx'; } catch (e) { }
+  try { TAB = localStorage.getItem('mbctf-set-tab') || 'gfx'; } catch (e) { } if (TAB === 'snd') TAB = 'ctl';
   var ICON = { gfx: '<path d="M3 5h18v12H3z"/><path d="M8 21h8M12 17v4"/>', disp: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     hud: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h5"/>', snd: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
     ctl: '<rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r=".6"/><circle cx="18" cy="13" r=".6"/>',
     cred: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5a3.5 3.5 0 1 0 0 5"/>' };
-  var TABS = [['gfx', 'Graphics'], ['disp', 'Display'], ['hud', 'Interface'], ['snd', 'Audio'], ['ctl', 'Controls'], ['cred', 'Credits']];
+  var TABS = [['gfx', 'Graphics'], ['disp', 'Display'], ['hud', 'Interface'], ['ctl', 'Controls'], ['cred', 'Credits']];   // (v381: the Audio tab - its voices - is gone)
   var HUDN = { top: ['Top buttons', 'Run, first person, drone and map along the top.'], side: ['Journal and menu buttons', 'The buttons down the right-hand side.'],
     dir: ['Directions', 'The arrow and the marker to where you’re going.'], loc: ['Location', 'The room or area you’re in.'], stat: ['Level and XP', 'Your year group, level and progress.'],
     quest: ['Current job', 'The task you’re working on.'], cbt: ['Health and hotbar', 'Your health and your weapons.'], tags: ['Name tags', 'Names over people and places.'], subs: ['Subtitles', 'Lines on screen when people talk.'] };
@@ -103,13 +103,12 @@
         (rows.length ? rows.map(function (m) { return '<div>' + (m.url ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.credit) + '</a>' : esc(m.credit)) + '</div>'; }).join('') : '<div>Loading…</div>') + '</div>' +
         (BC.PHOTOS ? '<h4>Surfaces</h4><p class="hint">Brick, roofs, paving, tarmac, concrete and carpet from photo-scanned textures by ambientCG (CC0).</p><div class="cred">' + Object.keys(BC.PHOTOS.sets).map(function (k) { return '<div>' + esc(BC.PHOTOS.sets[k].src) + '</div>'; }).join('') + '</div>' : '') +
         '<p class="hint">CC BY 4.0: creativecommons.org/licenses/by/4.0 · CC0: no rights reserved.</p>'; }
-    if (TAB === 'snd') return '<h4>Voices</h4>' +
-      seg('Character voices', 'Chatter gives everyone a babble of their own; device voices read the lines aloud' + (BC.Babble && BC.Babble.count ? ' (' + BC.Babble.count() + ' on this device)' : '') + '.',
-        [['cartoon', 'Chatter'], ['real', 'Device voices'], ['off', 'Off']], BC.Babble && BC.Babble.style ? BC.Babble.style() : 'cartoon', 'voices');
     var acts = [['mapBtn', 'Open map'], ['gJBtn', 'Journal'], ['fs', 'Full screen'], ['gMenu', 'Main menu']].filter(function (a) { var e = document.getElementById(a[0]); return e && !(a[0] === 'fs' && e.hasAttribute('hidden')); });
     var keys = TOUCH ? [['Move', 'Left stick'], ['Look', 'Drag the right side'], ['Attack · talk · use', 'A'], ['Jump', 'B'], ['Run', '🏃'], ['Drone', '🚁, then ▲ ▼']]
-      : [['Move', 'W A S D'], ['Run', 'Shift'], ['Jump', 'Space'], ['Talk · use', 'E'], ['Attack', 'K Q'], ['Weapons', '1–6 Tab'], ['Armoury', 'B'], ['Drone', 'F'], ['First person', 'V'], ['Map', 'M'], ['Journal', 'J'], ['Messages', 'N'], ['Infected areas', 'I'], ['Settings', 'O'], ['Key hints', 'H']];
-    return '<h4>' + (TOUCH ? 'Touch controls' : 'Keyboard') + '</h4><div class="keys">' + keys.map(function (k) { return '<div><span>' + k[0] + '</span><span>' + (TOUCH ? '<kbd>' + k[1] + '</kbd>' : k[1].split(' ').map(function (q) { return '<kbd>' + q + '</kbd>'; }).join('')) + '</span></div>'; }).join('') + '</div>' +
+      : [['Move', 'W A S D'], ['Run', 'Shift'], ['Jump', 'Space'], ['Talk · use', 'E'], ['Attack', 'K Q'], ['Weapons', '1–6 Tab'], ['Armoury', 'B'], ['Drone', 'F'], ['First person', 'V'], ['Map', 'M'], ['Journal', 'J'], ['Phone', 'N'], ['Infected areas', 'I'], ['Settings', 'O'], ['Key hints', 'H']];
+    return (TOUCH ? '' : '<h4>Mouse</h4>' + seg('Pointer', 'Free: the pointer stays on screen - drag to look round, click to attack, and click any button or menu. Captured: it disappears and the mouse looks round (Alt or Esc brings it back; every menu frees it).',
+        [['free', 'Free pointer'], ['capture', 'Captured']], BC.mouseMode ? BC.mouseMode() : 'free', 'mouse')) +
+      '<h4>' + (TOUCH ? 'Touch controls' : 'Keyboard') + '</h4><div class="keys">' + keys.map(function (k) { return '<div><span>' + k[0] + '</span><span>' + (TOUCH ? '<kbd>' + k[1] + '</kbd>' : k[1].split(' ').map(function (q) { return '<kbd>' + q + '</kbd>'; }).join('')) + '</span></div>'; }).join('') + '</div>' +
       (acts.length ? '<h4>Shortcuts</h4><div class="acts">' + acts.map(function (a) { return '<button class="btn" data-act="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' : '');
   }
   function render() {
@@ -123,7 +122,7 @@
     EL.querySelectorAll('.seg').forEach(function (g) { var fn = g.getAttribute('data-seg'); g.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-v'), R = BC.replica && BC.replica.R;
       if (fn === 'cap') { S.cap = +v; if (BC.setCap) BC.setCap(S.cap); } else if (fn === 'q') { S.q = v; if (BC.setQuality) BC.setQuality(v); } else if (fn === 'far') { if (BC.setFar) BC.setFar(v); }
       else if (fn === 'tod') { if (BC.day) BC.day.setMode(v); }
-      else if (fn === 'voices') { if (BC.Babble) { BC.Babble.set(v); if (v !== 'off') BC.Babble.speak('Hello! This is how people sound now.', { id: 'sample', name: 'Mrs Sample', role: 'Teacher' }); } }
+      else if (fn === 'mouse') { if (BC.setMouse) BC.setMouse(v); }
       else if (fn === 'look') { if (R && R.setStyle) R.setStyle(+v); try { localStorage.setItem('mbctf-look', v); } catch (e) { } }
       save(); g.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; }); });
     var fp = EL.querySelector('[data-fps]'); if (fp) fp.onchange = function (e) { S.fps = e.target.checked ? 1 : 0; FP.hidden = !S.fps; save(); };
@@ -135,7 +134,7 @@
   function reset() { var R = BC.replica && BC.replica.R;
     S.cap = 0; S.q = 'auto'; S.fps = 0; HUD.forEach(function (h) { S.hud[h[0]] = h[2] ? 1 : 0; }); save(); applyHud(); applyPerf(); FP.hidden = true;
     if (BC.setFar) BC.setFar('auto'); if (R && R.setStyle) R.setStyle(9); try { localStorage.setItem('mbctf-look', '9'); } catch (e) { }
-    if (BC.day && BC.day.setMode) BC.day.setMode('live'); if (BC.Babble && BC.Babble.set) BC.Babble.set('cartoon'); render(); }
+    if (BC.day && BC.day.setMode) BC.day.setMode('live'); if (BC.setMouse) BC.setMouse('free'); render(); }
   var busyOn = false;
   function open() { if (!EL) { EL = document.createElement('div'); EL.id = 'gSet'; EL.hidden = true; document.body.appendChild(EL); EL.addEventListener('click', function (e) { if (e.target === EL) close(); }); }
     render(); EL.hidden = false; if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();

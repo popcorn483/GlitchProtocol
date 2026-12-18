@@ -1,8 +1,9 @@
 {
- "version": "v380",
+ "version": "v381",
  "date": "2026-12-18",
  "notes": [
-  "Teleport to any teacher from your phone: in Contacts, tap ✨ Teleport beside them and you appear in front of them, facing them, ready to talk - the drone lands you on your feet",
-  "No teleporting into staff areas, into an area the malware still holds, or in the middle of a race; a teleport still voids the Towpath Run"
+  "The characters' voices are gone - no chatter and no device voices; everything people say is on screen. The Audio tab in Settings has gone with them",
+  "Contacts on the phone is slimmer: just each teacher's name and subject, with 🧭 Guide and ✨ Teleport side by side (🔒 Staff only where pupils can't go)",
+  "On a computer the mouse pointer now stays on screen, so you can click every button and menu: drag to look round, click to attack. Settings › Controls › Pointer can still capture it - then Alt or Esc brings it back, and every menu frees it"
  ]
 }

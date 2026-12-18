@@ -957,7 +957,7 @@
     sparkle(me.x, me.y + 1, me.z, 40); sfx('warp');
     me.x = p[0]; me.y = p[1] + 0.05; me.z = p[2]; me.vy = 0; me.yaw = Math.atan2(-(n.x - p[0]), -(n.z - p[2])); me.pitch = 0;
     sparkle(me.x, me.y + 1, me.z, 60); if (G.guide === 'p:' + id) { G.guide = null; GW = null; } save();
-    toast('✨ Teleported to <b>' + esc(n.name) + '</b><small>' + esc((n.role || '') + (n.room ? ' · ' + n.room : '')) + '</small>', 3200); return true; }
+    toast('✨ Teleported to <b>' + esc(n.name) + '</b>', 2600); return true; }
   function guidePerson() { return G && G.guide && /^p:/.test(G.guide) ? npc(G.guide.slice(2)) : null; }
   function guideDept() { var P = guidePerson(); if (P) { var zp = BC.zoneAt ? BC.zoneAt(P.x, P.y, P.z) : null, dp = zp && zp.dept; return { id: G.guide, name: P.name, col: dp ? dp.col : '#0f9fa8', person: P, dept: dp }; }
     return G && G.guide && BC.deptById ? BC.deptById(G.guide) : null; }
@@ -974,7 +974,7 @@
     w.D = D; GW = w; return w; }
   function setGuide(id) { if (!G) return; G.guide = id || null; save(); GW = null; hudT = 0; var D = guideDept();
     if (D && D.person && staffOnly(D.person)) { G.guide = null; save(); toast('🔒 <b>' + esc(D.person.name) + ' is in a staff area</b><small>Pupils can’t go there - ask at Reception.</small>', 3400); return; }
-    if (D && D.person) { toast('🧭 Guiding you to <b>' + esc(D.name) + '</b><small>' + esc((D.person.role || '') + ' · ' + (D.person.room || '')) + ' · follow the arrow at the top.</small>', 3400); return; }
+    if (D && D.person) { toast('🧭 Guiding you to <b>' + esc(D.name) + '</b><small>Follow the arrow at the top.</small>', 3000); return; }
     if (D) toast('🧭 Guiding you to <b>' + esc(D.name) + '</b><small>Follow the arrow at the top - it keeps to the corridors and the stairs.</small>', 3400); }
   function target() { if (!G) return null; if (RACE) { var rg = RACE.rings[RACE.i]; if (rg) return [rg.x, rg.gy, rg.z]; } if (G.guide) { var gw = guideStep(); if (gw) return [gw.x, gw.y, gw.z]; } var tz = trackedZone(); if (tz) return [tz.cx, W.groundAt(tz.cx, tz.cz), tz.cz]; return targetOf(tracked()); }
   function pendingAll(id) { if (!G) return []; return activeQuests().filter(function (Q) { var s = stepOf(Q); return s && s.npc === id; }); }

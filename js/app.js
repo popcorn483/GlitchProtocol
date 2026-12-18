@@ -76,10 +76,18 @@
   //  middle of the screen and clicks attack. It is let go for every panel, dialogue and menu, and by Esc. Elsewhere: drag to look)
   function plOn() { return document.pointerLockElement === canvas; }
   var coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches, plTold = false;
+  // (v381) the pointer: free by default - it stays on screen, so every button and menu can be clicked; drag to look round, click to
+  //  attack. Captured (Settings > Controls) is the old way - and then Alt frees it at once, and so does any menu or panel that opens
+  var MOUSE = 'free'; try { MOUSE = localStorage.getItem('mbctf-mouse') === 'capture' ? 'capture' : 'free'; } catch (e) { }
+  BC.mouseMode = function () { return MOUSE; };
+  BC.setMouse = function (v) { MOUSE = v === 'capture' ? 'capture' : 'free'; try { localStorage.setItem('mbctf-mouse', MOUSE); } catch (e) { } if (MOUSE === 'free' && plOn() && document.exitPointerLock) document.exitPointerLock(); };
+  addEventListener('keydown', function (e) { if ((e.key === 'Alt' || e.code === 'AltLeft' || e.code === 'AltRight') && plOn() && document.exitPointerLock) { document.exitPointerLock(); e.preventDefault(); } });
+  setInterval(function () { if (plOn() && BC.uiBusy && BC.uiBusy() && document.exitPointerLock) document.exitPointerLock(); }, 150);
   canvas.addEventListener('mousedown', function (e) {
-    if (BC.gameOn && e.button === 0 && !coarse && !plOn() && !(BC.uiBusy && BC.uiBusy()) && canvas.requestPointerLock) {
+    if (MOUSE === 'capture' && BC.gameOn && e.button === 0 && !coarse && !plOn() && !(BC.uiBusy && BC.uiBusy()) && canvas.requestPointerLock) {
       try { var pr = canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(function () {}); } catch (x) {} BC.plJust = true;
-      if (!plTold && BC.game && BC.game.toast) { plTold = true; BC.game.toast('🖱️ Mouse captured: move it to look round, click to attack. The keys are in the card bottom left (<b>H</b> hides it) - <b>V</b> 1st/3rd person, <b>F</b> drone, <b>M</b> map. <b>Esc</b> frees the pointer.', 6000); } return; }
+      if (!plTold && BC.game && BC.game.toast) { plTold = true; BC.game.toast('🖱️ Mouse captured: move it to look round, click to attack. The keys are in the card bottom left (<b>H</b> hides it) - <b>V</b> 1st/3rd person, <b>F</b> drone, <b>M</b> map. <b>Alt</b> or <b>Esc</b> frees the pointer.', 6000); } return; }
+    else if (MOUSE === 'free' && BC.gameOn && e.button === 0 && !coarse && !plTold && BC.game && BC.game.toast) { plTold = true; BC.game.toast('🖱️ Drag to look round, click to attack - the pointer stays on screen for the buttons and menus. (Settings › Controls can capture it instead.)', 5000); }
     drag = { x: e.clientX, y: e.clientY }; });
   addEventListener('mouseup', function () { drag = null; });
   addEventListener('mousemove', function (e) {
