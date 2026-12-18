@@ -290,7 +290,13 @@
   // density in the colour's alpha); leaves smaller than a pixel give way to the card's ragged outline so nothing shimmers
   var LEAFFN = [
     'float hL(vec2 p){ p = fract(p*vec2(233.34, 851.73)); p += dot(p, p+23.45); return fract(p.x*p.y); }',
-    'float LV = 0.0, LT = 0.5;',   // (v340: the leaf just hit - its veins, and how far out across it, for the colour pass)
+    'float LV = 0.0, LT = 0.5;',
+    'float leafField(vec2 q, float px, out float sh){ vec2 id = floor(q); float hit = 0.0; sh = 0.5;',   // (v358: leaves packed edge to edge over a clipped hedge's face - the leaf cards' shapes without the card)
+    '  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = id + vec2(float(i), float(j)); float h = hL(c), h2 = hL(c + 17.31);',
+    '    vec2 d = q - (c + 0.5 + (vec2(h, h2) - 0.5) * 0.8); float a = h * 6.2832; vec2 r = vec2(cos(a)*d.x + sin(a)*d.y, -sin(a)*d.x + cos(a)*d.y);',
+    '    float L = 0.62 + 0.32*h2, t = clamp(r.x / L * 0.5 + 0.5, 0.0, 1.0), w = L * (0.4 + px*0.3) * sin(3.1416 * pow(t, 0.75)) + px*0.15;',
+    '    if (abs(r.x) < L + px*0.2 && abs(r.y) < w) { hit = 1.0; sh = h2; } }',
+    '  return hit; }',   // (v340: the leaf just hit - its veins, and how far out across it, for the colour pass)
     'float leafCard(vec2 uv, float cells, float px, out float sh){',
     '  vec2 q = uv * cells; vec2 id = floor(q); float hit = 0.0; sh = 0.5; LV = 0.0; LT = 0.5;',
     '  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {',
@@ -648,6 +654,12 @@
     '      base *= 1.0 + (lsh - 0.5) * 0.3 * lk; n = normalize(n + vec3(lsh - 0.5, 0.15, fract(lsh*7.31) - 0.5) * 0.36 * lk);',
     '      base = mix(base, base * vec3(1.12, 1.06, 0.72), step(0.82, fract(lsh * 13.7)) * 0.45 * lk * uReal);',   // (v340: here and there an older, yellower leaf)
     '      base *= (1.0 + LV * 0.14 * lk) * (1.0 - 0.14 * LT * LT * lk); spec *= 1.0 + 0.8 * lk * (1.0 - LT); }',   // (pale veins, the edges a touch darker, the waxy middle catching the light)   // (each leaf only a touch lighter or darker than its neighbours: the puffs stay clean)
+    // (v358) a clipped hedge (a box of foliage, no cards): small leaves packed over its faces, the dark of the hedge's inside showing
+    //  between them, each leaf turned its own way to the light; far off, the even mid-green the leaves and gaps add up to
+    '    else if (uReal > 0.0) { vec2 hq = (abs(n.y) > 0.6 ? p.xz : vec2(abs(n.x) > abs(n.z) ? p.z : p.x, p.y)) * 17.0; float hpx = FWU(hq);',
+    '      float hs1, hs2, h1 = leafField(hq, hpx, hs1), h2 = leafField(hq * 0.93 + 7.3, hpx, hs2), hit = max(h1, h2), hsh = h1 > 0.5 ? hs1 : hs2, far = smoothstep(0.45, 1.3, hpx);',
+    '      base *= mix(mix(0.3, 1.0 + (hsh - 0.5) * 0.42, hit), 0.8, far); base = mix(base, base * vec3(1.1, 1.05, 0.78), step(0.85, fract(hsh * 13.7)) * 0.4 * hit * (1.0 - far));',
+    '      n = normalize(n + vec3(hsh - 0.5, 0.25, fract(hsh * 7.31) - 0.5) * 0.55 * hit * (1.0 - far)); ao *= mix(mix(0.5, 1.0, hit), 0.82, far); }',
     '  } else if (m == 27.0) {', // natural stone (boulders): weathered sandstone - its grain and bedding, pits, grey-green lichen, moss on the tops
     '    vec2 su = abs(n.y) > 0.6 ? p.xz : (abs(n.x) > abs(n.z) ? p.zy : p.xy);',
     '    float g1 = fbm(su*1.1), g2 = n2(su*6.0), g3 = n2(su*23.0), bed = sin(p.y*7.0 + g1*5.0)*0.5 + 0.5;',
