@@ -311,6 +311,22 @@
     '  }',
     '  float rr = length(uv - 0.5) * 2.0, edge = 0.8 + 0.2 * hL(floor(uv * 3.0) + 5.1);',
     '  return max(hit, step(1.2, px)) * step(rr, edge);',
+    '}',
+    // (v364) a conifer's needle spray: in each cell a frond lying along the branch (the card's u), a fine twig down its middle and the
+    //  needles combed out either side, swept forward; far off (needles under a pixel) the fronds' soft outline only
+    'float needleCard(vec2 uv, float cells, float px, out float sh){',
+    '  vec2 q = uv * vec2(cells * 0.8, cells); vec2 id = floor(q); float hit = 0.0; sh = 0.5; LV = 0.0; LT = 0.5;',
+    '  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {',
+    '    vec2 c = id + vec2(float(i), float(j)); float h = hL(c + 3.7), h2 = hL(c + 21.9);',
+    '    vec2 d = q - (c + 0.5 + (vec2(h, h2) - 0.5) * 0.7);',
+    '    float a = (h - 0.5) * 0.9; vec2 r = vec2(cos(a)*d.x + sin(a)*d.y, -sin(a)*d.x + cos(a)*d.y);',
+    '    float L = 0.85 + 0.3*h2, t = clamp(r.x / L, -1.0, 1.0);',
+    '    float w = 0.44 * L * sqrt(max(0.0, 1.0 - t*t)) * (0.75 + 0.25 * (1.0 - t)) + px * 0.12, ay = abs(r.y);',
+    '    float comb = step(fract((r.x - ay * 0.75) * 13.0 + h * 7.0), 0.55 + px * 0.9) * (1.0 - step(0.9 * w, ay) * step(0.5, fract(r.x * 29.0 + h)));',
+    '    if (abs(r.x) < L && ay < w && (comb > 0.5 || ay < 0.035 + px * 0.2)) { hit = 1.0; sh = h2; LT = ay / max(w, 1e-3); LV = 1.0 - smoothstep(0.0, 0.03 + px * 0.2, ay); }',
+    '  }',
+    '  float rr = length((uv - 0.5) * vec2(1.7, 2.0)), edge = 0.85 + 0.15 * hL(floor(uv * 3.0) + 9.3);',
+    '  return max(hit, step(1.2, px)) * step(rr, edge);',
     '}'].join('\n');
   var VS = HP + [
     'attribute vec3 aP; attribute vec3 aN; attribute vec4 aC; attribute float aM; attribute vec4 aI; attribute vec2 aJ;',   // (aI, aJ: an instance's place and scale, turn and tint - Renderer.drawInst)
@@ -652,14 +668,15 @@
     '    base = mix(base, mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.72) * vec3(0.78, 0.84, 0.66) * (0.84 + 0.3*n2(p.xz*0.13 + p.y*0.2)), uReal);',
     '    flat0 = mix(flat0, mix(vec3(dot(flat0, vec3(0.3, 0.59, 0.11))), flat0, 0.72) * vec3(0.78, 0.84, 0.66), uReal);',   // (and far off, where the trees are drawn in their plain colour)   // (v263 photo-real: deeper, less candy-bright leaves, tree to tree a little different)
     '    float lf = vM - 13.0;',
-    '    if (lf > 0.02) { float lv = vC.a * 4.0, lev = floor(lv); vec2 lu = vec2((lf - 0.05) / 0.4, fract(lv) / 0.96);',
+    '    if (lf > 0.02 || lf < -0.02) { bool nd = lf < 0.0; float lv = vC.a * 4.0, lev = floor(lv); vec2 lu = vec2((lf - (nd ? -0.45 : 0.05)) / 0.4, fract(lv) / 0.96);',   // (v364: below 13 the conifers' needle sprays)
     '      float cells = lev < 0.5 ? 6.0 : lev < 1.5 ? 10.0 : 16.0, lsh, px = FWU(lu * cells);',
     '      if (lev > 2.5) { vec2 cc = lu * 2.0 - 1.0; float an = atan(cc.y, cc.x), rr = length(cc), cl = n2(lu * 6.0 + vec2(lf * 3.0, p.x * 0.37 + p.z * 0.23));',   // (a far tree's crown card: a lumpy silhouette of foliage, clumps light and dark)
-    '        if (rr > 0.8 + 0.09 * sin(an * 5.0 + p.x) + 0.06 * sin(an * 9.0 + p.z) + (cl - 0.5) * 0.3) discard; lsh = cl; px = 0.5; }',
-    '      else if (leafCard(lu, cells, px, lsh) < 0.5) discard;',
+    '        if (nd) { float tier = fract(lu.y * 8.0 + 0.3 * cl); if (abs(cc.x) > (1.0 - lu.y) * (1.0 - 0.38 * tier) * (0.9 + 0.2 * cl) || lu.y > 0.985) discard; lsh = mix(0.25, cl, 0.6 + 0.4 * tier); }',   // (a spruce far off: tiers of drooping branches, each darker under its own skirt)
+    '        else if (rr > 0.8 + 0.09 * sin(an * 5.0 + p.x) + 0.06 * sin(an * 9.0 + p.z) + (cl - 0.5) * 0.3) discard; else lsh = cl; px = 0.5; }',
+    '      else if ((nd ? needleCard(lu, cells, px, lsh) : leafCard(lu, cells, px, lsh)) < 0.5) discard;',
     '      float lk = 1.0 - smoothstep(0.3, 1.0, px);',
     '      base *= 1.0 + (lsh - 0.5) * 0.3 * lk; n = normalize(n + vec3(lsh - 0.5, 0.15, fract(lsh*7.31) - 0.5) * 0.36 * lk);',
-    '      base = mix(base, base * vec3(1.12, 1.06, 0.72), step(0.82, fract(lsh * 13.7)) * 0.45 * lk * uReal);',   // (v340: here and there an older, yellower leaf)
+    '      base = mix(base, base * vec3(1.12, 1.06, 0.72), step(0.82, fract(lsh * 13.7)) * 0.45 * lk * uReal * (nd ? 0.0 : 1.0));',   // (v340: here and there an older, yellower leaf)
     '      base *= (1.0 + LV * 0.14 * lk) * (1.0 - 0.14 * LT * LT * lk); spec *= 1.0 + 0.8 * lk * (1.0 - LT); }',   // (pale veins, the edges a touch darker, the waxy middle catching the light)   // (each leaf only a touch lighter or darker than its neighbours: the puffs stay clean)
     // (v358) a clipped hedge (a box of foliage, no cards): small leaves packed over its faces, the dark of the hedge's inside showing
     //  between them, each leaf turned its own way to the light; far off, the even mid-green the leaves and gaps add up to
@@ -958,8 +975,9 @@
   var FSD = HP + ['varying float vM; varying float vA;', LEAFFN,
     'vec4 pack(float d){ vec4 e = fract(vec4(1.0,255.0,65025.0,16581375.0)*d); e -= e.yzww*vec4(1.0/255.0,1.0/255.0,1.0/255.0,0.0); return e; }',
     'void main(){ float lf = vM - 13.0;',
-    '  if (lf > 0.02 && lf < 0.49) { float lv = vA * 4.0, lev = floor(lv), lsh; vec2 lu = vec2((lf - 0.05) / 0.4, fract(lv) / 0.96);',
-    '    if (leafCard(lu, lev < 0.5 ? 5.0 : lev < 1.5 ? 9.0 : 16.0, 0.0, lsh) < 0.5) discard; }',
+    '  if ((lf > 0.02 && lf < 0.49) || lf < -0.02) { bool nd = lf < 0.0; float lv = vA * 4.0, lev = floor(lv), lsh; vec2 lu = vec2((lf - (nd ? -0.45 : 0.05)) / 0.4, fract(lv) / 0.96);',
+    '    if (lev > 2.5) { if (nd && abs(lu.x * 2.0 - 1.0) > 1.0 - lu.y) discard; }',
+    '    else if ((nd ? needleCard(lu, lev < 0.5 ? 5.0 : lev < 1.5 ? 9.0 : 16.0, 0.0, lsh) : leafCard(lu, lev < 0.5 ? 5.0 : lev < 1.5 ? 9.0 : 16.0, 0.0, lsh)) < 0.5) discard; }',
     '  gl_FragColor = pack(gl_FragCoord.z); }'].join('\n');
   // sky: full-screen triangle
   var VSS = 'attribute vec2 aQ; varying vec2 vQ; void main(){ vQ = aQ; gl_Position = vec4(aQ, 0.9999, 1.0); }';

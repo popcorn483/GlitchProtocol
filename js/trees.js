@@ -100,7 +100,7 @@
     //  deep inside so the middle of the crown is not see-through; the clumps vary in green - some yellower in the sun, some bluer
     //  in the shade - and gaps between them show branches and sky
     var CS = [sp.card * (sp.H > 3 ? 0.82 : 1), sp.card * 1.7, sp.card * 3.2][lod], LC = [sp.H > 3 ? 1.45 : 1.3, 1 / 2.9, 1 / 10.24][lod], lev = lod;   // (the bushes - thousands of them - keep their leaf count)
-    var sunTop = hx('#8a9e55'), g0 = GREENS[(seed * 7) % GREENS.length], gBlue = hx('#3d5a3a'), gYel = hx('#6f8a3c');
+    var ND = !!sp.needle, sunTop = hx(ND ? '#6f8a5a' : '#8a9e55'), g0 = ND ? NGREENS[(seed * 7) % NGREENS.length] : GREENS[(seed * 7) % GREENS.length], gBlue = hx(ND ? '#2b4636' : '#3d5a3a'), gYel = hx(ND ? '#4f6a3e' : '#6f8a3c');
     var BUSH = sp.H <= 3;   // (a bush keeps its dense leafy shell over a dark core - its leaves all on the outside)
     if (BUSH && lod === 2) blob(M, S.C, S.CRX * 0.8, mul(g0, 0.78), 5, 3);
     if (BUSH && lod < 2) for (var bi = 0, bn = lod === 0 ? 44 : 16; bi < bn; bi++) {   // (v265: up close the bush is leaves right through - shaded leaves filling its middle, not a smooth green ball)
@@ -132,7 +132,56 @@
         V(P0, 0, 0, nn, col); V(P1, 1, 0, nn, col); V(P2, 1, 1, nn, col); V(P0, 0, 0, nn, col); V(P2, 1, 1, nn, col); V(P3, 0, 1, nn, col);
       }
     });
-    function V(P, u, v, nn, col) { M.v(P, nn, col, 13.05 + 0.4 * u, lev * 0.25 + v * 0.24); }
+    function V(P, u, v, nn, col) { M.v(P, nn, col, (ND ? 12.55 : 13.05) + 0.4 * u, lev * 0.25 + v * 0.24); }
+    return M;
+  }
+
+  // (v364) a conifer - a Norway spruce: one straight stem to the very top, whorls of branches all the way up, long at the bottom and
+  //  short near the top, drooping a little and turning up at the tips, each clothed in flat sprays of needles (the needle cards,
+  //  12.55-12.95: the shader draws them as fronds of fine needles, not leaves); a dark cone inside so the middle is not see-through
+  var NGREENS = ['#2f4a34', '#34503a', '#2b4530', '#36533b'].map(hx);
+  function buildCon(sp, seed, lod) {
+    var S0 = rng(seed), R = rng(seed * 7 + lod), M = new Mesh(), H = sp.H, cb = H * sp.cb, rB = H * sp.rx, rT = sp.rT * H, bark = hx(sp.bark), sides = [7, 5, 4][lod];
+    var lean = [(S0() - 0.5) * 0.03 * H, 0, (S0() - 0.5) * 0.03 * H];
+    function stem(y) { var f = Math.max(0, y / H); return [lean[0] * f, y, lean[2] * f]; }
+    function coneR(y) { return rB * Math.max(0, (H - y) / (H - cb)); }
+    limb(M, [0, -0.4, 0], stem(cb), rT * 1.2, rT, bark, sides);
+    limb(M, stem(cb), stem(H * 0.62), rT, rT * 0.55, bark, sides);
+    limb(M, stem(H * 0.62), stem(H), rT * 0.55, rT * 0.06, bark, Math.max(3, sides - 2));
+    var g0 = NGREENS[seed % NGREENS.length], gTop = hx('#4d6b47'), gIn = hx('#22352a'), CS = [sp.card, sp.card * 1.7, sp.card * 3.0][lod], keep = [1, 0.55, 0.3][lod];
+    {   // (a dark cone of shade inside, so the sky does not show through the middle)
+      var NS = 7, yb = cb + 0.3, yt = H * 0.9, rc = coneR(yb) * (lod ? 0.62 : 0.45);
+      for (var i = 0; i < NS; i++) { var a0 = i / NS * 6.2832, a1 = (i + 1) / NS * 6.2832, d0 = [Math.cos(a0), 0.4, Math.sin(a0)], d1 = [Math.cos(a1), 0.4, Math.sin(a1)];
+        var P0 = add(stem(yb), [d0[0] * rc, 0, d0[2] * rc]), P1 = add(stem(yb), [d1[0] * rc, 0, d1[2] * rc]), P2 = stem(yt);
+        M.v(P0, nrm(d0), gIn, LEAF); M.v(P2, [0, 1, 0], gIn, LEAF); M.v(P1, nrm(d1), gIn, LEAF); } }
+    var y = cb, gap = H * 0.05;
+    while (y < H - gap * 0.7) {
+      var f = (y - cb) / (H - cb), cr = coneR(y), nb = 5 + Math.floor(S0() * 3), az0 = S0() * 6.2832;
+      for (var b = 0; b < nb; b++) {
+        var az = az0 + b / nb * 6.2832 + (S0() - 0.5) * 0.6, L = cr * (0.78 + S0() * 0.38), sl = -0.32 + 0.42 * f + (S0() - 0.5) * 0.14, rs = S0(), rs2 = S0();
+        var dir = nrm([Math.cos(az), sl, Math.sin(az)]), at = stem(y), end = add(add(at, mul(dir, L)), [0, L * 0.07, 0]), mid = add(add(at, mul(dir, L * 0.5)), [0, -L * 0.07 * (1 - f), 0]);
+        var rb = rT * 0.32 * (1 - f * 0.65);
+        if (lod < 2 || f < 0.5) { limb(M, at, mid, rb, rb * 0.6, mix(bark, [0.2, 0.17, 0.14], 0.25), Math.max(3, sides - 2)); limb(M, mid, end, rb * 0.6, rb * 0.15, mix(bark, [0.2, 0.17, 0.14], 0.35), 3); }
+        var out = nrm([Math.cos(az), 0, Math.sin(az)]), nc = Math.max(2, Math.round(L / (CS * 0.2) * (0.8 + 0.4 * rs) * keep));
+        for (var c = 0; c < nc; c++) {
+          var t = 0.22 + 0.8 * (c + 0.5) / nc, p = t < 0.5 ? mix(at, mid, t * 2) : mix(mid, end, Math.min(1, (t - 0.5) * 2));
+          var hang = (c + b) % 4 === 3, nn0 = hang ? nrm(add(out, [0, 1.1, 0])) : nrm([dir[0] * 0.3 + (R() - 0.5) * 0.35, 1, dir[2] * 0.3 + (R() - 0.5) * 0.35]);
+          var tq = nrm(sub([dir[0], dir[1], dir[2]], mul(nn0, dir[0] * nn0[0] + dir[1] * nn0[1] + dir[2] * nn0[2]))), bb = cross(nn0, tq);
+          var hl = CS * 0.55 * (0.85 + R() * 0.3) * (1.05 - t * 0.3), hw = hl * (hang ? 0.6 : 0.85);
+          p = add(add(p, mul(bb, (R() - 0.5) * hw * 0.6)), [0, hang ? -hw * 0.3 : (R() - 0.5) * hw * 0.3, 0]);
+          var depth = 1 - t, light = (0.62 + 0.38 * sstep(-0.2, 1.0, t)) * (0.85 + 0.22 * f) * (0.94 + R() * 0.12);
+          var col = mul(mix(mix(g0, gTop, 0.25 * f + 0.15 * (1 - depth)), gIn, 0.35 * depth * depth), light);
+          var nn = nrm(add(add(mul(out, 0.55), [0, 0.55, 0]), mul(nn0, 0.35)));
+          var Q0 = add(add(p, mul(tq, -hl)), mul(bb, -hw)), Q1 = add(add(p, mul(tq, hl)), mul(bb, -hw)), Q2 = add(add(p, mul(tq, hl)), mul(bb, hw)), Q3 = add(add(p, mul(tq, -hl)), mul(bb, hw));
+          W(Q0, 0, 0, nn, col); W(Q1, 1, 0, nn, col); W(Q2, 1, 1, nn, col); W(Q0, 0, 0, nn, col); W(Q2, 1, 1, nn, col); W(Q3, 0, 1, nn, col);
+        }
+      }
+      y += gap * (0.8 + S0() * 0.4) * (1 - f * 0.35);
+    }
+    var tp = stem(H - gap * 0.4), th = CS * 0.4;   // (the leader's own tuft at the top)
+    for (var k = 0; k < 3; k++) { var ka = k * 1.047, ux = [Math.cos(ka) * th, 0, Math.sin(ka) * th], col2 = mul(gTop, 0.95);
+      W(add(tp, mul(ux, -1)), 0, 0, [0, 1, 0], col2); W(add(tp, ux), 1, 0, [0, 1, 0], col2); W(add(tp, [0, gap * 1.4, 0]), 0.5, 1, [0, 1, 0], col2); }
+    function W(P, u, v, nn, col) { M.v(P, nn, col, 12.55 + 0.4 * u, lod * 0.25 + v * 0.24); }
     return M;
   }
 
@@ -141,13 +190,17 @@
     broad: { H: 12, cy: 0.6, rx: 0.4, ry: 0.36, fork: 0.36, rT: 0.026, limbs: 5, el: 0.55, br: 3, leader: false, card: 0.95, clr: 0.13, dens: 30, bark: '#5d5048' },
     oval:  { H: 13, cy: 0.62, rx: 0.3, ry: 0.36, fork: 0.24, rT: 0.022, limbs: 6, el: 0.75, br: 3, leader: true, card: 0.95, clr: 0.12, dens: 32, bark: '#625750' },
     shrub: { H: 1.1, cy: 0.5, rx: 0.62, ry: 0.42, fork: 0.05, rT: 0.03, limbs: 3, el: 0.4, br: 1, leader: false, card: 0.42, clr: 0.45, dens: 9, bark: '#4a3f36' },
-    young: { H: 6.4, cy: 0.56, rx: 0.36, ry: 0.42, fork: 0.2, rT: 0.024, limbs: 5, el: 0.65, br: 3, leader: true, card: 0.72, clr: 0.15, dens: 55, bark: '#5a4e46' }
+    young: { H: 6.4, cy: 0.56, rx: 0.36, ry: 0.42, fork: 0.2, rT: 0.024, limbs: 5, el: 0.65, br: 3, leader: true, card: 0.72, clr: 0.15, dens: 55, bark: '#5a4e46' },
+    // (v364) the evergreens: a spruce (a cone of whorled branches - built by buildCon) and a Scots pine (a tall bare stem, its crown of
+    //  needle sprays high up, flat-topped)
+    spruce: { H: 16, con: true, needle: true, cb: 0.08, cy: 0.54, rx: 0.27, ry: 0.46, rT: 0.02, card: 1.25, bark: '#4f4038' },
+    pine:  { H: 15, needle: true, cy: 0.8, rx: 0.27, ry: 0.15, fork: 0.66, rT: 0.024, limbs: 5, el: 0.35, br: 3, leader: false, card: 0.8, clr: 0.13, dens: 30, bark: '#7a5a44' }
   };
-  var KINDS = [['broad', 11], ['broad', 23], ['oval', 5], ['oval', 19], ['young', 3], ['young', 29]];
+  var KINDS = [['broad', 11], ['broad', 23], ['oval', 5], ['oval', 19], ['young', 3], ['young', 29], ['spruce', 37], ['spruce', 52], ['pine', 43]];
 
   // ---- the forest: meshes uploaded once, every tree drawn where it stands ----
   BC.Trees = function (R) {
-    this.R = R; this.meshes = KINDS.map(function (k) { return [0, 1, 2].map(function (l) { return R.upload(build(SPECIES[k[0]], k[1], l)); }); });
+    this.R = R; this.meshes = KINDS.map(function (k) { return [0, 1, 2].map(function (l) { var sp = SPECIES[k[0]]; return R.upload(sp.con ? buildCon(sp, k[1], l) : build(sp, k[1], l)); }); });
     this.list = [];
   };
   // kind: 'broad'/'oval' (mature) or 'young'; s: scale on the species height
@@ -180,7 +233,8 @@
       return M; }
   };
   function rec(x, y, z, kind, s, k) {
-    var ids = [], i; for (i = 0; i < KINDS.length; i++) if (KINDS[i][0] === kind || (kind === 'mature' && KINDS[i][0] !== 'young')) ids.push(i);
+    var ids = [], i, ev = kind === 'mature' && ((k >>> 0) * 0.7548776662 + 0.31) % 1 < 0.2;   // (v364: about one mature tree in five an evergreen)
+    for (i = 0; i < KINDS.length; i++) { var kn = KINDS[i][0]; if (kn === kind || (kind === 'mature' && kn !== 'young' && !!SPECIES[kn].needle === ev)) ids.push(i); }
     var v = ids[(k >>> 0) % ids.length], sp = SPECIES[KINDS[v][0]], yaw = ((k * 2.399) % 6.283);
     var r = rng(k * 13 + 7), tint = [0.9 + r() * 0.16, 0.94 + r() * 0.1, 0.88 + r() * 0.16, 1];   // tree-to-tree variety
     var m = M4.trs(x, y, z, yaw, s, s, s); m._n3 = M4.normal3(m);
@@ -192,7 +246,7 @@
   //  130 m of a patch its trees are drawn one by one, in full, like the estate's own ----
   function impostor(M, t) {
     var sp = SPECIES[KINDS[t.v][0]], H = sp.H * t.s, cy = t.cy, rx = H * sp.rx * 1.08, ry = H * sp.ry * 1.12, rT = sp.rT * H;
-    var R = rng(t.x * 7.1 + t.z * 3.3), g = GREENS[Math.floor(R() * GREENS.length)], tn = t.tint, bark = hx(sp.bark);
+    var R = rng(t.x * 7.1 + t.z * 3.3), GG = sp.needle ? NGREENS : GREENS, g = GG[Math.floor(R() * GG.length)], tn = t.tint, bark = hx(sp.bark);
     limb(M, [t.x, t.y - 0.4, t.z], [t.x, cy - ry * 0.35, t.z], rT * 1.1, rT * 0.8, bark, 4);
     var top = mix(g, hx('#8fa35a'), 0.22), low = mul(g, 0.55);
     function card(o, ax, ay, ux, uy, nz, horiz) {   // centre o; half-extent vectors ax (u) and ay (v); facing nz
@@ -205,6 +259,12 @@
       });
     }
     var o = [t.x, cy, t.z];
+    if (sp.con) {   // (v364: a spruce far off - three crossed triangles, the shader cutting their edges into tiers of drooping branches)
+      var dk = mul(g, 0.62), tp = mix(dk, top, 0.35);
+      for (var ci = 0; ci < 3; ci++) { var ca = t.yaw + ci * 1.0472, cu = [Math.cos(ca), 0, Math.sin(ca)], cn = [-Math.sin(ca), 0, Math.cos(ca)];
+        [[-1, -1, 0, 0], [1, -1, 1, 0], [0, 1, 0.5, 1]].forEach(function (q) { var pp = add(add(o, mul(cu, rx * q[0])), [0, ry * q[1], 0]), nq = nrm(add(add(mul(cu, q[0] * 0.6), [0, 0.45, 0]), mul(cn, 0.5))), cc = mix(dk, tp, q[3]);
+          M.v(pp, nq, [cc[0] * tn[0], cc[1] * tn[1], cc[2] * tn[2]], 12.55 + 0.4 * q[2], 0.75 + q[3] * 0.24); }); }
+      return; }
     for (var i = 0; i < 3; i++) { var a = t.yaw + i * 1.0472, ux = [Math.cos(a), 0, Math.sin(a)], nz = [-Math.sin(a), 0, Math.cos(a)];
       card(o, mul(ux, rx), [0, ry, 0], ux, [0, 1, 0], nz, false); }
     card(add(o, [0, ry * 0.3, 0]), [rx * 0.95, 0, 0], [0, 0, rx * 0.95], [1, 0, 0], [0, 0, 1], [0, 1, 0], true);

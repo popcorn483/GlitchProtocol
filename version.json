@@ -1,8 +1,8 @@
 {
- "version": "v363",
+ "version": "v364",
  "date": "2026-12-18",
  "notes": [
-  "Trees and buildings far off now cast shadows on the ground too, past the range of the close-up shadows - a tree on a far lawn has its shadow under it, so the grounds no longer look flat from a distance",
-  "Hedges, walls and fences along the boundary cast their true low shadows, and the far shadows are worked out over three frames so moving on never stutters"
+  "Evergreens among the trees: about one mature tree in five is now a spruce (a full cone of whorled, drooping branches clothed in needle sprays) or a tall Scots pine with its crown high up - the woods and lawns are no longer all the same round-headed tree",
+  "Needles are drawn as fine fronds along each branch, and far-off spruces keep their tiered pointed outline"
  ]
 }
