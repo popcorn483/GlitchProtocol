@@ -2036,7 +2036,7 @@
         var hq = spP(m[0] + (m[0] < 0 ? 0.6 : -0.6), m[1]); B.add(P.box(), M4.trs(hq[0], 15.2, hq[1], ANG, 1.6, 0.7, 0.5), hex('#3a3f45'), MT.metal); B.add(P.box(), M4.trs(hq[0], 15.0, hq[1], ANG, 1.4, 0.06, 0.4), hex('#fff6d8'), MT.paint); });
       // the multi-use games area (football and netball markings) on the level ground below the pitch
       var T0 = SP_L + 1.5, ML = SP_ML - 3;
-      slab(0, T0, SP_W, ML, 0.075, MUGA, MT.paint);
+      slab(0, T0, SP_W, ML, 0.075, MUGA, MT.asphalt);   // (v355: painted macadam - the tarmac's grain under the paint)
       lineST(2, T0 + 2, SP_W - 2, T0 + 2, Y); lineST(2, T0 + ML - 2, SP_W - 2, T0 + ML - 2, Y); lineST(2, T0 + 2, 2, T0 + ML - 2, Y); lineST(SP_W - 2, T0 + 2, SP_W - 2, T0 + ML - 2, Y);
       lineST(SP_W / 2, T0 + 2, SP_W / 2, T0 + ML - 2, Y); arcST(SP_W / 2, T0 + ML / 2, 5, 0, Math.PI * 2, Y);
       [2, SP_W - 2].forEach(function (s, k) { var d = k ? -1 : 1; arcST(s, T0 + ML / 2, 9, k ? Math.PI / 2 : -Math.PI / 2, k ? Math.PI * 1.5 : Math.PI / 2, Y);
@@ -2045,7 +2045,7 @@
       fence(0, T0 + ML, SP_W, T0 + ML, 3.0, 0.5); fence(0, SP_L, 0, T0 + ML, 3.0, 0.5);
       // two tennis courts beside the MUGA: blue courts on a green surround, white lines, nets
       SP_COURTS.forEach(function (c) { var s0 = c[0] - 7.5, t0 = c[1] - 13.75;
-        slab(s0, t0, 15, 27.5, 0.075, TENS, MT.paint); slab(c[0] - 6.25, c[1] - 12.5, 12.5, 25, 0.087, TEN, MT.paint);
+        slab(s0, t0, 15, 27.5, 0.075, TENS, MT.asphalt); slab(c[0] - 6.25, c[1] - 12.5, 12.5, 25, 0.087, TEN, MT.asphalt);
         var a = c[0] - 10.97 / 2, b = c[1] - 23.77 / 2, Yt = 0.112; lineST(a, b, a + 10.97, b, Yt, 0.05); lineST(a, b + 23.77, a + 10.97, b + 23.77, Yt, 0.05); lineST(a, b, a, b + 23.77, Yt, 0.05); lineST(a + 10.97, b, a + 10.97, b + 23.77, Yt, 0.05);
         [1.37, 10.97 - 1.37].forEach(function (o) { lineST(a + o, b, a + o, b + 23.77, Yt, 0.05); }); [6.4, 23.77 - 6.4].forEach(function (o) { lineST(a + 1.37, b + o, a + 10.97 - 1.37, b + o, Yt, 0.05); });
         lineST(a + 10.97 / 2, b + 6.4, a + 10.97 / 2, b + 23.77 - 6.4, Yt, 0.05);
