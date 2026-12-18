@@ -938,7 +938,8 @@
     '  if (uNight > 0.0 && d.y > 0.0) { vec2 sp = d.xz / (d.y + 0.35) * 160.0; float st = step(0.9965, h21(floor(sp))) * smoothstep(0.0, 0.25, d.y); float tw = 0.6 + 0.4*sin(uTime*3.0 + h21(floor(sp))*40.0); col += vec3(0.9,0.95,1.0) * st * tw * uNight * 1.4; }',
     '  if (d.y > 0.0) {',
     '    vec2 cp = d.xz / (d.y + 0.08) * 1.6 + vec2(uTime*0.012, uTime*0.004);',
-    '    float cr = fbm(cp) * 1.1 + fbm(cp*2.3 + 4.0)*0.35 + fbm(cp*6.1 + 9.0)*0.12;',
+    '    vec2 cw = cp + (vec2(n2(cp * 0.8 + 1.3), n2(cp * 0.8 + 7.1)) - 0.5) * 0.7;',   // (v352: the cloud field folded on itself - billows and rolls rather than round blots)
+    '    float cr = fbm(cw) * 1.1 + fbm(cw*2.3 + 4.0)*0.35 + fbm(cw*6.1 + 9.0)*0.12;',
     '    float c = smoothstep(0.55 - uCloud*0.25, 0.95, cr) * smoothstep(0.0, 0.18, d.y);',
     '    float th = smoothstep(0.85, 1.35, cr);',   // (thick cloud: a grey, shaded underside; thin edges bright, silvered towards the sun)
     // (v327) each cloud lit from the sun's side: the cloud a step towards the sun thinner than here is this side's sunlit face, thicker
@@ -946,6 +947,9 @@
     '    vec2 sd = normalize(uSun.xz + vec2(1e-4)); float cr2 = fbm(cp + sd*0.32) * 1.1 + fbm((cp + sd*0.32)*2.3 + 4.0)*0.35;',
     '    float lk = clamp((cr - cr2) * 2.2 + 0.5, 0.0, 1.0) * (1.0 - uNight);',
     '    vec3 cc = mix(mix(vec3(0.97,0.97,1.0), uFog*0.85, 0.3) * (1.0 - 0.32*th) * mix(vec3(0.76, 0.8, 0.88), vec3(1.1, 1.08, 1.05), lk), uFog*1.6 + 0.02, uNight) + uSunCol*(0.12*pow(s,4.0) + 0.25*pow(s,24.0)*(1.0 - th));',
+    '    vec2 ci = d.xz / (d.y + 0.03) * 0.5 + vec2(uTime*0.004, uTime*0.0015);',   // (v352: a veil of high cirrus above, drawn out in streaks by the wind aloft)
+    '    float cir = smoothstep(0.55, 0.9, fbm(vec2(ci.x * 0.55 + ci.y * 0.25, ci.y * 3.2 - ci.x * 0.4) + 2.0)) * smoothstep(0.0, 0.35, d.y) * (1.0 - c) * (1.0 - uNight);',
+    '    col = mix(col, vec3(0.96, 0.97, 1.0) + uSunCol * 0.06 * pow(s, 6.0), cir * 0.35);',
     '    col = mix(col, cc, c*0.85);',
     '  }',
     '  col = mix(col, uFog * 1.04 + uSunCol * 0.03 * pow(s, 2.0), exp(-max(d.y, 0.0) * 14.0) * 0.35);',   // (a pale band of haze along the horizon, warmer towards the sun)
