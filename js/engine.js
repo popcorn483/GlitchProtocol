@@ -1377,7 +1377,7 @@
   function photoTouch() { return !!(window.matchMedia && window.matchMedia('(hover: none)').matches); }
   function photoSel(P) {
     var t = photoTouch(), f = function (v) { v = +v; return (Math.round(v * 1e6) / 1e6).toString().indexOf('.') < 0 && !/e/.test(String(v)) ? v.toFixed(1) : String(Math.round(v * 1e6) / 1e6); };
-    var W = { floor: ' && n.y > 0.9', wall: ' && abs(n.y) < 0.6', pitched: ' && n.y <= 0.985', dark: ' && lum < 0.1', light: ' && lum >= 0.1' };
+    var W = { floor: ' && n.y > 0.9', wall: ' && abs(n.y) < 0.6', pitched: ' && n.y <= 0.985', dark: ' && lum < 0.1', light: ' && lum >= 0.1', flat: ' && n.y > 0.985' };
     var cs = t ? P.contentS : P.content, o = "const vec4 PHS = vec4(" + [t ? P.pxS : P.px, t ? 3 : 4, cs[0], cs[1]].map(f).join(', ') + ");\n";
     o += "float phSel(float m, vec3 n, float lum, out vec4 c, out vec4 q, out vec4 r, out vec3 mn){ c = vec4(0.0); q = vec4(0.0); r = vec4(0.0); mn = vec3(1.0);\n";
     Object.keys(P.sets).forEach(function (k, i) { var e = P.sets[k], cl = t ? P.cellS[e.srcKey || k] || P.cellS[k] : e.cell; if (!cl) return;

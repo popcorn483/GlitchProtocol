@@ -1,7 +1,7 @@
 {
- "version": "v347",
+ "version": "v348",
  "date": "2026-12-18",
  "notes": [
-  "Photo surfaces keep their grain much further along roads, paths and floors seen at a low angle (they now allow for the graphics card's anisotropic filtering)"
+  "Flat roofs now have a mineral felt surface instead of plain grey"
  ]
 }
