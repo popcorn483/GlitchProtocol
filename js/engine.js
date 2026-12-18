@@ -843,6 +843,7 @@
     '  float lit = d*sh; float tb = (smoothstep(0.03, 0.26, d)*0.7 + smoothstep(0.45, 0.72, d)*0.3) * sh; lit = mix(lit, tb, max(uToon, 0.6*ct));',
     '  amb *= 1.0 + 0.35*ct;',   // (cartoon: soft-edged light and shade bands)
     '  vec3 col = base*(amb*(1.0 + 0.55*uToon) + uSunCol*lit) + uSunCol*sp*(1.0 - 0.45*uToon);',
+    '  col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(0.78, 0.88, 1.18), uNight * 0.7 * uReal * (1.0 - inA));',   // (v368) night outdoors: moonlight and starlight leave the eye little colour - greys and blues; the rooms' own lights, lamps and windows keep theirs (added below)
     '  if (inR > 0.0 && m != 10.0) col += base * vec3(1.0, 0.975, 0.93) * ledL * 1.85 * inR * cAO * ao * mix(1.0, max(step(0.72, h21(floor(qPr / 9.0) + floor((p.y + 0.25) / 4.15) * 7.3)), 0.03), uNight);',
     '  if (inA > inR && m != 10.0) col += base * vec3(1.0, 0.965, 0.9) * (inA - inR) * (0.26 + 0.3 * max(n.y, 0.0)) * cAO * ao;',   // (Portora House and the rooms off the LED grid: their own lights, an even overhead light)
     '  col += tl * base * uSunCol * (pow(max(dot(-v, uSun), 0.0), 3.0) * 0.7 + 0.12) * (0.35 + 0.65*sh);',
@@ -975,7 +976,8 @@
     '  float trans = pow(max(dot(-v, uSun), 0.0), 4.0) * 0.5 * vT * (1.0 - vF);',   // sunlight through the blades
     '  float ao = mix(mix(0.5, 1.0, vT), 1.0, vF);',
     '  vec3 amb = mix(uGround, uSky, 0.75) * ao;',
-    '  vec3 col = vCol * (amb + uSunCol * (dif * 0.85 + trans) * sh * ao + vec3(1.0, 0.72, 0.42) * vLm * uNightG * 2.2 * ao);',
+    '  vec3 col = vCol * (amb + uSunCol * (dif * 0.85 + trans) * sh * ao); col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(0.78, 0.88, 1.18), uNightG * 0.7);',   // (v368: by moonlight the eye sees little colour - the lawn a grey-blue, not green)
+    '  col += vCol * vec3(1.0, 0.72, 0.42) * vLm * uNightG * 2.2 * ao;',
     '  float dist = length(uCam - vW); float f = clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0);',
     '  col = mix(col, uFog, f*f*(3.0-2.0*f));',
     '  col = aces(col * 0.95);',
