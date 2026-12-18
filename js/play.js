@@ -246,9 +246,9 @@
     return best;
   }
   function placeStaff() {   // every teacher in their own department's room (the room schedule's names), at the front by the display
-    L.staff.forEach(function (s) {
-      var info = storyLook(s.id); if (!info) return;
-      var pl = PLACE[s.id], at = pl ? roomSpot(pl[0], pl[1], pl[2], pl[3]) : null; if (!at) return;
+    L.staff.forEach(function (s, si) {
+      var info = storyLook(s.id) || (s.name ? { name: s.name, look: newStaffLook(s, si), idle: [] } : null); if (!info) return;   // (v376: the staff list's own teachers - their own robots)
+      var pl = PLACE[s.id] || s.place, at = s.ph ? phSpot(s.ph) : pl ? roomSpot(pl[0], pl[1], pl[2], pl[3]) : null; if (!at) return;
       NPCS.push({ id: s.id, kind: 'staff', staff: s, name: info.name, role: s.subj, look: teacherLook(info.name, s.id, info.look), idle: info.idle, x: at.p[0], y: at.p[1], z: at.p[2], ry: at.ry, ry0: at.ry, seed: Math.random() * 10, room: at.room, inside: true });
     });
     var hb = storyLook('hubbot'), hub = W.labels.filter(function (l) { return /ICT Hub/.test(l[4] || '') && l[2] < 1 && !offLimits(l[0], l[2], l[1]); })[0];
@@ -1063,6 +1063,17 @@
     if (!p) p = [r[0], floorAt(r[0], r[1], r[2] + 0.3), r[1]];
     return { p: take(p), ry: ry, room: name, inside: true };
   }
+  function newStaffLook(s, si) {   // (v376) a robot of their own for each teacher from the staff list: body, colours, eyes and hat spread by a hash of their id
+    var O = BC.Char && BC.Char.OPTIONS; if (!O) return null; var h = 0; String(s.id + s.name).split('').forEach(function (ch) { h = (h * 131 + ch.charCodeAt(0)) % 1000003; });
+    var fem = /^(Mrs|Miss|Ms)\b/.test(s.name), B = ['bot', 'mech', 'bot', 'cube', 'mech', 'bot', 'rover', 'mech'], C1 = ['#34495e', '#6c5ce7', '#2d3436', '#8e44ad', '#16a085', '#7f8c8d', '#c0392b', '#2980b9', '#d35400', '#27ae60', '#b33771', '#596275'];
+    var H = fem ? ['none', 'bun', 'none', 'bun', 'headphones', 'none'] : ['none', 'quiff', 'none', 'cap', 'none', 'spikes'];
+    return { body: B[(h + si) % B.length], eyes: O.eyes[(h >> 3) % O.eyes.length].id, hat: H[(h >> 5) % H.length], back: 'none', pattern: (h >> 7) % 2 ? 'stripes' : 'none',
+      iris: O.irises[(h >> 9) % O.irises.length], c1: C1[(h >> 2) % C1.length], c2: '#dfe6e9', c3: '#2d3436', scale: 0.88 + ((h >> 4) % 6) * 0.02, slim: (h >> 6) % 4 === 0 }; }
+  function phSpot(q) {   // (v376) a place by an office in Portora House (data/ph_rooms.js: x, z, storey), clear of its furniture
+    var room = BC.roomAt ? BC.roomAt(q[0], q[2], q[1]) : null, p = spotNear(q[0], q[1], q[2], q[0], q[1], room, 3.5, 0.3) || spotNear(q[0], q[1], q[2], q[0], q[1], null, 5, 0.3);
+    if (!p) return null; var best = 0, ry = 0;   // (facing the most open way across the room - towards its middle and its door - not the wall behind)
+    for (var k = 0; k < 16; k++) { var a = k / 16 * 6.283, d = 0.4; while (d < 5 && !wallBetween(p[0], p[2], p[0] + Math.sin(a) * d, p[2] + Math.cos(a) * d, p[1] + 1.2)) d += 0.3; if (d > best) { best = d; ry = a; } }
+    return { p: take(p), ry: ry, room: 'Portora House', inside: true }; }
   function outside(x, z) { return { p: take([x, floorAt(x, z, W.groundAt(x, z) + 1.5), z]), ry: 0, room: '', inside: false }; }
   function placeStory() {
     // where the story's places are in the real school

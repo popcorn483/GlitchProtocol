@@ -1,9 +1,10 @@
 {
- "version": "v375",
+ "version": "v376",
  "date": "2026-12-18",
  "notes": [
-  "The robots move like people: a real wave - the arm up and out, the forearm upright and the hand swinging from the elbow, eased up and down, the head tipped towards you - and a real stride, the knee bending deep as each foot swings through, the foot rolling heel to toe, the body turning and swaying over each step",
-  "Standing about, the robots shift their weight slowly from foot to foot, and their heads turn about the neck",
-  "Object culling: out in the grounds, the rooms' furniture beyond a short way is no longer drawn behind the walls; indoors, the other floors' furniture is no longer drawn through the floors - about a tenth less to draw in front of Portora House and across the site"
+  "All 63 permanent teaching staff from the school's staff list are now in the school - the 37 who were missing added as robots of their own, each with the staff lanyard, in a room of their own department",
+  "The senior team are in Portora House: Miss Armstrong in the Principal's Office, Mr Beddard, Mrs Jones and Mrs Magee in offices upstairs; Mrs Kettyle in the Interview Room and Miss McCabe in Learning Support",
+  "Every new teacher talks about how their subject meets Digital Technology, sets an assignment and asks revision questions; where two share a surname they go by an initial or first name (Mrs C Armstrong, Mrs E Armstrong, Mr N Johnston, Mr Mark Gallagher)",
+  "Mrs Goodman is now Ms Goodman, as on the staff list"
  ]
 }

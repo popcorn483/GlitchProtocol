@@ -30,7 +30,7 @@
     { id: 'mag', name: 'Dr Wilson', role: 'Chemistry · Storage Vault', spot: 'rm_chem', look: { body: 'cube', eyes: 'sleepy', hat: 'tophat', back: 'none', c1: '#636e72', c2: '#81ecec', c3: '#2d3436' }, idle: ['Capacity, speed, portability, durability, reliability, cost. Weigh them all!'] },
     { id: 'kernel', name: 'Mr Johnston', role: 'Technology · Software Shop', spot: 'rm_store', look: { body: 'rover', eyes: 'happy', hat: 'cap', back: 'none', c1: '#fab1a0', c2: '#ffffff', c3: '#e17055' }, idle: ['The OS is the boss of the computer. I just sell the apps!'] },
     // the STEAM Block
-    { id: 'rhea', name: 'Mrs Goodman', role: 'Geography · Network manager', spot: 'rm_geo1', look: { body: 'drone', eyes: 'two', hat: 'antenna', back: 'none', c1: '#1dd1a1', c2: '#f5f6fa', c3: '#00d2d3' }, idle: ['Packets in, packets out. Different routes, same destination.'] },
+    { id: 'rhea', name: 'Ms Goodman', role: 'Geography · Network manager', spot: 'rm_geo1', look: { body: 'drone', eyes: 'two', hat: 'antenna', back: 'none', c1: '#1dd1a1', c2: '#f5f6fa', c3: '#00d2d3' }, idle: ['Packets in, packets out. Different routes, same destination.'] },
     { id: 'tcp', name: 'Mr Elliott', role: 'English · Protocol Post Room', spot: 'rm_eng1', look: { body: 'cube', eyes: 'two', hat: 'cap', back: 'pack', c1: '#00d2d3', c2: '#ffffff', c3: '#e74c3c' }, idle: ['Protocols are just rules. Everyone follows them, so everyone understands each other.'] },
     { id: 'nimbus', name: 'Miss Fitzsimmons-Maguire', role: 'Geography · Cloud Tower', spot: 'rm_geo2', look: { body: 'drone', eyes: 'happy', hat: 'halo', back: 'wings', c1: '#dff9fb', c2: '#ffffff', c3: '#48dbfb' }, idle: ['The cloud is just someone else’s computer… a very big one.'] },
     { id: 'hubbot', name: 'Hub-Bot', role: 'Central switch', spot: 'hub', look: { body: 'rover', eyes: 'visor', hat: 'antenna', back: 'none', c1: '#55efc4', c2: '#2d3436', c3: '#1dd1a1' }, idle: ['ALL TRAFFIC PASSES THROUGH ME. STAR TOPOLOGY. VERY IMPORTANT. VERY TIRED.'] },
@@ -259,12 +259,12 @@
   q('n_packets', {
     title: 'Lost Packets', ch: 3, main: true, spec: 'Unit 1 · Network technologies — packets', after: 'g_drive',
     steps: [
-      { kind: 'talk', npc: 'rhea', hint: 'Find Mrs Goodman in Geography Room 1 (Classroom Block, upstairs).', say: [
+      { kind: 'talk', npc: 'rhea', hint: 'Find Ms Goodman in Geography Room 1 (Classroom Block, upstairs).', say: [
         ['rhea', 'Cadet! Perfect timing. We caught a NullSec message leaving the city — but it was split into packets and they arrived all jumbled.'],
         ['rhea', 'Every packet carries a sequence number in its header. Put them back in order and we can read it.']
       ] },
-      { kind: 'game', npc: 'rhea', game: 'packets', hint: 'Reassemble the NullSec message with Mrs Goodman.' },
-      { kind: 'talk', npc: 'rhea', hint: 'Talk to Mrs Goodman.', say: [
+      { kind: 'game', npc: 'rhea', game: 'packets', hint: 'Reassemble the NullSec message with Ms Goodman.' },
+      { kind: 'talk', npc: 'rhea', hint: 'Talk to Ms Goodman.', say: [
         ['rhea', 'The Classroom Block! That’s where they’re hiding. But the network’s too damaged to trace them exactly.'],
         ['rhea', 'Hub-Bot in the middle of the STEAM Block runs our network. Its topology is a mess — help me fix it.']
       ] }
@@ -297,7 +297,7 @@
         ['nimbus', 'Lots of citizens are asking whether to move their files to the cloud. Can you help me explain the good and the bad?']
       ] },
       { kind: 'game', npc: 'nimbus', game: 'cloud', hint: 'Help Miss Fitzsimmons-Maguire with the cloud.' },
-      { kind: 'talk', npc: 'rhea', hint: 'Report to Mrs Goodman.', say: [
+      { kind: 'talk', npc: 'rhea', hint: 'Report to Ms Goodman.', say: [
         ['rhea', 'Network’s fully restored. And now it’s working, we’ve traced NullSec properly: the Classroom Block, north-east of Portora House.'],
         ['rhea', 'Mr Glass of the Cyber Squad will meet you there. Be careful — NullSec will try every trick in the book.'],
         ['pix', 'There’s no place like 127.0.0.1. (That’s “home” — ask a network engineer, then back away slowly.)']

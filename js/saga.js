@@ -219,7 +219,7 @@
       ['pix', 'Ooh, hardware. My favourite. I am technically hardware.']],
     3: [['mrb', '*FWOOSH* Cadet! Sorry - I aimed for the corridor and got the hedge.'],
       ['mrb', 'Chapter three: the network. THE GLITCH is losing data packets all over the school - emails arriving in the wrong order, the register arriving as a recipe.'],
-      ['mrb', 'Mrs Goodman runs the network from the Humanities corridor. Packets, topologies, protocols, the cloud - she’ll take you through all of it.'],
+      ['mrb', 'Ms Goodman runs the network from the Humanities corridor. Packets, topologies, protocols, the cloud - she’ll take you through all of it.'],
       ['mrb', 'And Cadet… THE GLITCH has started talking back. If it sends you anything, don’t reply. I mean it. Don’t reply to anything.']],
     4: [['mrb', '*PING* There you are. Chapter four, and this one’s personal: cyber security.'],
       ['mrb', 'NullSec are still inside the network. Phishing emails, guessed passwords, malware in the ICT rooms. They are getting bolder.'],
