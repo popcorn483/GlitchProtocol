@@ -1,7 +1,7 @@
 {
- "version": "v359",
+ "version": "v360",
  "date": "2026-12-18",
  "notes": [
-  "Smoother on phones: the cloud shadows are now worked out once per corner of each surface instead of once per pixel (same look, about 15% faster in a test on a phone-sized screen)"
+  "Wood panelling, timber posts, rails and other upright woodwork show real wood grain; the hall floorboards are less stripy"
  ]
 }

@@ -189,7 +189,8 @@
     0.8
    ],
    "ao": 0.6,
-   "chroma": 0.5
+   "chroma": 0.5,
+   "mix": 0.75
   },
   "bark": {
    "repo": "bark",
@@ -305,6 +306,23 @@
    "ao": 0.0,
    "mix": 0.8,
    "chroma": 0.35
+  },
+  "woodwall": {
+   "cellOf": "veneer",
+   "mat": 6,
+   "where": "wall",
+   "size": [
+    1.4,
+    1.4
+   ],
+   "height": 0.0008,
+   "rough": [
+    0.4,
+    0.75
+   ],
+   "ao": 0.0,
+   "mix": 0.85,
+   "chroma": 0.4
   }
  }
 }
