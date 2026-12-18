@@ -1,8 +1,9 @@
 {
- "version": "v374",
+ "version": "v375",
  "date": "2026-12-18",
  "notes": [
-  "The tarmac now runs on under the visitor entrance's canopy to the doors",
-  "The footway along the drive past the ERGS sign is tarmac too, from the visitor entrance to the corner of the west car park"
+  "The robots move like people: a real wave - the arm up and out, the forearm upright and the hand swinging from the elbow, eased up and down, the head tipped towards you - and a real stride, the knee bending deep as each foot swings through, the foot rolling heel to toe, the body turning and swaying over each step",
+  "Standing about, the robots shift their weight slowly from foot to foot, and their heads turn about the neck",
+  "Object culling: out in the grounds, the rooms' furniture beyond a short way is no longer drawn behind the walls; indoors, the other floors' furniture is no longer drawn through the floors - about a tenth less to draw in front of Portora House and across the site"
  ]
 }

@@ -385,6 +385,7 @@
   function footCode(x, z) { if (!FPM) return 0; var i = Math.floor((x - FPM.x0) * 4), j = Math.floor((z - FPM.z0) * 4);
     return i >= 0 && j >= 0 && i < FPM.w && j < FPM.h ? FPM.a[j * FPM.w + i] : 0; }
   function inFoot(x, z) { return footCode(x, z) > 0; }
+  function inStorey(x, y, z) { return footCode(x, z) > 0 ? 1 + Math.max(0, Math.min(6, Math.floor((y + 4.36) / 4.15))) : 0; }   // (v375: indoors, and on which storey - for the furniture's culling, js/engine.js occHid)
   function footY(x, z) { var c = footCode(x, z); return c === 2 ? -4.16 : -0.01; }   // (the ground under the rooms is below their floor - by 1 cm since v260: at 5 cm, wherever a floor's pieces left a gap you dropped into a little pit and climbed out of it)
   function groundRaw(x, z) {
     if (x > -61 && x < 16.5 && z > -161 && z < -84) { var dq = polyDist(x, z, CY_LOW); if (dq <= 0.36) return CY_LO; if (dq < 1.5) return terrain(x, z); }   // (the lower courtyard exactly level to its edges, and a clean step at them: no slope from the 1 m grid)
@@ -2531,8 +2532,8 @@
     if (BC.CLS && BC.CLS.upload) try { BC.CLS.upload(R); } catch (e) { if (window.console) console.error('classroom atlases', e); }   // (v330: the touch screens' slides and the displays' prints - js/classroom.js)
     if (BC.realMasks) try { BC.realMasks({ S: S, cols: cols, R: R }); } catch (e) { if (window.console) console.error('realism maps', e); }   // (v263: js/realism.js - the photo-real look's light and shade maps)
     BC.unfightAll([G], { dedupe: true }); [G, G.fine].forEach(function (q) { if (q) q._unf = false; }); BC.unfightAll([B, DB, FB, G]);   // (v257: faces laid flush on one another - a sign on a wall, a panel on a pier - parted, across all three; v325: the glass too, once its doubles are out - a pane flush with a door or a frame shimmered)
-    info.mesh = R.uploadTiles(B, 32); info.props = R.uploadTiles(DB, 32, 220); info.glass = R.uploadTiles(G, 32); info.furn = R.uploadTiles(FB, 24, 75);   // (drawn tile by tile: what is in view; the fittings only within 75 m)
-    info.meshFine = R.uploadTiles(B.fine, 24, 110); info.propsFine = R.uploadTiles(DB.fine, 24, 80); info.furnFine = R.uploadTiles(FB.fine, 16, 35);   // (fine detail only near by)
+    info.mesh = R.uploadTiles(B, 32); info.props = R.uploadTiles(DB, 32, 220); info.glass = R.uploadTiles(G, 32);    // (drawn tile by tile: what is in view; the fittings only within 75 m)
+    info.meshFine = R.uploadTiles(B.fine, 24, 110); info.propsFine = R.uploadTiles(DB.fine, 24, 80);    // (fine detail only near by)
     // ---------- the grounds ----------
     // under the buildings the ground drops out of sight (each storey has its own floor)
     var UNDER = {};
@@ -2567,6 +2568,7 @@
     var FE = new Uint8Array(fw * fh);   // a cell's in only with its four neighbours in (floors drawn a little past their walls)
     for (var ej = 1; ej < fh - 1; ej++) for (var ei = 1; ei < fw - 1; ei++) { var ek = ej * fw + ei; if (FA[ek] && FA[ek - 1] && FA[ek + 1] && FA[ek - fw] && FA[ek + fw]) FE[ek] = FA[ek]; }
     FPM = { x0: gx0, z0: gz0, w: fw, h: fh, a: FE };
+    info.furn = R.uploadTiles(FB, 24, 75, inStorey); info.furnFine = R.uploadTiles(FB.fine, 16, 35, inStorey);   // (v375: the furniture once the footprints are known - each piece sorted indoors by storey, or out in the open)
     // (the 1 m heights, after the footprints: the lower courtyard's ground runs on down under the buildings round it)
     for (var j = 0; j < gh; j++) for (var i = 0; i < gw; i++) A[j * gw + i] = terrain(gx0 + i, gz0 + j);
     HG = { x0: gx0, z0: gz0, w: gw, h: gh, a: A };

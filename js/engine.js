@@ -1237,25 +1237,27 @@
   // a big static mesh (all in world co-ordinates) split into square tiles of the map: its triangles regrouped tile by tile in the one
   //  set of buffers, each tile with a bounding sphere, so a frame draws only the tiles in view (and, for things too small to see from
   //  afar, within maxD metres), and neighbouring visible tiles in a single call
-  Renderer.prototype.uploadTiles = function (b, cell, maxD) {
+  // (v375) cls - optional, (x, y, z) => 0..7 - sorts each triangle by where it stands as well: 0 out in the open, 1-7 indoors on a
+  //  storey; the tiles of things indoors can then be left out when walls and floors hide them (Renderer.occ: drawTiles)
+  Renderer.prototype.uploadTiles = function (b, cell, maxD, cls) {
     if (b && b._parent && !b._parent._unf) b._parent.unfight(); if (b && b.unfight && !b._unf) b.unfight();   // (v257: z-fighting faces parted first)
     // (v181: a counting sort into typed arrays - the object of string keys and an array per tile took a couple of seconds at load)
     var gl = this.gl, n = b.count, nt = (n / 3) | 0, P = gaData(b.p), BN = gaData(b.n), BCc = gaData(b.c), BM = gaData(b.m), tb = new Int32Array(nt), idx = new Map(), keys = [], cnt = [];
     for (var t = 0; t < nt; t++) { var o = t * 9, cx = (P[o] + P[o + 3] + P[o + 6]) / 3, cz = (P[o + 2] + P[o + 5] + P[o + 8]) / 3;
-      var k = (Math.floor(cz / cell) + 100000) * 200000 + (Math.floor(cx / cell) + 100000), bi = idx.get(k);
+      var k = (Math.floor(cz / cell) + 100000) * 200000 + (Math.floor(cx / cell) + 100000); if (cls) k = k * 8 + (cls(cx, (P[o + 1] + P[o + 4] + P[o + 7]) / 3, cz) & 7); var bi = idx.get(k);
       if (bi === undefined) { bi = keys.length; idx.set(k, bi); keys.push(k); cnt.push(0); } tb[t] = bi; cnt[bi]++; }
     var order = keys.map(function (k, i) { return i; }).sort(function (u, v) { return keys[u] - keys[v]; }), start = new Int32Array(keys.length), acc = 0;
     order.forEach(function (bi) { start[bi] = acc; acc += cnt[bi]; });
     var fill = start.slice(), list = new Int32Array(nt); for (t = 0; t < nt; t++) list[fill[tb[t]]++] = t;
     var p = new Float32Array(nt * 9), nn = new Float32Array(nt * 9), c = new Float32Array(nt * 12), m = new Float32Array(nt * 3), w = 0, tiles = [];
-    order.forEach(function (bi) { var s = w, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, K = keys[bi], kz = Math.floor(K / 200000), kx = K - kz * 200000, e = start[bi] + cnt[bi];
+    order.forEach(function (bi) { var s = w, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, K = cls ? Math.floor(keys[bi] / 8) : keys[bi], cl = cls ? keys[bi] % 8 : 0, kz = Math.floor(K / 200000), kx = K - kz * 200000, e = start[bi] + cnt[bi];
       for (var q = start[bi]; q < e; q++) { var t3 = list[q] * 3;
         for (var v = 0; v < 3; v++) { var i = t3 + v, X = P[i * 3], Y = P[i * 3 + 1], Z = P[i * 3 + 2]; p[w * 3] = X; p[w * 3 + 1] = Y; p[w * 3 + 2] = Z;
           if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; if (Z < z0) z0 = Z; if (Z > z1) z1 = Z;
           nn[w * 3] = BN[i * 3]; nn[w * 3 + 1] = BN[i * 3 + 1]; nn[w * 3 + 2] = BN[i * 3 + 2];
           c[w * 4] = BCc[i * 4]; c[w * 4 + 1] = BCc[i * 4 + 1]; c[w * 4 + 2] = BCc[i * 4 + 2]; c[w * 4 + 3] = BCc[i * 4 + 3]; m[w] = BM[i]; w++; } }
-      tiles.push({ s: s, n: w - s, x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 0.01, gx: (kx - 100000 + 0.5) * cell, gz: (kz - 100000 + 0.5) * cell }); });
-    var mesh = { n: w, bufs: [], tiles: tiles, maxD: maxD || 0 };
+      tiles.push({ s: s, n: w - s, x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 0.01, gx: (kx - 100000 + 0.5) * cell, gz: (kz - 100000 + 0.5) * cell, cl: cl, y0: y0, y1: y1 }); });
+    var mesh = { n: w, bufs: [], tiles: tiles, maxD: maxD || 0, cell: cell, occ: !!cls };
     [[p, 3, 'aP'], [nn, 3, 'aN'], [c, 4, 'aC'], [m, 1, 'aM']].forEach(function (x) {
       var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, x[0], gl.STATIC_DRAW); mesh.bufs.push([buf, x[1], x[2]]); });
     return mesh;
@@ -1270,18 +1272,24 @@
   }
   // instances: [x, y, z, scale, turn, tint, radius] each, sorted into cell-square tiles for culling (as uploadTiles' are), uploaded as
   //  six floats apiece; a template mesh is then drawn once per instance, a tile at a time (Renderer.drawInst)
-  Renderer.prototype.uploadInst = function (list, cell) {
+  Renderer.prototype.uploadInst = function (list, cell, lvl) {   // (lvl: optional, o => 0..7, a storey - as uploadTiles' cls)
     var gl = this.gl, map = new Map(), keys = [];
-    list.forEach(function (o) { var k = (Math.floor(o[2] / cell) + 100000) * 200000 + (Math.floor(o[0] / cell) + 100000), L = map.get(k); if (!L) { L = []; map.set(k, L); keys.push(k); } L.push(o); });
+    list.forEach(function (o) { var k = (Math.floor(o[2] / cell) + 100000) * 200000 + (Math.floor(o[0] / cell) + 100000); if (lvl) k = k * 8 + (lvl(o) & 7); var L = map.get(k); if (!L) { L = []; map.set(k, L); keys.push(k); } L.push(o); });
     keys.sort(function (a, b) { return a - b; });
     var F = new Float32Array(list.length * 6), tiles = [], w = 0;
-    keys.forEach(function (k) { var L = map.get(k), s = w, cx = 0, cy = 0, cz = 0, r = 0, kz = Math.floor(k / 200000), kx = k - kz * 200000;
+    keys.forEach(function (k) { var L = map.get(k), s = w, cx = 0, cy = 0, cz = 0, r = 0, k0 = lvl ? Math.floor(k / 8) : k, kz = Math.floor(k0 / 200000), kx = k0 - kz * 200000, ya = 1e9, yb = -1e9;
       L.forEach(function (o) { F[w * 6] = o[0]; F[w * 6 + 1] = o[1]; F[w * 6 + 2] = o[2]; F[w * 6 + 3] = o[3]; F[w * 6 + 4] = o[4]; F[w * 6 + 5] = o[5]; w++; cx += o[0]; cy += o[1]; cz += o[2]; });
-      cx /= L.length; cy /= L.length; cz /= L.length; L.forEach(function (o) { r = Math.max(r, Math.hypot(o[0] - cx, o[1] - cy, o[2] - cz) + (o[6] || 2)); });
-      tiles.push({ s: s, n: L.length, x: cx, y: cy, z: cz, r: r, gx: (kx - 100000 + 0.5) * cell, gz: (kz - 100000 + 0.5) * cell }); });
+      cx /= L.length; cy /= L.length; cz /= L.length; L.forEach(function (o) { r = Math.max(r, Math.hypot(o[0] - cx, o[1] - cy, o[2] - cz) + (o[6] || 2)); ya = Math.min(ya, o[1]); yb = Math.max(yb, o[1] + (o[6] || 2)); });
+      tiles.push({ s: s, n: L.length, x: cx, y: cy, z: cz, r: r, gx: (kx - 100000 + 0.5) * cell, gz: (kz - 100000 + 0.5) * cell, cl: 1, y0: ya, y1: yb }); });
     var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, F, gl.STATIC_DRAW);
-    return { buf: buf, tiles: tiles, n: list.length };
+    return { buf: buf, tiles: tiles, n: list.length, cell: cell };
   };
+  // (v375) object culling past the walls: Renderer.occ (set each frame by js/app.js) says whether you are out in the open or indoors,
+  //  and on which floor. Out in the open, what stands indoors is left out beyond a short way (a room is only ever seen through a
+  //  window close by); indoors, what stands on another storey is left out unless it is close (up a stairwell). A tile is measured
+  //  by its own square of the map, not its middle
+  function occHid(oc, t, e, hc) { if (!t.cl) return false; var rx = Math.max(0, Math.abs(e[0] - t.gx) - hc), rz = Math.max(0, Math.abs(e[2] - t.gz) - hc), hd = Math.sqrt(rx * rx + rz * rz);
+    return oc.out ? hd > oc.rOut : (t.y0 > oc.fy + 4.3 || t.y1 < oc.fy - 0.6) && hd > oc.rFl; }
   Renderer.prototype.drawInst = function (tpl, I) {
     var gl = this.gl, X = this.instX, P = this.cur, shadow = this.pass === 'shadow'; if (!X || !P || !(P.a.aI >= 0) || !(P.a.aJ >= 0)) return false;
     for (var i = 0; i < tpl.bufs.length; i++) { var b = tpl.bufs[i], loc = P.a[b[2]]; if (loc === undefined || loc < 0) continue;
@@ -1289,8 +1297,8 @@
     this.lastMesh = null;
     gl.uniform1f(P.u.uInst, 1); gl.uniform1f(P.u.uMatO, -1); if (!shadow) { gl.uniform4f(P.u.uTint, 1, 1, 1, 1); gl.uniform1f(P.u.uGlow, 0); if (P._fd && P.u.uFade) { P._fd = 0; gl.uniform2f(P.u.uFade, 0, 0); } }
     var li = P.a.aI, lj = P.a.aJ; gl.bindBuffer(gl.ARRAY_BUFFER, I.buf); gl.enableVertexAttribArray(li); gl.enableVertexAttribArray(lj); X.vertexAttribDivisorANGLE(li, 1); X.vertexAttribDivisorANGLE(lj, 1);
-    var T = I.tiles, pl = shadow ? this.lPlanes : this.vPlanes, e = this.camEye || [0, 0, 0], md = shadow || !I.maxD || window.__allD ? 0 : I.maxD;
-    for (var k = 0; k < T.length; k++) { var t = T[k], vis = true;
+    var T = I.tiles, pl = shadow ? this.lPlanes : this.vPlanes, e = this.camEye || [0, 0, 0], md = shadow || !I.maxD || window.__allD ? 0 : I.maxD, oc = !shadow && I.occ && this.occ && !window.__allD ? this.occ : null, hc = (I.cell || 24) / 2 + 1;
+    for (var k = 0; k < T.length; k++) { var t = T[k], vis = true; if (oc && occHid(oc, t, e, hc)) { this.occN = (this.occN || 0) + 1; continue; }
       if (md) { var dx = t.x - e[0], dy = t.y - e[1], dz = t.z - e[2], R2 = md + t.r; if (dx * dx + dy * dy + dz * dz > R2 * R2) vis = false; }
       if (vis && I.band) { var bx = t.gx - e[0], bz = t.gz - e[2], bd = bx * bx + bz * bz; if (bd < I.band[0] * I.band[0] || bd >= I.band[1] * I.band[1]) vis = false; }
       if (vis && pl) for (var q = 0; q < 24; q += 4) if (pl[q] * t.x + pl[q + 1] * t.y + pl[q + 2] * t.z + pl[q + 3] < -t.r) { vis = false; break; }
@@ -1302,8 +1310,8 @@
   };
   Renderer.prototype.drawTiles = function (mesh) {
     var gl = this.gl, T = mesh.tiles, shadow = this.pass === 'shadow', pl = shadow ? this.lPlanes : this.vPlanes, e = this.camEye || [0, 0, 0];
-    var md = shadow || !mesh.maxD || window.__allD ? 0 : mesh.maxD, a = -1, z = 0, nd = 0;
-    for (var i = 0; i < T.length; i++) { var t = T[i], vis = true;
+    var md = shadow || !mesh.maxD || window.__allD ? 0 : mesh.maxD, a = -1, z = 0, nd = 0, oc = !shadow && mesh.occ && this.occ && !window.__allD ? this.occ : null, hc = (mesh.cell || 24) / 2 + 1;
+    for (var i = 0; i < T.length; i++) { var t = T[i], vis = true; if (oc && occHid(oc, t, e, hc)) { this.occN = (this.occN || 0) + 1; continue; }
       if (md) { var dx = t.x - e[0], dy = t.y - e[1], dz = t.z - e[2], R2 = md + t.r; if (dx * dx + dy * dy + dz * dz > R2 * R2) vis = false; }
       if (vis && shadow && mesh.lowCast && this.shLow) { var hx = t.x - this.shLow[0], hz = t.z - this.shLow[1], hr = this.shLow[2] + t.r; if (hx * hx + hz * hz > hr * hr) vis = false; }   // (v325: low things - cars, benches, lamps - cast no shadow into the map from far off along the sun's line)
       if (vis && mesh.band) { var bx = t.gx - e[0], bz = t.gz - e[2], bd = bx * bx + bz * bz; if (bd < mesh.band[0] * mesh.band[0] || bd >= mesh.band[1] * mesh.band[1]) vis = false; }   // (levels of detail: by the tile's own square)

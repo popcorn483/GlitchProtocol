@@ -356,6 +356,10 @@
     // (v235: what is fixed onto the building - furniture, signs and panels, then their lettering and the small details - drawn with a
     //  slight depth bias, a step nearer than the surface it is fixed to: a sign a few millimetres off a wall, its letters a few
     //  millimetres off the sign, no longer flicker with the wall behind them when seen from down a corridor)
+    // (v375) object culling: out in the open, the rooms' furniture and fittings beyond a short way are hidden by the walls; indoors, the
+    //  other storeys' are hidden by the floors (js/engine.js occHid) - not drawn at all
+    var inB = W.inFoot && W.inFoot(me.x, me.z) && !(me.fly && eye[1] > me.y + 3 && eye[1] > 14);
+    R.occ = /[?&]occ=0/.test(location.search) ? null : { out: !inB, fy: me.y, rOut: TOUCHA ? 28 : 36, rFl: 9 }; R.occN = 0;
     var gl0 = R.gl; R.draw(W.mesh, IDM); R.draw(W.meshFine, IDM);
     gl0.enable(gl0.POLYGON_OFFSET_FILL); gl0.polygonOffset(-0.6, -2); R.draw(W.props, IDM); gl0.polygonOffset(-1, -4); R.draw(W.propsFine, IDM);
     if (!me.fly || me.y < 30 || window.__allD) { gl0.polygonOffset(-0.6, -2); R.draw(W.furn, IDM); gl0.polygonOffset(-1, -4); R.draw(W.furnFine, IDM); }

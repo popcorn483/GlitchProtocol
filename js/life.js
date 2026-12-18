@@ -574,7 +574,7 @@
     for (var i = 0; i < LIFE.length; i++) { var q = LIFE[i]; if (q.hide || q.zh) continue; var dq = Math.hypot(q.x - e[0], q.z - e[2]); if (dq > (sh ? 25 : 45 * (BC.farMul || 1) * Math.max(0.6, Math.min(1, BC.farDyn || 1))) || (q.lesson && (dq > 11 || sh)) || (sh && (q.gym || (W.inFoot && W.inFoot(q.x, q.z)))) || Math.abs(q.y - e[1]) > 6 || !R.inView(q.x, q.y + 1, q.z, 1.5)) continue; cand.push([dq, q]); }
     cand.sort(function (a, b) { return a[0] - b[0]; }); var shown = 0;
     cand.forEach(function (cq) { var p = cq[1]; if (shown >= MAXN || (BC.seeChar && !BC.seeChar(p, e))) return; shown++; if (!sh) p._drT = T;   // (v262: drawn just now - its name tag and its chatter go only with a pupil you can see)   // (v237: not through walls)
-      var wv = p.hand && Math.sin(T * 0.23 + p.seed) > 0.8 ? 1 : 0, talk = p.chat > T || p.say > T || (!!p.talk && !p.conv && Math.sin(T * 0.7 + p.seed) > 0.3);
+      var wv = p.hand ? Math.max(0, Math.min(1, (Math.sin(T * 0.23 + p.seed) - 0.8) / 0.07)) : 0,   /* (v375: the arm eased up and down over half a second) */ talk = p.chat > T || p.say > T || (!!p.talk && !p.conv && Math.sin(T * 0.7 + p.seed) > 0.3);
       var pose = { t: T + p.seed, walk: p.walk || 0, seed: p.seed, sit: !!p.sit, seat: p.sit ? 0.47 : undefined, wave: wv, talk: talk };
       if (p.gym) { var ex = BC.Char.exercise(p.gym, p.chat > T ? 0 : T + p.seed); pose = Object.assign({ t: T + p.seed, seed: p.seed, talk: p.chat > T || p.say > T }, ex);
         if (p.chat > T && p.gym === 'tread') pose.walk = 0;

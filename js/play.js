@@ -2333,6 +2333,8 @@
       BC.Char.draw(R, RUNK[r2], { t: T * 1.9 + r2, walk: rp.resting ? 0 : 1.4, seed: 90 + r2, talk: rp.resting }, rx, ry2, rz, rh);
       if (!shadow) scn(rx, ry2, rz, nameOf(20 + r2, 'Runner'), 'Cross-country club · towpath run'); }
   }
+  // (v375) a wave raised and lowered over about half a second, not snapped up and down
+  function waveEase(o, on) { var dt = Math.min(0.1, Math.max(0, T - (o._wvT === undefined ? T : o._wvT))); o._wvT = T; o._wv = Math.max(0, Math.min(1, (o._wv || 0) + (on ? 2.4 : -2.4) * dt)); return o._wv; }
   function chars(R, shadow) {
     if (!BC.Char) return; var e = R.camEye || [me.x, me.y, me.z];
     scenes(R, shadow, e); sagaChars(R, shadow, e);
@@ -2350,7 +2352,7 @@
         BC.Char.draw(R, n.look, gp, n.x, n.y, n.z, n.ry0); if (!shadow && BC.gymHeld) BC.gymHeld({ gym: n.gym, g: n.g, ry: n.ry0, x: n.x, y: n.y, z: n.z }, gp); return; }
       var face = !n.sit && (n.talking || Math.hypot(n.x - me.x, n.z - me.z) < 3.5); var ry = face ? Math.atan2(me.x - n.x, me.z - n.z) : n.ry0;   // (seated at a desk: stays facing it)
       n.ry += (((ry - n.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * 0.15;
-      BC.Char.draw(R, n.look, { t: T + n.seed, walk: n.walk || 0, seed: n.seed, sit: !!n.sit, seat: n.sit && !(n.look && n.look.human) ? 0.47 : undefined, talk: !!n.talking, wave: !n.talking && d < 5 && G && pendingFor(n.id) ? 1 : 0, lookX: 0 }, n.x, n.y + (n.id === 'glitch' ? 0.3 * Math.sin(T * 1.7) : 0), n.z, n.ry); });   // (seated: down on the chair)
+      BC.Char.draw(R, n.look, { t: T + n.seed, walk: n.walk || 0, seed: n.seed, sit: !!n.sit, seat: n.sit && !(n.look && n.look.human) ? 0.47 : undefined, talk: !!n.talking, wave: waveEase(n, !n.talking && d < 5 && G && pendingFor(n.id)), lookX: 0 }, n.x, n.y + (n.id === 'glitch' ? 0.3 * Math.sin(T * 1.7) : 0), n.z, n.ry); });   // (seated: down on the chair)
     BOTS.forEach(function (b) { if (b.dead || onRoad(b)) return; var d = Math.hypot(b.x - e[0], b.z - e[2]); if (d > (shadow ? 30 : 70) || !R.inView(b.x, b.y + 1, b.z, 1.5) || (BC.seeChar && !BC.seeChar(b, e))) return;
       BC.Char.draw(R, b.look, { t: T + b.seed, walk: b.walk || 0, seed: b.seed, talk: !!b.fight }, b.x, b.y + 0.05 * Math.sin(T * 3 + b.seed), b.z, b.ry); });
     if (G.flags && G.flags.pixel && !shadow && R.meshCache.rbox) {   // PIXEL, your drone companion, at your shoulder

@@ -8,7 +8,8 @@
   'use strict';
   var Q = {}, FAR = {}, FQ = {}, MESH = {}, INST = {}, FINST = {}, R = null, ready = false, atlasOK = false, CELL = 16;
   var TOUCH = !!(window.matchMedia && window.matchMedia('(hover: none)').matches), NEAR = TOUCH ? 10 : 24, OUTK = { bench: 1, picnic: 1, wheelies: 1, bikerack: 1 }, NEARK = {};
-  function isOut(k) { return OUTK[k] || /^(car|van|coach)/.test(k); }   // (outside: seen from further off, and casting shadows)
+  function isOut(k) { return OUTK[k] || /^(car|van|coach)/.test(k); }
+  function LVL(o) { return Math.max(0, Math.min(6, Math.floor((o[1] + 4.36) / 4.15))); }   // (v375: an indoor piece's storey - the walls and floors hide it: js/engine.js occHid)   // (outside: seen from further off, and casting shadows)
   // (vehicles come in many colours, each its own mesh: they are sorted into 32 m squares rather than 16 m ones, near and far alike, so a car
   //  park costs a few draw calls a colour, not one for every little square it covers)
   function cellOf(k) { return /^(car|van|coach)/.test(k) ? 32 : CELL; }
@@ -87,10 +88,10 @@
   BC.hooks.push({
     ready: function (rp) { try { R = rp.R; if (!R || !R.drawInst || !R.instX) return;
       // (the far shapes go up at once; the models when their pictures have loaded - or, if they can't, in their own colours)
-      for (var f in FQ) if (FAR[f] && FQ[f].length) { FAR[f] = R.upload(FAR[f]); FINST[f] = R.uploadInst(FQ[f], cellOf(f.split('#')[0])); FINST[f].band = [0, 1e9]; FINST[f].maxD = TOUCH ? 90 : 160; }
+      for (var f in FQ) if (FAR[f] && FQ[f].length) { FAR[f] = R.upload(FAR[f]); FINST[f] = R.uploadInst(FQ[f], cellOf(f.split('#')[0]), isOut(f.split('#')[0]) ? null : LVL); FINST[f].occ = !isOut(f.split('#')[0]); FINST[f].band = [0, 1e9]; FINST[f].maxD = TOUCH ? 90 : 160; }
       var BINB = null, imgDone = false;
       // (a kind with no simpler shape for further off: the model itself, out to 32 m on a phone, 64 m otherwise)
-      function done() { if (!BINB || !imgDone) return; for (var k in Q) { var P = BC.PROPMODELS && BC.PROPMODELS[k]; if (!BC.PROPSYS.has(k)) continue; try { MESH[k] = R.upload(decode(P, atlasOK, BINB)); if (!Q[k].length) continue; var nk = NEARK[k] || NEAR, hf = Object.keys(FINST).some(function (f) { return f.split('#')[0] === k; }); INST[k] = R.uploadInst(Q[k], cellOf(k)); INST[k].band = hf ? [0, nk] : [0, 1e9]; INST[k].maxD = hf ? nk + cellOf(k) : isOut(k) ? (TOUCH ? 60 : 110) : (TOUCH ? 32 : 64); } catch (e) { if (window.console) console.error('props', k, e); } }
+      function done() { if (!BINB || !imgDone) return; for (var k in Q) { var P = BC.PROPMODELS && BC.PROPMODELS[k]; if (!BC.PROPSYS.has(k)) continue; try { MESH[k] = R.upload(decode(P, atlasOK, BINB)); if (!Q[k].length) continue; var nk = NEARK[k] || NEAR, hf = Object.keys(FINST).some(function (f) { return f.split('#')[0] === k; }); INST[k] = R.uploadInst(Q[k], cellOf(k), isOut(k) ? null : LVL); INST[k].occ = !isOut(k); INST[k].band = hf ? [0, nk] : [0, 1e9]; INST[k].maxD = hf ? nk + cellOf(k) : isOut(k) ? (TOUCH ? 60 : 110) : (TOUCH ? 32 : 64); } catch (e) { if (window.console) console.error('props', k, e); } }
         for (var pk in BC.PROPMODELS) { var PP = BC.PROPMODELS[pk]; if (PP && PP.preload && !MESH[pk] && BC.PROPSYS.has(pk)) try { MESH[pk] = R.upload(decode(PP, atlasOK, BINB)); } catch (e) { } }   // (models drawn one at a time - the cars on the drive)
         for (var f in FINST) { var fk = f.split('#')[0]; FINST[f].band = [MESH[fk] ? (NEARK[fk] || NEAR) : 0, 1e9]; }
         BC.__props = { kinds: Object.keys(MESH), far: Object.keys(FINST), atlas: atlasOK, near: NEAR, count: BC.PROPSYS.count() }; }
