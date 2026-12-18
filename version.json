@@ -1,9 +1,8 @@
 {
- "version": "v362",
+ "version": "v363",
  "date": "2026-12-18",
  "notes": [
-  "After dark most of the school's rooms go dark - only the odd one is still lit, as when the cleaners are in - instead of every room blazing",
-  "Rain run-off streaks under the sills on the render and Portora's sandstone as well as the brick",
-  "Outside faces and piers of the new build no longer pick up the rooms' ceiling lights"
+  "Trees and buildings far off now cast shadows on the ground too, past the range of the close-up shadows - a tree on a far lawn has its shadow under it, so the grounds no longer look flat from a distance",
+  "Hedges, walls and fences along the boundary cast their true low shadows, and the far shadows are worked out over three frames so moving on never stutters"
  ]
 }

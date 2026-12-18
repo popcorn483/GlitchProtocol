@@ -777,6 +777,11 @@
     '  sh = mix(sh, smoothstep(0.42, 0.62, sh), uToon * (m == 10.0 ? 0.0 : 1.0));',
     // (v350) the clouds' shadows: big soft patches sweeping over the grounds with the wind - the cloud layer taken 1.2 km up, the sun's
     //  ray from each point followed up to it; three octaves of plain noise are enough for shapes this broad
+    '#ifdef GMASK',   // (v363) past the shadow map, the far shadows drawn flat into the grass map (trees and buildings), on the ground and low surfaces
+    '  if (uReal > 0.0 && n.y > 0.3) { vec3 lq = vL.xyz / vL.w * 0.5 + 0.5; vec2 e3 = smoothstep(0.0, 0.1, lq.xy) * smoothstep(1.0, 0.9, lq.xy);',
+    '    float nw = (lq.x > 0.0 && lq.x < 1.0 && lq.y > 0.0 && lq.y < 1.0 && uShadowOn > 0.5) ? e3.x * e3.y : 0.0; float fsh = texture2D(uGM, (p.xz - uGMB.xy) / uGMB.z).g;',
+    '    sh = mix(min(sh, 1.0 - fsh * 0.88), sh, nw); }',
+    '#endif',
     '#ifndef NOCS',
     '  sh *= vCS;',
     '#endif',   // (cartoon: shadows clean-edged, no speckled light leaking indoors)   // thin glass panes: no self-shadow stripes
@@ -1423,6 +1428,75 @@
       for (j = j0; j <= j1; j++) for (i = i0; i <= i1; i++) { var x = b[0] + (i + 0.5) * q - h[0], z = b[1] + (j + 0.5) * q - h[2], r2 = x * x + z * z; if (r2 > R * R) continue;
         var e = Math.pow(H * H / (H * H + r2), 1.5) * (1 - r2 / (R * R)); k = (j * res + i) * 4; d[k] = Math.min(255, d[k] + Math.round(255 * e)); } });
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.gMT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, res, res, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.bindTexture(gl.TEXTURE_2D, null); return true;
+  };
+  // (v363) far shadows: past the sun's shadow map (35-45 m round you) the trees' and buildings' shadows on the ground, drawn flat for
+  //  the sun as it stands into the grass map's spare green channel - a 400 m square round you, redrawn when you have gone 120 m or the
+  //  sun has moved a degree and a half (at most once in three seconds): a tree on a far lawn has its shadow under it, not floating
+  function hull2(P) { P.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }); function cr(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
+    var lo = [], up = [], i; for (i = 0; i < P.length; i++) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], P[i]) <= 0) lo.pop(); lo.push(P[i]); }
+    for (i = P.length - 1; i >= 0; i--) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], P[i]) <= 0) up.pop(); up.push(P[i]); }
+    up.pop(); lo.pop(); return lo.concat(up); }
+  //  (the work spread over three frames - trees, buildings, then the read-back and upload - so walking or flying on never stutters)
+  Renderer.prototype.farShadows = function (cam, W) {
+    var d = this.gMData, res = this.gMRes, b = this.gMB, gl = this.gl, L = this.env.sun, st = this._fs, J = this._fsJob, now = performance.now(), i, j, k;
+    if (!this.gMT || !d || !W || !W.cols || typeof document === 'undefined') return;
+    if (!J) {
+      if (st && now - st.t < 3000) return;
+      var up = L && L[1] > 0.08, moved = !st || st.up !== up || Math.hypot(cam[0] - st.x, cam[2] - st.z) > 120 || (up && L[0] * st.L[0] + L[1] * st.L[1] + L[2] * st.L[2] < 0.99966);
+      if (!moved) return;
+      var q = b[2] / res, HALF = 200, a0 = Math.max(0, Math.floor((cam[0] - HALF - b[0]) / q)), a1 = Math.min(res, Math.ceil((cam[0] + HALF - b[0]) / q)), c0 = Math.max(0, Math.floor((cam[2] - HALF - b[1]) / q)), c1 = Math.min(res, Math.ceil((cam[2] + HALF - b[1]) / q));
+      if (a1 - a0 <= 0 || c1 - c0 <= 0) return;
+      J = this._fsJob = { s: 0, x: cam[0], z: cam[2], L: L ? L.slice() : [0, 1, 0], up: up, q: q, box: [a0, a1, c0, c1], X0: cam[0] - HALF - 80, X1: cam[0] + HALF + 80, Z0: cam[2] - HALF - 80, Z1: cam[2] + HALF + 80 };
+    }
+    var w = J.box[1] - J.box[0], h = J.box[3] - J.box[2], Ls = J.L, ox = -Ls[0] / Math.max(0.08, Ls[1]), oz = -Ls[2] / Math.max(0.08, Ls[1]);
+    var cv = this._fsCv || (this._fsCv = document.createElement('canvas')), cx;
+    if (J.s === 0) {   // (frame one: the trees)
+      cv.width = w; cv.height = h; cx = cv.getContext('2d', { willReadFrequently: true }); cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, w, h);
+      if (J.up) { var x0 = b[0] + J.box[0] * J.q, z0 = b[1] + J.box[2] * J.q; cx.setTransform(1 / J.q, 0, 0, 1 / J.q, -x0 / J.q, -z0 / J.q);
+        var st2 = 1 / Math.max(0.25, Ls[1]), ang = Math.atan2(oz, ox); cx.fillStyle = 'rgba(0,0,0,0.72)'; cx.strokeStyle = 'rgba(0,0,0,0.72)';
+        var T = (W.forest && W.forest.list || []).concat(W.forest && W.forest.farRecs || []);
+        for (k = 0; k < T.length; k++) { var t = T[k]; if (t.x < J.X0 || t.x > J.X1 || t.z < J.Z0 || t.z > J.Z1) continue; var hc = t.cy - t.y, rc = Math.max(0.3, t.r * 0.72);
+          cx.beginPath(); cx.ellipse(t.x + ox * hc, t.z + oz * hc, Math.min(rc * st2, rc * 4), rc, ang, 0, 6.2832); cx.fill();
+          cx.lineWidth = Math.max(0.25, t.r * 0.07); cx.beginPath(); cx.moveTo(t.x, t.z); cx.lineTo(t.x + ox * hc * 0.75, t.z + oz * hc * 0.75); cx.stroke(); } }
+      J.s = 1; return;
+    }
+    cx = cv.getContext('2d', { willReadFrequently: true });
+    if (J.s === 1) {   // (frame two: the buildings, walls and sheds, then their own roofs cut back out)
+      if (J.up) {
+        var SL = this._fsList; if (!SL || SL.n !== W.cols.list.length) {   // (the shadow-casting blocks, worked out once: corners, and heights above the ground)
+          SL = this._fsList = []; SL.n = W.cols.list.length; var C = W.cols.list;
+          for (k = 0; k < C.length; k++) { var c = C[k]; if (c.kind !== 1 && c.kind !== 3 && c.kind !== 4) continue; if (c.kind === 1 && Math.min(c.hw, c.hd) < 0.1) continue;   // (a fence, a railing: next to no shadow)
+            var g = W.groundAt ? W.groundAt(c.cx, c.cz) : 0;
+            if (W.groundAt && Math.min(c.hw, c.hd) < 1) { var tx = c.hw < c.hd, o1 = (tx ? c.hw : c.hd) + 1.2, ax = tx ? c.ca : c.sa, az = tx ? -c.sa : c.ca;   // (a retaining wall: the ground as high as its top on one side casts no shadow there)
+              g = Math.max(g, W.groundAt(c.cx + ax * o1, c.cz + az * o1), W.groundAt(c.cx - ax * o1, c.cz - az * o1)); }
+            var ha = Math.max(0, c.y0 - g), hb = c.y1 - g, fa = 1, fhd = c.hd;
+            if (c.fs) { if (!c.fs[0]) continue; ha = 0; hb = c.fs[0]; fhd = c.fs[1]; fa = c.fs[2]; }   // (a boundary: its hedge, wall or mesh, not its tall stop)
+            if (hb < 1.2 || hb > 60) continue;
+            if (c.hw * fhd * 4 < 0.8 && hb < 3) continue;   // (a bin, a bollard, a bench: too small to show at this scale)
+            var NB = W.cols.near ? W.cols.near(c.cx, c.cz) : [], cov = false;   // (anything with a floor or roof over it is indoors: its shadow is the building's)
+            for (i = 0; i < NB.length && !cov; i++) { var o = NB[i]; if (o === c || (o.kind !== 4 && o.kind !== 3) || o.y0 < c.y1 - 0.4 || o.hw * o.hd < c.hw * c.hd * 0.9) continue;
+              var dx = c.cx - o.cx, dz = c.cz - o.cz, lx = dx * o.ca - dz * o.sa, lz = dx * o.sa + dz * o.ca; if (Math.abs(lx) <= o.hw - 0.6 && Math.abs(lz) <= o.hd - 0.6) cov = true; }
+            if (cov) continue;
+            var F = []; [[-c.hw, -fhd], [c.hw, -fhd], [c.hw, fhd], [-c.hw, fhd]].forEach(function (l) { F.push(c.cx + l[0] * c.ca + l[1] * c.sa, c.cz - l[0] * c.sa + l[1] * c.ca); });
+            SL.push({ c: c, F: F, ha: ha, hb: hb, a: fa, roof: c.kind !== 1 }); } }
+        var Pp = [], fa0 = -1;
+        for (k = 0; k < SL.length; k++) { var e = SL[k], c1 = e.c; if (c1.dead || c1.game || c1.off) continue; if (c1.cx < J.X0 || c1.cx > J.X1 || c1.cz < J.Z0 || c1.cz > J.Z1) continue;
+          if (e.a !== fa0) { fa0 = e.a; cx.fillStyle = 'rgba(0,0,0,' + fa0 + ')'; }
+          Pp.length = 0; for (i = 0; i < 4; i++) Pp.push([e.F[i * 2] + ox * e.ha, e.F[i * 2 + 1] + oz * e.ha], [e.F[i * 2] + ox * e.hb, e.F[i * 2 + 1] + oz * e.hb]);
+          var H = hull2(Pp); cx.beginPath(); cx.moveTo(H[0][0], H[0][1]); for (i = 1; i < H.length; i++) cx.lineTo(H[i][0], H[i][1]); cx.closePath(); cx.fill(); }
+        cx.globalCompositeOperation = 'destination-out';   // (roofs and floors lit from above: no flat shadow drawn over a building's own footprint)
+        for (k = 0; k < SL.length; k++) { var e2 = SL[k], c2 = e2.c; if (!e2.roof || c2.dead || c2.game || c2.off) continue; if (c2.cx < J.X0 || c2.cx > J.X1 || c2.cz < J.Z0 || c2.cz > J.Z1) continue;
+          cx.beginPath(); cx.moveTo(e2.F[0], e2.F[1]); for (i = 1; i < 4; i++) cx.lineTo(e2.F[i * 2], e2.F[i * 2 + 1]); cx.closePath(); cx.fill(); }
+        cx.globalCompositeOperation = 'source-over'; }
+      J.s = 2; return;
+    }
+    // (frame three: read back, swap the old square for the new, and send the changed part to the graphics card)
+    var B0 = st && st.box, bx = J.box; if (B0) for (j = B0[2]; j < B0[3]; j++) for (i = B0[0]; i < B0[1]; i++) d[(j * res + i) * 4 + 1] = 0;
+    if (J.up) { var img = cx.getImageData(0, 0, w, h).data; for (j = 0; j < h; j++) { var ro = ((j + bx[2]) * res + bx[0]) * 4 + 1, rj = j * w * 4 + 3; for (i = 0; i < w; i++) d[ro + i * 4] = img[rj + i * 4]; } }
+    var U = B0 ? [Math.min(bx[0], B0[0]), Math.max(bx[1], B0[1]), Math.min(bx[2], B0[2]), Math.max(bx[3], B0[3])] : bx, uw = U[1] - U[0], uh = U[3] - U[2];
+    var sub = new Uint8Array(uw * uh * 4); for (j = 0; j < uh; j++) sub.set(d.subarray(((j + U[2]) * res + U[0]) * 4, ((j + U[2]) * res + U[1]) * 4), j * uw * 4);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.gMT); gl.texSubImage2D(gl.TEXTURE_2D, 0, U[0], U[2], uw, uh, gl.RGBA, gl.UNSIGNED_BYTE, sub); gl.bindTexture(gl.TEXTURE_2D, null);
+    this._fs = { x: J.x, z: J.z, L: J.L, up: J.up, t: now, box: bx }; this._fsJob = null;
   };
   // (v338) the photo surfaces' table, written into the shader as constants (no uniform arrays: a phone's few uniform slots stay free):
   //  which material, and on which faces, each set dresses, its cell in the atlases, its size, relief, shine and average colour

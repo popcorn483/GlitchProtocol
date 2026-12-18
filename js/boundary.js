@@ -18,7 +18,8 @@
       // solid: a low box you walk into (always), and a tall one in the game so the drone cannot hop over
       var gl = 1e9, gh = -1e9; for (var q = 0; q <= 4; q++) { var gg = ground(x0 + dx * q / 4, z0 + dz * q / 4); gl = Math.min(gl, gg); gh = Math.max(gh, gg); }
       var mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-      cols.add(mx, mz, L / 2 + 0.06, 0.16, ry, gl - 3, gh + 5, 1);
+      var lo = cols.add(mx, mz, L / 2 + 0.06, 0.16, ry, gl - 3, gh + 5, 1);
+      lo.fs = kind === 'hedge' ? [1.85, 0.5, 1] : kind === 'wall' ? [1.3, 0.3, 1] : kind === 'mesh' ? [2.4, 0.02, 0.3] : [0, 0, 0];   // (v363: the far shadow it truly casts - height, half-width, darkness - not the 5 m stop)
       var tall = cols.add(mx, mz, L / 2 + 0.06, 0.16, ry, gh + 5, 400, 1); tall.game = true;
       if (kind === 'lock') { LOCKS.push([x0, z0, x1, z1, ground(x0, z0), ground(x1, z1)]); return; }
       var n = Math.max(1, Math.round(L / (kind === 'wall' ? 0.6 : 2.0)));
