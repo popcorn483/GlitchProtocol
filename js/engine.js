@@ -804,6 +804,9 @@
     '    if (m == 35.0) { float yy = r.y * 0.5 + 0.5, pn = step(0.5, fract(dot(p.xz, vec2(0.7, 0.7)) * 0.8 + r.x * 3.0));',   // (a mirror shows the room: pale walls, the bright ceiling over them, the darker floor under)
     '      rc = mix(mix(vec3(0.16, 0.15, 0.14), vec3(0.62, 0.61, 0.58) * (0.92 + 0.1 * pn), smoothstep(0.25, 0.4, yy)), vec3(1.1, 1.08, 1.04), smoothstep(0.72, 0.8, yy)); fres = 0.0; }',
     '    col = mix(col, rc, refl*(0.08 + 0.92*fres) + refl*0.25*(1.0-fres)*(m == 10.0 ? 1.0 : 0.0) + (m == 35.0 ? 0.72 : 0.0)); }',
+    '#ifdef GMASK',   // (v353) the street lamps' warm pools of light on the drive, the paths and the grass at night
+    '  if (uNight > 0.01 && inA < 0.5) { float lmp = texture2D(uGM, (p.xz - uGMB.xy) / uGMB.z).r; col += base * vec3(1.0, 0.72, 0.42) * lmp * uNight * 2.2 * (0.25 + 0.75 * max(n.y, 0.0)) * ao * step(0.5, 1.0 - step(0.9, -n.y)); }',
+    '#endif',
     '  col += fres * uSky * (0.12 + wrap*0.5*(1.0 - tl)) * ao * (1.0 - 0.6*tl) + emis;',
     '  col = mix(col, col * vec3(0.9, 0.95, 1.08), uCool * (1.0 - lit) * (m == 2.0 ? 0.2 : 0.45));',
     '  col += uRim * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16 * ao * (1.0 - abs(n.y)) * (vec3(0.9) + uSky);',
@@ -834,7 +837,7 @@
     '    w = max(w, step(abs(abs(lz) - 10.0), hw) * dash((lx + X) / (2.0 * X), 2.0 * X));',
     '    float ax = abs(lx); if (abs(lz) < Z - 5.0) w = max(w, (step(abs(ax - X + 5.0), hw) + step(abs(ax - X + 15.0), hw)) * dash((lz + Z - 5.0) / (2.0 * Z - 10.0), 2.0 * Z - 10.0)); }',
     '  return min(w, 1.0); }',   // (v336: the patch's scale - the near layer is the same patch shrunk, its blades five times as thick on the ground - one pixel's width at 1 m, near layer or not)
-    'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT; varying float vF; varying float vCS; uniform float uCloud; uniform vec3 uSunV;',
+    'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT; varying float vF; varying float vCS; varying float vLm; uniform float uCloud; uniform vec3 uSunV;',
     'float hv(vec2 g){ vec4 c = texture2D(uHT, (g + 0.5) / 256.0); return (c.r*65280.0 + c.g*255.0) / 65535.0 * 128.0 - 64.0; }',
     'float hAt(vec2 p){ vec2 q = clamp((p - uHB.xy) / uHB.z, vec2(0.0), vec2(254.0)); vec2 g = floor(q); vec2 f = q - g;',   // (a 256-square of the ground's heights round you, re-laid as you go)
     '  float h0 = hv(g), h1 = hv(g + vec2(0.0,1.0)), h2 = hv(g + vec2(1.0,1.0)), h3 = hv(g + vec2(1.0,0.0));',
@@ -891,13 +894,13 @@
     '    else { float ws = max(0.0011, dc * uPx * 0.35); p = vec3(root.x + sd.x*ws*aG.w + bf.x, gy + Hf*ts, root.y + sd.y*ws*aG.w + bf.y); } }',
     '  vW = p;',
     '  g *= mix(vec3(1.0), vec3(0.84, 0.85, 0.87), uReal); vCol = g*g;',
-    '  vLP = uLPV * vec4(p + vec3(0.0, 0.1, 0.0), 1.0);',
+    '  vLP = uLPV * vec4(p + vec3(0.0, 0.1, 0.0), 1.0); vLm = mk.r;',
     '  vCS = 1.0; if (uReal > 0.0 && uSunV.y > 0.05) { vec2 cq = (p.xz + uSunV.xz * (1200.0 - p.y) / uSunV.y) / 1200.0 * 1.6 + vec2(uTime*0.012, uTime*0.004);',   // (v350: the cloud shadows, as on the ground)
     '    float ccr = (n2(cq * 1.7) * 0.55 + n2(cq * 3.9 + 4.0) * 0.3 + n2(cq * 9.1 + 9.0) * 0.15) * 1.18; vCS = 1.0 - 0.72 * smoothstep(0.5 - uCloud * 0.25, 0.85, ccr) * uReal; }',
     '  gl_Position = H > 0.001 ? uPV * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);',
     '}'].join('\n');
   var FSG = HP + ['uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform sampler2D uShadow; uniform float uShadowOn; uniform float uShadowTexel;',
-    'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT; varying float vF; varying float vCS;',
+    'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT; varying float vF; varying float vCS; varying float vLm; uniform float uNightG;',
     'vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }',
     'float unpack(vec4 c){ return dot(c, vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)); }',
     'void main(){',
@@ -911,7 +914,7 @@
     '  float trans = pow(max(dot(-v, uSun), 0.0), 4.0) * 0.5 * vT * (1.0 - vF);',   // sunlight through the blades
     '  float ao = mix(mix(0.5, 1.0, vT), 1.0, vF);',
     '  vec3 amb = mix(uGround, uSky, 0.75) * ao;',
-    '  vec3 col = vCol * (amb + uSunCol * (dif * 0.85 + trans) * sh * ao);',
+    '  vec3 col = vCol * (amb + uSunCol * (dif * 0.85 + trans) * sh * ao + vec3(1.0, 0.72, 0.42) * vLm * uNightG * 2.2 * ao);',
     '  float dist = length(uCam - vW); float f = clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0);',
     '  col = mix(col, uFog, f*f*(3.0-2.0*f));',
     '  col = aces(col * 0.95);',
@@ -1113,7 +1116,7 @@
       this.postOn = true;
     } catch (e) { this.postOn = false; }
     try {   // grass blades need texture reads in the vertex shader (almost every device has them)
-      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uHB', 'uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uWide', 'uReal', 'uSc', 'uPx', 'uNear', 'uRadT', 'uPA', 'uPB', 'uCloud', 'uSunV', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel']);
+      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uHB', 'uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uWide', 'uReal', 'uSc', 'uPx', 'uNear', 'uRadT', 'uPA', 'uPB', 'uCloud', 'uSunV', 'uNightG', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel']);
     } catch (e) { this.grassP = null; if (window.console) console.warn('grass field off', e); }
     this.skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -1384,6 +1387,16 @@
   // (v263) the photo-real look's two maps over the buildings (js/realism.js): RGBA bytes, w x h, over the rectangle r (x0, z0, w, h metres)
   // (v337) the photo-scanned surfaces (data/photos.js, tools/textures/build.py): the colour and the relief / roughness / occlusion
   //  atlases - half size on a phone - into picture atlases 3 and 4, and each surface's cell, size, relief, shine and average colour
+  // (v353) the street lamps' light on the ground at night, into the grass map's spare red channel (0.78 m a pixel): under each lamp
+  //  head the brightest, falling away with the slant and the distance (a point 6 m up lighting flat ground), gone by 16 m
+  Renderer.prototype.setLampLight = function (L) {
+    var gl = this.gl, d = this.gMData, res = this.gMRes, b = this.gMB; if (!this.gMT || !d || !b) return false; var q = b[2] / res, R = 16, i, j, k;
+    for (k = 0; k < d.length; k += 4) d[k] = 0;
+    L.forEach(function (h) { var H = Math.max(3, h[3] || 6), i0 = Math.max(0, Math.floor((h[0] - R - b[0]) / q)), i1 = Math.min(res - 1, Math.ceil((h[0] + R - b[0]) / q)), j0 = Math.max(0, Math.floor((h[2] - R - b[1]) / q)), j1 = Math.min(res - 1, Math.ceil((h[2] + R - b[1]) / q));
+      for (j = j0; j <= j1; j++) for (i = i0; i <= i1; i++) { var x = b[0] + (i + 0.5) * q - h[0], z = b[1] + (j + 0.5) * q - h[2], r2 = x * x + z * z; if (r2 > R * R) continue;
+        var e = Math.pow(H * H / (H * H + r2), 1.5) * (1 - r2 / (R * R)); k = (j * res + i) * 4; d[k] = Math.min(255, d[k] + Math.round(255 * e)); } });
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.gMT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, res, res, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.bindTexture(gl.TEXTURE_2D, null); return true;
+  };
   // (v338) the photo surfaces' table, written into the shader as constants (no uniform arrays: a phone's few uniform slots stay free):
   //  which material, and on which faces, each set dresses, its cell in the atlases, its size, relief, shine and average colour
   function photoTouch() { return !!(window.matchMedia && window.matchMedia('(hover: none)').matches); }
@@ -1462,7 +1475,7 @@
     function tex(data, res, linear) { var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, res, res, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
       var f = linear ? gl.LINEAR : gl.NEAREST; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
-    this.gHT = tex(hData, 256, false); this.gMT = tex(mData, mRes, true); this.gMB = mBox;
+    this.gHT = tex(hData, 256, false); this.gMT = tex(mData, mRes, true); this.gMB = mBox; this.gMData = mData; this.gMRes = mRes;
     // one patch of blades: 3 triangles each (tapering two-segment blade), in random order so drawing a prefix thins it evenly
     var S = 10, N = 6400, G = new Float32Array(N * 9 * 4), Rr = new Float32Array(N * 9 * 3), s = 9781;
     function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
@@ -1488,7 +1501,7 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, this.gBufR); gl.enableVertexAttribArray(P.a.aR); gl.vertexAttribPointer(P.a.aR, 3, gl.FLOAT, false, 0, 0);
     gl.uniformMatrix4fv(P.u.uPV, false, this.PV); gl.uniformMatrix4fv(P.u.uLPV, false, this.LPV);
     gl.uniform3fv(P.u.uCam, this.camEye); gl.uniform3fv(P.u.uFoc, focus); gl.uniform1f(P.u.uTime, this.t); gl.uniform1f(P.u.uRad, rad); gl.uniform1f(P.u.uDen, 1.0); gl.uniform1f(P.u.uReal, this.env.real || 0);
-    radT = Math.max(rad, radT || rad); gl.uniform1f(P.u.uRadT, radT); gl.uniform1f(P.u.uCloud, this.env.cloud || 0); gl.uniform3fv(P.u.uSunV, this.env.sun);
+    radT = Math.max(rad, radT || rad); gl.uniform1f(P.u.uRadT, radT); gl.uniform1f(P.u.uCloud, this.env.cloud || 0); gl.uniform3fv(P.u.uSunV, this.env.sun); gl.uniform1f(P.u.uNightG, this.env.night || 0);
     if (!this._pitG && BC.PITCHES) { var GA = new Float32Array(12), GB = new Float32Array(12); BC.PITCHES.slice(0, 3).forEach(function (q, i) { GA.set([q.x, q.z, Math.cos(q.a), Math.sin(q.a)], i * 4); GB.set([q.X, q.Z, q.G || 0, q.y], i * 4); }); this._pitG = [GA, GB]; }
     if (this._pitG) { gl.uniform4fv(P.u.uPA, this._pitG[0]); gl.uniform4fv(P.u.uPB, this._pitG[1]); } gl.uniform1f(P.u.uSc, 1); gl.uniform1f(P.u.uNear, 0); gl.uniform1f(P.u.uPx, 2 / ((this.P ? this.P[5] : 1.5) * Math.max(200, gl.drawingBufferHeight)));
     gl.uniform3fv(P.u.uSun, e.sun); gl.uniform3fv(P.u.uSunCol, e.sunCol); gl.uniform3fv(P.u.uSky, e.sky); gl.uniform3fv(P.u.uGround, e.ground); gl.uniform3fv(P.u.uFog, lin(e.fog)); gl.uniform2fv(P.u.uFogR, e.fogR);

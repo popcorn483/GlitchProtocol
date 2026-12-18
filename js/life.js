@@ -550,12 +550,14 @@
   BC.gymHeld = function (p, pose) { if (!R && BC.replica) R = BC.replica.R; held(p, pose); };   // (the gym's robots - js/play.js - hold their bars too)
   // (v272) lamp columns down the drive, every 30 m on alternate sides - their lanterns lit after dark (js/day.js)
   var LAMPS = null, LPM = null, LBM = null;
+  var LAMPLIT = false;
   function lampsInit() { LAMPS = []; if (!RL) routeInit(); var sd = 1;
     for (var s = 14; s < RLEN - 8; s += 30) { var a = pt(s), b = pt(s + 2), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
       var px = a[0] + dz * 5.4 * sd, pz = a[1] - dx * 5.4 * sd, ax = -dz * sd, az = dx * sd; sd = -sd;
       if (W.inFoot && W.inFoot(px, pz)) continue; LAMPS.push([px, W.groundAt(px, pz), pz, ax, az, Math.atan2(-az, ax)]); } }
   function drawLamps(e, sh) {
-    if (!LAMPS) lampsInit(); if (!LPM) { LPM = R.prim('lp_pole', BC.P.cyl(8)); LBM = R.prim('lp_box', BC.P.box()); }
+    if (!LAMPS) lampsInit(); if (!LAMPLIT && R.setLampLight) LAMPLIT = R.setLampLight(LAMPS.map(function (L) { return [L[0] + L[3], L[1] + 6.05, L[2] + L[4], 6.05]; }));   // (v353: their light pools on the ground at night)
+    if (!LPM) { LPM = R.prim('lp_pole', BC.P.cyl(8)); LBM = R.prim('lp_box', BC.P.box()); }
     var nt = R.env.night || 0, on = nt > 0.25 || (BC.day && BC.day.dark && BC.day.dark());
     LAMPS.forEach(function (L) { if (Math.hypot(L[0] - e[0], L[2] - e[2]) > (sh ? 60 : 200) || !R.inView(L[0], L[1] + 3, L[2], 5)) return; var x = L[0], y = L[1], z = L[2];
       R.draw(LPM, M4.trs(x, y + 0.35, z, 0, 0.3, 0.7, 0.3), [0.17, 0.18, 0.2, 1], 0, 0);
