@@ -445,7 +445,7 @@
     '#ifdef PHOTO',
     '  if (uPhOn > 0.5) phK = phSel(m, n, dot(base, vec3(0.3, 0.59, 0.11)), phC, phP, phR, phM);',
     '  if (phK >= 0.0) {',
-    '    vec2 tu = (m == 14.0 ? vec2(atan(n.z, n.x) * 0.3183 * phC.z, p.y) : uv) / phC.zw, gx = dFdx(tu), gy = dFdy(tu);',   // (bark wraps round the trunk, twice)
+    '    vec2 tu = (m == 14.0 ? vec2(atan(n.z, n.x) * 0.3183 * phC.z, p.y) : (m == 30.0 && abs(n.y) < 0.6) ? uvW.yx : uv) / phC.zw, gx = dFdx(tu), gy = dFdy(tu);',   // (bark wraps round the trunk, twice; a door's veneer grain runs up it)
     '    if (m == 14.0) { vec2 tw = vec2(atan(-n.z, -n.x) * 0.3183, 0.0), wx = dFdx(tw), wy = dFdy(tw); if (abs(wx.x) < abs(gx.x)) gx.x = wx.x; if (abs(wy.x) < abs(gy.x)) gy.x = wy.x; }',   // (no seam where the angle wraps)
     '    float gA = sqrt(max(dot(gx, gx), dot(gy, gy))), gB = sqrt(max(min(dot(gx, gx), dot(gy, gy)), 1e-12)), gE = gA / min(gA / gB, 8.0);',   // (v347: the level the 8x anisotropic filter really reads at - a road ahead keeps its grain far longer)
     '    float lod = log2(max(gE * PHS.x, 1e-4)), sc = exp2(min(0.0, PHS.y - lod));',

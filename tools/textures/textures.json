@@ -1,5 +1,5 @@
 {
- "note": "Photo-scanned surfaces from ambientCG (CC0). mat: the engine material it dresses; where: floor / wall / pitched (roof slopes) to limit it; size: metres one tile covers [across, up]; height: metres of relief for the displacement map's full range; rough: the roughness map's range [min, max]; ao: how much ambient occlusion; mix: how much of the photograph's light and dark (1 = all); chroma: how much of its hue (0 = none); cellOf: reuse another set's photograph; bark (14) is wrapped round the trunk: size[0] is the trunk's girth per two tiles; where dark / light: by the surface's own colour (a planting bed's mulch, a gravel path)",
+ "note": "Photo-scanned surfaces from ambientCG (CC0). mat: the engine material it dresses; where: floor / wall / pitched (roof slopes) to limit it; size: metres one tile covers [across, up]; height: metres of relief for the displacement map's full range; rough: the roughness map's range [min, max]; ao: how much ambient occlusion; mix: how much of the photograph's light and dark (1 = all); chroma: how much of its hue (0 = none); cellOf: reuse another set's photograph; bark (14) is wrapped round the trunk: size[0] is the trunk's girth per two tiles; where dark / light: by the surface's own colour (a planting bed's mulch, a gravel path); veneer (30) runs its grain up a door or cabinet side, along a desk top",
  "sets": {
   "brick": {
    "repo": "bricks",
@@ -288,6 +288,23 @@
    "ao": 0.5,
    "mix": 0.9,
    "chroma": 0.0
+  },
+  "veneer": {
+   "repo": "wood",
+   "asset": "Wood026",
+   "mat": 30,
+   "size": [
+    1.2,
+    1.2
+   ],
+   "height": 0.0004,
+   "rough": [
+    0.3,
+    0.6
+   ],
+   "ao": 0.0,
+   "mix": 0.8,
+   "chroma": 0.35
   }
  }
 }
