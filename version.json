@@ -1,8 +1,8 @@
 {
- "version": "v379",
+ "version": "v380",
  "date": "2026-12-18",
  "notes": [
-  "Contacts never guides you into a staff area: the senior team's offices in Portora House, the Interview Room and the resource rooms are out of bounds to pupils - those teachers show 🔒 Staff area · Ask at Reception instead of Find",
-  "Teachers added yesterday who stood in staff rooms now teach in their department's classrooms: Mr Finlay (Chemistry), Mr Gallagher (Physics), Miss Johnston (Maths), Mr McMahon (History), Mrs O'Neill (Languages), Mr McCain (Sports Hall), Miss McCabe (Learning Support Classroom) and Mrs Melarkey (Stage)"
+  "Teleport to any teacher from your phone: in Contacts, tap ✨ Teleport beside them and you appear in front of them, facing them, ready to talk - the drone lands you on your feet",
+  "No teleporting into staff areas, into an area the malware still holds, or in the middle of a race; a teleport still voids the Towpath Run"
  ]
 }

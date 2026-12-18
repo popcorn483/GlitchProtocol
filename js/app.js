@@ -200,6 +200,7 @@
     return camD; }
   function setFly(f) { if (f && !me.fly && W) me.y += 1.1;   // (the quadcopter takes off from your hand, a metre up)
     me.fly = f; document.body.classList.toggle('fly', f); modeBtn.textContent = f ? '🚶 Walk' : '🚁 Drone'; if (!f) me.vy = 0; hook('fly', f); }
+  BC.setFly = function (f) { setFly(!!f); };   // (v380: the phone's teleport lands you on your feet)
   // ---------- the drone: a quadcopter you fly. It has a body (it bumps into walls and slides along them, and comes in through an open
   //            door), it tilts the way it is going, its rotors spin, and the camera follows it from behind - V for its own camera ----------
   var DR = { tf: 0, tr: 0, vx: 0, vz: 0, spin: 0 };
