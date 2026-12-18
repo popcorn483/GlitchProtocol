@@ -208,8 +208,9 @@
   //  wrong): those cells become class 9 - drawn with the drive's own surface, no kerb where the two meet, but not regraded as a road
   //  is, so the ground at the house's doors and steps stays exactly where it was
   if (FC) (function () { for (var j = 0; j < FN.h; j++) { var z = FN.z0 + (j + 0.5) * FN.res; if (z < -13.5 || z > 5.5) continue;
-    for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; var front = x >= -38 && x <= 31 && !(x > 22.5 && z < -4.5), visit = x >= -45.5 && x < -38 && z >= -5.6;   // (to the east wing's corner too - not the path up its side;
-      if (!front && !visit) continue; var k = j * FN.w + i; if (FC[k] === 4 || FC[k] === 8) FC[k] = 9; } } })();   //  and west, up to the visitor entrance's canopy, the path on under it to the court left paved)
+    for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; var front = x >= -38 && x <= 31 && !(x > 22.5 && z < -4.5), visit = x >= -45.5 && x < -38 && z >= -9.4, foot = x >= -77 && x < -45.5 && z >= 2 && z <= 5.5;
+      if (!front && !visit && !foot) continue; var k = j * FN.w + i; if (FC[k] === 4 || FC[k] === 8) FC[k] = 9; } } })();   // (to the east wing's corner too - not the path up its side;
+      //  west, up to the visitor entrance and on under its canopy to the doors - the path beyond to the court left paved; and the footway along the drive past the ERGS sign, to the west car park's corner - v374)
   // (the yard south of the WC block, between it and the Maths block: at Level B1 under a deck at Level 00 - the B1 sheet's
   //  Circulation LB1_012 opens onto it at the foot of Staircore 6, the Level 00 sheet's doors 0015/0016 onto the deck above)
   function courtyard(x, z) {
