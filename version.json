@@ -1,7 +1,9 @@
 {
- "version": "v361",
+ "version": "v362",
  "date": "2026-12-18",
  "notes": [
-  "Phones now get the full-size photo textures too (only phones short of memory keep the half-size set), so brick, carpet and floors are as sharp up close as on a computer"
+  "After dark most of the school's rooms go dark - only the odd one is still lit, as when the cleaners are in - instead of every room blazing",
+  "Rain run-off streaks under the sills on the render and Portora's sandstone as well as the brick",
+  "Outside faces and piers of the new build no longer pick up the rooms' ceiling lights"
  ]
 }

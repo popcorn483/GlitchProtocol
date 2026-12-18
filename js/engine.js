@@ -472,7 +472,7 @@
     '    float prg = mix(phP.y, phP.z, pdq.g); spec = mix(0.45, 0.015, prg); shin = mix(60.0, 5.0, prg); ao *= mix(1.0, pdq.b, phP.w * pw);',
     '    if (m == 6.0) { refl = mix(0.06, 0.0, prg); }',   // (a polished floor shows a soft sheen of the room)
     '    if (m == 15.0) { refl = mix(0.22, 0.04, prg); spec = max(spec, 0.4); shin = max(shin, 50.0); }',   // (sealed vinyl: the corridor lights in it)
-    '    if (m == 4.0 && abs(n.y) < 0.6) { base *= 1.0 - 0.18*smoothstep(0.45, 0.85, fbm(vec2(uvW.x*0.5, uvW.y*0.05))) * smoothstep(3.0, 0.0, fract(p.y/5.4)*5.4 - 0.2); }',   // rain run-off below the sills
+    '    if ((m == 4.0 || m == 18.0 || m == 19.0) && abs(n.y) < 0.6) { base *= 1.0 - (m == 19.0 ? 0.14 : 0.18)*smoothstep(0.45, 0.85, fbm(vec2(uvW.x*0.5, uvW.y*0.05))) * smoothstep(3.0, 0.0, fract(p.y/5.4)*5.4 - 0.2); }',   // rain run-off below the sills (v362: on render and sandstone too)
     '    if (m == 21.0) { vec2 ct = floor(uv / 0.5); base *= 1.0 + (mod(ct.x + ct.y, 2.0) - 0.5) * 0.07 * (1.0 - lodM); }',   // carpet tiles laid with their pile turned each to each
     '    if (m == 3.0 || m == 2.0) { spec *= 1.4; }',
     '    if (m == 27.0 || m == 12.0) { float mo = smoothstep(0.35, 0.9, n.y) * smoothstep(0.45, 0.75, fbm(p.xz * 1.7 + p.y)); base = mix(base, base * vec3(0.55, 0.72, 0.42), mo * 0.7); }',   // (moss and lichen on the stones' tops)
@@ -632,7 +632,8 @@
     '    base *= (0.94 + 0.05*n2(p.xz*14.0)*(1.0-lodF)) * mix(0.86, 1.0, bar);',
     '    vec2 pm = mod(tid, vec2(4.0, 3.0)); float led = (pm.x < 0.5 && pm.y < 1.5) ? 1.0 : 0.0;',
     '    led *= smoothstep(0.03, 0.07, f.x) * smoothstep(0.97, 0.93, f.x) * smoothstep(0.03, 0.07, f.y) * smoothstep(0.97, 0.93, f.y);',
-    '    emis += led * vec3(0.95, 0.97, 1.0) * 0.85; spec = 0.02; shin = 6.0;',
+    '    float rOn = mix(1.0, max(step(0.72, h21(floor(qPr / 9.0) + floor(p.y / 4.15) * 7.3)), 0.03), uNight);',   // (v362: after dark only the odd room still lit - the cleaners - the rest dark)
+    '    emis += led * vec3(0.95, 0.97, 1.0) * 0.85 * rOn; spec = 0.02; shin = 6.0;',
     '  } else if (m == 21.0) {', // carpet tiles: fibre texture, tile-to-tile pile direction, no shine
     '    vec2 t = uv / 0.8; vec2 tid = floor(t); float dir = mod(tid.x + tid.y, 2.0);',
     '    float fib = mix(n2(uv * (dir > 0.5 ? vec2(60.0, 14.0) : vec2(14.0, 60.0))), 0.5, lodF);',
@@ -790,7 +791,7 @@
     // (v263, photo-real: indoors the rooms' own light - a warm-neutral bounce off floor, walls and ceiling, the LED panels overhead -
     //  and the corners and edges of every room a little darker, the ground darker at the foot of the walls outside: js/realism.js)
     '  float inR = 0.0, inA = 0.0, cAO = 1.0, ledL = 0.0;',
-    '  if (uReal > 0.0 && uMkOn > 0.5) { vec2 mq = (p.xz + n.xz * 0.12 - uMkR.xy) * uMkR.zw;',
+    '  if (uReal > 0.0 && uMkOn > 0.5) { vec2 mq = (p.xz + n.xz * (abs(n.y) < 0.5 ? 0.4 : 0.12) - uMkR.xy) * uMkR.zw;',   // (v362: a wall looked up 0.4 m in front of it - an outside face, a pier on the facade, no longer lit by the rooms' ceiling panels)
     '    if (mq.x > 0.002 && mq.x < 0.998 && mq.y > 0.002 && mq.y < 0.998) { vec4 mA = texture2D(uMk, mq);',
     '      float st = floor((p.y + (n.y < -0.6 ? -0.5 : 0.25)) / 4.15); inA = mA.a * step(p.y, 12.0);',
     '      if (st > -1.5 && st < 1.5) { inR = st < -0.5 ? mA.r : st < 0.5 ? mA.g : mA.b; vec4 mC = texture2D(uMk3, (p.xz - uMkR3.xy) * uMkR3.zw); float chh = 2.0 + 8.5 * (st < -0.5 ? mC.r : st < 0.5 ? mC.g : mC.b);',   // (the floor under the LED grid, and its ceiling's height)
@@ -799,7 +800,8 @@
     '        if (inR > 0.004) ledL = ledAt(vec3(qPr.x, p.y, qPr.y), vec3(qNr.x, n.y, qNr.y), st * 4.15 + chh) * pow(chh / 3.9, 1.3); }',   // (a hall's high ceiling: brighter fittings, further off)
     '      if (inA < 0.5 && n.y > 0.6 && (m == 1.0 || m == 2.0 || m == 3.0 || m == 7.0 || m == 24.0)) cAO *= 1.0 - 0.36 * smoothstep(0.02, 0.5, texture2D(uMk2, mq).a); }',
     '    cAO = mix(1.0, cAO, uReal); inA *= uReal; inR *= uReal;',
-    '    vec3 inAmb = vec3(0.2, 0.198, 0.19) * (0.6 + 0.4 * (n.y * 0.5 + 0.5)) * (1.0 + 0.6 * smoothstep(-0.5, -0.95, n.y)) * ao;',   // (v342: a ceiling takes the light thrown back off the floor, desks and walls - pale, not dark grey)
+    '    vec3 inAmb = vec3(0.2, 0.198, 0.19) * (0.6 + 0.4 * (n.y * 0.5 + 0.5)) * (1.0 + 0.6 * smoothstep(-0.5, -0.95, n.y)) * ao;',
+    '    inAmb *= mix(1.0, max(step(0.72, h21(floor(qPr / 9.0) + floor((p.y + 0.25) / 4.15) * 7.3)), 0.12), uNight);',   // (v362: after dark, rooms whose lights are off are dark too)   // (v342: a ceiling takes the light thrown back off the floor, desks and walls - pale, not dark grey)
     '    amb = mix(amb, inAmb, inA * (m == 10.0 ? 0.0 : 1.0)) * cAO;',
     '    if (inA > 0.01 && m != 10.0) { vec2 wq = (p.xz + n.xz * 0.2 - uMkR3.xy) * uMkR3.zw; float wdl = texture2D(uMk3, wq).a;',
     '      vec2 gw = vec2(texture2D(uMk3, wq + vec2(uMkR3.z, 0.0)).a - texture2D(uMk3, wq - vec2(uMkR3.z, 0.0)).a, texture2D(uMk3, wq + vec2(0.0, uMkR3.w)).a - texture2D(uMk3, wq - vec2(0.0, uMkR3.w)).a);',
@@ -812,7 +814,7 @@
     '  float lit = d*sh; float tb = (smoothstep(0.03, 0.26, d)*0.7 + smoothstep(0.45, 0.72, d)*0.3) * sh; lit = mix(lit, tb, max(uToon, 0.6*ct));',
     '  amb *= 1.0 + 0.35*ct;',   // (cartoon: soft-edged light and shade bands)
     '  vec3 col = base*(amb*(1.0 + 0.55*uToon) + uSunCol*lit) + uSunCol*sp*(1.0 - 0.45*uToon);',
-    '  if (inR > 0.0 && m != 10.0) col += base * vec3(1.0, 0.975, 0.93) * ledL * 1.85 * inR * cAO * ao;',
+    '  if (inR > 0.0 && m != 10.0) col += base * vec3(1.0, 0.975, 0.93) * ledL * 1.85 * inR * cAO * ao * mix(1.0, max(step(0.72, h21(floor(qPr / 9.0) + floor((p.y + 0.25) / 4.15) * 7.3)), 0.03), uNight);',
     '  if (inA > inR && m != 10.0) col += base * vec3(1.0, 0.965, 0.9) * (inA - inR) * (0.26 + 0.3 * max(n.y, 0.0)) * cAO * ao;',   // (Portora House and the rooms off the LED grid: their own lights, an even overhead light)
     '  col += tl * base * uSunCol * (pow(max(dot(-v, uSun), 0.0), 3.0) * 0.7 + 0.12) * (0.35 + 0.65*sh);',
     '  if (refl > 0.0) { vec3 r = reflect(-v, inF > 0.5 ? vec3(0.0, 1.0, 0.0) : n);',
