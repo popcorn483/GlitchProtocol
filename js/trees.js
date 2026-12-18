@@ -187,8 +187,8 @@
 
   // species shapes (H: height at scale 1; cy, rx, ry: the crown's centre and radii as fractions of the height)
   var SPECIES = {
-    broad: { H: 12, cy: 0.6, rx: 0.4, ry: 0.36, fork: 0.36, rT: 0.026, limbs: 5, el: 0.55, br: 3, leader: false, card: 0.95, clr: 0.13, dens: 30, bark: '#5d5048' },
-    oval:  { H: 13, cy: 0.62, rx: 0.3, ry: 0.36, fork: 0.24, rT: 0.022, limbs: 6, el: 0.75, br: 3, leader: true, card: 0.95, clr: 0.12, dens: 32, bark: '#625750' },
+    broad: { H: 12, cy: 0.57, rx: 0.46, ry: 0.38, fork: 0.28, rT: 0.026, limbs: 5, el: 0.55, br: 3, leader: false, card: 0.95, clr: 0.13, dens: 30, bark: '#5d5048' },
+    oval:  { H: 13, cy: 0.6, rx: 0.33, ry: 0.39, fork: 0.22, rT: 0.022, limbs: 6, el: 0.75, br: 3, leader: true, card: 0.95, clr: 0.12, dens: 32, bark: '#625750' },
     shrub: { H: 1.1, cy: 0.5, rx: 0.62, ry: 0.42, fork: 0.05, rT: 0.03, limbs: 3, el: 0.4, br: 1, leader: false, card: 0.42, clr: 0.45, dens: 9, bark: '#4a3f36' },
     young: { H: 6.4, cy: 0.56, rx: 0.36, ry: 0.42, fork: 0.2, rT: 0.024, limbs: 5, el: 0.65, br: 3, leader: true, card: 0.72, clr: 0.15, dens: 55, bark: '#5a4e46' },
     // (v364) the evergreens: a spruce (a cone of whorled branches - built by buildCon) and a Scots pine (a tall bare stem, its crown of
