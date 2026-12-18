@@ -1424,7 +1424,9 @@
   };
   // (v338) the photo surfaces' table, written into the shader as constants (no uniform arrays: a phone's few uniform slots stay free):
   //  which material, and on which faces, each set dresses, its cell in the atlases, its size, relief, shine and average colour
-  function photoTouch() { return !!(window.matchMedia && window.matchMedia('(hover: none)').matches); }
+  // (v361) the half-size set only on a phone short of memory (under 4 GB, where the browser says); other phones take the full set - a
+  //  wall close to is as sharp as on a computer
+  function photoTouch() { var dm = navigator.deviceMemory; return !!(window.matchMedia && window.matchMedia('(hover: none)').matches) && typeof dm === 'number' && dm < 4; }
   function photoSel(P) {
     var t = photoTouch(), f = function (v) { v = +v; return (Math.round(v * 1e6) / 1e6).toString().indexOf('.') < 0 && !/e/.test(String(v)) ? v.toFixed(1) : String(Math.round(v * 1e6) / 1e6); };
     var W = { floor: ' && n.y > 0.9', wall: ' && abs(n.y) < 0.6', pitched: ' && n.y <= 0.985', dark: ' && lum < 0.1', light: ' && lum >= 0.1', flat: ' && n.y > 0.985' };
