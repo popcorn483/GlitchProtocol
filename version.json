@@ -1,9 +1,8 @@
 {
- "version": "v381",
+ "version": "v382",
  "date": "2026-12-18",
  "notes": [
-  "The characters' voices are gone - no chatter and no device voices; everything people say is on screen. The Audio tab in Settings has gone with them",
-  "Contacts on the phone is slimmer: just each teacher's name and subject, with 🧭 Guide and ✨ Teleport side by side (🔒 Staff only where pupils can't go)",
-  "On a computer the mouse pointer now stays on screen, so you can click every button and menu: drag to look round, click to attack. Settings › Controls › Pointer can still capture it - then Alt or Esc brings it back, and every menu frees it"
+  "Store doors and other locked doors now stay shut in third person - the camera coming up behind you no longer swings them open",
+  "New game cursors on PC: a neon glitch arrow, a lit arrow over anything you can click, and a targeting reticle over the world"
  ]
 }

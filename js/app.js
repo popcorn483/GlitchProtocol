@@ -95,7 +95,7 @@
     if (!drag) return; me.yaw -= (e.clientX - drag.x) * 0.005; me.pitch = Math.max(-1.45, Math.min(1.45, me.pitch + (e.clientY - drag.y) * 0.005)); drag = { x: e.clientX, y: e.clientY }; });
   document.addEventListener('pointerlockchange', function () { document.body.classList.toggle('plock', plOn()); if (!plOn()) releaseAll(); });
   (function () { var ch = document.createElement('div'); ch.id = 'xhair'; ch.style.cssText = 'position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;z-index:5;pointer-events:none;display:none;background:radial-gradient(circle,#fff 0 2px,transparent 2.5px),linear-gradient(#fff,#fff) 50% 0/2px 7px no-repeat,linear-gradient(#fff,#fff) 50% 100%/2px 7px no-repeat,linear-gradient(#fff,#fff) 0 50%/7px 2px no-repeat,linear-gradient(#fff,#fff) 100% 50%/7px 2px no-repeat;filter:drop-shadow(0 0 2px rgba(0,0,0,.9))';
-    document.body.appendChild(ch); var st = document.createElement('style'); st.textContent = 'body.plock #xhair{display:block!important} body.game canvas{cursor:crosshair}'; document.head.appendChild(st); })();
+    document.body.appendChild(ch); var st = document.createElement('style'); st.textContent = 'body.plock #xhair{display:block!important} body.game canvas{cursor:var(--curx)}'; document.head.appendChild(st); })();
   BC.freePointer = function () { if (plOn() && document.exitPointerLock) document.exitPointerLock(); };
   // (with the pointer captured the buttons can't be clicked: each says its key, and a card of the keys shows while it's captured -
   //  H hides or shows the card)

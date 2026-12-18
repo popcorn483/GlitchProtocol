@@ -58,7 +58,7 @@
     if (edge) runs(function (rr, gg) { return rr > 110 && gg <= 110; }, opt.edgeCol, 0.008);   // (their rim: the stroke outside the fill)
   };
   BC.fitout = function (ctx) {
-    BC.BOARDS = []; BC.DRESS = []; BC.WBOARDS = [];
+    BC.BOARDS = []; BC.DRESS = []; BC.WBOARDS = []; BC.WALLKIT = [];
     var S = ctx.S, info = ctx.info, FB = ctx.FB, cols = ctx.cols, PRIMS = ctx.PRIMS, hex = ctx.hex, MT = ctx.MT, P = ctx.P, R = ctx.R;
     var REC = []; FB.rec = REC; if (FB.fine) FB.fine.rec = REC;   // (v237: every piece of the fit-out recorded, for the doorways' clearing at the end)
     var walls = function (x, z, y) { return cols.near(x, z).filter(function (c) { return (c.kind === 1 || c.kind === 2) && c.y0 <= y + 1.2 && c.y1 >= y + 1.2; }); };
@@ -880,6 +880,7 @@
             if (nearDoorway(gix, giz, y, gw + 0.5) || nearStair(gix, giz, y) || nearLift(gix, giz, y) || !onFloor(gix, giz, y)) continue;
             if (gk === 'wetsign' ? !free(gix, giz, y, 0.3) : (!free(gix + gnx * (gs[0] / 2 + 0.06), giz + gnz * (gs[0] / 2 + 0.06), y, gs[2] / 2) || !free(gix, giz, y, 0.04))) continue;   // (its own footprint and the floor in front of it clear - the wall behind it is meant to be there)
             if ((BC.DRESS || []).some(function (d) { return Math.abs(d.y - y) < 0.5 && Math.hypot(d.x - gix, d.z - giz) < (d.len || 1) / 2 + gw + 0.15; })) continue;
+            (BC.WALLKIT = BC.WALLKIT || []).push({ k: gk, x: gix, z: giz, y: y, wx: gF[0], wz: gF[1] });   // (v383: for the teachers' jobs - js/jobs.js - to keep clear of)
             var ga = gk === 'wetsign' ? Math.atan2(-A[1], A[0]) : Math.atan2(-gnz, gnx);   // (its front to the corridor; the sign's two faces up and down it)
             if (gk === 'ext') {   // (v334) on the wall, as the fire regulations have it: hung on its bracket, its handle a metre up; the identification
               //  sign just above it and the fire-extinguisher sign above that - only where the wall is solid all the way up to the sign
@@ -1089,8 +1090,9 @@
         BC.game.toast((d.store.music ? ['🎵 Sounds like someone’s practising in there. Best not disturb.', '🎹 Scales, scales and more scales... someone’s practising. Best not disturb.', '🎻 Someone’s rehearsing for a grade exam in there - best not disturb.']
           : ['🤫 It sounds busy in there. Best not disturb.', '📞 There’s a private phone call happening. Best not disturb.', '🚪 Someone’s in a meeting in there - best not disturb.'])[(d.msgN = ((d.msgN || 0) + 1)) % 3], 3200); } }
       var want = !d.store && !d.locked && (d.slide ? dist < 3.2 : Math.abs(along) < d.len / 2 + 0.45 && Math.abs(across) < 2.2) && dy > -1 && dy < 2.5 ? 1 : 0;
-      // (in third person it also stays open while the camera behind you is near it, so it never shuts between you and the camera)
-      if (!want && eye && !d.slide) { var ex = eye[0] - d.x, ez = eye[2] - d.z, ea = ex * ca - ez * sa, ec = ex * sa + ez * ca;
+      // (in third person it also stays open while the camera behind you is near it, so it never shuts between you and the camera -
+      //  v382: a store's or a locked door never: the camera coming up behind you had swung them open)
+      if (!want && eye && !d.slide && !d.store && !d.locked) { var ex = eye[0] - d.x, ez = eye[2] - d.z, ea = ex * ca - ez * sa, ec = ex * sa + ez * ca;
         if (Math.abs(ea) < d.len / 2 + 0.45 && Math.abs(ec) < 3.6 && eye[1] - d.y > -1 && eye[1] - d.y < 3 && Math.abs(across) < 4) want = 1; }
       if (want && !d.t) d.from = across > 0 ? 1 : -1;   // (the side you came from, kept while it is open)
       d.t += (want - d.t) * Math.min(1, dt * (d.slide ? 3 : 6)); if (d.t < 0.01 && !want) d.t = 0;

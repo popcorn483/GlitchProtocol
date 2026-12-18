@@ -54,7 +54,7 @@
   #gStat .gs-lv::before { content: 'Lv '; font-weight: 600; color: #9fb3c8; }
   #gStat .gh-bar { height: 2px !important; margin-top: 2px !important; }
   #gStat .gh-bar.hp { display: none; } #gStat.hurt .gh-bar.hp { display: block; }
-  #gQuest { grid-column: 1 / -1; pointer-events: auto; cursor: pointer; padding: 4px 9px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #gQuest { grid-column: 1 / -1; pointer-events: auto; cursor: var(--curp); padding: 4px 9px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #gQuest::before { content: '🎯 '; font-size: 11px; }
   #gQuest b { font-size: 11.5px !important; }
   #gQuest span { display: none !important; } #gQuest br { display: none; }

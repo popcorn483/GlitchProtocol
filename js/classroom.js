@@ -448,5 +448,7 @@
   (function () { if (typeof document === 'undefined') return; try { var g = document.createElement('canvas').getContext('2d'); g.font = '900 64px "Arial Black", "Helvetica Neue", Arial, sans-serif';
     for (var i = 0; i < GLYPHS.length; i++) { var w = g.measureText(GLYPHS[i]).width * 62 / 64; GADV[GLYPHS[i]] = Math.min(1, (Math.min(50, w) + 12) / 64); } } catch (e) { } })();
 
-  BC.CLS = { ready: typeof document !== 'undefined', subj: subj, SUBJ: SUBJ, board: board, panel: panel, fits: fits, kindAt: kindAt, upload: upload, draw: [drawSlides, drawPrints], AW: AW };
+  BC.CLS = { ready: typeof document !== 'undefined', subj: subj, SUBJ: SUBJ, board: board, panel: panel, fits: fits, kindAt: kindAt, upload: upload, draw: [drawSlides, drawPrints], AW: AW,
+    // (v383) the prints atlas's places, for the teachers' jobs (js/jobs.js): a poster by its name, a pupil's work, a cut-out letter and its width, a shape
+    uv: { poster: function (k) { return PKIND[k] == null ? null : posterUV(PKIND[k]); }, work: workUV, nwork: NWORK, glyph: glyphUV, gadv: function (ch) { return GADV[ch] || 0.85; }, shape: function (k) { var i = SHAPES.indexOf(k); return i < 0 ? null : shapeUV(i); } } };
 })(window.BC = window.BC || {});
