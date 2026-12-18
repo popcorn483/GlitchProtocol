@@ -37,7 +37,7 @@
     // Classroom Block
     { id: 'cipher', name: 'Mr Glass', role: 'Digital Technology · Cyber Squad', spot: 'rm_ict1', look: { body: 'mech', eyes: 'visor', hat: 'none', back: 'cape', c1: '#222f3e', c2: '#2f3542', c3: '#ff4dd2' }, idle: ['Trust, but verify. Then verify again.', 'Most hacks start with a person, not a computer. Social engineering.'] },
     { id: 'penny', name: 'Ms Gilmore', role: 'English · Post Office', spot: 'cb_corr0', look: { body: 'rover', eyes: 'two', hat: 'cap', back: 'pack', c1: '#e74c3c', c2: '#ffffff', c3: '#222f3e' }, idle: ['If an email makes you panic, slow down. That’s exactly what the scammer wants.'] },
-    { id: 'bolt', name: 'Mr Gallagher', role: 'Economics & Business · Byte Bank', spot: 'rm_bus2', look: { body: 'cube', eyes: 'two', hat: 'tophat', back: 'none', c1: '#fbc531', c2: '#2f3640', c3: '#2f3640' }, idle: ['Length beats complexity. Three random words — that’s my motto.'] },
+    { id: 'bolt', name: 'Mr Gallagher', role: 'Careers', spot: 'rm_bus2', look: { body: 'cube', eyes: 'two', hat: 'tophat', back: 'none', c1: '#fbc531', c2: '#2f3640', c3: '#2f3640' }, idle: ['Length beats complexity. Three random words — that’s my motto.'] },
     { id: 'hogg', name: 'Dr Hogg', role: 'Biology · Head of Department · Biometrics', spot: 'rm_biohod', look: { body: 'mech', eyes: 'two', hat: 'none', back: 'none', c1: '#f1f8e9', c2: '#2e7d32', c3: '#81c784' }, idle: ['Your fingerprint, your face, your iris: biology makes the best passwords. You can’t forget them.', 'A biometric scanner never stores a picture of your fingerprint - just a template of numbers measured from it.', 'Biometric data is special category data. Treat it like a patient’s notes.'] },
     { id: 'patch', name: 'Miss Curran', role: 'Biology · Virus Ward', spot: 'rm_bio', look: { body: 'bot', eyes: 'two', hat: 'none', back: 'none', c1: '#ffffff', c2: '#55efc4', c3: '#00b894' }, idle: ['An update a day keeps the malware away.'] },
     { id: 'warden', name: 'Warden Wall', role: 'Firewall Gate', spot: 'firewall', look: { body: 'tank', eyes: 'visor', hat: 'cone', back: 'none', c1: '#ff793f', c2: '#2d3436', c3: '#ff793f' }, idle: ['NONE SHALL PASS. UNLESS THE RULES SAY SO.'] },
@@ -321,13 +321,13 @@
     reward: { bits: 50, xp: 70, codex: ['phishing'] }
   });
   q('c_password', {
-    title: 'The Bank Vault', ch: 4, main: true, spec: 'Unit 1 · Cyber security — passwords & authentication', after: 'c_phish',
+    title: 'The Careers Portal', ch: 4, main: true, spec: 'Unit 1 · Cyber security — passwords & authentication', after: 'c_phish',
     steps: [
-      { kind: 'talk', npc: 'bolt', hint: 'Visit Mr Gallagher in the Economics room (Classroom Block, upstairs).', say: [
-        ['bolt', 'Disaster! NullSec cracked our vault password in four seconds. FOUR. It was “bank123”.'],
-        ['bolt', 'I need a password that would take a computer over a million years to brute-force. Can you make one?']
+      { kind: 'talk', npc: 'bolt', hint: 'Visit Mr Gallagher in the Careers Suite (Portora House, ground floor).', say: [
+        ['bolt', 'Disaster! NullSec cracked the careers portal password in four seconds. FOUR. It was “careers123”.'],
+        ['bolt', 'Every sixth-former’s UCAS references are in there. I need a password that would take a computer over a million years to brute-force. Can you make one?']
       ] },
-      { kind: 'game', npc: 'bolt', game: 'password', hint: 'Secure Mr Gallagher’s vault.' }
+      { kind: 'game', npc: 'bolt', game: 'password', hint: 'Secure Mr Gallagher’s careers portal.' }
     ],
     reward: { bits: 50, xp: 70, codex: ['passwords'] }
   });
@@ -864,7 +864,7 @@
       ['Which is an environmental impact of digital technology?', ['Faster broadband', 'E-waste and energy use', 'Online shopping', 'Cloud backups'], 1, 'Manufacturing, powering and disposing of devices all affect the environment.']],
     zip: ['Business Studies', 'Unit 1 · Compression', ['Businesses send huge files — compression makes them smaller so they’re quicker to send and cheaper to store.', 'Lossless gets every bit back; lossy throws some detail away for a much smaller file, like in MP3s and JPEGs.'],
       ['Which compression should you use for a spreadsheet of accounts?', ['Lossy', 'Lossless', 'Either — it doesn’t matter', 'Neither'], 1, 'Losing even one digit of the accounts would be a disaster, so it must be lossless.']],
-    bolt: ['Economics & Business', 'Unit 1 · Encryption & online banking', ['Online banking only works because data is encrypted — scrambled with a key so anyone intercepting it sees nonsense.', 'Look for HTTPS and the padlock, but remember: scammers can get padlocks too.'],
+    bolt: ['Careers', 'Unit 1 · Online applications & your digital footprint', ['UCAS, apprenticeships, jobs - nearly every application is made online now, and the data you send is protected by encryption on the way.', 'Employers search your name before an interview. Your digital footprint is part of your CV - keep it one you would be proud of.'],
       ['What does encryption do?', ['Deletes stolen data', 'Scrambles data so it can’t be understood without the key', 'Makes files smaller', 'Blocks viruses'], 1, 'Encrypted data is useless to anyone without the decryption key.']],
     patch: ['Biology', 'Unit 1 · Malware & biometrics', ['A computer virus is named after the biological kind: it needs a host file and spreads when that file is run.', 'Biometrics use biology for security — your fingerprint, face or iris is something you are.'],
       ['Which is a biometric security method?', ['A PIN', 'Fingerprint recognition', 'A security question', 'A swipe card'], 1, 'Biometrics measure a physical characteristic of the person.']],

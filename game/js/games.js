@@ -672,16 +672,16 @@
 
   // ---- Passwords ----
   G.password = function () {
-    return run('Bank Vault Passwords', 'Passwords & authentication', '#ff4dd2', [
+    return run('Careers Portal Passwords', 'Passwords & authentication', '#ff4dd2', [
       function (m) { return info(m, '<h3>Strong passwords</h3><p>Hackers can use <b>brute-force attacks</b> — a program that tries every possible combination — or <b>dictionary attacks</b> that try common words.</p><p>The number of combinations = <b>(number of possible characters) ^ (length)</b>. So length matters most!</p><p>A strong password: at least 12 characters, mixes upper and lower case, digits and symbols, and isn’t a dictionary word, name or birthday. Better still: <b>three random words</b> with extras.</p><p><b>Two-factor authentication (2FA)</b> adds a second check such as a code sent to your phone, so a stolen password alone isn’t enough. <b>Biometrics</b> use a fingerprint or face.</p>'); },
       function (m) {
         return new Promise(function (resolve) {
           m.clear();
-          m.body.appendChild(el('div', 'mg-q', 'Mr Gallagher needs a new vault password that would take a brute-force attack <b>over a million years</b>. Try some! (Don’t use a real password of yours.)'));
+          m.body.appendChild(el('div', 'mg-q', 'Mr Gallagher needs a new careers portal password that would take a brute-force attack <b>over a million years</b>. Try some! (Don’t use a real password of yours.)'));
           var inp = el('input', 'mg-in mono'); inp.placeholder = 'Type a password…'; inp.autocomplete = 'off'; inp.spellcheck = false;
           var meter = el('div', 'pw-meter', '<i></i>'), out = el('div', 'pw-out');
           m.body.append(inp, meter, out);
-          var bad = ['password', 'qwerty', '123456', 'letmein', 'football', 'dragon', 'monkey', 'iloveyou', 'admin', 'welcome', 'byte', 'bank', 'bolt'];
+          var bad = ['password', 'qwerty', '123456', 'letmein', 'football', 'dragon', 'monkey', 'iloveyou', 'admin', 'welcome', 'byte', 'bank', 'bolt', 'careers', 'ucas'];
           inp.addEventListener('keydown', function (e) { e.stopPropagation(); });
           inp.oninput = function () {
             var v = inp.value, pool = 0, notes = [];
@@ -697,7 +697,7 @@
             meter.firstChild.style.width = pct + '%'; meter.firstChild.style.background = pct > 80 ? '#1dd1a1' : pct > 45 ? '#feca57' : '#ff6b81';
             out.innerHTML = 'Length ' + v.length + ' · character set ' + pool + ' → ' + pool + '<sup>' + v.length + '</sup> ≈ <b>' + combos.toExponential(1) + '</b> combinations<br>Cracking time at 10 billion guesses a second: <b>' + t + '</b>' + (dict ? '<br>🚩 Contains a common word — dictionary attacks guess these first!' : '') + (notes.length && v ? '<br>Add: ' + notes.join(', ') : '');
             m.foot.innerHTML = '';
-            if (yrs >= 1e6 && !dict) { m.say('✅ Vault secured! Notice how much each extra character adds.', 'good'); m.foot.appendChild(btn('Lock the vault →', 'go', function () { resolve(true); })); } else m.fb.className = 'mg-fb';
+            if (yrs >= 1e6 && !dict) { m.say('✅ Portal secured! Notice how much each extra character adds.', 'good'); m.foot.appendChild(btn('Lock the portal →', 'go', function () { resolve(true); })); } else m.fb.className = 'mg-fb';
           };
           setTimeout(function () { inp.focus(); }, 50);
         });

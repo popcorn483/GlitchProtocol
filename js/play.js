@@ -1037,7 +1037,7 @@
   var PLACE = { mrb: ['ICT Classroom', 4.15], cipher: ['ICT Classroom', 0], sampla: ['Music Classroom'], hue: ['2D Classroom'], ohm: ['Manufacture Room'], zip: ['Business Studies'],
     chip: ['Physics Classroom'], mag: ['Chemistry Classroom'], patch: ['Biology Classroom'], hogg: ['Biology Classroom'], tcp: ['English Classroom'], penny: ['English Classroom'], dot: ['Maths Classroom'],
     hexer: ['Maths Classroom'], loop: ['Maths Classroom'], rhea: ['History Classroom'], nimbus: ['History Classroom'], morse: ['Languages Classroom'], judge: ['History Classroom'],
-    dpo: ['History Classroom'], dojo: ['PE Classroom'], val: ['Physics Classroom'], trace: ['English Resource Room', 0, 'English Classroom'], reed: ['Geography Resource Room', 4.15, 'History Classroom', 1], kernel: ['Systems and Design'], bolt: ['Business Studies', 4.15, 'Classroom', 1] };   // (v237: each in their own department - the library, geography's own room, business)
+    dpo: ['History Classroom'], dojo: ['PE Classroom'], val: ['Physics Classroom'], trace: ['English Resource Room', 0, 'English Classroom'], reed: ['Geography Resource Room', 4.15, 'History Classroom', 1], kernel: ['Systems and Design'] };   // (v237: each in their own department - the library, geography's own room, business)
   var USED_ROOM = {};
   function roomSpot(name, y, alt, off) {   // a free spot in the named room (the next of that name not yet used by a teacher)
     var list = roomsNamed(name, y); if (!list.length && alt) list = roomsNamed(alt, y); if (!list.length) return null;
