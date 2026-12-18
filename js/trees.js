@@ -31,6 +31,13 @@
       M.v(p00, d0, col, BARK); M.v(p11, d1, col, BARK); M.v(p01, d1, col, BARK);
     }
   }
+  // (v369) the foot of a trunk: it flares out into the ground, with a few roots spreading just under the turf
+  function roots(M, rT, bark, R, sides) {
+    var dk = mix(bark, [0.16, 0.13, 0.1], 0.3);
+    limb(M, [0, -0.3, 0], [0, 0.55, 0], rT * 1.65, rT * 1.1, dk, sides);
+    for (var i = 0, n = 4 + Math.floor(R() * 2), a0 = R() * 6.283; i < n; i++) { var a = a0 + i / n * 6.283 + (R() - 0.5) * 0.6, L = rT * (1.8 + R() * 1.4);
+      limb(M, [Math.cos(a) * rT * 0.7, 0.1, Math.sin(a) * rT * 0.7], [Math.cos(a) * (rT * 0.7 + L), -0.22, Math.sin(a) * (rT * 0.7 + L)], rT * 0.62, rT * 0.3, dk, 5); }
+  }
   // a lumpy ball of dark inner foliage (stops the eye seeing sky through the middle of the crown)
   function blob(M, c, r, col, seg, rows) {
     seg = seg || 6; rows = rows || 4;
@@ -95,6 +102,7 @@
       if (lod === 1 && s[4] >= 3) return; if (lod === 2 && s[4] >= 2) return;
       limb(M, s[0], s[1], s[2], Math.max(s[3], 0.006 * H), mix(bark, [0.18, 0.15, 0.12], s[4] * 0.12), sides);
     });
+    if (H > 3 && lod < 2) roots(M, sp.rT * H, bark, rng(seed * 3 + 1), sides);
     // (v265, realistic) the crown as clumps of leaves where the twigs end - not solid puffs: each clump a loose spray of leaf cards
     //  through its whole volume, turned every way (most facing out and up, to the light), with a small dark core of shaded leaves
     //  deep inside so the middle of the crown is not see-through; the clumps vary in green - some yellower in the sun, some bluer
@@ -146,6 +154,7 @@
     function stem(y) { var f = Math.max(0, y / H); return [lean[0] * f, y, lean[2] * f]; }
     function coneR(y) { return rB * Math.max(0, (H - y) / (H - cb)); }
     limb(M, [0, -0.4, 0], stem(cb), rT * 1.2, rT, bark, sides);
+    if (lod < 2) roots(M, rT, bark, rng(seed * 3 + 1), sides);
     limb(M, stem(cb), stem(H * 0.62), rT, rT * 0.55, bark, sides);
     limb(M, stem(H * 0.62), stem(H), rT * 0.55, rT * 0.06, bark, Math.max(3, sides - 2));
     var g0 = NGREENS[seed % NGREENS.length], gTop = hx('#4d6b47'), gIn = hx('#22352a'), CS = [sp.card, sp.card * 1.7, sp.card * 3.0][lod], keep = [1, 0.55, 0.3][lod];
@@ -158,7 +167,7 @@
     while (y < H - gap * 0.7) {
       var f = (y - cb) / (H - cb), cr = coneR(y), nb = 5 + Math.floor(S0() * 3), az0 = S0() * 6.2832;
       for (var b = 0; b < nb; b++) {
-        var az = az0 + b / nb * 6.2832 + (S0() - 0.5) * 0.6, L = cr * (0.78 + S0() * 0.38), sl = -0.32 + 0.42 * f + (S0() - 0.5) * 0.14, rs = S0(), rs2 = S0();
+        var az = az0 + b / nb * 6.2832 + (S0() - 0.5) * 0.6, L = cr * (0.78 + S0() * 0.38), sl = -0.22 + 0.34 * f + (S0() - 0.5) * 0.12, rs = S0(), rs2 = S0();
         var dir = nrm([Math.cos(az), sl, Math.sin(az)]), at = stem(y), end = add(add(at, mul(dir, L)), [0, L * 0.07, 0]), mid = add(add(at, mul(dir, L * 0.5)), [0, -L * 0.07 * (1 - f), 0]);
         var rb = rT * 0.32 * (1 - f * 0.65);
         if (lod < 2 || f < 0.5) { limb(M, at, mid, rb, rb * 0.6, mix(bark, [0.2, 0.17, 0.14], 0.25), Math.max(3, sides - 2)); limb(M, mid, end, rb * 0.6, rb * 0.15, mix(bark, [0.2, 0.17, 0.14], 0.35), 3); }
@@ -193,7 +202,7 @@
     young: { H: 6.4, cy: 0.56, rx: 0.36, ry: 0.42, fork: 0.2, rT: 0.024, limbs: 5, el: 0.65, br: 3, leader: true, card: 0.72, clr: 0.15, dens: 55, bark: '#5a4e46' },
     // (v364) the evergreens: a spruce (a cone of whorled branches - built by buildCon) and a Scots pine (a tall bare stem, its crown of
     //  needle sprays high up, flat-topped)
-    spruce: { H: 16, con: true, needle: true, cb: 0.08, cy: 0.54, rx: 0.27, ry: 0.46, rT: 0.02, card: 1.25, bark: '#4f4038' },
+    spruce: { H: 16, con: true, needle: true, cb: 0.12, cy: 0.54, rx: 0.27, ry: 0.46, rT: 0.02, card: 1.25, bark: '#4f4038' },
     // (v365) and two more broadleaves: a beech (a broad, spreading dome on heavy low limbs) and a birch (slender, white-barked, its
     //  crown light and narrow, a paler green)
     beech: { H: 14, cy: 0.56, rx: 0.52, ry: 0.33, fork: 0.24, rT: 0.03, limbs: 7, el: 0.38, br: 3, leader: false, card: 1.0, clr: 0.13, dens: 30, bark: '#7d7a72' },
