@@ -2368,7 +2368,7 @@
     if (BC.estate) BC.estate({ B: B, G: G, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt, roadNear: roadNear, letters: function (s, p, ux, uz, nx, nz, y, px, col) { BC.blockText(B, s, p, ux, uz, nx, nz, y, px, col, MT); }, font: function (s, p, ux, uz, nx, nz, y, h, col, opt) { BC.fontText(B, s, p, ux, uz, nx, nz, y, h, col, MT, opt); } });   // (js/estate.js)
     if (BC.buildSteele) BC.buildSteele({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS });
     if (BC.buildShutters) BC.buildShutters({ B: B, cols: cols, hex: hex, MT: MT, S: S, info: info, facade: nbFacade });   // (js/steele.js: roller shutters where the sheets draw them)   // (js/steele.js: the Steele Hall's roof of arched braces, gallery, stage)
-    if (BC.buildBoundary) BC.buildBoundary({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt });
+    if (BC.buildBoundary) BC.buildBoundary({ B: B, G: G, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt });
     if (BC.buildFields) BC.buildFields({ B: B, cols: cols, hex: hex, MT: MT, groundAt: groundAt, roadNear: roadNear, waterDist: waterDist, inFoot: inFoot });   // (js/fields.js: the hedgerows and the woods' undergrowth)   // (js/boundary.js: the grounds' edge)
     // doorways from a floor out over a drop - unless what is built outside them (a landing, a walkway, the court's steps) gives
     // somewhere to stand - are glazed full height with a rail across, and get no door leaf

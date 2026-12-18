@@ -31,8 +31,9 @@
           B.add(P.box(), M4.trs(cx, g + 2.55, cz, ry, l + 0.02, 0.05, 0.04), IRON, MT.metal);
         } else if (kind === 'mesh') {   // 2.4 m green weld mesh on box posts
           B.add(P.box(), M4.trs(ax, g + 1.2, az, ry, 0.07, 2.5, 0.07), MESH, MT.metal);
-          for (var w = 0; w < 10; w++) { var fw = (w + 0.5) / 10; B.add(P.box(), M4.trs(ax + (bx - ax) * fw, g + 1.2, az + (bz - az) * fw, ry, 0.012, 2.4, 0.012), MESH, MT.metal); }
-          [0.15, 0.9, 1.65, 2.35].forEach(function (h) { B.add(P.box(), M4.trs(cx, g + h, cz, ry, l + 0.02, 0.012, 0.012), MESH, MT.metal); });
+          if (ctx.G && MT.mesh) ctx.G.add(P.box(), M4.trs(cx, g + 1.2, cz, ry, l, 2.4, 0.02), MESH, MT.mesh);   // (v357: a weld-mesh panel, its wires drawn by the shader - js/engine.js)
+          else { for (var w = 0; w < 10; w++) { var fw = (w + 0.5) / 10; B.add(P.box(), M4.trs(ax + (bx - ax) * fw, g + 1.2, az + (bz - az) * fw, ry, 0.012, 2.4, 0.012), MESH, MT.metal); }
+            [0.15, 0.9, 1.65, 2.35].forEach(function (h) { B.add(P.box(), M4.trs(cx, g + h, cz, ry, l + 0.02, 0.012, 0.012), MESH, MT.metal); }); }
         } else if (kind === 'hedge') {   // a clipped hedge, its top and sides a little uneven
           var hh = 1.7 + 0.25 * rnd(si * 31 + i), hw = 1.0 + 0.2 * rnd(si * 17 + i * 3);
           B.add(PR.topSides, M4.trs(cx, g + hh / 2 - 0.3, cz, ry, l + 0.3, hh + 0.6, hw), HEDGE[(si + i) % 3], MT.leaf);

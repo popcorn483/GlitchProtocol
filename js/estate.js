@@ -802,7 +802,7 @@
             var n = Math.max(1, Math.ceil((t1 - t0) * S.l / 2.5)), ry = Math.atan2(-S.uz, S.ux), sl = (t1 - t0) * S.l / n;
             for (var k = 0; k <= n; k++) { var t = t0 + (t1 - t0) * k / n, x = p[0] + S.dx * t + S.nx * OF, z = p[1] + S.dz * t + S.nz * OF; post(x, z, FH + 0.05, GRN, 0.07);
               if (k < n) { var t2 = t0 + (t1 - t0) * (k + 0.5) / n, xm = p[0] + S.dx * t2 + S.nx * OF, zm = p[1] + S.dz * t2 + S.nz * OF, gm = ground(xm, zm);
-                GM.add(BC.P.box(), M4.trs(xm, gm + 0.02 + FH / 2, zm, ry, sl, FH - 0.04, 0.02), MESH, MT.glass);   // (the mesh, seen through)
+                GM.add(BC.P.box(), M4.trs(xm, gm + 0.02 + FH / 2, zm, ry, sl, FH - 0.04, 0.02), MESH, GM !== B && MT.mesh ? MT.mesh : MT.glass);   // (the mesh, seen through - v357: its wires drawn by the shader)
                 [0.04, 0.42, 0.95, FH - 0.02].forEach(function (h) { B.add(BC.P.box(), M4.trs(xm, gm + h, zm, ry, sl, 0.035, 0.035), GRN, MT.metal); });   // (its wires and V-bends)
                 for (var v = 0.2; v < sl - 0.05; v += 0.2) { var vx = xm + S.ux * (v - sl / 2), vz = zm + S.uz * (v - sl / 2); B.add(BC.P.box(), M4.trs(vx, gm + 0.02 + FH / 2, vz, ry, 0.014, FH - 0.04, 0.014), GRN, MT.metal); }
                 cols.add(xm, zm, sl / 2, 0.06, ry, gm - 0.3, gm + FH, 1); } } }

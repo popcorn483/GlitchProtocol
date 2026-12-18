@@ -1,7 +1,7 @@
 {
- "version": "v356",
+ "version": "v357",
  "date": "2026-12-18",
  "notes": [
-  "The sports area's fences are now see-through weldmesh - upright wires and paired cross wires - instead of green glass sheets; far off they fade to a light green haze, thicker seen slantwise"
+  "The boundary's green weld-mesh fence and the Castle Lane fence by the playing fields are now real-looking mesh panels too, instead of a few scattered wires or a green sheet"
  ]
 }
