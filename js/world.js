@@ -46,7 +46,7 @@
     r[0] -= 0.95; return r;   // (the grid is stored above +71.20)
   }
   // the school grounds at 0.5 m from the landscape proposals (data/fine.js), the site plan's 1 m classes beyond
-  var FN = BC.FINE, FC = null, F2O = [0, 1, 2, 3, 6, 8, 7, 9, 10];
+  var FN = BC.FINE, FC = null, F2O = [0, 1, 2, 3, 6, 8, 7, 9, 10, 3];   // (9: tarmac laid where the plan has paving - v372, below)
   if (FN) { var rb = atob(FN.rle); FC = new Uint8Array(FN.w * FN.h); for (var ri = 0, rp = 0; ri < rb.length; ri += 2) { var rv = rb.charCodeAt(ri), rn = rb.charCodeAt(ri + 1); FC.fill(rv, rp, rp + rn); rp += rn; } }
   // (v190) the boat club's yard as the aerial photograph has it: paved within its outline (js/estate.js BOAT_YARD_POLY), and the plan's
   //  paving and bed round its own outline - drawn up to 7 m east of where the buildings stand - given back to the grass and the woods
@@ -203,6 +203,11 @@
   if (FC) (function () { for (var j = 0; j < FN.h; j++) { var z = FN.z0 + (j + 0.5) * FN.res; if (z < -175 || z > -141) continue;
     for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; if (x < -69 || x > -39) continue; var k = j * FN.w + i; if (FC[k] !== 4) continue;
       var ox = (x + 54.2) / 13.9, oz = (z + 158) / 15.9, ix = (x + 54.2) / 7.4, iz = (z + 158) / 9.4; if (ox * ox + oz * oz < 1 && ix * ix + iz * iz > 1) FC[k] = 3; } } })();
+  // (v372) the front of Portora House is tarmac right up to the house, as the drive is (the plan's buff and grey paving there was
+  //  wrong): those cells become class 9 - drawn with the drive's own surface, no kerb where the two meet, but not regraded as a road
+  //  is, so the ground at the house's doors and steps stays exactly where it was
+  if (FC) (function () { for (var j = 0; j < FN.h; j++) { var z = FN.z0 + (j + 0.5) * FN.res; if (z < -13.5 || z > 5.5) continue;
+    for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; if (x < -38 || x > 31 || (x > 22.5 && z < -4.5)) continue; var k = j * FN.w + i; if (FC[k] === 4 || FC[k] === 8) FC[k] = 9; } } })();   // (to the east wing's corner too - not the path up its side)
   // (the yard south of the WC block, between it and the Maths block: at Level B1 under a deck at Level 00 - the B1 sheet's
   //  Circulation LB1_012 opens onto it at the foot of Staircore 6, the Level 00 sheet's doors 0015/0016 onto the deck above)
   function courtyard(x, z) {
@@ -2650,7 +2655,7 @@
     }
     if (FC) (function () {
       var R0 = FN.res, NW = FN.w, NH = FN.h;
-      var GROUPS = [{ c: 3, col: hex('#45474b'), mat: MT.asphalt, kerb: true, dy: 0.07 }, { c: 4, col: hex('#a3a097'), mat: MT.paving, dy: 0.06 },
+      var GROUPS = [{ c: 3, c2: 9, col: hex('#45474b'), mat: MT.asphalt, kerb: true, dy: 0.07 }, { c: 4, col: hex('#a3a097'), mat: MT.paving, dy: 0.06 },
         { c: 7, col: hex('#8f8d88'), mat: MT.paving, dy: 0.065 }, { c: 8, col: hex('#cdb999'), mat: MT.paving, dy: 0.06 },
         { c: 5, col: hex('#3c4743'), mat: MT.paint, dy: 0.06 }, { c: 6, col: hex('#557d48'), mat: MT.paint, dy: 0.06 },
         { c: 2, col: hex('#4a3a2c'), mat: MT.sand, dy: 0.05 }];   // (planting beds: bark mulch, the shrubs on it below)
@@ -2659,11 +2664,11 @@
       var BBX = {}; (function () { for (var jj = 0; jj < NH; jj++) for (var ii = 0; ii < NW; ii++) { var cv = FC[jj * NW + ii], bb = BBX[cv];
         if (!bb) BBX[cv] = [ii, jj, ii, jj]; else { if (ii < bb[0]) bb[0] = ii; if (ii > bb[2]) bb[2] = ii; if (jj < bb[1]) bb[1] = jj; if (jj > bb[3]) bb[3] = jj; } } })();
       GROUPS.forEach(function (g) {
-        var BB = BBX[g.c]; if (!BB) return;
+        var BB = BBX[g.c]; if (!BB) return; if (g.c2 && BBX[g.c2]) { var B2 = BBX[g.c2]; BB = [Math.min(BB[0], B2[0]), Math.min(BB[1], B2[1]), Math.max(BB[2], B2[2]), Math.max(BB[3], B2[3])]; }
         var I0 = Math.max(0, BB[0] - 3), I1 = Math.min(NW, BB[2] + 4), J0 = Math.max(0, BB[1] - 3), J1 = Math.min(NH, BB[3] + 4);
         var CV = new Float32Array((NW + 1) * (NH + 1)), i, j;
         for (j = J0; j <= J1; j++) for (i = I0; i <= I1; i++) { var s = 0, n = 0;   // each corner: the share of the four cells round it
-          for (var a = -1; a <= 0; a++) for (var b = -1; b <= 0; b++) { var ii = i + a, jj = j + b; if (ii < 0 || jj < 0 || ii >= NW || jj >= NH) continue; s += FC[jj * NW + ii] === g.c ? 1 : 0; n++; }
+          for (var a = -1; a <= 0; a++) for (var b = -1; b <= 0; b++) { var ii = i + a, jj = j + b; if (ii < 0 || jj < 0 || ii >= NW || jj >= NH) continue; var fq = FC[jj * NW + ii]; s += fq === g.c || (g.c2 && fq === g.c2) ? 1 : 0; n++; }
           CV[j * (NW + 1) + i] = n ? s / n : 0; }
         // (smoothed once more, 1-2-1 each way, before the edge is traced at the half-way level: a curve's edge comes out as a curve, not
         //  the 0.5 m raster's steps and 45-degree notches; strips a metre wide and more keep their width)
@@ -2867,7 +2872,7 @@
       if (UNDER[Math.floor(x) + ',' + Math.floor(z)]) return;
       if (polyDist(x, z, SP_PAD) < 2) return;   // (not on the pitches and courts)
       var rd = roadNear(x, z); if (rd && rd[0] < rd[2].hw + 0.9 + 0.12 * s) return;   // (never in a road, a lane or the towpath - its trunk clear of the edge)
-      var fc = fineAt(x, z); if (fc === 3 || fc === 4 || fc === 7 || fc === 8) return;   // (nor on a car park, a drive or paving)
+      var fc = fineAt(x, z); if (fc === 3 || fc === 4 || fc === 7 || fc === 8 || fc === 9) return;   // (nor on a car park, a drive or paving)
       var oc = clsAt(x, z); if (oc >= 3 && oc !== 7 && oc !== 8) return;   // (nor on the site plan's tarmac or paving, beyond the landscape drawing)
       if (inFoot(x, z)) return;
       FOREST.add(x, h, z, 'mature', s / 2.5 * (0.9 + 0.2 * ((k * 0.618) % 1)), k);
