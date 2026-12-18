@@ -157,7 +157,7 @@
     if (lod < 2) roots(M, rT, bark, rng(seed * 3 + 1), sides);
     limb(M, stem(cb), stem(H * 0.62), rT, rT * 0.55, bark, sides);
     limb(M, stem(H * 0.62), stem(H), rT * 0.55, rT * 0.06, bark, Math.max(3, sides - 2));
-    var g0 = NGREENS[seed % NGREENS.length], gTop = hx('#4d6b47'), gIn = hx('#22352a'), CS = [sp.card, sp.card * 1.7, sp.card * 3.0][lod], keep = [1, 0.55, 0.3][lod];
+    var g0 = NGREENS[seed % NGREENS.length], gTop = hx('#4d6b47'), gIn = hx('#22352a'), CS = [sp.card, sp.card * 1.7, sp.card * 3.0][lod], keep = [0.78, 0.34, 0.2][lod];
     {   // (a dark cone of shade inside, so the sky does not show through the middle)
       var NS = 7, yb = cb + 0.3, yt = H * 0.9, rc = coneR(yb) * (lod ? 0.62 : 0.45);
       for (var i = 0; i < NS; i++) { var a0 = i / NS * 6.2832, a1 = (i + 1) / NS * 6.2832, d0 = [Math.cos(a0), 0.4, Math.sin(a0)], d1 = [Math.cos(a1), 0.4, Math.sin(a1)];

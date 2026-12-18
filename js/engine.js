@@ -879,7 +879,7 @@
     '  float f = clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0);',
     '  vec3 fogc = skyCol(normalize(vec3(vW.x-uCam.x, 0.02, vW.z-uCam.z)));',
     '  col = mix(col, fogc, f*f*(3.0-2.0*f));',
-    '  if (uMist > 0.001) { float hL = max(vW.y + 26.65, 0.0), hc = max(uCam.y + 26.65, 0.0);',   // (v370) mist lying on the lough and the low meadows at dawn and through the night, thickest at the water,
+    '  if (uMist > 0.001 && vW.y < -12.0) { float hL = max(vW.y + 26.65, 0.0), hc = max(uCam.y + 26.65, 0.0);',   // (v370) mist lying on the lough and the low meadows at dawn and through the night, thickest at the water,
     '    float md = uMist * (1.0 - exp(-dist / 120.0)) * exp(-hL / 2.6) * mix(1.0, 0.7, smoothstep(4.0, 30.0, hc)) * (0.65 + 0.7 * n2(vW.xz * 0.018 + vec2(uTime * 0.012, uTime * 0.005)));',   //  drifting in slow banks
     '    col = mix(col, mix(fogc, vec3(dot(fogc, vec3(0.33))), 0.5) * 1.1 + uSunCol * 0.025, clamp(md, 0.0, 0.88)); }',
     '  vec3 rh = col * (1.0 + col / 4.0) / (1.0 + col); rh = mix(rh, vec3(dot(rh, vec3(0.333))), smoothstep(0.75, 1.0, dot(rh, vec3(0.333))) * 0.35);',   // (the toon curve, its brightest highlights eased towards white rather than clipping)
@@ -983,7 +983,7 @@
     '  col += vCol * vec3(1.0, 0.72, 0.42) * vLm * uNightG * 2.2 * ao;',
     '  float dist = length(uCam - vW); float f = clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0);',
     '  col = mix(col, uFog, f*f*(3.0-2.0*f));',
-    '  if (uMist > 0.001) { float md = uMist * (1.0 - exp(-dist / 120.0)) * exp(-max(vW.y + 26.65, 0.0) / 2.6); col = mix(col, mix(uFog, vec3(dot(uFog, vec3(0.33))), 0.5) * 1.1 + uSunCol * 0.025, clamp(md, 0.0, 0.88)); }',
+    '  if (uMist > 0.001 && vW.y < -12.0) { float md = uMist * (1.0 - exp(-dist / 120.0)) * exp(-max(vW.y + 26.65, 0.0) / 2.6); col = mix(col, mix(uFog, vec3(dot(uFog, vec3(0.33))), 0.5) * 1.1 + uSunCol * 0.025, clamp(md, 0.0, 0.88)); }',
     '  col = aces(col * 0.95);',
     '  gl_FragColor = vec4(sqrt(col), 1.0);',
     '}'].join('\n');
