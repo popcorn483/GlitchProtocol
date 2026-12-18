@@ -203,11 +203,13 @@
   if (FC) (function () { for (var j = 0; j < FN.h; j++) { var z = FN.z0 + (j + 0.5) * FN.res; if (z < -175 || z > -141) continue;
     for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; if (x < -69 || x > -39) continue; var k = j * FN.w + i; if (FC[k] !== 4) continue;
       var ox = (x + 54.2) / 13.9, oz = (z + 158) / 15.9, ix = (x + 54.2) / 7.4, iz = (z + 158) / 9.4; if (ox * ox + oz * oz < 1 && ix * ix + iz * iz > 1) FC[k] = 3; } } })();
-  // (v372) the front of Portora House is tarmac right up to the house, as the drive is (the plan's buff and grey paving there was
+  // (v372-v373) the front of Portora House, and the approach to the visitor entrance beside it, are tarmac right up to the house and the
+  //  entrance's canopy, as the drive is (the plan's buff and grey paving there was
   //  wrong): those cells become class 9 - drawn with the drive's own surface, no kerb where the two meet, but not regraded as a road
   //  is, so the ground at the house's doors and steps stays exactly where it was
   if (FC) (function () { for (var j = 0; j < FN.h; j++) { var z = FN.z0 + (j + 0.5) * FN.res; if (z < -13.5 || z > 5.5) continue;
-    for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; if (x < -38 || x > 31 || (x > 22.5 && z < -4.5)) continue; var k = j * FN.w + i; if (FC[k] === 4 || FC[k] === 8) FC[k] = 9; } } })();   // (to the east wing's corner too - not the path up its side)
+    for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; var front = x >= -38 && x <= 31 && !(x > 22.5 && z < -4.5), visit = x >= -45.5 && x < -38 && z >= -5.6;   // (to the east wing's corner too - not the path up its side;
+      if (!front && !visit) continue; var k = j * FN.w + i; if (FC[k] === 4 || FC[k] === 8) FC[k] = 9; } } })();   //  and west, up to the visitor entrance's canopy, the path on under it to the court left paved)
   // (the yard south of the WC block, between it and the Maths block: at Level B1 under a deck at Level 00 - the B1 sheet's
   //  Circulation LB1_012 opens onto it at the foot of Staircore 6, the Level 00 sheet's doors 0015/0016 onto the deck above)
   function courtyard(x, z) {
