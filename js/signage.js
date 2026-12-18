@@ -233,7 +233,7 @@
           icon(FB, e.stairs ? 'stairs' : e.D.icon, out(sw, n, 0.002), n, y0 + 0.03, 0.1, WHITE, { res: 32 });
           text(FB, e.stairs ? 'Stairs & lift' : e.D.short, along(f0, n, -W / 2 + 0.4), n, y0 + 0.05, 0.072, WHITE, { align: 'l', maxW: W - 0.4 - 0.22, res: 32 }); }); });
       stat.hang++; });
-    BC.WALLGFX = GR;
+    BC.WALLGFX = GR; BC.WALLTAKEN = TAKEN;   // (v383: every stretch of wall already used - the teachers' jobs keep clear of them all)
     BC.HANGSIGNS = HANG.map(function (o) { return { x: o.p[0], z: o.p[1], y: o.L.y, A: o.A, W: o.W }; });
 
     // ---------- 5. a floor directory by each stair core ----------

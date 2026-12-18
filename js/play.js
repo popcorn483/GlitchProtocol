@@ -788,6 +788,16 @@
       reward: { bits: 80, xp: 120 } };
     S.Q.f_climb.after = 'f_trials';
   }
+  // (v383) every teacher's job (js/jobs.js): a side quest from them once you have arrived - put back on the wall near their room
+  //  what THE GLITCH took off it, and answer their quick question there
+  var JB = BC.JOBS;
+  if (JB && S.Q) JB.list().forEach(function (J) { if (!J.spot || S.Q[J.qid]) return;
+    S.Q[J.qid] = { id: J.qid, title: J.title, side: true, job: J.id, giver: J.id, after: 'p_arrive', spec: 'Teacher’s job',
+      offer: [[J.id, J.ask], [J.id, J.floor === 'out' ? 'It’s outside - follow the arrow to the glitch, and I’ll have a quick question for you there.' : 'It’s near my room - follow the arrow to the glitch, and I’ll have a quick question for you there.']],
+      steps: [{ kind: 'job', job: J.id, hint: J.verb }], reward: { bits: 15, xp: 40 } }; });
+  var JOBQ = (location.search.match(/[?&]jobs=(\w+)/) || [])[1];   // (?jobs=all shows every job done, ?jobs=on every wall glitching - for checking them)
+  function jobQ(id) { return JB && JB.has(id) && S.Q['job_' + id] ? S.Q['job_' + id] : null; }
+  function jobState(J) { var q = G && G.q && G.q[J.qid]; return !q ? 0 : q.done ? 2 : q.started ? 1 : 0; }
   var NOT_HERE = { s_gems: 1, s_cores: 1, s_roof: 1 };
   function qs(id) { return G.q[id] || (G.q[id] = { s: 0, done: false, started: false }); }
   function done(id) { return !!(G.q && G.q[id] && G.q[id].done); }
@@ -814,6 +824,8 @@
   }
   function announceOffers() { if (!G) return; offersReset(); var seen = G.flags.offSeen || (G.flags.offSeen = {}), fresh = Object.keys(S.Q).map(function (k) { return S.Q[k]; }).filter(function (Q) { return offerable(Q) && !seen[Q.id]; });
     if (!fresh.length) return; fresh.forEach(function (Q) { seen[Q.id] = 1; });
+    if (fresh.some(function (Q) { return Q.job; }) && !G.flags.jobsAnn) { G.flags.jobsAnn = 1; setTimeout(function () { toast('🛠️ <b>Every teacher has a job for you</b><small>THE GLITCH has wiped things off the walls round the school. Look for the blue ❗ over a teacher - or call them from 📱 Contacts</small>', 7000); }, 9000); }
+    fresh = fresh.filter(function (Q) { return !Q.job; }); if (!fresh.length) { save(); return; }
     var names = []; fresh.forEach(function (Q) { var n = npc(giverOf(Q)); if (n && names.indexOf(n.name) < 0) names.push(n.name); });
     setTimeout(function () { toast('❗ <b>' + (fresh.length > 1 ? fresh.length + ' new jobs' : 'A new job') + ' on offer</b><small>' + esc(names.slice(0, 3).join(', ')) + (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '') + ' - look for the ❗ over their heads</small>', 6000); }, 3200); save(); }
   function advanceQ(Q) {
@@ -892,6 +904,7 @@
     // (v307) whoever the step needs keeps out of an area the malware holds: the hint says which area to clear first
     var hn = s.npc ? npc(s.npc) : null, hz = hn && !hn.object && hn.kind !== 'boss' ? heldBy(hn.x, hn.z) : null;
     if (hz && (s.kind === 'talk' || s.kind === 'race' || s.kind === 'game')) return 'Clear the ' + hz.name + ' of malware first - ' + hn.name + ' won’t come out while it is infected. Then ' + (s.kind === 'race' ? 'talk to ' : 'find ') + hn.name + '.';
+    if (s.kind === 'job') { var jn = npc(s.job), JJ = JB && JB.get(s.job); return (JJ ? JJ.verb.replace(/^\S+\s/, '') : 'Fix it') + ': follow the arrow to the glitch' + (JJ && JJ.floor === 'out' ? ' outside' : '') + (jn && jn.room && !(JJ && JJ.floor === 'out') && JJ && JJ.spot && Math.hypot(JJ.spot[0] - jn.x, JJ.spot[1] - jn.z) < 15 ? ' near ' + (staffOnly(jn) ? (/Portora/.test(jn.room) ? 'the offices in Portora House' : 'the staff offices') : whereOf(jn)) : '') + ', then press ' + (TOUCHUI ? 'A' : 'E') + ' there.'; }
     if (s.kind === 'collect') return s.hint.replace(/\b6\b/, colNeed(s)) + ' · ' + Math.min(colCount(s.set), colNeed(s)) + '/' + colNeed(s);
     if (s.kind === 'race') return RACE ? 'Run! Hoop ' + (RACE.i + 1) + ' of ' + RACE.rings.length + '.' : s.hint;
     if (s.kind === 'puzzle') return s.hint;
@@ -913,6 +926,7 @@
     var s = stepOf(Q); if (!s) return null;
     function near(list) { var b = null, bd = 1e9; list.forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z) + Math.abs(o.y - me.y) * 3; if (d < bd) { bd = d; b = o; } }); return b ? [b.x, b.y, b.z] : null; }
     if (s.kind === 'race' && RACE) { var rg = RACE.rings[RACE.i]; return rg ? [rg.x, rg.gy, rg.z] : null; }
+    if (s.kind === 'job') { var JJ2 = JB && JB.get(s.job), JF = JJ2 && JB.frame(JJ2), jo2 = JJ2 && JJ2.floor ? JJ2.size[3] / 2 + 0.7 : 0.9; return JF ? [JF.x + JF.nx * jo2, JF.y, JF.z + JF.nz * jo2] : null; }
     if (s.kind === 'collect') return near((COL[s.set] || []).filter(function (o) { return !colGot(s.set, o.i); }));
     if (s.kind === 'puzzle') { var pz = SPOT[s.at]; return pz ? [pz[0], pz[1], pz[2]] : null; }
     if (s.npc) { var n = npc(s.npc); return n ? [n.x, n.y, n.z] : null; }
@@ -1307,7 +1321,7 @@
     var s0 = Q.steps[0] || {}, lines = Q.offer ? Q.offer.slice() : [[n.id, 'Have you got a minute, Cadet? I could use a hand.'], [n.id, esc(here(s0.hint || ''))]];
     var c = await dialog(lines, ['✅ I’ll do it', 'Not right now']);
     if (c !== 0) { toast('❗ ' + esc(n.name) + ' will keep the job for you.', 3000); return false; }
-    qs(Q.id).started = true; offersReset(); sfx('quest'); banner('New side quest', esc(Q.title)); save(); hudT = 0;
+    qs(Q.id).started = true; if (Q.job) G.track = Q.id; offersReset(); sfx('quest'); banner(Q.job ? 'New job' : 'New side quest', esc(Q.title)); save(); hudT = 0;
     var s = stepOf(Q);
     if (s && s.npc === n.id && s.kind === 'talk') await talkStep(Q, s);
     else if (s && s.npc === n.id && s.kind === 'race') await startRace(n, Q, s);
@@ -1475,7 +1489,7 @@
         R.draw(mc.octa || mc.sphere || bx, M4.trs(rx, b.y + H + 0.14 * s, rz, T * 1.8, 0.16 * s * (1 + cst), 0.24 * s * (1 + cst), 0.16 * s * (1 + cst)), [0.35, 1, 0.65, 1], 0.9 + 0.6 * cst + 0.2 * Math.sin(T * 4)); } }
     if (shadow) return;
     NPCS.forEach(function (n) { if (!npcVisible(n) || n.object) return; var d = Math.hypot(n.x - e[0], n.z - e[2]); if (d > 120 || pendingFor(n.id) || !offersFor(n.id).length) return;
-      var k = 1 + Math.max(0, d - 14) / 30, ry = Math.atan2(e[0] - n.x, e[2] - n.z), y = n.y + (n.duck ? 1.3 : 2.35) + 0.08 * Math.sin(T * 3 + n.seed), col = [1, 0.8, 0.15, 1];
+      var k = 1 + Math.max(0, d - 14) / 30, ry = Math.atan2(e[0] - n.x, e[2] - n.z), y = n.y + (n.duck ? 1.3 : 2.35) + 0.08 * Math.sin(T * 3 + n.seed), col = offersFor(n.id).every(function (q) { return q.job; }) ? [0.25, 0.85, 1, 1] : [1, 0.8, 0.15, 1];
       R.draw(bx, M4.trs(n.x, y + 0.27 * k, n.z, ry, 0.12 * k, 0.4 * k, 0.07 * k), col, 1.4); R.draw(bx, M4.trs(n.x, y - 0.06 * k, n.z, ry, 0.12 * k, 0.12 * k, 0.07 * k), col, 1.4); });
   }
   BC.hooks = BC.hooks || []; BC.hooks.push({ update: sagaUpdate, draw: sagaDraw, alpha: sagaAlpha });
@@ -1499,7 +1513,7 @@
           return;
         }
       }
-      var offs = offersFor(n.id); if (offs.length) { await offerJob(n, offs[0]); return; }
+      var offs = offersFor(n.id).filter(function (q) { return !q.job; }); if (offs.length) { await offerJob(n, offs[0]); return; }   // (v383: a teacher's own job is on their menu instead, so it never stands between you and their lesson)
       if (n.id === 'scrum' && done('x_sprint')) { var bst = G.flags.sprintBest; var cs = await dialog([['scrum', 'BACK FOR MORE? THE HOOPS ARE STILL OUT.' + (bst ? ' YOUR BEST: ' + bst.toFixed(1) + ' SECONDS.' : '')]], ['🏃 Run the Pitch Sprint again', 'Bye']); if (cs === 0) await startRace(n, null, { course: 'sprint', limit: 45 }); return; }
       if (n.duck) { await dialog([[n.id, esc(n.idle[Math.floor(Math.random() * n.idle.length)] || 'Quack.')]]); return; }
       if (n.id === 'wardrobe') return wardrobe();
@@ -1514,12 +1528,15 @@
         return;
       }
       var LK = S.SUBJECT_LINKS && S.SUBJECT_LINKS[n.id], st = n.staff, choices = [], acts = [];
+      var JQ = jobQ(n.id); if (JQ && offerable(JQ)) { choices.push('🛠️ Job: ' + JQ.title); acts.push('job'); } else if (JQ && G.q[JQ.id] && G.q[JQ.id].started && !done(JQ.id)) { choices.push('📍 Where is that job again?'); acts.push('jobwhere'); }
       if (LK) { choices.push((/^(Digital Technology|ICT|Computing)$/i.test(LK[0]) ? '💡 Where is Digital Technology used around the school?' : '💡 How does ' + LK[0] + ' use Digital Technology?') + (G.flags['link_' + n.id] ? '' : ' (+XP)')); acts.push('link'); }
       if (st && !G.assign[n.id]) { choices.push('📘 Assignment: ' + bank().topics[st.topics[G.level]]); acts.push('assign'); }
       if (st) { choices.push('❓ Ask me a revision question'); acts.push('rev'); }
       choices.push('Bye'); acts.push('bye');
       var idle = (n.idle && n.idle.length ? n.idle : st ? st.talk : null) || ['Hello, Cadet!']; if (n.kind === 'staff' && Math.random() < 0.3) idle = STAFF_QUIPS; if (n.kind === 'staff' && BC.day && BC.day.dark() && S.NIGHT_QUIPS && Math.random() < 0.6) idle = S.NIGHT_QUIPS;   // (v206: now and then, a dry aside)
+      if (JB && JB.has(n.id) && done('job_' + n.id) && Math.random() < 0.35) idle = [JB.get(n.id).thanks];   // (v383: still pleased you put it back)
       var ch1 = await dialog([[n.id, esc(idle[Math.floor(Math.random() * idle.length)])]], choices), act = acts[ch1];
+      if (act === 'job') { await offerJob(n, JQ); return; } if (act === 'jobwhere') { G.track = JQ.id; hudT = 0; save(); toast('📍 <b>' + esc(JQ.title) + '</b><small>' + esc(hintOf(JQ)) + '</small>', 5200); return; }
       if (act === 'link') {
         var seen = G.flags['link_' + n.id];
         await dialog(LK[2].map(function (t) { return [n.id, t]; }));
@@ -1714,15 +1731,25 @@
     BOTS.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - me.x, b.z - me.z); var sG = S(b.x, b.z, d); if (d < 3.6 && Math.abs(b.y - me.y) < 1.8 + HY && sG < bd) { bd = sG; best = { k: 'bot', o: b, label: 'Debug ' + b.name + ' (glitch bot)' }; } });
     if (done('p_arrive')) TRIALS.forEach(function (t) { if (G.trials[t.id]) return; var d = Math.hypot(t.x - me.x, t.z - me.z), sF = S(t.x, t.z, d); if (d < 3.2 && sF < bd) { bd = sF; best = { k: 'trial', o: t, label: 'Firewall Trial: ' + t.name }; } });
     if (BC.partitionNear) { var pn = BC.partitionNear(me); if (pn) { var dp = Math.hypot(pn.o.btn[0] - me.x, pn.o.btn[1] - me.z), sP = S(pn.o.btn[0], pn.o.btn[1], dp); if (sP < bd) { bd = sP; best = pn; } } }
+    if (JB && G) JB.list().forEach(function (J) { if (jobState(J) !== 1) return; var F = JB.frame(J); if (!F) return; var jo = J.floor ? J.size[3] / 2 + 0.5 : 0.6, px = F.x + F.nx * jo, pz = F.z + F.nz * jo, dj = Math.hypot(px - me.x, pz - me.z), sJ = S(F.x, F.z, dj) - 0.3;
+      if (dj < (J.floor ? 3.2 : 2.8) && Math.abs(F.y - me.y) < 1.5 + HY && sJ < bd && (me.x - F.x) * F.nx + (me.z - F.z) * F.nz > 0.15) { bd = sJ; best = { k: 'job', o: J, label: J.verb + ' · ' + J.title }; } });   // (v383)
     if (BC.IX) { var ixn = BC.IX.near(me, HY, bd, S); if (ixn) { bd = ixn.d; best = { k: 'ix', o: ixn.o, label: ixn.label }; } }   // (v234: js/interact.js - signs, lockers, fountains, pianos...)
     ((W.doors && W.doors.list) || []).forEach(function (d) { if (!d.store) return; var dd = Math.hypot(d.x - me.x, d.z - me.z), sD = S(d.x, d.z, dd) + 0.4; if (dd < 1.9 + (HY ? 1 : 0) && Math.abs(d.y - me.y) < 1.4 + HY && sD < bd) { bd = sD; best = { k: 'store', o: d, label: 'Search the ' + d.store.name.replace(/\s+/g, ' ') }; } });
     return best;
   }
   var TOUCHUI = !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
+  // (v383) a teacher's job: their quick question at the glitching wall - right, and the thing is back on the wall for good
+  async function doJob(J) {
+    var Q = S.Q[J.qid]; if (!Q || done(Q.id) || busy) return; var n = npc(J.id), q = J.q, ch = [q[1]].concat(q[2]), ord = shuffle([0, 1, 2, 3].slice(0, ch.length));
+    var r = await dialog([['pix', (n ? esc(n.name) : 'The teacher') + '’s check before it goes back: <b>' + esc(q[0]) + '</b>']], ord.map(function (i) { return esc(ch[i]); }).concat(['Not yet']));
+    if (r === ord.length || r == null || r < 0) return;
+    if (ord[r] !== 0) { sfx('bad'); await dialog([['pix', 'Not quite. ' + esc(q[3]) + ' Have another go.']]); return; }
+    sfx('good'); J.t0 = performance.now() / 1000; var F = JB.frame(J); if (F) { var Z = J.size; sparkle(F.x + F.nx * 0.35, F.y + Z[1] - 0.2, F.z + F.nz * 0.35, 30); }
+    advanceQ(Q); setTimeout(function () { toast('💬 <b>' + esc(n ? n.name : '') + '</b><small>' + esc(J.thanks) + '</small>', 5600); }, 2400); }
   function interact() {
     if (!gameOn || BC.uiBusy()) return; var n = nearest(); if (!n) return;
     if (me.fly && n.k === 'bot') { BC.replica.setFly(false); }   // (a glitch bot is debugged on foot: you land beside it)
-    if (n.k === 'cache') openCache(n.o); else if (n.k === 'board') useBoard(n.o); else if (n.k === 'npc') talkTo(n.o); else if (n.k === 'station') station(n.o); else if (n.k === 'egg') openEgg(n.o); else if (n.k === 'bot') duel(n.o); else if (n.k === 'trial') trial(n.o); else if (n.k === 'boss') bossFight(); else if (n.k === 'store') searchStore(n.o); else if (n.k === 'partition') BC.togglePartition(n.o); else if (n.k === 'ix') BC.IX.use(n.o);
+    if (n.k === 'cache') openCache(n.o); else if (n.k === 'board') useBoard(n.o); else if (n.k === 'npc') talkTo(n.o); else if (n.k === 'station') station(n.o); else if (n.k === 'egg') openEgg(n.o); else if (n.k === 'bot') duel(n.o); else if (n.k === 'trial') trial(n.o); else if (n.k === 'boss') bossFight(); else if (n.k === 'store') searchStore(n.o); else if (n.k === 'partition') BC.togglePartition(n.o); else if (n.k === 'ix') BC.IX.use(n.o); else if (n.k === 'job') doJob(n.o);
   }
   // a store's shut door: knock and look through the gap once for a find (+5 XP, +2 bits); after that it is just a store
   var FINDS = ['a box of whiteboard markers', 'a spare USB stick', 'a coil of network cable', 'a roll of gaffer tape', 'a crate of old keyboards', 'a stack of exam paper', 'a lost PE bag', 'a box of batteries', 'a spare mouse', 'a bundle of HDMI leads'];
@@ -1762,7 +1789,9 @@
       }).join('') + '</div>';
       var side = activeQuests().filter(function (Q) { return Q.side; });
       h += '<h4>Side quests</h4><div class="jl">' + (side.length ? side.map(function (Q) { return jRow(Q === tq ? MK.pin : MK.star, esc(Q.title), esc(hintOf(Q)), '<button class="jb' + (Q === tq ? ' on' : '') + '" data-tr="' + Q.id + '">' + (Q === tq ? 'Tracking' : 'Track') + '</button>'); }).join('') : '<div class="je">No side quests open right now.</div>') + '</div>';
-      var offL = []; NPCS.forEach(function (n) { var o = offersFor(n.id); if (o.length && npcVisible(n)) offL.push(jRow(MK.job, esc(n.name) + ' has ' + (o.length > 1 ? o.length + ' jobs' : 'a job') + ' for you', esc(whereOf(n) || 'in the grounds')));
+      var offL = []; if (JB) { var jd = JB.list().filter(function (J) { return jobState(J) === 2; }).length, jt = JB.list().filter(function (J) { return S.Q[J.qid]; }).length, jo = JB.list().filter(function (J) { return S.Q[J.qid] && offerable(S.Q[J.qid]); }).length;
+        if (jt && done('p_arrive')) offL.push(jRow(MK.job, 'Teachers’ jobs · ' + jd + ' of ' + jt + ' done', jo ? jo + ' teachers still need a hand - look for the blue ! or call them from 📱 Contacts' : 'Every job taken on')); }
+      NPCS.forEach(function (n) { var o = offersFor(n.id).filter(function (q) { return !q.job; }); if (o.length && npcVisible(n)) offL.push(jRow(MK.job, esc(n.name) + ' has ' + (o.length > 1 ? o.length + ' jobs' : 'a job') + ' for you', esc(whereOf(n) || 'in the grounds')));
         else if (o.length && !n.object) { var hz = heldBy(n.x, n.z); if (hz) offL.push(jRow(MK.lock, esc(n.name) + ' will have ' + (o.length > 1 ? 'jobs' : 'a job') + ' for you', 'Once the ' + esc(hz.name) + ' is cleared of malware', '', 'lk')); } });   // (v307)
       if (offL.length) h += '<h4>Jobs on offer</h4><p class="jp">Talk to anyone with a ! over their head to hear what they need.</p><div class="jl">' + offL.join('') + '</div>';
       h += '<h4>Firewall Trials</h4><div class="jl">' + TRIALS.map(function (t) { var ok = G.trials[t.id]; return jRow(ok ? MK.done : MK.lock, esc(t.name), ok ? 'Broken' : 'Still standing', '', ok ? 'dn' : ''); }).join('') + '</div>';
@@ -2552,6 +2581,7 @@
     chars(R, false);
     var e = R.camEye;
     var film0 = BC.cine && BC.cine.on;   // (the film shows none of the game's pick-ups)
+    if (JB && G) JB.draw(R, me, function (J) { var jq = JB.force || JOBQ, k = jq === 'all' ? 2 : jq === 'on' ? 1 : jobState(J); return film0 && k === 1 ? 0 : k; });   // (v383: the teachers' jobs - the things put back, and the glitching walls)
     SCAFS.forEach(function (q) { if (film0 || G.flags['scaf_' + q.id] || Math.hypot(q.x - e[0], q.z - e[2]) > 90) return; R.draw(MESH.oct, M4.trs(q.x, q.y + 0.75 + 0.1 * Math.sin(T * 2.4), q.z, T * 1.6, 0.32, 0.45, 0.32), [0.35, 1, 0.6, 1], 1.8); });
     SHARDS.forEach(function (s) { if (film0 || G.packets[s.i] || Math.hypot(s.x - e[0], s.z - e[2]) > 90 || !R.inView(s.x, s.y, s.z, 0.6)) return;
       R.draw(MESH.oct, M4.trs(s.x, s.y + 0.12 * Math.sin(T * 2 + s.i), s.z, T * 1.6 + s.i, 0.24, 0.36, 0.24), [0.3, 0.75, 1.0, 1], 1.4); });
@@ -2684,5 +2714,9 @@
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: function (m, dt, t) { moversUpdate(m, dt, t); update(m, dt, t); combatUpdate(dt); }, draw: function (R2, c, t) { draw(R2, c, t); combatDraw(R2); }, alpha: combatAlpha, shadow: shadow, fly: fly, key: key });
   BC.game = { npcList: function () { return NPCS; }, staffOnly: function (n) { return staffOnly(n); }, teleport: function (id) { return teleportTo(id); }, npcVisible: function (n) { return npcVisible(n); }, reward: function (xp, bits) { reward(xp, bits || 0); save(); }, lvl: function () { return G ? lvl() : 1; }, busyNow: function () { return busy > 0; }, lesson: function (id) { return lesson(id); }, riverPos: function () { return RIVPOS; }, runPos: function () { return RUNPOS; }, riverLine: function () { return riverLine(); }, glitch: function () { return BOSS ? { x: BOSS.x, y: BOSS.y, z: BOSS.z, hp: BOSS.hp, max: BOSS.max, gone: !!(G && done('f_boss')) } : null; }, pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, saga: { visit: function (v) { queueVisit(v); }, offers: function (id) { return offersFor(id).map(function (q) { return q.id; }); }, col: function () { return COL; }, spots: function () { return SPOT; }, courses: function () { return COURSES; }, race: function () { return RACE; }, start: function () { startNewQuests(); }, offer: offerJob }, trackZone: trackZone, trackedZone: function () { return trackedZone(); }, zonesLeft: zonesLeft, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS,
     reward: function (xp, bits, ach) { if (!G) return; reward(xp || 0, bits || 0); if (ach) achieve(ach); save(); hudT = 0; }, achieve: function (id) { achieve(id); }, sfx: function (k) { sfx(k); },
+    // (v383) the teachers' jobs, for the phone's Contacts: where each stands, taking one on by phone, and following it
+    job: function (id) { var Q = jobQ(id); if (!Q || !G) return null; var q = G.q[Q.id]; return { title: Q.title, state: q && q.done ? 'done' : q && q.started ? 'on' : offerable(Q) ? 'offer' : 'later' }; },
+    jobTake: function (id) { var Q = jobQ(id), n = npc(id); if (!Q || !n || !offerable(Q)) return false; offerJob(n, Q); return true; },
+    jobTrack: function (id) { var Q = jobQ(id); if (!Q || !G || done(Q.id)) return; G.track = Q.id; hudT = 0; save(); toast('📍 <b>' + esc(Q.title) + '</b><small>' + esc(hintOf(Q)) + '</small>', 5200); },
     guide: function (id) { setGuide(id); }, guiding: function () { return G && G.guide; }, flags: function () { return G ? (G.flags = G.flags || {}) : null }, save: function () { save(); }, busy: function (d) { busy += d; } };
 })(window.BC = window.BC || {});
