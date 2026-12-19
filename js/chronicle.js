@@ -140,6 +140,12 @@
     { id: 'home', from: 'office', at: [911, 960], daily: true, x: rot(HOME), after: 'p_arrive' },
     { id: 'firstdark', from: 'pix', dark: true, after: 'p_arrive', x: 'It’s getting dark. The pupils have gone home; the staff are staying late since THE GLITCH. And NullSec’s malware likes the dark - watch yourself out there.' },
     { id: 'firstbell', from: 'pix', at: [540, 1050], after: 'p_arrive', x: 'Hear that? The bell. Byte City runs on the school day now: lessons, break, lunch, home time. Check the 🕘 at the top left.' },
+    // (v412) the weather - sent from js/weather.js as it turns, once a day each
+    { id: 'wx_snow', from: 'squad', x: '{c0}: IT’S SNOWING ❄️❄️\n{c2}: snowman on the front lawn at lunch?\n{c1}: I’ll bring a scarf 🧣' },
+    { id: 'wx_rain', from: 'office', x: 'Heavy rain: please use the covered walkways between lessons. Umbrellas are not for sword-fighting. Thank you.' },
+    { id: 'wx_frost', from: 'office', x: 'A hard frost this morning - the paths and the courtyard steps are slippy. Walk, don’t run.' },
+    { id: 'wx_fog', from: 'pix', x: 'Fog’s in. I can see about forty metres. So can the malware. Stay sharp, Cadet.' },
+    { id: 'wx_bow', from: 'pix', x: '🌈 A rainbow over the grounds - turn your back to the sun. I worked out where the pot of gold is. There is no gold.' },
     // the Cadet Squad
     { id: 'sq0', from: 'c0', q: 'p_arrive', delay: 20, x: 'Hey! Mr Butler said you’re the new Cadet. I’m on the squad - {role0}. If you get stuck, find any of us: green 🚩 names. 👋' },
     { id: 'sq1', from: 'c1', q: 'd_ascii', x: 'You decoded the bell tower?? I had it as ASCII but couldn’t work out the offset 😅 Nice one.' },

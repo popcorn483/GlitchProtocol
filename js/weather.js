@@ -28,11 +28,15 @@
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var c = j && j.current; if (!c) return; live = { k: wmo(c.weather_code, c.cloud_cover || 0), wind: c.wind_speed_10m || 10, temp: typeof c.temperature_2m === 'number' ? c.temperature_2m : null }; }).catch(function () { live = live || { k: null }; }); } catch (e) { } }
   // (v389) a word when the weather turns - a shower coming over, the sun coming out - in the corner, quietly
   var TELL = { showers: ['🌦️', 'A shower coming over', 'Grab an umbrella - or run for the door'], rain: ['🌧️', 'Rain setting in', 'Proper Fermanagh weather'],
-    drizzle: ['🌫️', 'Drizzle', 'Fine, soft rain'], cloudy: ['☁️', 'Clouding over', null], clear: ['☀️', 'The sun is coming out', null], fair: ['🌤️', 'Brightening up', null], snow: ['🌨️', 'Snow!', 'Watch it settle on the grass and the roofs'] };
+    drizzle: ['🌫️', 'Drizzle', 'Fine, soft rain'], cloudy: ['☁️', 'Clouding over', null], clear: ['☀️', 'The sun is coming out', null], fair: ['🌤️', 'Brightening up', null], snow: ['🌨️', 'Snow!', 'Watch it settle on the grass and the roofs'], fog: ['🌫️', 'Fog coming in', 'Keep your eyes open'] };
+  var MSGT = {};   // (v412: a text on the phone when the weather turns - once a game day each, once the Cadet has arrived)
+  function text(id) { try { var G = BC.game && BC.game.state ? BC.game.state() : null, d = BC.day && BC.day.now ? BC.day.now().d : 0; if (!G || !G.q || !G.q.p_arrive || !G.q.p_arrive.done || MSGT[id] === d) return;
+      MSGT[id] = d; if (BC.messages && BC.messages.send) BC.messages.send(id); } catch (e) { } }
   function tell(was, k) { if (was === k || !BC.game || !BC.game.toast || !TELL[k]) return; var wet0 = KINDS[was] && KINDS[was].rain > 0, t = TELL[k];
     if ((k === 'clear' || k === 'fair') && !wet0 && was !== 'cloudy') return;   // (fine weather after fine weather: nothing to say)
     if (k === 'cloudy' && wet0) t = ['☁️', 'The rain is easing off', null];
-    try { BC.game.toast(t[0] + ' <b>' + t[1] + '</b>' + (t[2] ? '<small>' + t[2] + '</small>' : ''), 2600); } catch (e) { } }
+    try { BC.game.toast(t[0] + ' <b>' + t[1] + '</b>' + (t[2] ? '<small>' + t[2] + '</small>' : ''), 2600); } catch (e) { }
+    if (k === 'snow') text('wx_snow'); else if (k === 'rain') text('wx_rain'); else if (k === 'fog') text('wx_fog'); }
   function choose(now) {
     if (MODE === 'clear') { kind = 'clear'; tgt = KINDS.clear; return; }
     if (MODE === 'live') { if (now - liveT > 15 * 60e3) fetchLive(); if (live && live.k) { if (live.k !== kind && liveSeen) tell(kind, live.k); liveSeen = true; kind = live.k; tgt = Object.assign({}, KINDS[kind], { gust: Math.max(KINDS[kind].gust || 0, Math.min(1, Math.max(0, (live.wind - 12) / 30))) }); return; } }   // (v405: the real wind, too)
@@ -62,7 +66,8 @@
     if (cur.rain > 0.25) { lastRain = now; bowTold = false; }
     var wantBow = e.sun && e.sun[1] > 0.04 && e.sun[1] < 0.62 && !(e.night > 0.3) && lastRain > 0 && now - lastRain < 160e3 && cur.rain < 0.1 && o < 0.4 ? 1 : 0;
     bow = snapBow ? wantBow : bow + (wantBow - bow) * Math.min(1, dt * (wantBow ? 0.12 : 0.06)); snapBow = false; e.bow = bow;
-    if (bow > 0.45 && !bowTold) { bowTold = true; try { if (BC.game && BC.game.toast) BC.game.toast('🌈 <b>A rainbow</b><small>Turn your back to the sun</small>', 3200); } catch (er) { } }
+    if (bow > 0.45 && !bowTold) { bowTold = true; try { if (BC.game && BC.game.toast) BC.game.toast('🌈 <b>A rainbow</b><small>Turn your back to the sun</small>', 3200); } catch (er) { } text('wx_bow'); }
+    if (frost > 0.6 && BC.gameOn) text('wx_frost');
     var ff = Math.max(o * 0.45, cur.rain * 0.4, cur.snow * 0.5); if (e.fogR && ff > 0.001) e.fogR = [e.fogR[0] * (1 - 0.55 * ff), e.fogR[1] * (1 - 0.6 * ff)];
     if (e.fogR && cur.fog > 0.001) e.fogR = [e.fogR[0] * (1 - 0.8 * cur.fog), e.fogR[1] * (1 - 0.85 * cur.fog)];   // (v403: fog is fog - the far side of the lawn going grey, the lough lost)
   }
