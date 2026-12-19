@@ -374,7 +374,7 @@
   var FSMAIN = [
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
     'varying float vCS;',
-    'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith; uniform float uCloud; uniform float uWet; uniform float uRain; uniform vec4 uPit[3]; uniform vec4 uPitX; uniform vec4 uPitY; uniform sampler2D uAtA; uniform sampler2D uAtB; uniform float uAtOn; uniform vec3 uClk; uniform vec3 uClkC; uniform sampler2D uAtC; uniform float uAtCOn;',
+    'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith; uniform float uCloud; uniform float uWet; uniform float uRain; uniform float uGustF; uniform vec4 uPit[3]; uniform vec4 uPitX; uniform vec4 uPitY; uniform sampler2D uAtA; uniform sampler2D uAtB; uniform float uAtOn; uniform vec3 uClk; uniform vec3 uClkC; uniform sampler2D uAtC; uniform float uAtCOn;',
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip; uniform vec2 uFade; uniform float uMist;',
     'uniform float uReal; uniform sampler2D uMk; uniform sampler2D uMk2; uniform sampler2D uMk3; uniform vec4 uMkR; uniform vec4 uMkR3; uniform float uMkOn;',
     'uniform sampler2D uDet1; uniform sampler2D uDet2; uniform sampler2D uDet3; uniform float uDetN;',
@@ -585,7 +585,7 @@
     '    float k1 = dot(q, d1)*0.42 + t*1.1, k2 = dot(q, d2)*0.63 - t*1.4, k3 = dot(q, d3)*1.3 + t*2.1, k4 = dot(q, d4)*2.2 - t*2.7;',
     '    vec2 sl = d1*cos(k1)*0.42*0.055 + d2*cos(k2)*0.63*0.04 + d3*cos(k3)*1.3*0.022 + d4*cos(k4)*2.2*0.012;',   // (v366: gentler swells - a lough on a still day, not a sea)
     '    float ff = 1.0 - smoothstep(30.0, 160.0, length(uCam - vW));',   // (the small ripples fade into the distance: no shimmer)
-    '    n = normalize(vec3(-sl.x * (0.5 + 0.5*ff), 1.0, -sl.y * (0.5 + 0.5*ff)));',
+    '    n = normalize(vec3(-sl.x * (0.5 + 0.5*ff) * (1.0 + 0.9*uGustF), 1.0, -sl.y * (0.5 + 0.5*ff) * (1.0 + 0.9*uGustF)));',   // (v396: rougher in a wind)
     '    if (uRain > 0.02) { float fr = (1.0 - smoothstep(4.0, 22.0, length(uCam - vW))) * (1.0 - smoothstep(0.012, 0.03, FWU(q))); if (fr > 0.0) { vec2 rr = rip(q, t) * 0.22 * uRain * fr; n = normalize(n + vec3(rr.x, 0.0, rr.y)); } }',   // (v387: rain rings on the lough)
     '    base = toLin(vec3(0.05, 0.11, 0.12)) * (0.9 + 0.2*n2(q*0.05));',
     '    spec = 1.6; shin = 260.0 - 160.0 * uRain; refl = 1.0;',    '  } else if (m == 25.0) {', // polished metal (the robots' joints, rams and bolts): bright, tight highlights, a little of the room in it
@@ -855,7 +855,7 @@
     // (v386) rain (js/weather.js): out of doors, the ground's upper faces wet - darker, glossy, the sky in them; puddles lying in the dips
     //  of the tarmac and the paving, the grass and the soil only darkened
     '  if (uWet > 0.0 && inA < 0.5 && n.y > 0.55 && (m == 1.0 || m == 2.0 || m == 3.0 || m == 4.0 || m == 7.0 || m == 11.0 || m == 12.0 || m == 16.0 || m == 24.0)) {',
-    '    bool sft = m == 1.0 || m == 24.0 || m == 7.0; float pd = (m == 2.0 || m == 3.0 || m == 16.0) ? smoothstep(0.6, 0.74, fbm(p.xz * 0.28 + 3.7)) : 0.0, wk = uWet * (1.0 - 2.0 * inA);',
+    '    bool sft = m == 1.0 || m == 24.0 || m == 7.0; float pd = (m == 2.0 || m == 3.0 || m == 16.0) ? smoothstep(0.6 + 0.1 * (1.0 - uWet), 0.74 + 0.1 * (1.0 - uWet), fbm(p.xz * 0.28 + 3.7)) : 0.0, wk = uWet * (1.0 - 2.0 * inA);',
     '    base *= mix(1.0, sft ? 0.8 : 0.56 - 0.1 * pd, wk); spec = mix(spec, sft ? 0.22 : 0.85 + 0.9 * pd, wk); shin = mix(shin, sft ? 20.0 : 70.0 + 140.0 * pd, wk);',
     '    if (!sft) refl = max(refl, wk * (0.16 + 0.6 * pd));',
     '    if (uRain > 0.02 && pd > 0.05) { float fd = (1.0 - smoothstep(4.0, 20.0, length(uCam - vW))) * (1.0 - smoothstep(0.012, 0.03, FWU(p.xz))); vec2 rr = rip(p.xz, uTime) * 0.2 * uRain * pd * fd; n = normalize(n + vec3(rr.x, 0.0, rr.y)); } }',   // (and in the puddles)
@@ -1202,7 +1202,7 @@
     this.gmOK = (gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) || 8) >= 16 && !/[?&]gm=0/.test(location.search);
     var FS = (dd ? DD_ON : '') + (this.phOK ? '#extension GL_EXT_shader_texture_lod : enable\n#define PHOTO 1\n' : '') + (this.gmOK ? '#define GMASK 1\n' : '') + (/[?&]cs=0/.test(location.search) ? '#define NOCS 1\n' : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN.replace("//PHSEL", this.phOK ? photoSel(BC.PHOTOS) : '');   // (v337: the photo surfaces need gradient lookups and two more texture units)
     var MAINU = ['uMist', 'uPCF', 'uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
-    MAINU.push('uClk', 'uClkC', 'uAtC', 'uAtCOn', 'uAtA', 'uAtB', 'uAtOn', 'uCloud', 'uWet', 'uRain', 'uGust', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uPhA', 'uPhD', 'uPhOn', 'uGM', 'uGMB', 'uSunVS', 'uCloudVS', 'uRealVS', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
+    MAINU.push('uClk', 'uClkC', 'uAtC', 'uAtCOn', 'uAtA', 'uAtB', 'uAtOn', 'uCloud', 'uWet', 'uRain', 'uGust', 'uGustF', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uPhA', 'uPhD', 'uPhOn', 'uGM', 'uGMB', 'uSunVS', 'uCloudVS', 'uRealVS', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
     try { this.main = compile(gl, VS, FS, MA, MAINU); } catch (e) { this.mainFallback = String(e && e.message || e).slice(0, 400); if (window.console) console.warn('main shader: plain version', this.mainFallback); FS = HP + FWU_NO + FSMAIN; this.main = null; }
     if (!this.main) this.main = compile(gl, VS, FS, MA, MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC', 'aI', 'aJ'], ['uLPV', 'uM', 'uTime', 'uMatO', 'uInst', 'uGust']);
@@ -1449,7 +1449,7 @@
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.landTex || null); gl.uniform1i(M.u.uLand, 3); gl.uniform1f(M.u.uLandOn, this.landTex ? 1 : 0);
     if (this.landR) gl.uniform4f(M.u.uLandR, this.landR.x0, this.landR.z0, 1 / this.landR.w, 1 / this.landR.h);
     gl.uniform1f(M.u.uReal, e.real || 0); gl.uniform1f(M.u.uMkOn, this.mkA && e.real ? 1 : 0);
-    gl.uniform1f(M.u.uCloud, e.cloud || 0); gl.uniform1f(M.u.uWet, e.wet || 0); gl.uniform1f(M.u.uRain, e.rain || 0); gl.uniform1f(M.u.uGust, e.gust || 0); gl.uniform1f(M.u.uCloudVS, e.cloud || 0); gl.uniform3fv(M.u.uSunVS, e.sun); gl.uniform1f(M.u.uRealVS, e.real || 0);
+    gl.uniform1f(M.u.uCloud, e.cloud || 0); gl.uniform1f(M.u.uWet, e.wet || 0); gl.uniform1f(M.u.uRain, e.rain || 0); gl.uniform1f(M.u.uGust, e.gust || 0); gl.uniform1f(M.u.uGustF, e.gust || 0); gl.uniform1f(M.u.uCloudVS, e.cloud || 0); gl.uniform3fv(M.u.uSunVS, e.sun); gl.uniform1f(M.u.uRealVS, e.real || 0);
     if (BC.PITCHES && !this._pitU) { var PU = new Float32Array(12), PX = [0, 0, 0, 0], PY = [0, 0, 0, 0]; BC.PITCHES.slice(0, 3).forEach(function (q, i) { PU.set([q.x, q.z, Math.cos(q.a), Math.sin(q.a)], i * 4); PX[i] = q.X + 3; PY[i] = q.Z + (q.G || 0) + 3; }); this._pitU = [PU, PX, PY, BC.PITCHES[0].y]; }
     if (this._pitU) { gl.uniform4fv(M.u.uPit, this._pitU[0]); gl.uniform4fv(M.u.uPitX, this._pitU[1]); gl.uniform4fv(M.u.uPitY, this._pitU[2]); }
     var nd = this.det && e.real ? this.det.length : 0; gl.uniform1f(M.u.uDetN, nd);

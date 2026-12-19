@@ -1,9 +1,8 @@
 {
- "version": "v395",
+ "version": "v396",
  "date": "2026-12-19",
  "notes": [
-  "Fixed: in the last update the rain had stopped wetting the ground (no dark tarmac, puddles or rings) and the wind had dropped - all back",
-  "After the first shower the sky clears again when the weather does",
-  "Raindrops on the windows; no sun's disc, moon or stars through thick rain cloud"
+  "The lough gets choppier when the wind is up",
+  "Puddles shrink back to the dips as the ground dries after rain"
  ]
 }
