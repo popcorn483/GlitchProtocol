@@ -1915,7 +1915,8 @@
     { id: 'passport', i: '🗺️', n: 'Know Your Way Around', d: 'Get your department passport stamped in every department of the school.' },
     { id: 'regular', i: '🧰', n: 'Part of the Furniture', d: 'Use 25 different things around the school - lockers, fountains, pianos, boards, benches...' },
     { id: 'rainbow', i: '🌈', n: 'Over the Rainbow', d: 'Look out at a rainbow over the school after a shower.' },
-    { id: 'rain', i: '☔', n: 'Singing in the Rain', d: 'Defeat a piece of malware out in the pouring rain.' }
+    { id: 'rain', i: '☔', n: 'Singing in the Rain', d: 'Defeat a piece of malware out in the pouring rain.' },
+    { id: 'snowman', i: '⛄', n: 'Snow Day', d: 'Find one of the pupils’ snowmen on the lawns after a snowfall.' }
   ];
   function fmtT(t) { var m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
   function achieve(id) {
@@ -1992,6 +1993,7 @@
     var wxA = BC.weather ? BC.weather.now() : null, kl = g.kills || 0;
     if (wxA && wxA.bow > 0.45 && !ACH.got.rainbow) { var sn = RP.R && RP.R.env && RP.R.env.sun; if (sn) { var fx = -Math.sin(me.yaw || 0), fz = -Math.cos(me.yaw || 0), ax = -sn[0], az = -sn[2], al = Math.hypot(ax, az) || 1; if ((fx * ax + fz * az) / al > 0.6) achieve('rainbow'); } }
     if (wxA && wxA.rain > 0.5 && achKills !== null && kl > achKills) achieve('rain'); achKills = kl;
+    if (BC.snowmen && !ACH.got.snowman && BC.snowmen.list().some(function (sm) { return sm.k > 0.45 && Math.hypot(sm.x - me.x, sm.z - me.z) < 4.5; })) achieve('snowman');
     if (SHARDS.length && pkGot() >= SHARDS.length) achieve('packets');
     if (RELAYS.length && RELAYS.every(function (r) { return g.relays && g.relays[r.id]; })) achieve('relays');
     if (TRIALS.length && TRIALS.every(function (t) { return g.trials[t.id]; })) achieve('trials');
