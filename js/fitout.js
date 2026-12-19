@@ -1095,6 +1095,8 @@
       if (!want && eye && !d.slide && !d.store && !d.locked) { var ex = eye[0] - d.x, ez = eye[2] - d.z, ea = ex * ca - ez * sa, ec = ex * sa + ez * ca;
         if (Math.abs(ea) < d.len / 2 + 0.45 && Math.abs(ec) < 3.6 && eye[1] - d.y > -1 && eye[1] - d.y < 3 && Math.abs(across) < 4) want = 1; }
       if (want && !d.t) d.from = across > 0 ? 1 : -1;   // (the side you came from, kept while it is open)
+      if (want && !d._w) { d._w = 1; d._c = 1; if (BC.doorSnd) BC.doorSnd(!!d.slide, true, dist); } else if (!want && d._w) d._w = 0;   // (v410: its sound - js/footsteps.js)
+      if (!want && d._c && d.t < 0.12) { d._c = 0; if (BC.doorSnd) BC.doorSnd(!!d.slide, false, dist); }
       d.t += (want - d.t) * Math.min(1, dt * (d.slide ? 3 : 6)); if (d.t < 0.01 && !want) d.t = 0;
       if (!R.inView(d.x, d.y + 1, d.z, d.len)) continue;
       var leaves = d.pair ? 2 : 1, lw = d.len / leaves, mesh = d.locked && d.ph && M.ph ? M.ph : d.locked ? M.wood : d.store ? M.store : d.exit ? M.exit : d.glass ? M.glass : (d.ph && M.ph) ? M.ph : M.wood;

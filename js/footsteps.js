@@ -64,6 +64,13 @@
     acc += d; var stride = 0.62 + sp * 0.16;   // (a walk's stride about 1.1 m, a run's longer)
     if (acc >= stride) { acc -= stride; if (acc > stride) acc = 0; foot ^= 1; var sf = surface(); step(sf, Math.min(1.3, 0.55 + sp * 0.11) * (foot ? 1 : 0.9), false); splash(sf, false); footprint(sf); }
   }
+  // (v410) doors: the automatic glass doors' soft whoosh as they slide, a latch and the swing of an ordinary door, and the soft
+  //  thud as it shuts behind you - near you only
+  BC.doorSnd = function (slide, open, dist) {
+    var c = ctx(); if (!c || dist > 9 || document.hidden) return; var t = c.currentTime + 0.01, v = Math.max(0, 1 - dist / 9), p = 0.92 + Math.random() * 0.16;
+    if (slide) { burst(c, t, 'bandpass', (open ? 700 : 520) * p, 0.5, 0.035 * v, open ? 0.55 : 0.45); thump(c, t, 120 * p, 0.012 * v, 0.6); if (!open) thump(c, t + 0.42, 90 * p, 0.03 * v, 0.08); }
+    else if (open) { burst(c, t, 'highpass', 3200 * p, 0.8, 0.018 * v, 0.025); thump(c, t, 160 * p, 0.022 * v, 0.05); burst(c, t + 0.05, 'lowpass', 600 * p, 0.6, 0.012 * v, 0.25); }
+    else { thump(c, t, 85 * p, 0.07 * v, 0.12); burst(c, t, 'lowpass', 420 * p, 0.7, 0.04 * v, 0.1); burst(c, t + 0.015, 'highpass', 2800 * p, 0.8, 0.012 * v, 0.02); } };
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: function (rp) { RP = rp; W = rp.W; }, update: update, alpha: alpha });
   BC.footsteps = { surface: function () { return RP ? surface() : null; }, log: LOG, spl: SPL, prints: PR };
 })(window.BC = window.BC || {});
