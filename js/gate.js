@@ -29,7 +29,7 @@
   //      it back on a computer; ⬇ installs the app (on an iPhone or iPad: how to add it to the Home Screen) ----
   var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var TOUCH = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-  function asApp() { try { return matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
+  function asApp() { if (BC.WIN) return true; try { return matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
   function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
   function fsCan() { var d = document.documentElement; return !asApp() && !!(d.requestFullscreen || d.webkitRequestFullscreen); }
   function goFull() {
@@ -101,6 +101,7 @@
       '<form id="gateForm" autocomplete="off"><input id="gatePw" type="password" placeholder="Game password" aria-label="Game password" autocomplete="current-password" spellcheck="false">' +
       '<label><input id="gateRem" type="checkbox" checked> Remember on this device</label><div class="msg" id="gateMsg">' + (state === 'changed' ? 'The game password has changed - ask your teacher for the new one.' : state === 'offline' ? 'You’re offline: connect to the internet once so the password can be checked.' : '') + '</div>' +
       '<button type="submit">Play ▶</button><button type="button" class="alt" id="gateInstall" hidden>⬇ Install Byte City as an app</button></form>' +
+      (/Windows/.test(navigator.userAgent) && !BC.WIN && !TOUCH ? '<p class="small"><a href="install/index.html" target="_blank" rel="noopener">⊞ Get the Windows edition</a> - its own window, works offline, saves on N: so they follow you to any school computer</p>' : '') +
       '<p class="small">Teachers set the password on the CTF site’s <a href="https://popcorn483.github.io/MrButlersCTF/index.html#teacher">Teacher tab</a> (⋯ › Byte City game password).</p></div>';
     var pw = document.getElementById('gatePw'), msg = document.getElementById('gateMsg'), ib = document.getElementById('gateInstall');
     if (installEv) ib.hidden = false; ib.addEventListener('click', function () { BC.installApp(); ib.hidden = true; });

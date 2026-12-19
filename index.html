@@ -97,6 +97,7 @@
   try { fetch('version.json?l=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) { document.getElementById('ldVer').textContent = v.version || ''; }).catch(function () { }); } catch (e) { }
 })();
 </script>
+<script src="js/winapp.js"></script>
 <script src="js/gate.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/classroom.js"></script>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Byte City - the Windows edition</title>
+<link rel="icon" href="../icons/icon-192.png">
+<style>
+  :root { --bg: #0e1426; --panel: #16213a; --ink: #e9eefa; --dim: #9fb0cf; --cyan: #5eeaff; --pink: #ff4fd8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(1200px 600px at 70% -10%, #23305a 0%, var(--bg) 60%); color: var(--ink); font: 16px/1.55 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; }
+  header { display: flex; gap: 18px; align-items: center; }
+  header img { width: 72px; height: 72px; border-radius: 16px; box-shadow: 0 6px 24px rgba(94, 234, 255, .25); }
+  h1 { margin: 0; font-size: 34px; letter-spacing: .06em; color: var(--cyan); }
+  .sub { color: var(--pink); font-weight: 600; letter-spacing: .04em; }
+  .lead { margin: 26px 0 22px; color: var(--dim); }
+  .dl { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 12px; background: linear-gradient(135deg, #1fb6d6, #5eeaff); color: #06111f; font-weight: 700; text-decoration: none; font-size: 18px; box-shadow: 0 8px 26px rgba(94, 234, 255, .28); }
+  .dl:hover { filter: brightness(1.07); }
+  .alt { margin-left: 14px; color: var(--cyan); }
+  ol { padding-left: 22px; }
+  li { margin: 10px 0; }
+  .card { background: var(--panel); border: 1px solid #26365e; border-radius: 14px; padding: 18px 22px; margin-top: 26px; }
+  .card h2 { margin: 0 0 6px; font-size: 18px; color: var(--cyan); }
+  code { background: #0b1120; padding: 2px 6px; border-radius: 6px; color: #c7f6ff; }
+  small, .note { color: var(--dim); }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="../icons/icon-192.png" alt=""><div><h1>BYTE CITY</h1><div class="sub">The Glitch Protocol · Windows edition</div></div></header>
+  <p class="lead">The whole game on your computer, in a window of its own: it opens straight away, plays without the internet, updates itself when it can, and keeps your saves beside it. On a school computer it goes on your network drive <b>N:</b>, so your game follows you to any computer in school. No administrator rights are needed.</p>
+  <a class="dl" href="Setup.cmd" download="Byte City Setup.cmd">⬇ Download Byte City Setup</a><a class="alt" href="../index.html">or play in the browser</a>
+  <div class="card">
+    <h2>Install</h2>
+    <ol>
+      <li>Open the downloaded <code>Byte City Setup.cmd</code>. If Windows says it protected your PC, choose <b>More info</b> then <b>Run anyway</b>.</li>
+      <li>A Byte City window shows the download (about 33 MB). Shortcuts go on the Start menu and the desktop.</li>
+      <li>The game opens. Next time, start it from <b>Byte City - The Glitch Protocol</b> on the Start menu.</li>
+    </ol>
+    <p class="note">On a different school computer, open <code>N:\GlitchProtocol</code> and double-click <code>Play Byte City.cmd</code> - the shortcuts are put back on that computer too.</p>
+  </div>
+  <div class="card">
+    <h2>Good to know</h2>
+    <ul>
+      <li>It runs in Microsoft Edge (or Chrome) as an app window, served from your own copy of the game - nothing is installed into Windows.</li>
+      <li>Saves and settings are kept in <code>N:\GlitchProtocol\saves</code> (with a backup of the one before).</li>
+      <li>New versions download by themselves when the game starts with the internet; without it, you play the copy you have.</li>
+      <li>The game password is the same as in the browser.</li>
+      <li>To remove it, delete the <code>GlitchProtocol</code> folder and the two shortcuts.</li>
+    </ul>
+  </div>
+  <p class="note" style="margin-top:28px">You can also install it straight from the browser: in Edge or Chrome, open the game and choose <b>Install Byte City</b> (the ⬇ button) - it then works offline too, but its saves stay on that one computer.</p>
+</main>
+</body>
+</html>

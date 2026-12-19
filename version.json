@@ -1,10 +1,9 @@
 {
- "version": "v416",
+ "version": "v417",
  "date": "2026-12-19",
  "notes": [
-  "One buff paved path now runs down the east side of Portora House, against the wall, from the front tarmac to the pupils' entrance at the back",
-  "The tarmac at that corner of the house is one even surface, and shiny puddles only appear after it has rained",
-  "The cracks, slivers and notches in the floors are closed, round the stairwells and where the angled wing meets the rest of the school",
-  "The teacher's desk drawers no longer flicker against the desk frame"
+  "New: the Windows edition - one download installs Byte City for school computers, with no administrator rights needed: it gets its own window and Start menu shortcut, plays without the internet and updates itself",
+  "On a school computer it lives on the N: drive, so your game and saves follow you to any computer in school",
+  "The browser install now keeps the whole game for offline play, not just the parts you had visited"
  ]
 }
