@@ -454,7 +454,8 @@
       var F = frameOf(J), M = M4.trs(F.x, F.y, F.z, F.ry, 1, 1, 1);
       if (k >= 2) { var age = J.t0 ? T - J.t0 : 9; if (age > 1.1 || (age > 0.25 && Math.floor(age * 18) % 3)) { var m = build(J, R); if (m) R.draw(m, M, [1, 1, 1, 1], 0);
           (SPIN[J.kind] || []).forEach(function (sp, si) { J.spinM = J.spinM || []; if (!J.spinM[si]) { var B2 = new BC.Builder(); B2._unf = true; sp[3](B2); J.spinM[si] = R.upload(B2); }
-            var wx = F.x + F.ux * sp[0] + F.nx * sp[2], wz = F.z + F.uz * sp[0] + F.nz * sp[2]; R.draw(J.spinM[si], M4.trs(wx, F.y + sp[1], wz, F.ry + (sp[4] ? T * sp[4] : 0.7 * Math.sin(T * 0.37) + 0.3 * Math.sin(T * 1.3)), 1, 1, 1), [1, 1, 1, 1], 0); }); } }
+            var wx = F.x + F.ux * sp[0] + F.nx * sp[2], wz = F.z + F.uz * sp[0] + F.nz * sp[2]; J.sa = J.sa || []; if (sp[4]) { var gst = (R.env && R.env.gust) || 0, dT = Math.min(0.2, Math.max(0, T - (J.sa['t' + si] || T))); J.sa['t' + si] = T; J.sa[si] = (J.sa[si] || 0) + dT * sp[4] * (1 + 2.2 * gst); }   // (v414: the cups spin faster in a wind)
+            R.draw(J.spinM[si], M4.trs(wx, F.y + sp[1], wz, F.ry + (sp[4] ? J.sa[si] : 0.7 * Math.sin(T * 0.37) + 0.3 * Math.sin(T * 1.3)), 1, 1, 1), [1, 1, 1, 1], 0); }); } }
       if (k === 1 || (k >= 2 && J.t0 && T - J.t0 < 1.1)) glitch(R, J, F, k >= 2 ? Math.max(0, 1 - (T - J.t0) / 1.1) : 1); }
   }
   function glitch(R, J, F, amt) {   // the glitch: a fizz of coloured blocks where the thing should be, inside a flickering outline
