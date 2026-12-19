@@ -11,7 +11,7 @@
   // the grounds and the estate: [label, x, z, y (null: the ground there), icon]
   var ESTATE = [
     ['Front of the school', -7, 12, 1.95, '🏫'], ['Lower courtyard', -6, -104, -4.15, '🌳'], ['Upper courtyard', -14, -62, null, '🌿'], ['Art terrace', 54.4, -116.2, 4.5, '🖌'],
-    ['Main sports field', 66, -205, null, '🏟'], ['Rugby pitches', -107.5, -478.9, null, '🏉'], ['Rugby pavilion', -55.3, -484.1, null, '🏠'],
+    ['Main sports field', 66, -205, null, '🏟'], ['Rugby pitches', -107.5, -478.9, null, '🏉'], ['Rugby clubhouse', -62.4, -464.8, null, '🏠'],
     ['Boat Club', 131.17, 49.59, null, '🚣'], ['Portora Castle', 18.6, -607.24, null, '🏰'], ['Portora Gates', -33.15, 187.43, null, '⛩']];
   var S, Rp, places = [], cur = 1, ui = null, VIEW = {}, SEL = null, cache = {};
 

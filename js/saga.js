@@ -6,7 +6,7 @@
      was really behind NullSec.
    - THE GLITCH's transmissions: it cuts in at the end of each chapter.
    - Side quests are offered, never handed out: their giver has a ! over their head - talk to them to hear the job and take it on.
-   - The grounds: new characters with jobs outside - GR-8 the Groundsbot, Scrum-E at the rugby pavilion, Cox-9 at the Boat Club,
+   - The grounds: new characters with jobs outside - GR-8 the Groundsbot, Scrum-E at the rugby clubhouse, Cox-9 at the Boat Club,
      Captain Quack on the shore and Proxy, a NullSec defector, at the main gates. */
 (function (BC) {
   'use strict';
@@ -36,7 +36,7 @@
   S.NPCS.push(
     { id: 'gr8', name: 'GR-8 the Groundsbot', role: 'Groundskeeper robot · the front lawns', look: { body: 'tank', eyes: 'two', hat: 'cap', back: 'pack', c1: '#2e7d32', c2: '#f1f8e9', c3: '#ffb300' },
       idle: ['Grass: 4 cm. Hedges: square. Morale: mowing.', 'I have mown 4,281 lawns. I have enjoyed 4,281 lawns.', 'Please keep off the grass. Unless you are chasing a mower. Then: please run.'] },
-    { id: 'scrum', name: 'Scrum-E', role: 'Rugby training robot · the pavilion', look: { body: 'mech', eyes: 'visor', hat: 'none', back: 'none', c1: '#7a1428', c2: '#ffffff', c3: '#ffd166' },
+    { id: 'scrum', name: 'Scrum-E', role: 'Rugby training robot · the clubhouse', look: { body: 'mech', eyes: 'visor', hat: 'none', back: 'none', c1: '#7a1428', c2: '#ffffff', c3: '#ffd166' },
       idle: ['HANDS UP. CALL IT EARLY. PASS IT FLAT.', 'I was built to hold tackle bags. I have ambitions.', 'Hydrate. I cannot. But you should.'] },
     { id: 'cox', name: 'Cox-9', role: 'Boat Club cox robot', look: { body: 'rover', eyes: 'happy', hat: 'cap', back: 'none', c1: '#0984e3', c2: '#ffffff', c3: '#ff9f43' },
       idle: ['READY ALL… ROW! Sorry. Habit.', 'Eight rowers, one cox, zero brakes.', 'The lough is calm today. The rowers are not.'] },
@@ -91,7 +91,7 @@
     offer: [['scrum', 'CADET. THE MEDALLION XV KICKED EVERY TRAINING BALL INTO THE LONG GRASS. SIX OF THEM. THEY CALL THIS “SKILLS”.'],
       ['scrum', 'Each ball has a GPS tag, but THE GLITCH has scrambled the signal. Find them round the pitches and bring them back?']],
     steps: [{ kind: 'collect', set: 'balls', n: 6, hint: 'Find the 6 rugby balls in the long grass round the pitches by Castle Lane.' },
-      { kind: 'talk', npc: 'scrum', hint: 'Take the balls back to Scrum-E at the pavilion.', say: [
+      { kind: 'talk', npc: 'scrum', hint: 'Take the balls back to Scrum-E at the clubhouse.', say: [
         ['scrum', 'SIX BALLS. ZERO LOST. YOU HAVE THE HANDS OF A WINGER.'],
         ['scrum', 'GPS: satellites send out timing signals. The tag works out how far away each satellite is, and with three or more it knows where on Earth it is. Unless someone jams it.'],
         ['pix', 'GPS can tell you exactly where the ball is. It cannot tell you why anyone kicked it there.']] }],
@@ -126,7 +126,7 @@
     steps: [
       { kind: 'puzzle', at: 'drop_boat', hint: 'Find the first dead drop: under the slipway by the Boat Club’s boat sheds.', say: [['pix', 'A tin, taped under the slipway rail. A note inside - in binary.']],
         q: ['01010010 01001111 01001111 01010100 - four letters in 8-bit ASCII. What do they spell?', ['ROOT', 'BOOT', 'ROUT', 'TOOT'], 0, 'R is 82 (01010010), O is 79 (01001111), T is 84 (01010100). R-O-O-T.'] },
-      { kind: 'puzzle', at: 'drop_pav', hint: 'Find the second dead drop: behind the rugby pavilion on Castle Lane.', say: [['pix', 'Wedged behind the pavilion’s water tank. A sticker: “ROOT says: meet on port 0x50.”']],
+      { kind: 'puzzle', at: 'drop_pav', hint: 'Find the second dead drop: behind the rugby clubhouse on Castle Lane.', say: [['pix', 'Wedged behind the clubhouse’s water tank. A sticker: “ROOT says: meet on port 0x50.”']],
         q: ['What is 0x50 in denary?', ['50', '80', '128', '5'], 1, 'Five sixteens and no ones: 5 × 16 = 80. Port 80 is the port web pages (HTTP) use.'] },
       { kind: 'puzzle', at: 'drop_castle', hint: 'Find the third dead drop: in a gap in the wall at Portora Castle.', say: [['pix', 'Pushed into a crack in the castle wall. Scratched on the lid: XLI WIVZIV MW E TLMWL']],
         q: ['It’s a Caesar cipher with a shift of 4. What does it say?', ['THE SERVER IS A PHISH', 'THE SERVER IS A FISH', 'THEY SERVE IT A DISH', 'THE SERVICE IS A PHISH'], 0, 'Shift every letter back by 4: X→T, L→H, I→E… THE SERVER IS A PHISH. ROOT’s “server” was a fake.'] },
@@ -196,8 +196,8 @@
       ['proxy', 'Spyware watches and reports back - keystrokes, screenshots, passwords. A Trojan gets it in by pretending to be something you want.'],
       ['pix', 'So: never install what you didn’t ask for, and keep your antivirus up to date. And never trust a drone bearing gifts.']] });
   zq('x_meadow', { title: 'Ransom in the Meadow', ch: 6, giver: 'scrum', who: 'Scrum-E', topic: 'ransomware & backups', after: 'g_rugby', zone: 'Castle Road Meadow', bits: 220, xp: 320,
-    hint: 'Delete the ransomware on Castle Road Meadow - the open meadow across the lane from the rugby pavilion. Rootkits hide: scan to reveal them.',
-    offer: [['scrum', 'CADET. THE MEADOW BY THE CASTLE ROAD. THE SOLAR BATTERY STORE FOR THE PAVILION. LOCKED. BY RANSOMWARE.'],
+    hint: 'Delete the ransomware on Castle Road Meadow - the open meadow across the lane from the rugby clubhouse. Rootkits hide: scan to reveal them.',
+    offer: [['scrum', 'CADET. THE MEADOW BY THE CASTLE ROAD. THE SOLAR BATTERY STORE FOR THE CLUBHOUSE. LOCKED. BY RANSOMWARE.'],
       ['scrum', 'IT WANTS 40 BITCOIN OR THE SHOWERS STAY COLD. WE DO NOT PAY. WE CLEAR THE MEADOW.']],
     done: [['scrum', 'BATTERIES: UNLOCKED. SHOWERS: HOT. MORALE: MAXIMUM.'],
       ['scrum', 'Ransomware encrypts your files and demands payment for the key. Paying does not guarantee you get them back. Backups do.'],

@@ -1,6 +1,6 @@
 /* The rest of the Lough Shore estate, from photographs: Portora Castle's ruins on the south bank of the Erne narrows (the 1613
    bawn with its round flankers and the ruined house across its west end), the Portora boathouse of Enniskillen Royal Boat Club
-   with its pontoon and boats, the rugby pitches with their posts and the rugby pavilion, and the Portora gate screen - four
+   with its pontoon and boats, the rugby pitches with their posts and the rugby clubhouse, and the Portora gate screen - four
    Corinthian columns paired under entablatures with tall wrought-iron gates - at the drive's junction with the main road. */
 (function (BC) {
   'use strict';
@@ -28,8 +28,9 @@
               { x: -109.71, z: -523.7, y: -25.1, a: 1.3667, X: 31.78, Z: 48.79, G: 6 },
               { x: -114.3, z: -433.11, y: -25.1, a: -0.216, X: 35.16, Z: 42.65, G: 8 }],
     // the pavilion: on the pitches' side of Castle Lane, against the lane at the east touchline of the pitch nearest the school, a gravel
-    //  lay-by for cars along the lane north of it (traced from the aerial: a brown-roofed block along the lane, a white flat-roofed L
-    //  on its pitch side, a grey-blue cabin at its south end). Local frame: z along the lane (towards the school), x towards the lane.
+    //  lay-by for cars along the lane north of it (the old one traced from the aerial: a brown-roofed block along the lane, a white
+    //  flat-roofed L on its pitch side, a grey-blue cabin at its south end - v422: replaced by the new rugby clubhouse on its site).
+    //  Local frame: z along the lane (towards the school), x towards the lane.
     pavilion: { x: -58.2, z: -472.44, y: -25.1, a: -0.3595 },
     // Castle Lane's houses: three two-storey red-brick pairs in a row on the lane's east side, their brown roofs' ridges along it,
     //  a flat-roofed outhouse at the back of each by its south gable, back gardens to the field hedge (traced from the aerial)
@@ -45,7 +46,7 @@
      //   not one 80 m shelf at the castle's level)
      [BOAT_YARD_POLY, -25.3, 6]]   // (the boat club's yard, v190: the paved ground round the three buildings as the aerial has it - YARD below)
     .concat(SITES.pitches.map(function (p) { return [rect(p.x, p.z, p.s[0] + 2, p.s[1] + 2, p.a), p.y, 16]; }))
-    .concat([[prect(SITES.pavilion, -8, -30, 4.5, 16), SITES.pavilion.y, 6]])
+    .concat([[prect(SITES.pavilion, -9, -30, 4.5, 18.8), SITES.pavilion.y, 6]])
     .concat(SITES.laneHouses.map(function (h) { h.a = -0.2847; return [prect(h, -9.5, -11, 11, 15), h.y, 5]; }));
   BC.PITCHES = SITES.pitches; BC.BOAT_YARD = YARD; BC.BOAT_YARD_POLY = BOAT_YARD_POLY;   // (for the game's achievements: try line to try line - js/play.js)
   BC.ESTATE_GRASS = SITES.pitches.map(function (p) { return rect(p.x, p.z, p.s[0] + 4, p.s[1] + 4, p.a); }).concat([[[36, -630], [73, -635], [70, -600], [45, -597]]]);
@@ -458,6 +459,28 @@
       BC.BOAT_COMPOUND = { poly: POLY, inside: function (x, z) { return inside(x, z) || inStrip(x, z); } };   // (no trees or grass in it or the strip - js/world.js)
     })();
 
+    // (v422) the shared pieces of the boat club's and the rugby clubhouse's architecture: olive profiled sheet, a gable roof of it,
+    //  the gables' triangles, a bar between two points
+    var OLV = hex('#414b36'), OLVD = hex('#353c2d'), RFC = hex('#5d6459'), CLAD = MT.cladding !== undefined ? MT.cladding : MT.metal;
+    function V3(F, lx, lz, yy) { var c = F(lx, lz); return [c[0], yy, c[1]]; }
+    function beam(p, q, th, col, mat) { var dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], h = Math.hypot(dx, dz);   // a bar from one point to another
+      B.add(P.box(), M4.trs((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, Math.atan2(-dz, dx), Math.hypot(h, dy), th, th, 0, Math.atan2(dy, h)), col, mat); }
+    // a gable roof of profiled sheet: its ridge along local z (ax 'z', the span across x) or along local x; eaves ev beyond the walls
+    function gableRoof(F, a, ax, yb, hx, hz, rise, ev, col) {
+      var V = function (u, v, yy) { return ax === 'z' ? V3(F, u, v, yy) : V3(F, v, u, yy); }, hs = ax === 'z' ? hx : hz, hr = ax === 'z' ? hz : hx;
+      var h = hs + ev, l = hr + ev * 0.6, ye = yb - ev * rise / hs, yr = yb + rise;
+      var A1 = V(-h, -l, ye), A2 = V(-h, l, ye), R1 = V(0, -l, yr), R2 = V(0, l, yr), B1 = V(h, -l, ye), B2 = V(h, l, ye);
+      tri2(A1, A2, R2, col, CLAD); tri2(A1, R2, R1, col, CLAD); tri2(B1, R1, R2, col, CLAD); tri2(B1, R2, B2, col, CLAD);
+      var c0 = F(0, 0); cols.add(c0[0], c0[1], hx, hz, a, yb, yr, 4);
+      return { h: h, l: l, ye: ye, yr: yr };
+    }
+    // a gable's triangle above the wall plate, between two points across it (u from u0 to u1 of a half-span hs), at the gable's line
+    function gableTri(F, ax, at, u0, u1, hs, yb, rise, col, mat) {
+      var V = function (u, yy) { return ax === 'z' ? V3(F, u, at, yy) : V3(F, at, u, yy); }, Y = function (u) { return yb + rise * (1 - Math.abs(u) / hs); };
+      if (u0 < 0 && u1 > 0) { gableTri(F, ax, at, u0, 0, hs, yb, rise, col, mat); gableTri(F, ax, at, 0, u1, hs, yb, rise, col, mat); return; }
+      tri2(V(u0, yb), V(u1, yb), V(u1, Y(u1)), col, mat); tri2(V(u0, yb), V(u1, Y(u1)), V(u0, Y(u0)), col, mat);
+    }
+
     // ---------- Portora Boat Club (Enniskillen Royal Boat Club since 2016): the boathouse on the bank below the school ----------
     //  from photographs of it from the river: the big boat shed - dark green profiled steel cladding over a pale block plinth, a
     //  shallow pitched roof with its ridge along the river, ENNISKILLEN ROYAL BOAT CLUB in gold letters along its river side with a
@@ -510,25 +533,6 @@
       //  Walls of pale grey sand-cement render on a blue-black engineering-brick plinth, wall cladding and roofs of sinusoidal profiled
       //  sheet in olive green, powder-coated aluminium double-glazed windows and doors. Each building keeps its river face where the
       //  aerial photographs have it; the drawing gives the rest (the aerial's land sides, under the trees, had them 2-3 m too deep) ----
-      var OLV = hex('#414b36'), OLVD = hex('#353c2d'), RFC = hex('#5d6459'), CLAD = MT.cladding !== undefined ? MT.cladding : MT.metal;
-      function V3(F, lx, lz, yy) { var c = F(lx, lz); return [c[0], yy, c[1]]; }
-      function beam(p, q, th, col, mat) { var dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], h = Math.hypot(dx, dz);   // a bar from one point to another
-        B.add(P.box(), M4.trs((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, Math.atan2(-dz, dx), Math.hypot(h, dy), th, th, 0, Math.atan2(dy, h)), col, mat); }
-      // a gable roof of profiled sheet: its ridge along local z (ax 'z', the span across x) or along local x; eaves ev beyond the walls
-      function gableRoof(F, a, ax, yb, hx, hz, rise, ev, col) {
-        var V = function (u, v, yy) { return ax === 'z' ? V3(F, u, v, yy) : V3(F, v, u, yy); }, hs = ax === 'z' ? hx : hz, hr = ax === 'z' ? hz : hx;
-        var h = hs + ev, l = hr + ev * 0.6, ye = yb - ev * rise / hs, yr = yb + rise;
-        var A1 = V(-h, -l, ye), A2 = V(-h, l, ye), R1 = V(0, -l, yr), R2 = V(0, l, yr), B1 = V(h, -l, ye), B2 = V(h, l, ye);
-        tri2(A1, A2, R2, col, CLAD); tri2(A1, R2, R1, col, CLAD); tri2(B1, R1, R2, col, CLAD); tri2(B1, R2, B2, col, CLAD);
-        var c0 = F(0, 0); cols.add(c0[0], c0[1], hx, hz, a, yb, yr, 4);
-        return { h: h, l: l, ye: ye, yr: yr };
-      }
-      // a gable's triangle above the wall plate, between two points across it (u from u0 to u1 of a half-span hs), at the gable's line
-      function gableTri(F, ax, at, u0, u1, hs, yb, rise, col, mat) {
-        var V = function (u, yy) { return ax === 'z' ? V3(F, u, at, yy) : V3(F, at, u, yy); }, Y = function (u) { return yb + rise * (1 - Math.abs(u) / hs); };
-        if (u0 < 0 && u1 > 0) { gableTri(F, ax, at, u0, 0, hs, yb, rise, col, mat); gableTri(F, ax, at, 0, u1, hs, yb, rise, col, mat); return; }
-        tri2(V(u0, yb), V(u1, yb), V(u1, Y(u1)), col, mat); tri2(V(u0, yb), V(u1, Y(u1)), V(u0, Y(u0)), col, mat);
-      }
       // the clubhouse's name (the club's own photographs, 2020-26): NORTHRIDGE / BOATHOUSE in big raised gold serif letters, TOWARDS A
       //  SHARED FUTURE in small ones under them, on the olive cladding of the Enniskillen gable over the porch - from just past the ridge
       //  across most of the clad half; and NORTHRIDGE BOATHOUSE again in one line along the fascia over the river face
@@ -916,84 +920,239 @@
       (function () {
         var S = SITES.pavilion, F = frame(S), a = S.a, y0 = S.y, REN = hex('#ddd6c6'), PLN = hex('#8f8a80'), BRN = hex('#6c4f40'), WHT = hex('#e8e4da'),
           CAB = hex('#93a6b0'), CABR = hex('#a9bbc4'), DOOR = hex('#2f4a5e'), GLZ = hex('#26323c'), GRAV = hex('#a59d8b'), TIM = hex('#7a5b3e');
-        // a wall along one side of a block with doorways in it: [from, to] along the wall; a lintel over each doorway, a door frame,
-        //  the leaf standing open against the inside face; the dark plinth at its foot
-        function wallRun(ax, fixed, t0, t1, gaps, h, col, mat, th) {
-          th = th || 0.25; var cuts = [t0].concat([].concat.apply([], (gaps || []).map(function (g) { return [g[0], g[1]]; }))).concat([t1]);
-          function piece(u0, u1, yb, yt, c, m, kind, extra) { var mid = (u0 + u1) / 2, len = u1 - u0, e = extra || 0; if (len < 0.01) return;
-            if (ax === 'z') box(F, a, fixed, mid, th + e, len, yb, yt, c, m, kind); else box(F, a, mid, fixed, len, th + e, yb, yt, c, m, kind); }
-          for (var i = 0; i < cuts.length; i += 2) { piece(cuts[i], cuts[i + 1], y0 + 0.45, y0 + h, col, mat, 1); piece(cuts[i], cuts[i + 1], y0 - 0.2, y0 + 0.45, PLN, MT.concrete, 1, 0.04); }
-          (gaps || []).forEach(function (g) { piece(g[0], g[1], y0 + 2.15, y0 + h, col, mat, 1);   // the lintel
-            [g[0], g[1]].forEach(function (u) { piece(u - 0.04, u + 0.04, y0 + 0.12, y0 + 2.18, FRM, MT.paint, 0, 0.06); });
-            piece(g[0] - 0.04, g[1] + 0.04, y0 + 2.12, y0 + 2.2, FRM, MT.paint, 0, 0.06); });
-        }
-        function floorOf(lx0, lz0, lx1, lz1, col) { box(F, a, (lx0 + lx1) / 2, (lz0 + lz1) / 2, lx1 - lx0, lz1 - lz0, y0 - 0.3, y0 + 0.12, hex('#b4ae9f'), MT.concrete, 3);
-          box(F, a, (lx0 + lx1) / 2, (lz0 + lz1) / 2, lx1 - lx0 - 0.3, lz1 - lz0 - 0.3, y0 + 0.12, y0 + 0.135, col, MT.paint); }
-        function opening(face, lx, lz, w, yb, yt, col, mat) {   // a window (or a closed door) on a face (x: facing +/-x, z: facing +/-z)
-          if (face === 'x') box(F, a, lx, lz, 0.08, w, y0 + yb, y0 + yt, col, mat); else box(F, a, lx, lz, w, 0.08, y0 + yb, y0 + yt, col, mat);
-        }
-        var FRM = hex('#2f4a5e'), BENCH = hex('#9a7550'), PEG = hex('#c9ccd0'), TILE = hex('#cfe0e6'), VINYL = hex('#8a948c'), WOODF = hex('#a67c52');
         // the gravel lay-by along the lane, north of the building (cars pull in off the lane; the way onto the pitches)
         laneSide(S.z - 27 * Math.cos(a) - 2, S.z - 1.5 * Math.cos(a), 0.05, 5.0, 0.075, GRAV, MT.sand);   // (from the lane's edge, never over it)
-        // ---- the brown-roofed block along the lane: the clubroom and its kitchen; doors to the lay-by and the lane, one through to the changing rooms
-        floorOf(0, -1.07, 4.05, 9.7, WOODF);
-        wallRun('x', -1.07, 0, 4.05, [[1.5, 2.5]], 2.7, REN, MT.render);           // north: the door to the lay-by
-        wallRun('x', 9.7, 0, 4.05, [], 2.7, REN, MT.render);
-        wallRun('z', 4.05, -1.07, 9.7, [[1.7, 2.7]], 2.7, REN, MT.render);         // east: the door to the lane
-        wallRun('z', 0, -1.07, 9.7, [[5.9, 6.9]], 2.7, REN, MT.render);            // west: through to the changing rooms
-        pitched(function (lx, lz) { return F(lx + 2.025, lz + 4.315); }, a, y0 + 2.7, 2.025, 5.385, 1.15, BRN, REN, 0.3);   // (centred on the block)
-        box(F, a, 2.025, 4.315, 4.05, 10.77, y0 + 2.68, y0 + 2.72, hex('#eeeae2'), MT.ceiling);   // its ceiling
-        [5.2, 7.8].forEach(function (z) { opening('x', 4.22, z, 1.3, 1.1, 2.0, GLZ, MT.glass); });
-        // inside: the kitchen counter by the north door, a long table with benches, the honours boards and a trophy shelf
-        box(F, a, 3.6, 1.9, 0.7, 3.4, y0 + 0.12, y0 + 0.95, hex('#e7e3da'), MT.paint, 7); box(F, a, 3.6, 1.9, 0.76, 3.46, y0 + 0.95, y0 + 1.0, hex('#4d4f52'), MT.concrete);
-        box(F, a, 3.7, 1.0, 0.5, 0.5, y0 + 1.0, y0 + 1.35, hex('#c8ccd0'), MT.metal);   // (the urn)
-        box(F, a, 2.0, 6.3, 1.0, 4.0, y0 + 0.72, y0 + 0.78, WOODF, MT.wood, 7); [[1.6, 4.5], [2.4, 4.5], [1.6, 8.1], [2.4, 8.1]].forEach(function (l) { box(F, a, l[0], l[1], 0.08, 0.08, y0 + 0.12, y0 + 0.72, hex('#5a4634'), MT.wood); });
-        [1.2, 2.8].forEach(function (x) { box(F, a, x, 6.3, 0.35, 3.8, y0 + 0.42, y0 + 0.48, WOODF, MT.wood, 7); });
-        box(F, a, 0.15, 3.0, 0.04, 1.6, y0 + 1.2, y0 + 2.2, hex('#3b2a1c'), MT.wood); box(F, a, 0.15, 8.6, 0.04, 1.6, y0 + 1.2, y0 + 2.2, hex('#3b2a1c'), MT.wood);   // honours boards
-        if (ctx.letters) { var ux0 = -Math.sin(a), uz0 = -Math.cos(a), nx0 = Math.cos(a), nz0 = -Math.sin(a); ctx.letters('1ST XV', F(0.18, 3.0), -ux0, -uz0, nx0, nz0, y0 + 2.0, 0.012, hex('#d9b84a')); ctx.letters('MEDALLION XV', F(0.18, 8.6), -ux0, -uz0, nx0, nz0, y0 + 2.0, 0.009, hex('#d9b84a')); }
-        box(F, a, 2.0, 9.45, 2.6, 0.3, y0 + 1.5, y0 + 1.55, WOODF, MT.wood);
-        [1.1, 1.7, 2.3, 2.9].forEach(function (x, k) { box(F, a, x, 9.45, 0.18, 0.18, y0 + 1.55, y0 + 1.85 + (k % 2) * 0.12, hex('#d6b24a'), MT.metal); });   // trophies
-        // ---- the white flat-roofed L on its pitch side: two changing rooms, doors out to the pitch, high windows, benches and pegs, showers
-        floorOf(-3.3, 0, 0, 3.8, VINYL); floorOf(-6.5, 3.8, 0, 9.95, VINYL);
-        wallRun('x', 0, -3.3, 0, [], 3.0, REN, MT.render);                         // north of the small room
-        wallRun('z', -3.3, 0, 3.8, [[1.4, 2.4]], 3.0, REN, MT.render);             // its door to the pitch
-        wallRun('x', 3.8, -6.5, 0, [[-2.1, -1.1]], 3.0, REN, MT.render);          // between the two rooms: a door through
-        wallRun('z', -6.5, 3.8, 9.95, [[4.9, 5.9], [7.8, 8.8]], 3.0, REN, MT.render);   // the big room's doors to the pitch
-        BC.PAVILION = { y: y0 + 0.12, doors: [{ at: F(2.0, -1.07), len: 1.0, a: a }, { at: F(4.05, 2.2), len: 1.0, a: a - Math.PI / 2 }, { at: F(-3.3, 1.9), len: 1.0, a: a - Math.PI / 2 },
-          { at: F(-6.5, 5.4), len: 1.0, a: a - Math.PI / 2 }, { at: F(-6.5, 8.3), len: 1.0, a: a - Math.PI / 2 }] };   // (v307: its outside doors, for js/play.js - shut till the Rugby Pitches are cleared)
-        wallRun('x', 9.95, -6.5, 0, [], 3.0, REN, MT.render);
-        box(F, a, -1.65, 1.9, 3.7, 4.2, y0 + 3.0, y0 + 3.22, WHT, MT.concrete, 4); box(F, a, -3.25, 6.875, 6.9, 6.55, y0 + 3.0, y0 + 3.22, WHT, MT.concrete, 4);
-        box(F, a, -1.65, 1.9, 3.8, 4.3, y0 + 3.22, y0 + 3.32, hex('#cfcabe'), MT.paint); box(F, a, -3.25, 6.875, 7.0, 6.65, y0 + 3.22, y0 + 3.32, hex('#cfcabe'), MT.paint);   // fascias
-        box(F, a, -1.65, 1.9, 3.3, 3.8, y0 + 2.97, y0 + 3.0, hex('#f2f0ea'), MT.ceiling); box(F, a, -3.25, 6.875, 6.5, 6.15, y0 + 2.97, y0 + 3.0, hex('#f2f0ea'), MT.ceiling);
-        opening('z', -1.65, -0.18, 1.6, 2.0, 2.6, GLZ, MT.glass); opening('z', -4.9, 3.62, 2.4, 2.0, 2.6, GLZ, MT.glass);
-        [4.3, 6.85, 9.4].forEach(function (z) { opening('x', -6.66, z, 0.8, 2.25, 2.75, GLZ, MT.glass); });
-        // benches round the walls, a rail of coat pegs over them; the showers (tiled) in the big room's south-east corner
-        function benchRun(ax, fixed, t0, t1, inward) { var mid = (t0 + t1) / 2, len = t1 - t0, o = fixed + inward * 0.3, po = fixed + inward * 0.16;
-          if (ax === 'z') { box(F, a, o, mid, 0.4, len, y0 + 0.42, y0 + 0.47, BENCH, MT.wood, 7); box(F, a, po, mid, 0.04, len, y0 + 1.6, y0 + 1.68, BENCH, MT.wood);
-            for (var u = t0 + 0.3; u < t1; u += 0.45) box(F, a, po + inward * 0.06, u, 0.1, 0.03, y0 + 1.55, y0 + 1.6, PEG, MT.metal); }
-          else { box(F, a, mid, o, len, 0.4, y0 + 0.42, y0 + 0.47, BENCH, MT.wood, 7); box(F, a, mid, po, len, 0.04, y0 + 1.6, y0 + 1.68, BENCH, MT.wood);
-            for (u = t0 + 0.3; u < t1; u += 0.45) box(F, a, u, po + inward * 0.06, 0.03, 0.1, y0 + 1.55, y0 + 1.6, PEG, MT.metal); } }
-        benchRun('x', 0, -3.1, -0.2, 1); benchRun('z', -0.13, 0.3, 3.5, -1);
-        benchRun('x', 9.82, -6.3, -2.6, -1); benchRun('z', -6.37, 6.2, 7.6, 1); benchRun('x', 3.93, -6.3, -2.4, 1);
-        box(F, a, -1.1, 8.6, 2.0, 2.6, y0 + 0.135, y0 + 0.15, TILE, MT.tile);   // the shower floor
-        box(F, a, -0.16, 8.6, 0.05, 2.6, y0 + 0.15, y0 + 2.2, TILE, MT.tile); box(F, a, -1.1, 9.82, 2.0, 0.05, y0 + 0.15, y0 + 2.2, TILE, MT.tile);
-        [7.8, 8.6, 9.4].forEach(function (z) { box(F, a, -0.25, z, 0.12, 0.1, y0 + 1.9, y0 + 2.0, hex('#b8bcc0'), MT.metal); });   // shower heads
-        // ---- the grey-blue cabin at its south end (a steel store): ribbed sides, a shallow roof, its doors standing open to the pitch
-        box(F, a, -2.45, 12.68, 5.3, 4.04, y0 - 0.1, y0 + 0.25, hex('#7c7f80'), MT.concrete, 3);
-        [[-5.1, 10.66, -5.1, 14.7, 'z', [[11.1, 12.9]]], [0.2, 10.66, 0.2, 14.7, 'z', []], [-5.1, 10.66, 0.2, 10.66, 'x', []], [-5.1, 14.7, 0.2, 14.7, 'x', []]].forEach(function (w) {
-          var ax = w[4], fixed = ax === 'z' ? w[0] : w[1], t0 = ax === 'z' ? w[1] : w[0], t1 = ax === 'z' ? w[3] : w[2], cuts = [t0].concat([].concat.apply([], w[5])).concat([t1]);
-          for (var i = 0; i < cuts.length; i += 2) { var mid = (cuts[i] + cuts[i + 1]) / 2, len = cuts[i + 1] - cuts[i];
-            if (ax === 'z') box(F, a, fixed, mid, 0.08, len, y0 + 0.25, y0 + 2.75, CAB, MT.metal, 1); else box(F, a, mid, fixed, len, 0.08, y0 + 0.25, y0 + 2.75, CAB, MT.metal, 1); }
-          w[5].forEach(function (g) { box(F, a, fixed, (g[0] + g[1]) / 2, 0.08, g[1] - g[0], y0 + 2.4, y0 + 2.75, CAB, MT.metal, 1); }); });
-        box(F, a, -2.45, 12.68, 5.46, 4.2, y0 + 2.75, y0 + 2.92, CABR, MT.metal, 4);
-        for (var r = 0; r < 12; r++) { var zz = 10.8 + r * 0.34; if (zz > 11.0 && zz < 13.0) continue; box(F, a, -5.16, zz, 0.06, 0.08, y0 + 0.3, y0 + 2.7, hex('#7f939d'), MT.metal); }
-        for (r = 0; r < 12; r++) box(F, a, 0.26, 10.8 + r * 0.34, 0.06, 0.08, y0 + 0.3, y0 + 2.7, hex('#7f939d'), MT.metal);
-        box(F, a, -5.9, 11.0, 1.4, 0.05, y0 + 0.3, y0 + 2.4, hex('#6c818b'), MT.metal); box(F, a, -5.9, 13.0, 1.4, 0.05, y0 + 0.3, y0 + 2.4, hex('#6c818b'), MT.metal);   // the leaves, swung open
-        // the kit inside: tackle bags, a stack of cones, a net of balls, a tackle shield rack, corner flags
-        [[-4.3, 14.1], [-3.4, 14.1], [-2.5, 14.1]].forEach(function (b, k) { B.add(P.cyl(10, 1, 1, false), M4.trs(F(b[0], b[1])[0], y0 + 0.65, F(b[0], b[1])[1], 0, 0.36, 1.1, 0.36), hex(['#1d3f8f', '#c8202f', '#1d3f8f'][k]), MT.paint); cols.add(F(b[0], b[1])[0], F(b[0], b[1])[1], 0.2, 0.2, 0, y0, y0 + 1.2, 7); });
-        for (var cq = 0; cq < 8; cq++) B.add(P.cyl(10, 0.2, 1, false), M4.trs(F(-0.6, 11.4)[0], y0 + 0.3 + cq * 0.05, F(-0.6, 11.4)[1], 0, 0.22, 0.25, 0.22), hex('#f08a1c'), MT.paint);
-        B.add(P.cyl(10, 1, 1, false), M4.trs(F(-0.8, 13.9)[0], y0 + 0.55, F(-0.8, 13.9)[1], 0, 0.5, 0.8, 0.5), hex('#e8e4d8'), MT.paint); cols.add(F(-0.8, 13.9)[0], F(-0.8, 13.9)[1], 0.25, 0.25, 0, y0, y0 + 1.0, 7);
-        [-1.4, -1.9].forEach(function (x) { box(F, a, x, 11.2, 0.1, 0.6, y0 + 0.25, y0 + 1.2, hex('#2d2d30'), MT.paint, 7); });
+        // ---- (v422) the new rugby clubhouse, in place of the old pavilion (its brown-roofed clubroom, the white flat-roofed changing
+        //  rooms and the steel kit cabin): one single-storey building in the boat club's architecture - pale render on a blue-black brick
+        //  plinth, a profiled-sheet gable roof with its ridge along the lane, the gables clad above the eaves - in the school's navy, a
+        //  red-framed entrance in a covered porch at the lay-by corner. Inside: the office and kitchen (a glazed servery hatch to the
+        //  entrance lobby for match teas), a home and an away changing room - each with its own showers and toilet, its door out to the
+        //  pitch under a canopy, a boot-wash trough beside it - and between them the staff and referees' changing room with its own
+        //  shower; a corridor down the lane side, the fire exit at its end. Plan metres: X along the lane from the lay-by gable, Y across
+        //  from the pitch face
+        (function () {
+          var D = 10.5, L = 19.2, y = y0, Y0 = y + 0.12, YC = Y0 + 2.6, WP = y + 3.0, RISE = 2.3, SOF = y + 2.5, GB = y - 0.05,
+            REN = hex('#c9cbc6'), PLB = hex('#2b2d33'), NAV = hex('#1f2b46'), NAVD = hex('#161e33'), RED = hex('#c8202f'), RFG = hex('#464b52'),
+            WHT = hex('#eeece6'), WET = hex('#e3e9ea'), TIL = hex('#dce4e7'), CEIL = hex('#f2f0ea'), ALU = hex('#2f343a'), GLZ = hex('#6f8798'),
+            SILL = hex('#a9aaa5'), DOORC = hex('#8f9aa3'), LITE = hex('#ffffff', 0.9), BLKC = hex('#c6bfae'), STEEL = hex('#c3c8cc'),
+            MD = BC.MODELS, XM = 23.975;   // (the away suite is the home suite turned over, X -> 23.975 - X: its end wall the far gable)
+          function lxz(X, Yp) { return [-6.5 + Yp, -1.0 + X]; }
+          function at(X, Yp) { var q = lxz(X, Yp); return F(q[0], q[1]); }
+          function pb(X0, X1, Ya, Yb, h0, h1, col, mat, kind) { var q = lxz((X0 + X1) / 2, (Ya + Yb) / 2); box(F, a, q[0], q[1], Math.abs(Yb - Ya), Math.abs(X1 - X0), h0, h1, col, mat, kind); }
+          function pb2(ax, p0, p1, q0, q1, h0, h1, col, mat, kind) { if (ax === 'X') pb(p0, p1, q0, q1, h0, h1, col, mat, kind); else pb(q0, q1, p0, p1, h0, h1, col, mat, kind); }
+          function face(c, m, b, t, pl) { return { c: c, m: m, b: b, t: t, pl: pl }; }
+          var OUT = face(REN, MT.render, GB, WP, 1), OUTS = face(REN, MT.render, GB, SOF, 1), BLK = face(BLKC, MT.brick, GB, SOF, 0);
+          function inn(c, m) { return face(c, m || MT.plaster, Y0, YC); }
+          var HI = function (u0, u1) { return [u0, u1, 1.6, 2.15, 'w']; }, LO = function (u0, u1) { return [u0, u1, 0.85, 2.15, 'w']; };
+          // a wall along X at Y = c (ax 'X') or along Y at X = c (ax 'Y') - as the boat club's (its faces fa towards the smaller
+          //  coordinate, fb the larger; openings [u0, u1, sill, head, 'w' | 'd' | 'o', trim]; out: which side is outdoors, for the sills)
+          function wall(ax, c, u0, u1, th, fa, fb, opens, out) {
+            var FS = fb ? [[fa, c - th / 4, th / 2], [fb, c + th / 4, th / 2]] : [[fa, c, th]], os = (opens || []).slice().sort(function (p, q) { return p[0] - q[0]; });
+            function seg(p0, p1, v0, v1, f) { if (p1 - p0 < 0.004 || v1 - v0 < 0.004) return; var q0 = f[1] - f[2] / 2, q1 = f[1] + f[2] / 2, P = f[0];
+              if (P.pl && v0 < y + 0.3) { pb2(ax, p0, p1, q0, q1, v0, Math.min(v1, y + 0.3), PLB, MT.brick, 1); v0 = Math.min(v1, y + 0.3); if (v1 - v0 < 0.004) return; }
+              pb2(ax, p0, p1, q0, q1, v0, v1, P.c, P.m, 1); }
+            FS.forEach(function (f) { var u = u0, P = f[0];
+              os.forEach(function (o) { seg(u, o[0], P.b, P.t, f); seg(o[0], o[1], P.b, Math.max(P.b, Y0 + o[2]), f); seg(o[0], o[1], Math.min(P.t, Y0 + o[3]), P.t, f); u = o[1]; });
+              seg(u, u1, P.b, P.t, f); });
+            os.forEach(function (o) { var m = (o[0] + o[1]) / 2, ln = o[1] - o[0], s0 = Y0 + o[2], s1 = Y0 + o[3];
+              if (o[4] === 'w') {
+                pb2(ax, o[0], o[1], c - 0.015, c + 0.015, s0, s1, GLZ, MT.glass, 2);
+                [[o[0], o[0] + 0.06], [o[1] - 0.06, o[1]]].concat(ln > 1.4 ? [[m - 0.03, m + 0.03]] : []).forEach(function (j) { pb2(ax, j[0], j[1], c - 0.05, c + 0.05, s0, s1, ALU, MT.paint); });
+                pb2(ax, o[0], o[1], c - 0.05, c + 0.05, s1 - 0.06, s1, ALU, MT.paint); pb2(ax, o[0], o[1], c - 0.05, c + 0.05, s0, s0 + 0.06, ALU, MT.paint);
+                if (out) { pb2(ax, o[0] - 0.05, o[1] + 0.05, c + out * th / 2 - (out > 0 ? 0 : 0.1), c + out * th / 2 + (out > 0 ? 0.1 : 0), s0 - 0.06, s0, SILL, MT.concrete);
+                  pb2(ax, o[0], o[1], c - out * th / 2 - (out > 0 ? 0.16 : 0), c - out * th / 2 + (out > 0 ? 0 : 0.16), s0 - 0.03, s0, WHT, MT.paint); } }
+              else if (o[4] === 'd') { var tc = o[5] || WHT;
+                [-1, 1].forEach(function (sd) { var fq = c + sd * (th / 2 + 0.01);
+                  pb2(ax, o[0] - 0.07, o[0], fq - 0.012, fq + 0.012, Y0, s1 + 0.07, tc, MT.paint); pb2(ax, o[1], o[1] + 0.07, fq - 0.012, fq + 0.012, Y0, s1 + 0.07, tc, MT.paint);
+                  pb2(ax, o[0], o[1], fq - 0.012, fq + 0.012, s1, s1 + 0.07, tc, MT.paint); });
+                pb2(ax, o[0], o[0] + 0.02, c - th / 2, c + th / 2, Y0, s1, tc, MT.paint); pb2(ax, o[1] - 0.02, o[1], c - th / 2, c + th / 2, Y0, s1, tc, MT.paint); pb2(ax, o[0], o[1], c - th / 2, c + th / 2, s1 - 0.02, s1, tc, MT.paint); } });
+          }
+          // the suites: drawn once for the home side and once turned over for the away side
+          function XS(m, X) { return m ? XM - X : X; }
+          function wallS(m, ax, c, u0, u1, th, fa, fb, opens, out) {
+            if (ax === 'Y') wall('Y', XS(m, c), u0, u1, th, m && fb ? fb : fa, fb ? (m ? fa : fb) : null, opens, m ? -out : out);
+            else wall('X', c, XS(m, m ? u1 : u0), XS(m, m ? u0 : u1), th, fa, fb, (opens || []).map(function (o) { return m ? [XM - o[1], XM - o[0]].concat(o.slice(2)) : o; }), out); }
+          function pbS(m, X0, X1, Ya, Yb, h0, h1, col, mat, kind) { var p = XS(m, X0), q = XS(m, X1); pb(Math.min(p, q), Math.max(p, q), Ya, Yb, h0, h1, col, mat, kind); }
+          function yaw(dir) { return dir === '+Y' ? a : dir === '-Y' ? a + Math.PI : dir === '+X' ? a - Math.PI / 2 : a + Math.PI / 2; }   // (a model's front, its +x)
+          function yawS(m, dir) { return yaw(m && dir === '+X' ? '-X' : m && dir === '-X' ? '+X' : dir); }
+          function putM(mdl, X, Yp, h, ang) { var q = at(X, Yp); MD.place(B, hex, MT, mdl, q[0], h, q[1], ang); }
+          function solidAt(X, Yp, wX, wY, h, kind) { var q = at(X, Yp); cols.add(q[0], q[1], wY / 2, wX / 2, a, Y0, Y0 + h, kind || 7); }
+          function lamp(X0, X1, Ya, Yb) { pb(X0, X1, Ya, Yb, YC - 0.012, YC - 0.004, LITE, MT.paint); }
+
+          // ---- the slab, the floors, the ceilings ----
+          pb(0, L, 0, D, y - 0.3, Y0, hex('#b4ae9f'), MT.concrete, 3);
+          pb(0.02, 2.0, 6.25, 10.48, Y0, Y0 + 0.008, hex('#b9b2a2'), MT.paving);                       // (the porch: buff paving)
+          pb(0.3, 4.92, 0.3, 6.08, Y0, Y0 + 0.012, hex('#9a7a55'), MT.wood);                            // the office and kitchen
+          pb(2.12, 5.0, 6.2, 10.2, Y0, Y0 + 0.012, hex('#7d858c'), MT.safety); pb(5.0, L - 0.3, 8.96, 10.2, Y0, Y0 + 0.012, hex('#7d858c'), MT.safety);   // the lobby, the corridor
+          pb(0.3, 2.06, 0.3, 6.08, YC, YC + 0.04, CEIL, MT.ceilPlain, 4); pb(2.06, L - 0.3, 0.3, 10.2, YC, YC + 0.04, CEIL, MT.ceilPlain, 4);
+
+          // ---- the outside walls ----
+          wall('X', 0.15, 0, 5.0, 0.3, OUT, inn(WHT), [LO(0.8, 4.2)], -1);                              // the pitch face: the office's window,
+          wall('X', 0.15, 10.6, XM - 10.6, 0.3, face(NAV, CLAD, GB, WP, 1), inn(TIL, MT.tile), [HI(11.3, 12.7)], -1);   //  the staff room's shower room, its bay clad in the navy sheet,
+          wall('X', 0.15, 5.0, 10.6, 0.3, OUT, inn(WET), [HI(5.5, 7.0), [7.4, 8.4, 0, 2.1, 'd', NAV], HI(8.8, 10.2)], -1);   //  the changing rooms' doors and windows
+          wall('X', 0.15, XM - 10.6, L, 0.3, OUT, inn(WET), [HI(XM - 10.2, XM - 8.8), [XM - 8.4, XM - 7.4, 0, 2.1, 'd', NAV], HI(XM - 7.0, XM - 5.5)], -1);
+          wall('X', 10.35, 2.0, L, 0.3, inn(WHT), OUT, [HI(2.6, 4.4), HI(6.6, 8.0), HI(11.2, 12.6), HI(16.2, 17.6)], 1);   // the lane face: the lobby's and the corridor's high windows
+          wall('Y', 0.15, 0, 6.2, 0.3, OUTS, inn(WHT), [LO(1.4, 4.6)], -1);                             // the lay-by gable: the office's window
+          wall('Y', L - 0.15, 0, D, 0.3, inn(WET), OUTS, [[9.15, 10.05, 0, 2.1, 'd', NAV]], 1);         // the far gable: the fire exit
+          // the porch: a recess the depth of the lobby at the lane corner of the lay-by gable - the lobby's glazed door in its red frame
+          wall('X', 6.14, 0, 2.06, 0.18, inn(WHT), BLK, [], 1);
+          wall('Y', 2.06, 6.2, 10.5, 0.12, BLK, inn(WHT), [[8.3, 9.3, 0, 2.1, 'd', RED], [9.4, 10.2, 0.1, 2.1, 'w']], -1);
+          pb(0, 2.06, 6.2, 10.5, SOF - 0.03, SOF, hex('#e9e7e1'), MT.paint, 4);
+          var cq0 = at(0.2, 10.3); B.add(P.cyl(16, 1, 1, true), M4.trs(cq0[0], (GB + SOF) / 2, cq0[1], 0, 0.22, SOF - GB, 0.22), hex('#d3d5d1'), MT.paint); cols.add(cq0[0], cq0[1], 0.11, 0.11, a, GB, SOF, 1);
+          pb(1.0, 1.95, 8.3, 9.3, Y0 + 0.008, Y0 + 0.02, hex('#1d1e20'), MT.carpet);                    // (the mat outside the door)
+
+          // ---- the gables, the eaves and the roof (as the boat club's, in navy) ----
+          var Fc = function (lx, lz) { return F(lx - 1.25, lz + 8.6); };   // (the building's middle)
+          pb(-0.02, 0.3, 0, D, SOF, WP, NAV, CLAD, 1); pb(L - 0.3, L + 0.02, 0, D, SOF, WP, NAV, CLAD, 1);
+          gableTri(Fc, 'z', -L / 2 - 0.02, -D / 2, D / 2, D / 2, WP, RISE, NAV, CLAD); gableTri(Fc, 'z', L / 2 + 0.02, -D / 2, D / 2, D / 2, WP, RISE, NAV, CLAD);
+          var RF = gableRoof(Fc, a, 'z', WP, D / 2, L / 2, RISE, 0.45, RFG);
+          [-1, 1].forEach(function (sd) {   // the fascias, the soffits, the gutters, a downpipe at each corner
+            box(Fc, a, sd * (D / 2 + 0.42), 0, 0.06, L + 0.5, SOF - 0.02, RF.ye + 0.04, NAV, CLAD); box(Fc, a, sd * (D / 2 + 0.2), 0, 0.4, L + 0.5, SOF - 0.02, SOF, hex('#e9e7e1'), MT.paint);
+            var gq = Fc(sd * (D / 2 + 0.53), 0); B.add(P.cyl(10, 1, 1, false), M4.trs(gq[0], RF.ye - 0.01, gq[1], a - Math.PI / 2, 0.12, L + 0.5, 0.12, 0, Math.PI / 2), NAVD, MT.plastic);
+            [-1, 1].forEach(function (e) { var dq = Fc(sd * (D / 2 + 0.12), e * (L / 2 - 0.15)); B.add(P.cyl(8, 1, 1, true), M4.trs(dq[0], (GB + RF.ye) / 2, dq[1], 0, 0.08, RF.ye - GB, 0.08), NAVD, MT.plastic); }); });
+          [-1, 1].forEach(function (e) { [-1, 1].forEach(function (sd) {   // (the barge boards)
+            var len = Math.hypot(D / 2 + 0.45, RISE * (D / 2 + 0.45) / (D / 2)), mid = Fc(sd * (D / 4 + 0.22), e * (L / 2 + 0.27));
+            B.add(P.box(), M4.trs(mid[0], (RF.yr + RF.ye) / 2 - 0.08, mid[1], a, len, 0.2, 0.04, 0, -sd * Math.atan2(RISE, D / 2)), NAVD, MT.paint); }); });
+          // a rooflight in the pitch slope over each changing room, its light well's opening in the ceiling under it
+          var TH = Math.atan2(RISE, D / 2);
+          [7.8, XM - 7.8].forEach(function (X) { var lxm = -2.65, yy = WP + RISE * (1 - 2.65 / (D / 2)), q = Fc(lxm, X - 9.6);
+            B.add(P.box(), M4.trs(q[0], yy + 0.05, q[1], a, 1.55, 0.08, 1.2, 0, TH), ALU, MT.paint); B.add(P.box(), M4.trs(q[0], yy + 0.1, q[1], a, 1.45, 0.02, 1.1, 0, TH), hex('#7f97a6'), MT.glass);
+            lamp(X - 0.55, X + 0.55, 2.0, 3.3); });
+
+          // ---- outside: lights, the canopies over the changing rooms' doors, the boot-wash troughs, a bench to watch from ----
+          [2.5, 12.1].forEach(function (X) { var q = at(X, -0.04); B.add(P.cyl(16, 1, 1, true), M4.trs(q[0], y + 2.05, q[1], a + Math.PI / 2, 0.24, 0.07, 0.24, 0, Math.PI / 2), hex('#1a1b1d'), MT.metal); });
+          [7.9, XM - 7.9].forEach(function (Xd, m) {
+            pb(Xd - 1.1, Xd + 1.1, -1.15, 0.0, y + 2.3, y + 2.38, NAV, MT.metal, 4);   // (the canopy, on two knee braces)
+            [-1, 1].forEach(function (e) { var p0 = at(Xd + e * 1.0, 0.0), p1 = at(Xd + e * 1.0, -0.9); beam([p0[0], y + 1.75, p0[1]], [p1[0], y + 2.3, p1[1]], 0.04, NAVD, MT.metal); });   // (its knee braces)
+            var lq = at(Xd, -0.04); B.add(P.cyl(16, 1, 1, true), M4.trs(lq[0], y + 2.2, lq[1], a + Math.PI / 2, 0.22, 0.07, 0.22, 0, Math.PI / 2), hex('#1a1b1d'), MT.metal);
+            pb(Xd - 0.8, Xd + 0.8, -1.7, -0.02, GB + 0.02, GB + 0.06, hex('#1f2124'), MT.carpet);   // (rubber matting off the pitch)
+            // the boot-wash: a stainless trough on legs against the wall beside the door, three upright brushes in it, its taps on a pipe
+            var B0 = m ? Xd + 0.75 : Xd - 2.25, B1 = B0 + 1.5, TR = hex('#8f979e');
+            pb(B0, B1, -0.6, -0.04, y + 0.42, y + 0.8, TR, MT.steel, 7); pb(B0 + 0.05, B1 - 0.05, -0.55, -0.09, y + 0.8, y + 0.808, hex('#4c5258'), MT.steel);   // (the trough, its well)
+            pb(B0, B1, -0.04, 0.0, y + 0.42, y + 1.15, TR, MT.steel);   // (its splashback against the wall)
+            [B0 + 0.06, B1 - 0.06].forEach(function (X) { pb(X - 0.03, X + 0.03, -0.56, -0.5, GB, y + 0.42, TR, MT.steel); pb(X - 0.03, X + 0.03, -0.12, -0.06, GB, y + 0.42, TR, MT.steel); });
+            for (var bq = 0; bq < 3; bq++) { var bX = B0 + 0.3 + bq * 0.45; pb(bX - 0.11, bX + 0.11, -0.44, -0.16, y + 0.8, y + 1.02, hex('#141517'), MT.fabric || MT.paint);   // (an upright boot brush)
+              pb(bX - 0.12, bX + 0.12, -0.45, -0.15, y + 1.02, y + 1.05, hex('#c8202f'), MT.plastic); pb(bX - 0.02, bX + 0.02, -0.16, -0.04, y + 1.12, y + 1.16, STEEL, MT.steel); }
+            pb(B0, B1, -0.08, -0.04, y + 1.15, y + 1.19, STEEL, MT.steel); });   // (the water pipe along the top, a spout to each brush)
+          pb(0.9, 3.9, -1.75, -1.35, Y0 + 0.33, Y0 + 0.39, hex('#9a7048'), MT.wood, 7); pb(0.9, 3.9, -1.37, -1.31, Y0 + 0.39, Y0 + 0.82, hex('#9a7048'), MT.wood);   // (the bench, facing the pitch)
+          [1.1, 2.4, 3.7].forEach(function (X) { pb(X - 0.03, X + 0.03, -1.7, -1.33, GB, Y0 + 0.33, hex('#3a3f44'), MT.metal); });
+          pb(-0.1, -0.02, 5.2, 5.55, y + 2.1, y + 2.45, hex('#f2f2ef'), MT.plastic); pb(-0.12, -0.1, 5.3, 5.45, y + 2.2, y + 2.35, hex('#c8202f', 0.6), MT.plastic);   // (the alarm on the gable)
+
+          // ---- inside: the walls between the rooms ----
+          wall('Y', 5.0, 0.3, 8.9, 0.15, inn(WHT), inn(WET), [], 0);                                    // office and lobby | home changing room and showers
+          wall('X', 6.14, 2.06, 5.0, 0.12, inn(WHT), inn(WHT), [[2.3, 3.6, 0.95, 1.95, 'w'], [3.9, 4.8, 0, 2.1, 'd', DOORC]], 0);   // office | lobby: the servery hatch, the office door
+          wall('X', 8.9, 5.0, L - 0.3, 0.12, inn(WET), inn(WHT), [[8.15, 9.05, 0, 2.1, 'd', DOORC], [11.4, 12.3, 0, 2.1, 'd', DOORC], [XM - 9.05, XM - 8.15, 0, 2.1, 'd', DOORC]], 0);   // the corridor
+          [0, 1].forEach(function (m) {
+            wallS(m, 'X', 5.2, 5.0, 10.6, 0.12, inn(WET), inn(WET), [[5.6, 7.0, 0, 2.1, 'o'], [8.15, 9.05, 0, 2.1, 'd', DOORC]], 0);   // changing room | showers, passage, WC
+            wallS(m, 'Y', 8.0, 5.2, 8.9, 0.12, inn(TIL, MT.tile), inn(WET), [], 0);                     // showers | passage
+            wallS(m, 'Y', 9.2, 5.2, 8.9, 0.12, inn(WET), inn(WET), [[7.7, 8.6, 0, 2.1, 'd', DOORC]], 0);   // passage | WC
+            wallS(m, 'Y', 10.6, 0.3, 8.9, 0.15, inn(WET), inn(WET), [], 0);                            // the suite | the staff room
+          });
+          wall('X', 3.2, 10.675, 13.3, 0.12, inn(TIL, MT.tile), inn(WET), [[12.4, 13.2, 0, 2.1, 'd', DOORC]], 0);   // the staff room | its shower room
+
+          // ---- the changing rooms (home, then away): benches and hooks down both sides, kit on the pegs, a ball cage, a kit hamper, the
+          //  coach's whiteboard; the showers - five heads, tiled; the toilet ----
+          [0, 1].forEach(function (m) {
+            var FL = hex('#6b7785');
+            pbS(m, 5.075, 10.525, 0.3, 5.14, Y0, Y0 + 0.012, FL, MT.safety); pbS(m, 8.06, 9.14, 5.26, 8.84, Y0, Y0 + 0.012, FL, MT.safety);
+            pbS(m, 5.075, 7.94, 5.26, 8.84, Y0, Y0 + 0.012, hex('#c4ced2'), MT.tile); pbS(m, 9.26, 10.525, 5.26, 8.84, Y0, Y0 + 0.012, hex('#c4ced2'), MT.tile);
+            [[5.075, 1], [10.525, -1]].forEach(function (w) { var X = w[0] + w[1] * 0.21, q = at(XS(m, X), 2.85);
+              MD.place(B, hex, MT, MD.changingBench(3.6), q[0], Y0, q[1], yawS(m, w[1] > 0 ? '+X' : '-X')); solidAt(XS(m, w[0] + w[1] * 0.3), 2.85, 0.45, 3.6, 0.5);
+              for (var k = 0; k < 6; k++) { var Yk = 1.35 + k * 0.6, Xs = w[0] + w[1] * 0.05, home = !m;   // the shirts on their hooks: the school's navy with red hoops; the visitors' green and white
+                pbS(m, Xs - 0.02, Xs + 0.02, Yk - 0.22, Yk + 0.22, Y0 + 0.72, Y0 + 1.28, hex(home ? '#16213d' : '#1d6b3a'), MT.fabric || MT.paint);
+                [0.86, 1.06].forEach(function (h) { pbS(m, Xs - 0.025, Xs + 0.025, Yk - 0.221, Yk + 0.221, Y0 + h, Y0 + h + 0.09, hex(home ? '#c8202f' : '#f2f2ee'), MT.fabric || MT.paint); }); } });
+            var cg = at(XS(m, 6.3), 0.78); MD.place(B, hex, MT, MD.ballCage(), cg[0], Y0, cg[1], a); solidAt(XS(m, 6.3), 0.78, 0.84, 0.6, 1.0);
+            pbS(m, 9.55, 10.35, 0.42, 0.92, Y0, Y0 + 0.62, hex('#8a6a42'), MT.wood, 7); pbS(m, 9.53, 10.37, 0.4, 0.94, Y0 + 0.62, Y0 + 0.66, hex('#6f5434'), MT.wood);   // (the kit hamper)
+            pbS(m, 7.1, 8.05, 5.12, 5.14, Y0 + 0.95, Y0 + 1.95, hex('#f8f8f6'), MT.paint);   // the whiteboard: a lineout called in red and blue
+            [[7.25, 1.6], [7.45, 1.6], [7.65, 1.6], [7.85, 1.6], [7.35, 1.3], [7.75, 1.3]].forEach(function (p, k) { pbS(m, p[0] - 0.04, p[0] + 0.04, 5.115, 5.12, Y0 + p[1], Y0 + p[1] + 0.08, hex(k < 4 ? '#2d5f9a' : '#c8202f'), MT.paint); });
+            pbS(m, 7.25, 7.95, 5.115, 5.12, Y0 + 1.45, Y0 + 1.47, hex('#2d5f9a'), MT.paint);
+            [[6.5, 1.6], [9.1, 1.6], [6.5, 3.8], [9.1, 3.8]].forEach(function (l) { lamp(XS(m, l[0]) - 0.3, XS(m, l[0]) + 0.3, l[1] - 0.3, l[1] + 0.3); });
+            // the showers: tiled to head height, three heads on the corridor wall and two on the end wall, a drain channel down the middle
+            var EW = m ? XM - 5.075 : 5.075, ew = m ? -1 : 1;
+            pbS(m, 5.075, 5.085, 5.26, 8.84, Y0, Y0 + 2.2, TIL, MT.tile); pbS(m, 7.93, 7.94, 5.26, 8.84, Y0, Y0 + 2.2, TIL, MT.tile);
+            pbS(m, 5.075, 7.94, 8.83, 8.84, Y0, Y0 + 2.2, TIL, MT.tile); pbS(m, 5.075, 5.6, 5.26, 5.27, Y0, Y0 + 2.2, TIL, MT.tile); pbS(m, 7.0, 7.94, 5.26, 5.27, Y0, Y0 + 2.2, TIL, MT.tile);
+            [5.75, 6.55, 7.35].forEach(function (X) { putM(MD.shower(), XS(m, X), 8.83, Y0, yaw('-Y')); });
+            [6.4, 7.6].forEach(function (Yp) { putM(MD.shower(), EW + ew * 0.01, Yp, Y0, yawS(m, '+X')); });
+            pbS(m, 5.4, 7.6, 7.0, 7.1, Y0 + 0.012, Y0 + 0.016, hex('#5b6066'), MT.steel); lamp(XS(m, 6.5) - 0.3, XS(m, 6.5) + 0.3, 6.75, 7.35);
+            // the passage and the toilet: the pan on the far wall, a urinal and the basin with its mirror on the side wall, a hand dryer
+            lamp(XS(m, 8.6) - 0.25, XS(m, 8.6) + 0.25, 6.8, 7.3);
+            putM(MD.wcPan(), XS(m, 9.9), 5.43, Y0, yaw('+Y')); solidAt(XS(m, 9.9), 5.5, 0.4, 0.6, 0.45);
+            var SW = m ? XM - 10.525 : 10.525, sw = m ? 1 : -1;
+            pb(Math.min(SW, SW + sw * 0.3), Math.max(SW, SW + sw * 0.3), 6.25, 6.65, Y0 + 0.5, Y0 + 1.15, hex('#f4f4f1'), MT.paint, 7);   // (the urinal)
+            putM(MD.basin(), SW + sw * 0.22, 7.6, Y0 + 0.8, yawS(m, '-X')); pb(Math.min(SW, SW + sw * 0.01), Math.max(SW, SW + sw * 0.01), 7.35, 7.85, Y0 + 1.1, Y0 + 1.7, hex('#c3ccd2'), MT.mirror);
+            pb(Math.min(SW, SW + sw * 0.12), Math.max(SW, SW + sw * 0.12), 8.2, 8.45, Y0 + 1.15, Y0 + 1.5, hex('#d9dcdf'), MT.plastic);
+            lamp(XS(m, 9.9) - 0.25, XS(m, 9.9) + 0.25, 6.8, 7.3);
+          });
+
+          // ---- the staff and referees' changing room: a bench with its hooks, lockers, a mirror, the match kit - the touch flags, a
+          //  whistle on a clipboard, a kit bag; its own shower room: the shower behind a glass screen, the WC, a basin ----
+          pb(10.675, 13.3, 3.26, 8.84, Y0, Y0 + 0.012, hex('#6b7785'), MT.safety); pb(10.675, 13.3, 0.3, 3.14, Y0, Y0 + 0.012, hex('#c4ced2'), MT.tile);
+          var rb = at(10.885, 5.4); MD.place(B, hex, MT, MD.changingBench(3.0), rb[0], Y0, rb[1], yaw('+X')); solidAt(10.98, 5.4, 0.45, 3.0, 0.5);
+          pb(12.875, 13.3, 4.2, 6.2, Y0, Y0 + 1.85, hex('#7d8892'), MT.metal, 7);   // (four lockers)
+          for (var lk = 0; lk < 4; lk++) { pb(12.865, 12.875, 4.25 + lk * 0.5, 4.65 + lk * 0.5, Y0 + 0.1, Y0 + 1.8, hex('#8b96a0'), MT.metal); pb(12.86, 12.865, 4.3 + lk * 0.5, 4.4 + lk * 0.5, Y0 + 1.6, Y0 + 1.68, hex('#3b4047'), MT.metal); }
+          pb(13.285, 13.3, 6.4, 7.2, Y0 + 1.1, Y0 + 1.8, hex('#c3ccd2'), MT.mirror);
+          pb(12.72, 13.3, 7.4, 8.6, Y0 + 0.74, Y0 + 0.78, hex('#a77b52'), MT.wood, 7); pb(12.77, 12.82, 7.45, 8.55, Y0, Y0 + 0.74, hex('#3a3f44'), MT.metal);
+          if (BC.PROPSYS) { var cq = at(13.0, 7.9); BC.PROPSYS.put('clipboard', cq[0], Y0 + 0.78, cq[1], yaw('-X'), 1); }
+          [[10.85, '#e8d22a'], [10.97, '#c8202f']].forEach(function (f) { var q = at(f[0], 8.65); B.add(P.cyl(8, 1, 1, true), M4.trs(q[0], Y0 + 0.75, q[1], 0, 0.025, 1.5, 0.025, 0.12), hex('#2a2c30'), MT.metal);
+            pb(f[0] - 0.02, f[0] + 0.02, 8.36, 8.62, Y0 + 1.2, Y0 + 1.48, hex(f[1]), MT.fabric || MT.paint); });   // (the touch flags, leaning in the corner)
+          pb(10.75, 11.4, 7.3, 7.65, Y0, Y0 + 0.32, hex('#1b1c1e'), MT.fabric || MT.paint, 7);   // (the kit bag)
+          lamp(11.8, 12.4, 4.6, 5.2); lamp(11.8, 12.4, 7.0, 7.6); lamp(11.8, 12.4, 1.4, 2.0);
+          putM(MD.shower(), 13.29, 1.0, Y0, yaw('-X')); pb(12.4, 13.29, 1.75, 1.77, Y0 + 0.05, Y0 + 2.0, hex('#cfe0e6', 0.0), MT.glass, 2);
+          putM(MD.wcPan(), 11.3, 0.47, Y0, yaw('+Y')); solidAt(11.3, 0.55, 0.4, 0.6, 0.45);
+          putM(MD.basin(), 10.895, 2.4, Y0 + 0.8, yaw('+X')); pb(10.675, 10.685, 2.15, 2.65, Y0 + 1.1, Y0 + 1.7, hex('#c3ccd2'), MT.mirror);
+
+          // ---- the office and kitchen: the kitchen along the lobby wall - the fridge, the sink, the urn by the hatch, cupboards over;
+          //  the coaches' desk at the window to the pitch, the filing cabinet, the team sheet on the whiteboard, a table for meetings ----
+          putM(MD.fridge(), 0.7, 5.68, Y0, yaw('-Y')); solidAt(0.7, 5.68, 0.7, 0.8, 1.95);
+          pb(1.1, 3.8, 5.48, 6.08, Y0, Y0 + 0.88, hex('#e9e4da'), MT.paint, 7); pb(1.08, 3.82, 5.45, 6.08, Y0 + 0.88, Y0 + 0.92, hex('#4a4e53'), MT.tile);
+          putM(MD.kitchenSink(), 1.65, 5.78, Y0 + 0.92, yaw('-Y'));
+          if (BC.PROPSYS) { var kq = at(1.2, 5.85); BC.PROPSYS.put('kettle', kq[0], Y0 + 0.92, kq[1], yaw('-Y'), 1); }
+          var uq = at(3.3, 5.8); B.add(P.cyl(16, 1, 1, true), M4.trs(uq[0], Y0 + 1.15, uq[1], 0, 0.32, 0.46, 0.32), STEEL, MT.steel); B.add(P.cyl(16, 1, 1, true), M4.trs(uq[0], Y0 + 1.4, uq[1], 0, 0.22, 0.05, 0.22), hex('#2a2c30'), MT.plastic);   // (the urn)
+          for (var mu = 0; mu < 6; mu++) { var mq = at(2.65 + (mu % 3) * 0.12, 5.6 + Math.floor(mu / 3) * 0.14); B.add(P.cyl(10, 1, 1, true), M4.trs(mq[0], Y0 + 0.97, mq[1], 0, 0.08, 0.1, 0.08), [hex('#f2efe6'), hex('#13294b'), hex('#c8202f')][mu % 3], MT.paint); }
+          pb(2.05, 2.5, 5.6, 6.05, Y0 + 0.92, Y0 + 1.2, hex('#d9dbdc'), MT.plastic);   // (the microwave)
+          pb(1.1, 2.2, 5.75, 6.08, Y0 + 1.45, Y0 + 2.1, hex('#e9e4da'), MT.paint); pb(1.15, 1.65, 5.745, 5.75, Y0 + 1.5, Y0 + 2.05, hex('#f4f1ea'), MT.paint); pb(1.65, 2.15, 5.745, 5.75, Y0 + 1.5, Y0 + 2.05, hex('#f4f1ea'), MT.paint);
+          putM(MD.execDesk(1.6, 0.8), 2.6, 0.95, Y0, yaw('-Y')); solidAt(2.6, 0.95, 1.6, 0.8, 0.76);
+          putM(MD.flatMon(), 2.6, 0.75, Y0 + 0.74, yaw('+Y')); var sq = at(2.6, 1.75); B.add(MD.execSeat(), M4.trs(sq[0], Y0, sq[1], yaw('-Y'), 1, 1, 1), hex('#1b1c1f'), MT.fabric || MT.paint); B.add(MD.officeFrame(), M4.trs(sq[0], Y0, sq[1], yaw('-Y'), 1, 1, 1), hex('#2a2c30'), MT.steel);
+          putM(MD.filing(3), 4.6, 0.75, Y0, yaw('-X')); solidAt(4.6, 0.75, 0.62, 0.47, 1.05);
+          pb(4.91, 4.925, 1.6, 3.4, Y0 + 0.95, Y0 + 1.95, hex('#f8f8f6'), MT.paint);   // (the team sheet: fifteen names and the bench, in two columns)
+          for (var tn = 0; tn < 8; tn++) { pb(4.905, 4.91, 1.75, 2.35 - (tn % 3) * 0.08, Y0 + 1.8 - tn * 0.1, Y0 + 1.82 - tn * 0.1, hex('#2d5f9a'), MT.paint); pb(4.905, 4.91, 2.6, 3.2 - (tn % 2) * 0.1, Y0 + 1.8 - tn * 0.1, Y0 + 1.82 - tn * 0.1, hex(tn < 7 ? '#2d5f9a' : '#c8202f'), MT.paint); }
+          pb(4.9, 4.925, 4.0, 4.4, Y0 + 1.35, Y0 + 1.7, hex('#2e8b57'), MT.paint); pb(4.895, 4.9, 4.15, 4.25, Y0 + 1.42, Y0 + 1.63, hex('#f4f4f0'), MT.paint); pb(4.895, 4.9, 4.08, 4.32, Y0 + 1.48, Y0 + 1.57, hex('#f4f4f0'), MT.paint);   // (the first-aid box)
+          pb(1.4, 2.9, 2.7, 3.6, Y0 + 0.72, Y0 + 0.76, hex('#a77b52'), MT.wood, 7); [[1.5, 2.8], [2.8, 2.8], [1.5, 3.5], [2.8, 3.5]].forEach(function (l) { pb(l[0] - 0.03, l[0] + 0.03, l[1] - 0.03, l[1] + 0.03, Y0, Y0 + 0.72, hex('#3a3f44'), MT.metal); });
+          [[2.15, 2.3, '+Y'], [2.15, 4.0, '-Y'], [1.0, 3.15, '+X'], [3.3, 3.15, '-X']].forEach(function (c) {   // (four chairs round it)
+            var o = c[2] === '+Y' ? [0, -0.2] : c[2] === '-Y' ? [0, 0.2] : c[2] === '+X' ? [-0.2, 0] : [0.2, 0];
+            pb(c[0] - 0.22, c[0] + 0.22, c[1] - 0.22, c[1] + 0.22, Y0 + 0.44, Y0 + 0.48, NAV, MT.plastic, 7); pb(c[0] + o[0] - (o[0] ? 0.02 : 0.22), c[0] + o[0] + (o[0] ? 0.02 : 0.22), c[1] + o[1] - (o[1] ? 0.02 : 0.22), c[1] + o[1] + (o[1] ? 0.02 : 0.22), Y0 + 0.48, Y0 + 0.9, NAV, MT.plastic);
+            pb(c[0] - 0.02, c[0] + 0.02, c[1] - 0.02, c[1] + 0.02, Y0, Y0 + 0.44, hex('#3a3f44'), MT.metal); });
+          [[1.6, 1.6], [3.6, 1.6], [1.6, 4.3], [3.6, 4.3]].forEach(function (l) { lamp(l[0] - 0.3, l[0] + 0.3, l[1] - 0.3, l[1] + 0.3); });
+
+          // ---- the lobby and the corridor: the trophy cabinet, the honours board, the hatch's counter, the extinguisher and the
+          //  defibrillator by the door, the mat; the fire exit's sign ----
+          pb(4.45, 4.925, 6.5, 8.5, Y0, Y0 + 0.8, hex('#3b2416'), MT.wood, 7); pb(4.47, 4.925, 6.5, 8.5, Y0 + 2.0, Y0 + 2.08, hex('#3b2416'), MT.wood);
+          [6.5, 8.46].forEach(function (Yp) { pb(4.45, 4.925, Yp, Yp + 0.04, Y0 + 0.8, Y0 + 2.0, hex('#3b2416'), MT.wood); });   // (an open display: its ends, a shelf)
+          pb(4.5, 4.925, 6.54, 8.46, Y0 + 1.37, Y0 + 1.41, hex('#3b2416'), MT.wood); pb(4.9, 4.92, 6.54, 8.46, Y0 + 0.8, Y0 + 2.0, NAV, MT.fabric || MT.paint);
+          [[6.8, 0.8, 0.3], [7.25, 0.8, 0.42], [7.75, 0.8, 0.26], [8.2, 0.8, 0.34], [6.95, 1.41, 0.24], [7.5, 1.41, 0.36], [8.05, 1.41, 0.22]].forEach(function (t) {   // (the cups and shields)
+            var q = at(4.72, t[0]); B.add(P.cyl(12, 1, 1, true), M4.trs(q[0], Y0 + t[1] + 0.04, q[1], 0, 0.14, 0.08, 0.14), hex('#2a2016'), MT.wood);
+            B.add(P.cyl(12, 0.6, 1, true), M4.trs(q[0], Y0 + t[1] + 0.08 + t[2] / 2, q[1], 0, 0.12, t[2], 0.12), hex('#d9b24a'), MT.gloss || MT.metal); });
+          pb(2.12, 2.14, 6.5, 8.0, Y0 + 1.0, Y0 + 2.0, hex('#3b2416'), MT.wood);   // the honours board: its gilt lines
+          for (var hl = 0; hl < 7; hl++) pb(2.14, 2.145, 6.65, 7.85 - (hl % 2) * 0.2, Y0 + 1.8 - hl * 0.11, Y0 + 1.83 - hl * 0.11, hex('#dcb85e', 0.2), MT.paint);
+          pb(2.3, 3.6, 6.2, 6.42, Y0 + 0.93, Y0 + 0.97, hex('#a77b52'), MT.wood); pb(2.25, 3.65, 6.2, 6.3, Y0 + 1.95, Y0 + 2.12, ALU, MT.metal);   // (the hatch's counter; its shutter rolled up in its box)
+          var xq = at(4.65, 10.1); B.add(P.cyl(12, 1, 1, true), M4.trs(xq[0], Y0 + 0.75, xq[1], 0, 0.15, 0.55, 0.15), hex('#c8202f'), MT.gloss || MT.paint);
+          pb(4.0, 4.4, 10.16, 10.2, Y0 + 1.1, Y0 + 1.55, hex('#2e8b57'), MT.paint); pb(4.1, 4.3, 10.155, 10.16, Y0 + 1.3, Y0 + 1.45, hex('#f4f4f0'), MT.paint);
+          pb(2.15, 3.2, 8.2, 9.4, Y0 + 0.012, Y0 + 0.02, hex('#2b2d30'), MT.carpet);
+          lamp(3.2, 3.8, 7.0, 7.6); lamp(3.2, 3.8, 9.0, 9.6);
+          [7.0, 10.0, 13.0, 16.0].forEach(function (X) { lamp(X - 0.3, X + 0.3, 9.3, 9.9); });
+          pb(L - 0.32, L - 0.3, 9.3, 9.9, Y0 + 2.2, Y0 + 2.42, hex('#2e8b57', 0.8), MT.plastic);   // (the green running man over the fire exit)
+          pb(L - 0.335, L - 0.32, 9.45, 9.75, Y0 + 2.24, Y0 + 2.38, hex('#f4f4f0', 0.6), MT.plastic);
+
+          // the doors, for js/play.js: the four outside doors (shut till the Rugby Pitches are cleared), and the doors inside - the
+          //  office's and the staff room's locked (staff only)
+          BC.PAVILION = { y: Y0, x: S.x, z: S.z, a: a,
+            doors: [{ at: at(2.06, 8.8), len: 1.0, a: a, glass: true }, { at: at(7.9, 0.15), len: 1.0, a: a - Math.PI / 2 }, { at: at(XM - 7.9, 0.15), len: 1.0, a: a - Math.PI / 2 },
+              { at: at(L - 0.15, 9.6), len: 0.9, a: a }],
+            inner: [{ at: at(4.35, 6.14), len: 0.9, a: a - Math.PI / 2, locked: true }, { at: at(11.85, 8.9), len: 0.9, a: a - Math.PI / 2, locked: true },
+              { at: at(12.8, 3.2), len: 0.8, a: a - Math.PI / 2 },
+              { at: at(8.6, 8.9), len: 0.9, a: a - Math.PI / 2 }, { at: at(8.6, 5.2), len: 0.9, a: a - Math.PI / 2 }, { at: at(9.2, 8.15), len: 0.9, a: a },
+              { at: at(XM - 8.6, 8.9), len: 0.9, a: a - Math.PI / 2 }, { at: at(XM - 8.6, 5.2), len: 0.9, a: a - Math.PI / 2 }, { at: at(XM - 9.2, 8.15), len: 0.9, a: a }] };
+        })();
         // the Eisenhower Playing Fields board at the lay-by (the commemorative panel: posts, a dark board under a gold title band)
         var bx0 = -3.6, bz0 = -4.5;
         [-0.95, 0.95].forEach(function (o) { box(F, a, bx0, bz0 + o, 0.12, 0.12, y0, y0 + 2.2, hex('#3a3a3a'), MT.metal, 1); });

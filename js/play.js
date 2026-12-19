@@ -4,7 +4,7 @@
    Choose a level (KS3, Year 11, Year 12, AS Level) and every question, assignment and trial comes from that course (js/learn.js).
    Teachers (robots, as in Byte City; by title and surname) stand at the front of their classrooms and talk about how their
    subject links to Digital Technology; glitch bots roam the corridors and grounds; data shards are scattered about; three
-   Firewall Trials wait at the Boat Club, the Portora Gates and the rugby pavilion; and THE GLITCH waits on top of Portora
+   Firewall Trials wait at the Boat Club, the Portora Gates and the rugby clubhouse; and THE GLITCH waits on top of Portora
    Castle, reached up scaffolding. The drone turns all of it off: a tour of the building as a quadcopter, nothing else. */
 (function (BC) {
   'use strict';
@@ -269,7 +269,7 @@
     'Mr Butler’s room is the place to start if you’re stuck.', 'I’m revising for the test - binary, then networks, then databases.',
     'Did you know every door in this building is on the network?', 'The view of the lough from upstairs is the best in the school.',
     'Strong passwords: long, random, and never the same twice.', 'I always lose my way between the science labs and the dining room.',
-    'Our teacher says the Firewall Trials are out at the Boat Club, the Gates and the rugby pavilion.', 'Back up your work. Then back up the back-up.',
+    'Our teacher says the Firewall Trials are out at the Boat Club, the Gates and the rugby clubhouse.', 'Back up your work. Then back up the back-up.',
     // (v206: dry humour, IT flavoured)
     'My password is the name of my first pet plus 123. The pet was called Password.', 'I lost my coursework. Well. The computer lost it. I just didn’t save it.',
     'Someone set the printer’s name to “Printer Not Found”. Respect.', 'I emailed my homework to myself so it’d be safe. That was in September.',
@@ -568,7 +568,7 @@
   }
   function jobOf(b) { var o = botTarget(b); return !o ? 'Corrupted by THE GLITCH' : b.tgt.kind === 'relay' ? 'jamming the ' + o.name + ' data relay' : 'corrupting the ' + o.name + ' cabinet'; }
   function placeRelays() {   // data relays: once found, fast travel between them from the journal
-    [['court', 'Visitor entrance', -33.5, -1.5], ['boat', 'Boat Club', 141.15, 51.74], ['gates', 'Main Gates', -33.15, 187.43], ['field', 'Main sports field', 66, -205], ['rugby', 'Rugby pavilion', -55.39, -484.22], ['castle', 'Portora Castle', 0, 0]].forEach(function (r) {
+    [['court', 'Visitor entrance', -33.5, -1.5], ['boat', 'Boat Club', 141.15, 51.74], ['gates', 'Main Gates', -33.15, 187.43], ['field', 'Main sports field', 66, -205], ['rugby', 'Rugby clubhouse', -55.39, -484.22], ['castle', 'Portora Castle', 0, 0]].forEach(function (r) {
       var x = r[2], z = r[3]; if (r[0] === 'castle') { var S = BC.ESTATE_SITES && BC.ESTATE_SITES.castle; if (!S) return; x = S.x - 4; z = S.z + 17; }
       RELAYS.push({ id: r[0], name: r[1], x: x, z: z, y: floorAt(x, z, W.groundAt(x, z) + 2) });
     });
@@ -617,7 +617,7 @@
     TRIALS.push(
       { id: 'boat', name: 'The Boat Club', x: 136.06, z: 57.68, hint: 'Go down to the Enniskillen Royal Boat Club on the river bank below the school.' },
       { id: 'gates', name: 'The Main Gates', x: -28.75, z: 194.51, hint: 'Walk down the drive to the main gates.' },
-      { id: 'rugby', name: 'The Rugby Pavilion', x: -52.09, z: -491.55, hint: 'Head up Castle Lane to the rugby pavilion by the pitches.' }
+      { id: 'rugby', name: 'The Rugby Clubhouse', x: -52.09, z: -491.55, hint: 'Head up Castle Lane to the rugby clubhouse by the pitches.' }
     );
     TRIALS.forEach(function (t) { t.y = W.groundAt(t.x, t.z); });
   }
@@ -784,15 +784,15 @@
         .replace(/Bell Tower Scaffold/g, 'Castle Scaffold').replace(/bell tower/gi, 'foyer screen');
       else if (typeof v === 'object') fixBellTower(v, seen); }); })(S, []);
   // (in the replica the finale starts out on the estate: before the castle, break THE GLITCH's firewall at its three outposts - the
-  //  Boat Club on the river, the rugby pavilion by the pitches and the Portora Gates - so the grounds are part of the main story)
+  //  Boat Club on the river, the rugby clubhouse by the pitches and the Portora Gates - so the grounds are part of the main story)
   if (S.Q && S.Q.f_climb && !S.Q.f_trials) {
     S.Q.f_trials = { id: 'f_trials', title: 'Break the Firewall', ch: 7, main: true, spec: 'Finale · Firewall Trials', after: S.Q.f_climb.after,
       steps: [{ kind: 'talk', npc: 'mrb', hint: 'Talk to Mr Butler about THE GLITCH’s firewall.', say: [
           ['mrb', 'Cadet - THE GLITCH has walled itself up in Portora Castle behind a firewall, and it’s anchored at three outposts round the estate.'],
-          ['mrb', 'One at the Boat Club down on the river, one at the rugby pavilion beside the pitches, and one at the main gates on Lough Shore Road.'],
+          ['mrb', 'One at the Boat Club down on the river, one at the rugby clubhouse beside the pitches, and one at the main gates on Lough Shore Road.'],
           ['pix', 'Each one is a Firewall Trial: five questions, get four right and that part of the firewall comes down. I’ll mark them for you!'],
           ['mrb', 'Open the map (M) and look at the Grounds tab if you get lost. Off you go - and mind the malware in the grounds.']] },
-        { kind: 'trials', n: 3, hint: 'Pass the three Firewall Trials: the Boat Club, the rugby pavilion and the main gates.' }],
+        { kind: 'trials', n: 3, hint: 'Pass the three Firewall Trials: the Boat Club, the rugby clubhouse and the main gates.' }],
       reward: { bits: 80, xp: 120 } };
     S.Q.f_climb.after = 'f_trials';
   }
@@ -1169,7 +1169,7 @@
       bank: rp('General Office', 0, 'in the General Office (reception)'), sports: (function () { var d = roomsNamed('Dining Room', 0)[0], room = d && BC.roomAt ? BC.roomAt(d[0], 0, d[1]) : null, p = d ? spotNear(-51.5, -91.7, 0, -51.5, -91.7, room, 3, 0.4) : null; return p ? { p: take(p), label: 'by the Dining Room’s glass wall over the Sports Hall' } : null; })(),
       servers: (function () { var k = RACKS.filter(function (q) { return Math.abs(q.y) < 1; })[1] || RACKS[0]; if (!k) return null; return { p: [k.front[0], k.front[1], k.front[2]], label: 'at the server cabinets in the ICT Hub (' + storey(k.y) + ')' }; })(),
       lab: rp('ICT Classroom', 4.15, 'in the ICT Classroom on Level 01'), library: rp('Sixth Form Annex', 4.15, 'in the Sixth Form Annex (the study library)'),
-      solarfarm: { p: [-12, W.groundAt(-12, 38) + 0.1, 38], label: 'on the lawn in front of the school' }, pitches: { p: [-70.83, W.groundAt(-70.83, -472.91) + 0.1, -472.91], label: 'by the rugby pitches, beside the pavilion on Castle Lane' },
+      solarfarm: { p: [-12, W.groundAt(-12, 38) + 0.1, 38], label: 'on the lawn in front of the school' }, pitches: { p: [-70.83, W.groundAt(-70.83, -472.91) + 0.1, -472.91], label: 'by the rugby pitches, beside the clubhouse on Castle Lane' },
       gate: { p: [-30.06, W.groundAt(-30.06, 181.47) + 0.1, 181.47], label: 'at the main gates, at the end of the drive' },
       towerTop: CS && BOSS ? { p: [BOSS.x - 3, BOSS.y, BOSS.z], label: 'the top of Portora Castle' } : null };
     Object.keys(sp).forEach(function (k) { if (sp[k]) { SPOT[k] = sp[k].p; SPOTNAME[k] = sp[k].label; } });
@@ -1243,7 +1243,7 @@
       ['wilde', '📜 Old Portora plaque', '@castle', 0, null, null, ['“Oscar Wilde (1854–1900) and Samuel Beckett (1906–1989) were both pupils at Portora Royal School.”', 'Wilde once wrote: “I can resist everything except temptation.” The Glitch says the same about unpatched software.']],
       ['medallion', '🏉 The Medallion XV’s kit', '@medallion', 0, null, null, ['The Medallion XV’s kit bag, a ball and a line of cones, left by the near pitch after training. Written on the bag: “Hands up, call it early, pass it flat!”', 'The Medallion Shield is the biggest schools’ rugby cup for under-16s in Ulster - and it has been played for since 1910.']],
       ['rowers', '🚣 The crew’s outing', '@rowers', 0, null, null, ['A crew from the boat club carries their eight down to the pontoon - eight rowers and a cox, the boat upside down on their shoulders.', '“Hands on! Up to shoulders - ready - lift!” The river below Portora is where the school has rowed for well over a century.']],
-      ['goldball', '🏆 Golden rugby ball', '@rugby', 0, null, null, ['A golden rugby ball, left by the rugby pavilion. Nobody knows how it got here.', 'Engraved on it: “ERGS 1st XV - still undefeated (against robots)”.']],
+      ['goldball', '🏆 Golden rugby ball', '@rugby', 0, null, null, ['A golden rugby ball, left by the rugby clubhouse. Nobody knows how it got here.', 'Engraved on it: “ERGS 1st XV - still undefeated (against robots)”.']],
       ['duck', '🦆 The debugging duck', 'ICT Classroom', 4.15, null, null, ['A rubber duck in a tiny hi-vis vest. A label says: “Explain your code to me. Line. By. Line.”', 'Rubber-duck debugging is real: saying what each line does out loud finds the bug most of the time. The rest of the time the duck just judges you.']],
       ['biscuits', '🍪 The secret biscuit tin', 'Staff Room', 4.15, null, null, ['A biscuit tin hidden behind the kettle, labelled “PE DEPARTMENT RECEIPTS”. It contains three chocolate digestives.', 'There were forty on Monday. Nobody will say what happened. Encrypt your biscuits.']],
       ['printer', '🖨️ The Reprographics printer', 'Reprographics', 0, null, null, ['A sticky note on the printer: “PC LOAD LETTER”. Underneath, in three different pens: “what does that MEAN”.', 'Printers are output devices. This one mostly outputs error messages.']],
@@ -1379,6 +1379,7 @@
     if (W.inFoot && W.inFoot(x, z)) return false;
     var wd = W.waterDist ? W.waterDist(x, z) : 99; if (wd < (o.wmin != null ? o.wmin : 2.5) || (o.wmax != null && wd > o.wmax)) return false;
     var g = W.groundAt(x, z); if (Math.abs(W.groundAt(x + 0.8, z) - g) > 0.5 || Math.abs(W.groundAt(x, z + 0.8) - g) > 0.5 || Math.abs(W.groundAt(x - 0.8, z) - g) > 0.5) return false;
+    if (RP.nearAll(x, z, 1.2).some(function (c) { var l0 = W.cols.local(c, x, z); return c.kind === 4 && c.y0 > g + 1.8 && c.y0 < g + 4.5 && Math.abs(l0[0]) < c.hw && Math.abs(l0[1]) < c.hd; })) return false;   // (v422: never indoors - under a ceiling or a roof out in the grounds)
     if (RP.nearAll(x, z, 1.2).some(function (c) { if ((c.kind === 3 || c.kind === 4) && c.y1 < g + 0.35) return false; var l = W.cols.local(c, x, z); return Math.abs(l[0]) < c.hw + (o.pad || 0.9) && Math.abs(l[1]) < c.hd + (o.pad || 0.9) && c.y1 > g + 0.12 && c.y0 < g + 2.2; })) return false;
     return true; }
   function groundSpot(x0, z0, R, o, r) { o = o || {}; r = r || rng(Math.round(Math.abs(x0 * 131 + z0 * 71)) + 7);
@@ -1398,13 +1399,13 @@
     var info = function (id) { return (S.NPCS || []).filter(function (x) { return x.id === id; })[0]; };
     function put(id, x0, z0, R, where, o) { var d = info(id); if (!d) return; var p = groundSpot(x0, z0, R, o || {}); if (!p) return; take(p);
       NPCS.push({ id: id, kind: 'story', name: d.name, role: d.role, look: d.look || {}, idle: d.idle || [], duck: !!d.duck, vis: d.vis || null, x: p[0], y: p[1], z: p[2], ry: 0, ry0: Math.atan2(-p[0], -p[2]), seed: Math.random() * 10, room: where, inside: false, grounds: true }); }
-    put('gr8', -22, 24, 14, 'grounds, on the front lawns'); put('scrum', -68, -466, 12, 'grounds by the rugby pavilion'); put('cox', 128, 47, 14, 'Boat Club yard');
+    put('gr8', -22, 24, 14, 'grounds, on the front lawns'); put('scrum', -68, -466, 12, 'grounds by the rugby clubhouse'); put('cox', 128, 47, 14, 'Boat Club yard');
     put('quack', 122, 98, 30, 'reeds on the lough shore, north of the Boat Club', { wmin: 0.8, wmax: 4.5, pad: 0.6 }); put('proxy', -37, 171, 12, 'grounds by the main gates');
     (S.PLACES || []).forEach(function (pl) { put(pl[0], pl[1], pl[2], pl[3], pl[4], pl[5]); });   // (v272: the story's newer characters - js/chronicle.js)
     // the jobs' things, out in the grounds (the same places every time)
     scatter('mowers', 6, -10, 50, 26, { sep: 7 }, 1201); scatter('balls', 6, -98, -452, 46, { sep: 9 }, 1303); scatter('oars', 6, 134, 58, 55, { wmin: 0.6, wmax: 5, pad: 0.6, sep: 8 }, 1409); scatter('ducks', 6, 118, 40, 70, { wmin: 0.5, wmax: 4, pad: 0.5, sep: 9 }, 1511);
     // the four dead drops
-    var dd = { drop_boat: [149, 70, 16, { wmin: 0.6, wmax: 4, pad: 0.5 }, 'under the slipway by the Boat Club'], drop_pav: [-52, -480, 12, {}, 'behind the rugby pavilion'], drop_field: [40, -186, 18, {}, 'by the hedge at the Eisenhower Fields'] };
+    var dd = { drop_boat: [149, 70, 16, { wmin: 0.6, wmax: 4, pad: 0.5 }, 'under the slipway by the Boat Club'], drop_pav: [-52, -480, 12, {}, 'behind the rugby clubhouse'], drop_field: [40, -186, 18, {}, 'by the hedge at the Eisenhower Fields'] };
     if (CASTLE) dd.drop_castle = [CASTLE.x - 14, CASTLE.z + 9, 12, { pad: 0.4 }, 'in the castle wall at Portora Castle'];
     Object.keys(dd).forEach(function (k) { var e = dd[k], p = groundSpot(e[0], e[1], e[2], e[3]) || groundSpot(e[0], e[1], e[2] * 2, { pad: 0.3, wmin: 0.3 }) || groundSpot(e[0], e[1], e[2] * 3, { pad: 0.2, wmin: 0 }); if (p) { SPOT[k] = p; SPOTNAME[k] = e[4]; } });
     // Scrum-E's Pitch Sprint: ten hoops weaving round the far pitch (try line to try line), its own frame turned with the pitch
@@ -2409,22 +2410,24 @@
   function clubOpen() { return zoneSecured('Boat Club Shore'); }
   function clubFrame(H) { var c = Math.cos(H.a), sn = Math.sin(H.a); return function (lx, lz) { return [H.x + lx * c + lz * sn, H.z - lx * sn + lz * c]; }; }
   // (v307) the buildings out in the grounds shut while their area is held: the Boat Club (its clubhouse doors and the boat shed's
-  //  roller door) till the Boat Club Shore is cleared, the rugby pavilion's doors till the Rugby Pitches are
+  //  roller door) till the Boat Club Shore is cleared, the rugby clubhouse's doors till the Rugby Pitches are
   function clubSetup() { if (CLUB.made) return; var H = BC.BOAT_CLUBHOUSE; if (!H || !W.doors || !W.doors.list || !W.cols) return; CLUB.made = true;
     function lockDoors(list, y, area) { list.forEach(function (q) { var d = { x: q.at[0], z: q.at[1], y: y, a: q.a, len: q.len, t: 0, locked: true, club: true, glass: !!q.glass }; W.doors.list.push(d); area.doors.push(d);
       var c = W.cols.add(d.x, d.z, d.len / 2 + 0.05, 0.1, d.a, d.y - 0.1, d.y + 2.3, 1); c.game = true; area.cols.push(c); }); }
     var A1 = { zone: 'Boat Club Shore', what: 'The Boat Club', doors: [], cols: [], open: null }; lockDoors(H.doors, H.y + 0.1, A1); CLUB.areas.push(A1); CLUB.doors = A1.doors;
     // (v420) the clubhouse's own doors inside, as its plans draw them: they open as you come to them, but the staff room's, the stores'
     //  and the plant room's stay locked, the store's shut (staff only; a store can be searched, as the school's are)
-    (H.inner || []).forEach(function (q) { var d = { x: q.at[0], z: q.at[1], y: H.y + 0.1, a: q.a, len: q.len, t: 0, pair: !!q.pair, club: true };
+    function innerDoors(list, y) { (list || []).forEach(function (q) { var d = { x: q.at[0], z: q.at[1], y: y, a: q.a, len: q.len, t: 0, pair: !!q.pair, club: true };
       if (q.store) d.store = { name: q.store }; if (q.locked) d.locked = true; W.doors.list.push(d);   // (a store's door: shut, searchable; the staff room's and the plant's: locked)
-      if (q.store || q.locked) W.cols.add(d.x, d.z, d.len / 2 + 0.05, 0.1, d.a, d.y - 0.1, d.y + 2.3, 1); });
+      if (q.store || q.locked) W.cols.add(d.x, d.z, d.len / 2 + 0.05, 0.1, d.a, d.y - 0.1, d.y + 2.3, 1); }); }
+    innerDoors(H.inner, H.y + 0.1);
     // the roller doors down while the shore is held: the boat shed's open end (3.5 m), the launch house's in its river gable (2.4 m)
     CLUB.shuts = []; A1.shuts = CLUB.shuts;
     function shutter(x, z, y, ang, w, h) { var c = W.cols.add(x, z, w / 2, 0.1, ang, y - 0.2, y + h, 1); c.game = true; A1.cols.push(c); CLUB.shuts.push({ x: x, z: z, y: y, a: ang, w: w, h: h }); }
     var S = BC.BOAT_SHED; if (S) { var Fs = clubFrame(S), sc = Fs(0, -S.hl - 0.05); shutter(sc[0], sc[1], S.y, S.a, 2 * S.hw - 1.2, 3.5); }
     var LH = BC.BOAT_LAUNCH; if (LH && LH.door) shutter(LH.door.at[0], LH.door.at[1], LH.y, LH.door.a, LH.door.w, LH.door.h);
-    if (BC.PAVILION) { var A2 = { zone: 'Rugby Pitches', what: 'The rugby pavilion', doors: [], cols: [], open: null }; lockDoors(BC.PAVILION.doors, BC.PAVILION.y, A2); CLUB.areas.push(A2); } }
+    if (BC.PAVILION) { var A2 = { zone: 'Rugby Pitches', what: 'The rugby clubhouse', doors: [], cols: [], open: null }; lockDoors(BC.PAVILION.doors, BC.PAVILION.y, A2); CLUB.areas.push(A2);
+      innerDoors(BC.PAVILION.inner, BC.PAVILION.y); } }   // (v422: the new clubhouse's doors inside - the office's and the staff room's locked)
   function clubState() { clubSetup(); if (!CLUB.made) return;
     CLUB.areas.forEach(function (A) { var o = zoneSecured(A.zone);
       if (o !== A.open) { A.open = o; A.doors.forEach(function (d) { d.locked = !o; d.t = 0; }); A.cols.forEach(function (c) { c.off = o; });
