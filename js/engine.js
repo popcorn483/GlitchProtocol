@@ -1012,7 +1012,7 @@
     '  gl_FragColor = pack(gl_FragCoord.z); }'].join('\n');
   // sky: full-screen triangle
   var VSS = 'attribute vec2 aQ; varying vec2 vQ; void main(){ vQ = aQ; gl_Position = vec4(aQ, 0.9999, 1.0); }';
-  var FSS = HP + ['varying vec2 vQ; uniform mat4 uInv; uniform vec3 uCam; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uFog; uniform vec3 uZenith; uniform float uTime; uniform float uCloud; uniform float uNight;', NOISE,
+  var FSS = HP + ['varying vec2 vQ; uniform mat4 uInv; uniform vec3 uCam; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uFog; uniform vec3 uZenith; uniform float uTime; uniform float uCloud; uniform float uNight; uniform float uBow;', NOISE,
     'void main(){',
     '  vec4 w = uInv * vec4(vQ, 1.0, 1.0); vec3 d = normalize(w.xyz/w.w - uCam);',
     '  float t = clamp(d.y, 0.0, 1.0);',
@@ -1036,6 +1036,15 @@
     '    col = mix(col, vec3(0.96, 0.97, 1.0) + uSunCol * 0.06 * pow(s, 6.0), cir * 0.35);',
     '    col = mix(col, cc, c*0.85);',
     '  }',
+    // (v391) after a shower, with the sun low behind you: a rainbow - violet inside at 40 degrees from the point opposite the sun, red
+    //  outside at 42, the sky a little brighter within it; and fainter, its colours the other way round, the second bow at 51
+    '  if (uBow > 0.0 && d.y > -0.02) { float ba = acos(clamp(dot(d, -uSun), -1.0, 1.0));',
+    '    float bt = (ba - 0.698) / 0.04, bt2 = (0.925 - ba) / 0.05;',
+    '    vec3 bw = vec3(smoothstep(0.42, 0.85, bt), exp(-pow((bt - 0.52) * 3.2, 2.0)), 1.0 - smoothstep(0.08, 0.45, bt)) * smoothstep(-0.2, 0.08, bt) * (1.0 - smoothstep(0.92, 1.2, bt));',
+    '    vec3 bw2 = vec3(smoothstep(0.42, 0.85, bt2), exp(-pow((bt2 - 0.52) * 3.2, 2.0)), 1.0 - smoothstep(0.08, 0.45, bt2)) * smoothstep(-0.2, 0.08, bt2) * (1.0 - smoothstep(0.92, 1.2, bt2));',
+    '    float bf = uBow * (1.0 - uNight) * smoothstep(-0.02, 0.06, d.y) * (0.75 + 0.25 * smoothstep(0.0, 0.3, d.y));',
+    '    float bm = max(max(bw.r, bw.g), bw.b), bm2 = max(max(bw2.r, bw2.g), bw2.b), dk = smoothstep(0.75, 0.8, ba) * (1.0 - smoothstep(0.86, 0.9, ba));',   // (between the two bows, Alexander\'s band, a little darker)
+    '    col = col * (1.0 - bf * (0.2 * bm + 0.08 * bm2 + 0.07 * dk)) + (bw * 0.46 + bw2 * 0.15 + vec3(0.03) * (1.0 - smoothstep(0.6, 0.7, ba))) * bf * (0.6 + 0.4 * length(uSunCol) / 2.0); }',
     '  col = mix(col, uFog * 1.04 + uSunCol * 0.03 * pow(s, 2.0), exp(-max(d.y, 0.0) * 14.0) * 0.35);',   // (a pale band of haze along the horizon, warmer towards the sun)
     '  col = aces(col*1.05); gl_FragColor = vec4(sqrt(col), 1.0);',
     '}'].join('\n');
@@ -1188,7 +1197,7 @@
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC', 'aI', 'aJ'], ['uLPV', 'uM', 'uTime', 'uMatO', 'uInst', 'uGust']);
     // (one mesh drawn many times over - the hedgerows' and the woods' thousands of bushes: Renderer.drawInst)
     this.instX = /[?&]inst=0/.test(location.search) ? null : gl.getExtension('ANGLE_instanced_arrays');
-    this.skyP = compile(gl, VSS, FSS, ['aQ'], ['uInv', 'uCam', 'uSun', 'uSunCol', 'uFog', 'uZenith', 'uTime', 'uCloud', 'uNight']);
+    this.skyP = compile(gl, VSS, FSS, ['aQ'], ['uInv', 'uCam', 'uSun', 'uSunCol', 'uFog', 'uZenith', 'uTime', 'uCloud', 'uNight', 'uBow']);
     try {
       this.pBright = compile(gl, VSQ, FSB, ['aQ'], ['uT', 'uPx', 'uTh']);
       this.pBlur = compile(gl, VSQ, FSBL, ['aQ'], ['uT', 'uDir']);
@@ -1415,7 +1424,7 @@
     var S = this.skyP; this.use(S);
     gl.depthMask(false); gl.disable(gl.DEPTH_TEST);
     gl.uniformMatrix4fv(S.u.uInv, false, M4.inv(this.PV)); gl.uniform3fv(S.u.uCam, cam.eye); gl.uniform3fv(S.u.uSun, e.sun); gl.uniform3fv(S.u.uSunCol, e.sunCol);
-    gl.uniform3fv(S.u.uFog, lin(e.fog)); gl.uniform3fv(S.u.uZenith, lin(e.zenith)); gl.uniform1f(S.u.uTime, this.t); gl.uniform1f(S.u.uCloud, e.cloud); gl.uniform1f(S.u.uNight, e.night || 0);
+    gl.uniform3fv(S.u.uFog, lin(e.fog)); gl.uniform3fv(S.u.uZenith, lin(e.zenith)); gl.uniform1f(S.u.uTime, this.t); gl.uniform1f(S.u.uCloud, e.cloud); gl.uniform1f(S.u.uNight, e.night || 0); gl.uniform1f(S.u.uBow, e.bow || 0);
     for (var i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuf); gl.enableVertexAttribArray(S.a.aQ); gl.vertexAttribPointer(S.a.aQ, 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disableVertexAttribArray(S.a.aQ);

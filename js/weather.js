@@ -11,7 +11,7 @@
     rain: { cloud: 1.6, ovc: 0.82, rain: 1, gust: 0.7, name: 'Rain', emo: '🌧️' }, drizzle: { cloud: 1.45, ovc: 0.7, rain: 0.3, name: 'Drizzle', emo: '🌫️' },
     fog: { cloud: 1.4, ovc: 0.75, rain: 0, fog: 1, name: 'Fog', emo: '🌫️' } };
   var MODE = 'changing'; try { MODE = localStorage.getItem('mbctf-weather') || 'changing'; } catch (e) { }
-  var liveSeen = false, cur = { cloud: 0.35, ovc: 0, rain: 0, fog: 0 }, tgt = KINDS.clear, kind = 'clear', until = 0, wet = 0, R = null, RP = null, live = null, liveT = -1e9;
+  var liveSeen = false, lastRain = 0, bow = 0, bowTold = false, snapBow = false, cur = { cloud: 0.35, ovc: 0, rain: 0, fog: 0 }, tgt = KINDS.clear, kind = 'clear', until = 0, wet = 0, R = null, RP = null, live = null, liveT = -1e9;
   function pick() {   // (changing: mostly fine, sometimes grey, a shower now and then - each spell 5 to 12 minutes)
     var r = Math.random(), k = r < 0.34 ? 'clear' : r < 0.62 ? 'fair' : r < 0.78 ? 'cloudy' : r < 0.92 ? 'showers' : r < 0.97 ? 'rain' : 'drizzle';
     if (k === kind && Math.random() < 0.6) return pick(); return k; }
@@ -38,7 +38,7 @@
   function grey(c, k) { var l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [c[0] + (l * 1.02 - c[0]) * k, c[1] + (l * 1.02 - c[1]) * k, c[2] + (l * 1.06 - c[2]) * k]; }
   function indoors() { var me = RP && RP.me, W = RP && RP.W; return !!(me && W && W.inFoot && W.inFoot(me.x, me.z) && me.y < W.groundAt(me.x, me.z) + 14); }
   function update(me, dt) {
-    if (!R || !BC.gameOn || (BC.cine && BC.cine.on)) { if (R && R.env) { R.env.wet = 0; R.env.rain = 0; R.env.gust = 0; } sound(0, false); return; }   // (the films and the drone tour keep their own fine day)
+    if (!R || !BC.gameOn || (BC.cine && BC.cine.on)) { if (R && R.env) { R.env.wet = 0; R.env.rain = 0; R.env.gust = 0; R.env.bow = 0; } sound(0, false); return; }   // (the films and the drone tour keep their own fine day)
     var now = performance.now(); choose(now); var k = Math.min(1, dt * 0.05);   // (a change of weather takes about half a minute to come over)
     ['cloud', 'ovc', 'rain', 'gust'].forEach(function (q) { cur[q] = (cur[q] || 0) + ((tgt[q] || 0) - (cur[q] || 0)) * k; }); cur.fog += ((tgt.fog || 0) - cur.fog) * k;
     wet += ((cur.rain > 0.08 ? Math.min(1, 0.45 + cur.rain) : 0) - wet) * Math.min(1, dt * (cur.rain > 0.08 ? 0.04 : 0.008));   // (wet quickly once it rains; dries slowly)
@@ -48,6 +48,12 @@
       e.sky = grey(e.sky, 0.8 * o).map(function (v) { return v * (1 + 0.1 * o); }); e.zenith = grey(e.zenith, 0.9 * o).map(function (v) { return v * (1 - 0.32 * o) + 0.04 * o; });
       e.fog = grey(e.fog, 0.75 * o).map(function (v) { return v * (1 - 0.22 * o); }); e.ground = grey(e.ground, 0.35 * o); }
     sound(cur.rain, indoors());
+    // (v391) a rainbow: in the first couple of minutes after a shower, once the rain has stopped and the cloud has broken, with the sun
+    //  up but low (under 38 degrees - in a Fermanagh winter, nearly always)
+    if (cur.rain > 0.25) { lastRain = now; bowTold = false; }
+    var wantBow = e.sun && e.sun[1] > 0.04 && e.sun[1] < 0.62 && !(e.night > 0.3) && lastRain > 0 && now - lastRain < 160e3 && cur.rain < 0.1 && o < 0.4 ? 1 : 0;
+    bow = snapBow ? wantBow : bow + (wantBow - bow) * Math.min(1, dt * (wantBow ? 0.12 : 0.06)); snapBow = false; e.bow = bow;
+    if (bow > 0.45 && !bowTold) { bowTold = true; try { if (BC.game && BC.game.toast) BC.game.toast('🌈 <b>A rainbow</b><small>Turn your back to the sun</small>', 3200); } catch (er) { } }
     var ff = Math.max(o * 0.45, cur.fog * 0.85, cur.rain * 0.4); if (e.fogR && ff > 0.001) e.fogR = [e.fogR[0] * (1 - 0.55 * ff), e.fogR[1] * (1 - 0.6 * ff)];
   }
   // ---- (v387) the sound of it: a hiss of rain with the patter of drops in it, muffled to a drum on the roof indoors ----
@@ -89,6 +95,6 @@
   }
   BC.weather = { kinds: KINDS, now: function () { return { kind: kind, name: KINDS[kind].name, emo: KINDS[kind].emo, rain: cur.rain, wet: wet, mode: MODE }; },
     mode: function () { return MODE; }, setMode: function (m) { MODE = m; try { localStorage.setItem('mbctf-weather', m); } catch (e) { } until = performance.now() + 1; liveT = -1e9; },
-    set: function (k, now) { if (KINDS[k]) { kind = k; tgt = KINDS[k]; until = performance.now() + 10 * 60e3; if (now) { cur = { cloud: tgt.cloud, ovc: tgt.ovc, rain: tgt.rain, fog: tgt.fog || 0, gust: tgt.gust || 0 }; wet = tgt.rain > 0.08 ? Math.min(1, 0.45 + tgt.rain) : 0; } } } };
+    set: function (k, now) { if (KINDS[k]) { if (now && cur.rain > 0.25 && !(KINDS[k].rain > 0)) { lastRain = performance.now(); snapBow = true; } kind = k; tgt = KINDS[k]; until = performance.now() + 10 * 60e3; if (now) { cur = { cloud: tgt.cloud, ovc: tgt.ovc, rain: tgt.rain, fog: tgt.fog || 0, gust: tgt.gust || 0 }; wet = tgt.rain > 0.08 ? Math.min(1, 0.45 + tgt.rain) : 0; } } } };
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: function (rp) { RP = rp; R = rp.R; }, update: update, alpha: alpha });
 })(window.BC = window.BC || {});
