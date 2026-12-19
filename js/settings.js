@@ -16,6 +16,16 @@
   var S = load(); function load() { var o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; } o = o || {}; o.hud = o.hud || {};
     HUD.forEach(function (h) { if (o.hud[h[0]] === undefined) o.hud[h[0]] = h[2] ? 1 : 0; }); if (o.cap === undefined) o.cap = 0; if (!o.q) o.q = 'auto'; return o; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+  // (v393) sound effects - footsteps, the rain, the wind and the birds, the bell, every bleep - On, Quiet or Off: everything the game
+  //  plays goes through one gain per audio context on its way out, all but the music (which has its own switch, and M)
+  if (!S.sfx) S.sfx = 'on';
+  BC.sfxVol = function () { return S.sfx === 'off' ? 0 : S.sfx === 'quiet' ? 0.4 : 1; };
+  var BUSES = [];
+  function busFor(c) { for (var i = 0; i < BUSES.length; i++) if (BUSES[i].context === c) return BUSES[i]; if (typeof OfflineAudioContext !== 'undefined' && c instanceof OfflineAudioContext) return null;
+    var g = c.createGain(); g.gain.value = BC.sfxVol(); g.__music = true; g.connect(c.destination); BUSES.push(g); return g; }
+  function setSfx(v) { S.sfx = v; save(); BUSES.forEach(function (g) { try { g.gain.setTargetAtTime(BC.sfxVol(), g.context.currentTime, 0.05); } catch (e) { g.gain.value = BC.sfxVol(); } }); }
+  try { if (window.AudioNode && window.AudioDestinationNode && !AudioNode.prototype.__sfxBus) { var ocn = AudioNode.prototype.connect; AudioNode.prototype.__sfxBus = true;
+    AudioNode.prototype.connect = function (dst) { if (dst instanceof AudioDestinationNode && !this.__music) { var bus = busFor(dst.context); if (bus) { var a = [].slice.call(arguments); a[0] = bus; return ocn.apply(this, a); } } return ocn.apply(this, arguments); }; } } catch (e) { }
   // ---- the HUD: hidden parts by a class on the page ----
   var st = document.createElement('style');
   st.textContent = HUD.map(function (h) { return 'body.hud-no-' + h[0] + ' ' + CSS[h[0]].split(',').join(',body.hud-no-' + h[0] + ' ') + '{display:none!important}'; }).join('') +
@@ -93,7 +103,9 @@
     if (TAB === 'disp') return '<h4>Look</h4>' +
       seg('Visual style', 'How the school is drawn.', [[9, 'Realistic'], [8, 'Natural'], [2, 'Animated'], [7, 'Painterly']], look, 'look') +
       seg('Time of day', 'Follow the school day and night, or keep it daytime.', [['live', 'School day'], ['day', 'Always day']], BC.day ? BC.day.mode() : 'live', 'tod') +
-      seg('Weather', 'Changing: sun, cloud and passing showers. Live: the real weather in Enniskillen now. Fine: always dry.', [['changing', 'Changing'], ['live', 'Live'], ['clear', 'Always fine']], BC.weather ? BC.weather.mode() : 'changing', 'wx');
+      seg('Weather', 'Changing: sun, cloud and passing showers. Live: the real weather in Enniskillen now. Fine: always dry.', [['changing', 'Changing'], ['live', 'Live'], ['clear', 'Always fine']], BC.weather ? BC.weather.mode() : 'changing', 'wx') +
+      '<h4>Sound</h4>' + seg('Sound effects', 'Footsteps, the rain and the wind, the birds, the bell and the game\'s bleeps.', [['on', 'On'], ['quiet', 'Quiet'], ['off', 'Off']], S.sfx || 'on', 'sfx') +
+      seg('Music', TOUCH ? '' : 'Or press M.', [['on', 'On'], ['off', 'Off']], BC.Music && !BC.Music.on ? 'off' : 'on', 'mus');
     if (TAB === 'hud') return '<h4>Show on screen</h4>' + HUD.map(function (h) { var n = HUDN[h[0]] || [h[1], '']; return sw(n[0], n[1], 'data-hud="' + h[0] + '"', S.hud[h[0]]); }).join('');
     if (TAB === 'cred') {   // (v333) the free 3D models in the game and who made them - Creative Commons Attribution asks for each to be credited
       var seen = {}, rows = [];
@@ -125,6 +137,8 @@
       else if (fn === 'tod') { if (BC.day) BC.day.setMode(v); }
       else if (fn === 'mouse') { if (BC.setMouse) BC.setMouse(v); }
       else if (fn === 'wx') { if (BC.weather) BC.weather.setMode(v); }
+      else if (fn === 'sfx') { setSfx(v); }
+      else if (fn === 'mus') { if (BC.Music) BC.Music.on = v === 'on'; }
       else if (fn === 'look') { if (R && R.setStyle) R.setStyle(+v); try { localStorage.setItem('mbctf-look', v); } catch (e) { } }
       save(); g.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; }); });
     var fp = EL.querySelector('[data-fps]'); if (fp) fp.onchange = function (e) { S.fps = e.target.checked ? 1 : 0; FP.hidden = !S.fps; save(); };
@@ -134,7 +148,7 @@
   // (everything back as it came: no frame-rate limit, Auto quality and distance, the counter off, the usual screen, the realistic look,
   //  the school day, the chatter)
   function reset() { var R = BC.replica && BC.replica.R;
-    S.cap = 0; S.q = 'auto'; S.fps = 0; HUD.forEach(function (h) { S.hud[h[0]] = h[2] ? 1 : 0; }); save(); applyHud(); applyPerf(); FP.hidden = true;
+    S.cap = 0; S.q = 'auto'; S.fps = 0; setSfx('on'); HUD.forEach(function (h) { S.hud[h[0]] = h[2] ? 1 : 0; }); save(); applyHud(); applyPerf(); FP.hidden = true;
     if (BC.setFar) BC.setFar('auto'); if (R && R.setStyle) R.setStyle(9); try { localStorage.setItem('mbctf-look', '9'); } catch (e) { }
     if (BC.day && BC.day.setMode) BC.day.setMode('live'); if (BC.setMouse) BC.setMouse('free'); render(); }
   var busyOn = false;

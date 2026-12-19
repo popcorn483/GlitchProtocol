@@ -22,7 +22,7 @@
   function graph(mv) {   // (the master bus, the hall, the echo and the noise - for the live context, or an offline one when recording)
     master = ctx.createGain(); master.gain.value = mv;
     var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.25;
-    master.connect(comp); comp.connect(ctx.destination);
+    master.connect(comp); comp.__music = true; comp.connect(ctx.destination);   // (v393: the music is its own - not under the sound-effects setting)
     // a hall reverb: an impulse of decaying stereo noise
     verb = ctx.createConvolver(); var len = Math.floor(ctx.sampleRate * 2.8), ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (var ch = 0; ch < 2; ch++) { var d = ir.getChannelData(ch); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
