@@ -79,6 +79,7 @@
   function rawCls(x, z) { var f = fineAt(x, z); if (f >= 0) return F2O[f]; var i = Math.floor(x - GR.x0), j = Math.floor(z - GR.z0); if (i < 0 || j < 0 || i >= GR.w || j >= GR.h) return 0; return CLS[j * GR.w + i]; }
   function onLaneRoad(x, z) { for (var dx = -1.5; dx <= 1.5; dx += 1.5) for (var dz = -1.5; dz <= 1.5; dz += 1.5) if (z < -330 && inLane(x + dx, z + dz) && rawCls(x + dx, z + dz) === 3) return true; return false; }
   BC.clsAt = function (x, z) { return clsAt(x, z); };   // (v270: the site plan's surface here - js/estate.js joins steps to the paving)
+  BC.waterDist = function (x, z) { return waterDist(x, z); };   // (v411: how far to the lough or the river - js/ambience.js)
   function waterDist(x, z) {
     // (the river under Portora's sluice deck: the aerial's concrete deck had been read as a bar of land right across the Erne)
     if (x > 84 && x < 143 && z > -609 && z < -585) return -4;
