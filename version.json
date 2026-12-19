@@ -1,10 +1,11 @@
 {
- "version": "v386",
+ "version": "v387",
  "date": "2026-12-19",
  "notes": [
-  "Weather: sunny spells, fair-weather cloud, grey overcast skies and passing showers - and now and then proper Fermanagh rain",
-  "Rain falls round you out of doors (not indoors), the light goes grey and even, the haze closes in, and the tarmac and paving go dark and glossy with the sky in them and puddles in the dips",
-  "Settings › Graphics › Weather: Changing, Live (the real weather in Enniskillen right now) or Always fine; the weather shows by the clock",
-  "Faster loading: the 3D models, photo surfaces and wildlife now download while the school is being built instead of afterwards"
+  "Rain you can hear: a soft hiss with drops pattering in it outdoors, and a muffled drum on the roof when you're inside",
+  "Raindrops ring the surface of the lough and the puddles on the tarmac and paving",
+  "Wet paving goes properly dark in the rain",
+  "The wind gets up in cloudy weather and showers: the trees and the grass sway harder, in gusts",
+  "Lighter rain on phones, so it stays smooth"
  ]
 }

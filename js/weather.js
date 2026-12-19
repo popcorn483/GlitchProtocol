@@ -7,8 +7,8 @@
   'use strict';
   var KINDS = {   // cloud in the sky, overcast (the light greyed), rain
     clear: { cloud: 0.35, ovc: 0, rain: 0, name: 'Clear', emo: '☀️' }, fair: { cloud: 0.7, ovc: 0.12, rain: 0, name: 'Fair', emo: '🌤️' },
-    cloudy: { cloud: 1.15, ovc: 0.5, rain: 0, name: 'Cloudy', emo: '☁️' }, showers: { cloud: 1.25, ovc: 0.55, rain: 0.55, name: 'Showers', emo: '🌦️', gusty: 1 },
-    rain: { cloud: 1.6, ovc: 0.82, rain: 1, name: 'Rain', emo: '🌧️' }, drizzle: { cloud: 1.45, ovc: 0.7, rain: 0.3, name: 'Drizzle', emo: '🌫️' },
+    cloudy: { cloud: 1.15, ovc: 0.5, rain: 0, gust: 0.35, name: 'Cloudy', emo: '☁️' }, showers: { cloud: 1.25, ovc: 0.55, rain: 0.55, gust: 1, name: 'Showers', emo: '🌦️' },
+    rain: { cloud: 1.6, ovc: 0.82, rain: 1, gust: 0.7, name: 'Rain', emo: '🌧️' }, drizzle: { cloud: 1.45, ovc: 0.7, rain: 0.3, name: 'Drizzle', emo: '🌫️' },
     fog: { cloud: 1.4, ovc: 0.75, rain: 0, fog: 1, name: 'Fog', emo: '🌫️' } };
   var MODE = 'changing'; try { MODE = localStorage.getItem('mbctf-weather') || 'changing'; } catch (e) { }
   var cur = { cloud: 0.35, ovc: 0, rain: 0, fog: 0 }, tgt = KINDS.clear, kind = 'clear', until = 0, wet = 0, R = null, RP = null, live = null, liveT = -1e9;
@@ -31,22 +31,44 @@
   function grey(c, k) { var l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [c[0] + (l * 1.02 - c[0]) * k, c[1] + (l * 1.02 - c[1]) * k, c[2] + (l * 1.06 - c[2]) * k]; }
   function indoors() { var me = RP && RP.me, W = RP && RP.W; return !!(me && W && W.inFoot && W.inFoot(me.x, me.z) && me.y < W.groundAt(me.x, me.z) + 14); }
   function update(me, dt) {
-    if (!R || !BC.gameOn || (BC.cine && BC.cine.on)) return;   // (the films and the drone tour keep their own fine day)
+    if (!R || !BC.gameOn || (BC.cine && BC.cine.on)) { if (R && R.env) { R.env.wet = 0; R.env.rain = 0; R.env.gust = 0; } sound(0, false); return; }   // (the films and the drone tour keep their own fine day)
     var now = performance.now(); choose(now); var k = Math.min(1, dt * 0.05);   // (a change of weather takes about half a minute to come over)
-    ['cloud', 'ovc', 'rain'].forEach(function (q) { cur[q] += ((tgt[q] || 0) - cur[q]) * k; }); cur.fog += ((tgt.fog || 0) - cur.fog) * k;
+    ['cloud', 'ovc', 'rain', 'gust'].forEach(function (q) { cur[q] = (cur[q] || 0) + ((tgt[q] || 0) - (cur[q] || 0)) * k; }); cur.fog += ((tgt.fog || 0) - cur.fog) * k;
     wet += ((cur.rain > 0.08 ? Math.min(1, 0.45 + cur.rain) : 0) - wet) * Math.min(1, dt * (cur.rain > 0.08 ? 0.04 : 0.008));   // (wet quickly once it rains; dries slowly)
     var e = R.env, o = cur.ovc; if (!e.sunCol) return;
-    e.cloud = Math.max(e.cloud || 0, cur.cloud); e.wet = wet * (e.real ? 1 : 0.6);
+    e.cloud = Math.max(e.cloud || 0, cur.cloud); e.wet = wet * (e.real ? 1 : 0.6); e.rain = cur.rain; e.gust = cur.gust;
     if (o > 0.001) { var sk = 1 - 0.78 * o; e.sunCol = e.sunCol.map(function (v) { return v * sk; });   // (behind the cloud the sun is dim - the light is the sky's, even and grey)
       e.sky = grey(e.sky, 0.8 * o).map(function (v) { return v * (1 + 0.1 * o); }); e.zenith = grey(e.zenith, 0.9 * o).map(function (v) { return v * (1 - 0.32 * o) + 0.04 * o; });
       e.fog = grey(e.fog, 0.75 * o).map(function (v) { return v * (1 - 0.22 * o); }); e.ground = grey(e.ground, 0.35 * o); }
+    sound(cur.rain, indoors());
     var ff = Math.max(o * 0.45, cur.fog * 0.85, cur.rain * 0.4); if (e.fogR && ff > 0.001) e.fogR = [e.fogR[0] * (1 - 0.55 * ff), e.fogR[1] * (1 - 0.6 * ff)];
   }
+  // ---- (v387) the sound of it: a hiss of rain with the patter of drops in it, muffled to a drum on the roof indoors ----
+  var AU = null;
+  function sound(r, ind) {
+    var want = r > 0.03 && !document.hidden ? Math.min(1, r) * (ind ? 0.45 : 1) : 0;
+    if (!AU) { if (want <= 0) return; var c = BC.Audio && BC.Audio.unlock ? BC.Audio.unlock() : null; if (!c || !c.createBuffer) return;
+      try { var len = c.sampleRate * 3, buf = c.createBuffer(2, len, c.sampleRate);
+        for (var ch = 0; ch < 2; ch++) { var d = buf.getChannelData(ch), pv = 0; for (var i = 0; i < len; i++) { var w = Math.random() * 2 - 1; pv = pv * 0.35 + w * 0.65;
+          d[i] = pv * 0.55 + (Math.random() < 0.0011 ? (Math.random() * 2 - 1) * 2.4 : 0); } }   // (a soft hiss, and a drop landing now and then)
+        var src = c.createBufferSource(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; src.loop = true;
+        hp.type = 'highpass'; hp.frequency.value = 320; lp.type = 'lowpass'; lp.frequency.value = 5200; g.gain.value = 0;
+        src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(c.destination); src.start(); AU = { c: c, g: g, lp: lp, v: -1, ind: null }; } catch (e) { AU = { c: null }; return; } }
+    if (!AU.c) return; var t = AU.c.currentTime;
+    if (Math.abs(want - AU.v) > 0.01) { AU.v = want; AU.g.gain.setTargetAtTime(0.075 * want, t, want ? 0.9 : 0.25); }
+    if (ind !== AU.ind) { AU.ind = ind; AU.lp.frequency.setTargetAtTime(ind ? 650 : 5200, t, 0.35); }
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) sound(0, false); });
   // ---- the rain: streaks in a box 24 m across round you, a few tiles of it, falling and wrapping round ----
   var MESH = null, TILE = 24, HGT = 22;
-  function mesh(R2) { if (MESH) return MESH; var B = new BC.Builder(), M4 = BC.M4, s = 99173, n = 1500;
+  // (v387: each streak two thin crossed cards, front and back - 24 corners, not a box's 36 - and fewer of them on a phone)
+  var XQ = (function () { var p = [], n = [];
+    [[1, 0], [0, 1]].forEach(function (d) { var a = [-0.5 * d[0], -0.5, -0.5 * d[1]], b = [0.5 * d[0], -0.5, 0.5 * d[1]], c = [0.5 * d[0], 0.5, 0.5 * d[1]], e = [-0.5 * d[0], 0.5, -0.5 * d[1]];
+      [a, b, c, a, c, e, a, c, b, a, e, c].forEach(function (v) { p.push(v); n.push([0, 1, 0]); }); }); return { p: p, n: n }; })();
+  var LITE = !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
+  function mesh(R2) { if (MESH) return MESH; var B = new BC.Builder(), M4 = BC.M4, s = 99173, n = LITE ? 950 : 1500;
     function rnd() { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }
-    for (var i = 0; i < n; i++) B.add(BC.P.box(), M4.trs(rnd() * TILE, rnd() * HGT, rnd() * TILE, 0, 0.0065, 0.34 + rnd() * 0.3, 0.0065, 0.1, -0.16), [0.8, 0.84, 0.9, 0.15], BC.MAT.paint);   // (slanted a little by the wind)
+    for (var i = 0; i < n; i++) B.add(XQ, M4.trs(rnd() * TILE, rnd() * HGT, rnd() * TILE, rnd() * 3, 0.0075, 0.34 + rnd() * 0.3, 0.0075, 0.1, -0.16), [0.8, 0.84, 0.9, 0.15], BC.MAT.paint);   // (slanted a little by the wind)
     B._unf = true; MESH = R2.upload(B); return MESH; }
   function alpha(R2, cam) {
     var a = cur.rain; if (a < 0.03 || !BC.gameOn || (BC.cine && BC.cine.on) || !RP) return; var e = cam && cam.eye ? cam.eye : (RP.cam && RP.cam.eye); if (!e) return;
@@ -60,6 +82,6 @@
   }
   BC.weather = { kinds: KINDS, now: function () { return { kind: kind, name: KINDS[kind].name, emo: KINDS[kind].emo, rain: cur.rain, wet: wet, mode: MODE }; },
     mode: function () { return MODE; }, setMode: function (m) { MODE = m; try { localStorage.setItem('mbctf-weather', m); } catch (e) { } until = performance.now() + 1; liveT = -1e9; },
-    set: function (k, now) { if (KINDS[k]) { kind = k; tgt = KINDS[k]; until = performance.now() + 10 * 60e3; if (now) { cur = { cloud: tgt.cloud, ovc: tgt.ovc, rain: tgt.rain, fog: tgt.fog || 0 }; wet = tgt.rain > 0.08 ? Math.min(1, 0.45 + tgt.rain) : 0; } } } };
+    set: function (k, now) { if (KINDS[k]) { kind = k; tgt = KINDS[k]; until = performance.now() + 10 * 60e3; if (now) { cur = { cloud: tgt.cloud, ovc: tgt.ovc, rain: tgt.rain, fog: tgt.fog || 0, gust: tgt.gust || 0 }; wet = tgt.rain > 0.08 ? Math.min(1, 0.45 + tgt.rain) : 0; } } } };
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: function (rp) { RP = rp; R = rp.R; }, update: update, alpha: alpha });
 })(window.BC = window.BC || {});
