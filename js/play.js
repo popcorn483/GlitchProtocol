@@ -599,6 +599,14 @@
       var y0 = wet ? W.lough + 0.2 : fy, p = spotNear(s.x, s.z, y0, s.x, s.z, room, 6, 0.3);
       if (!p) { dropped++; return false; }
       s.x = p[0]; s.y = p[1] + 1.1; s.z = p[2]; moved++; return true; });
+    // (v384) none in a staff-only room - offices, prep and resource rooms, the staff room, Portora House's offices - and none bunched:
+    //  each at least 7.5 m from the last one kept on its floor (rooms listed twice, a label and its room, small rooms side by side)
+    var STAFFP = /office\b|resource room|prep room|interview|staff|technician|principal|secretar|bursar|meeting|medical|sick|bedroom|vice principal/i, PHL = BC.PH_LABELS || [];
+    function phAt(x, z, y) { var b = null, bd = 5; PHL.forEach(function (r) { if (Math.abs(r[2] - y) > 1.5) return; var d = Math.hypot(r[0] - x, r[1] - z); if (d < bd) { bd = d; b = r; } }); return b ? b[4] : ''; }
+    var kept = []; keepS = keepS.filter(function (s) { var fy = s.y - 1.1, room = (BC.roomAt ? BC.roomAt(s.x, fy + 0.3, s.z) : '') || '';
+      if (STAFFP.test(room) || STAFFP.test(phAt(s.x, s.z, fy))) { dropped++; return false; }
+      if (kept.some(function (o) { return Math.hypot(o.x - s.x, o.z - s.z) < 7.5 && Math.abs(o.y - s.y) < 2.5; })) { dropped++; return false; }
+      kept.push(s); return true; });
     SHARDS.length = 0; keepS.forEach(function (s) { SHARDS.push(s); });   // (the same array: the HUD and the save hold it)
     STATIONS.forEach(function (st) { if (!blockedAt(st.x, st.z, st.y, 0.2, [1, 2])) return; var p = spotNear(st.x, st.z, st.y, st.x, st.z, null, 3, 0.35); if (p) { st.x = p[0]; st.y = p[1]; st.z = p[2]; moved++; } });
     EGGS.forEach(function (e) { var gr = W.groundAt(e.x, e.z); if (e.y > gr - 0.5 && !(W.lough !== undefined && e.y < W.lough - 0.05)) return;
@@ -864,7 +872,7 @@
     var t = String(n || '').split(/\s+/).filter(function (w) { return w && !/^\d+$/.test(w) && !/^\d+m2$/i.test(w) && !/^[A-Za-z]$/.test(w) && w !== '-'; }).join(' ');
     return /[aeiou][a-z]{2}/i.test(t) && /^[A-Z0-9]/.test(t) ? t : 'Classroom'; }
   function counterFor(kind) {
-    if (kind === 'packets') return Object.keys(G.packets).length;
+    if (kind === 'packets') return pkGot();
     if (kind === 'gallery') return G.gallery.length;
     if (kind === 'citizens') return Object.keys(G.citizens).length;
     if (kind === 'trials') return Object.keys(G.trials || {}).filter(function (k) { return G.trials[k]; }).length;
@@ -877,7 +885,9 @@
   function needOf(s) {   // (the pupils' questions: no more than there are named pupils in the school)
     if (s.kind === 'citizens') { var k = PUPILS.filter(function (p) { return p.named; }).length; return k ? Math.min(s.n, k) : s.n; }
     if (s.kind === 'stations') { var o = openStations().length; return o ? (s.n >= 22 ? o : Math.min(s.n, o)) : s.n; }   // ("every station": every one open at your level)
+    if (s.kind === 'packets') return SHARDS.length ? Math.min(s.n, SHARDS.length) : s.n;
     return s.n; }
+  function pkGot() { return G ? SHARDS.filter(function (o) { return G.packets[o.i]; }).length : 0; }   // (v384: the packets still out there that you have - not one that has since been moved out of a staff room)
   function zoneCleared(id) { return (G.cleared && G.cleared[id]) || (G.malware === 'off'); }
   function zoneOf(id) { var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : []; return Z.filter(function (z) { return z.id === id; })[0]; }
   function checkPassive() {   // steps that complete by themselves
@@ -1795,7 +1805,7 @@
         else if (o.length && !n.object) { var hz = heldBy(n.x, n.z); if (hz) offL.push(jRow(MK.lock, esc(n.name) + ' will have ' + (o.length > 1 ? 'jobs' : 'a job') + ' for you', 'Once the ' + esc(hz.name) + ' is cleared of malware', '', 'lk')); } });   // (v307)
       if (offL.length) h += '<h4>Jobs on offer</h4><p class="jp">Talk to anyone with a ! over their head to hear what they need.</p><div class="jl">' + offL.join('') + '</div>';
       h += '<h4>Firewall Trials</h4><div class="jl">' + TRIALS.map(function (t) { var ok = G.trials[t.id]; return jRow(ok ? MK.done : MK.lock, esc(t.name), ok ? 'Broken' : 'Still standing', '', ok ? 'dn' : ''); }).join('') + '</div>';
-      var C = [[Object.keys(G.packets).length + ' / ' + SHARDS.length, 'Data packets'], [stationsDone() + ' / ' + openStations().length, 'ICT stations'], [counterFor('eggs') + ' / ' + EGGS.length, 'Easter eggs'],
+      var C = [[pkGot() + ' / ' + SHARDS.length, 'Data packets'], [stationsDone() + ' / ' + openStations().length, 'ICT stations'], [counterFor('eggs') + ' / ' + EGGS.length, 'Easter eggs'],
         [Object.keys(G.citizens).length, 'Pupils helped'], [counterFor('links'), 'Subject links'], [G.botN, 'Glitch bots debugged'], [G.kills || 0, 'Malware deleted'], [Object.keys(G.assign).length, 'Assignments signed off']];
       h += '<h4>Collections</h4><div class="jg">' + C.map(function (c) { return '<div class="jtile"><b>' + c[0] + '</b><small>' + c[1] + '</small></div>'; }).join('') + '</div><div class="jacts"><button class="jb" data-arm>Armoury & Malware-dex</button></div>';
     } else if (tab === 'story') {
@@ -1934,7 +1944,7 @@
     if (Math.hypot(me.x - 146, me.z - 35) < 24) achieve('boat');
     var PG = BC.PORTORA_GATE; if (PG && PG.open < 0.05 && Math.hypot(me.x - PG.x, me.z - PG.z) < 7) achieve('gates');
     if ((g.kills || 0) >= 10) achieve('k10'); if ((g.kills || 0) >= 50) achieve('k50');
-    if (SHARDS.length && Object.keys(g.packets).length >= SHARDS.length) achieve('packets');
+    if (SHARDS.length && pkGot() >= SHARDS.length) achieve('packets');
     if (RELAYS.length && RELAYS.every(function (r) { return g.relays && g.relays[r.id]; })) achieve('relays');
     if (TRIALS.length && TRIALS.every(function (t) { return g.trials[t.id]; })) achieve('trials');
     if (done('f_boss')) achieve('boss'); if (g.done) achieve('end');
@@ -2155,7 +2165,7 @@
     var B = bank(), l = lvl(), x0 = (l - 1) * (l - 1) * 60, x1 = l * l * 60;
     $('gStat').classList.toggle('hurt', G.integ < 99);   // (v315: the parts named, so a phone can show it as just "Lv 1" and a thin bar)
     $('gStat').innerHTML = '<b class="gs-yr">' + esc(B.name) + '</b><span class="gs-dot"> · </span><span class="gs-lw">Level </span><span class="gs-lv">' + l + '</span><div class="gh-bar"><i style="width:' + ((G.xp - x0) / (x1 - x0) * 100) + '%"></i></div>' +
-      '<div class="gh-bar hp" title="Integrity"><i style="width:' + G.integ + '%"></i></div><div class="gh-row"><span>🪙 ' + G.bits + '</span><span>🔷 ' + Object.keys(G.packets).length + '</span><span>🦠 ' + (G.kills || 0) + '</span><span>🤖 ' + G.botN + '</span></div>' +
+      '<div class="gh-bar hp" title="Integrity"><i style="width:' + G.integ + '%"></i></div><div class="gh-row"><span>🪙 ' + G.bits + '</span><span>🔷 ' + pkGot() + '</span><span>🦠 ' + (G.kills || 0) + '</span><span>🤖 ' + G.botN + '</span></div>' +
       (ZNOW ? '<div class="gh-zone" style="margin-top:4px;font-size:12px;color:' + (ZNOW.danger ? '#ff8a9a' : '#bfe3ff') + '">📍 ' + esc(ZNOW.name) + ' <span style="opacity:.75">· ' + esc(ZNOW.sub) + '</span></div>' : '');
     var Qt = tracked(), ch = Qt && (S.CHAPTERS || []).filter(function (c) { return c.n === Qt.ch; })[0], ZL = zonesLeft(), TZ = trackedZone(), ib = $('gInfBtn');
     if (ib) { var cbt = BC.Combat && BC.Combat.zones && BC.Combat.zones().length; ib.hidden = !cbt; ib.lastChild.textContent = ZL.length ? ' to clear' : ' all clear'; ib.querySelector('span').textContent = ZL.length || '✓'; ib.classList.toggle('on', !!TZ); }

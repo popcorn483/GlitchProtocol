@@ -1,10 +1,10 @@
 {
- "version": "v383",
- "date": "2026-12-18",
+ "version": "v384",
+ "date": "2026-12-19",
  "notes": [
-  "Every teacher now has a job: THE GLITCH has wiped something near their room. Take it on (blue ❗ over them, their talk menu, or 🛠️ in 📱 Contacts), follow the arrow, answer their quick subject question, and it's back for good",
-  "63 jobs, each in its own subject: paintings, posters, banners and bunting, a working clock, filled shelves, guitars, corridor screens, the honours board and crest - plus a stage to set, a PE drill on the gym floor, a weather station with a spinning anemometer and planters outside",
-  "Every job's place is a clear stretch of wall or floor near its teacher, checked one by one - never in a staff-only area",
-  "The Journal keeps count of the teachers' jobs you've done"
+  "Data packets spread out: none bunched together any more - each is at least 7.5 m from the next on its floor (rooms listed twice had been doubling them up)",
+  "No data packets in staff-only rooms (offices, prep and resource rooms, the staff room, Portora House's offices) - every one left is somewhere pupils can go",
+  "Every packet checked: all 89 can be reached on foot through the doors and up the stairs",
+  "Packet counts only count packets still out there, so the totals always add up"
  ]
 }
