@@ -2662,6 +2662,7 @@
     //  there is none - for what lies on it (js/footsteps.js: a splash where you tread)
     var SDY = { 3: 0.07, 9: 0.07, 4: 0.06, 7: 0.065, 8: 0.06, 5: 0.06, 6: 0.06, 2: 0.05 };
     BC.surfY = function (x, z) { var f = fineAt(x, z), d = SDY[f]; return d ? meshH(x, z) + d : null; };
+    BC.meshH = function (x, z) { return meshH(x, z); };   // (v404: the drawn ground's own height here)
     if (FC) (function () {
       var R0 = FN.res, NW = FN.w, NH = FN.h;
       var GROUPS = [{ c: 3, c2: 9, col: hex('#45474b'), mat: MT.asphalt, kerb: true, dy: 0.07 }, { c: 4, col: hex('#a3a097'), mat: MT.paving, dy: 0.06 },

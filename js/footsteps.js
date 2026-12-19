@@ -37,7 +37,17 @@
   function splash(kind, land) { var me = RP.me, wx = BC.weather ? BC.weather.now() : null, wet = wx ? wx.wet : 0; if (wet < 0.3 || kind !== 'hard' || SPL.length > 12) return;
     var sd = land ? 0 : (foot ? 0.11 : -0.11); var sx = me.x + hz * sd, sz = me.z - hx * sd, sy = BC.surfY ? BC.surfY(sx, sz) : null; sy = sy !== null && Math.abs(sy - me.y) < 0.2 ? Math.max(sy, me.y) : me.y;
     SPL.push({ x: sx, z: sz, y: sy + 0.008, t: performance.now() / 1000, k: land ? 1.5 : 1, w: wet, sd: Math.random() * 6.28 }); }
+  // (v404) footprints in lying snow: a trail of pressed prints behind you, fading over a couple of minutes (or as the snow goes)
+  var PR = [], PRM = null;
+  function footprint(kind) { if (kind !== 'snow') return; var me = RP.me, sd = foot ? 0.11 : -0.11, x = me.x + hz * sd, z = me.z - hx * sd, sy = BC.surfY ? BC.surfY(x, z) : null;
+    if (sy === null && BC.meshH && me.y < W.groundAt(x, z) + 0.3) sy = BC.meshH(x, z); sy = sy !== null && Math.abs(sy - me.y) < 0.25 ? Math.max(sy, me.y) : me.y; PR.push({ x: x, z: z, y: sy + 0.015, ry: Math.atan2(hx, hz), t: performance.now() / 1000 }); if (PR.length > 80) PR.shift(); }
+  function prints(R2) {
+    if (!PR.length) return; var wx = BC.weather ? BC.weather.now() : null, lie = wx ? wx.lie || 0 : 0; if (lie < 0.15) { PR.length = 0; return; }
+    if (!PRM) PRM = R2.prim('fs_print', BC.P.cyl(14)); var now = performance.now() / 1000, M4 = BC.M4, e = R2.camEye;
+    for (var i = 0; i < PR.length; i++) { var q = PR[i], a = (now - q.t) / 150; if (a >= 1) continue; if (e && Math.hypot(q.x - e[0], q.z - e[2]) > 40) continue;
+      R2.draw(PRM, M4.trs(q.x, q.y, q.z, q.ry, 0.1, 0.004, 0.25), [0.3, 0.34, 0.42, 0.5 * (1 - a) * Math.min(1, lie * 1.6)], 0); } }
   function alpha(R2) {
+    prints(R2);
     if (!SPL.length) return; var now = LOG.at != null ? LOG.at : performance.now() / 1000, M4 = BC.M4; if (!RING) { RING = R2.prim('fs_ring', BC.P.torus(24, 0.035)); DROP = R2.prim('fs_drop', BC.P.sphere(6)); }
     for (var i = SPL.length - 1; i >= 0; i--) { var q = SPL[i], a = (now - q.t) / 0.5; if (a >= 1) { SPL.splice(i, 1); continue; } if (a < 0) continue;
       var r = (0.06 + 0.32 * Math.sqrt(a)) * q.k, al = (1 - a) * (1 - a) * 0.34 * q.w; R2.draw(RING, M4.trs(q.x, q.y, q.z, 0, r, 0.02, r), [0.86, 0.9, 0.95, al], 0);
@@ -49,11 +59,11 @@
     var d = Math.hypot(me.x - px, me.z - pz); if (d > 0.01) { hx = (me.x - px) / d; hz = (me.z - pz) / d; } px = me.x; pz = me.z;
     if (d > 3) { acc = 0; return; }   // (a teleport, a lift, a warp: no steps for it)
     if (!me.onGround) { air += dt; wasGround = false; return; }
-    if (!wasGround) { wasGround = true; if (air > 0.35) { var sl = surface(); step(sl, 1, true); splash(sl, true); acc = 0; } air = 0; return; }
+    if (!wasGround) { wasGround = true; if (air > 0.35) { var sl = surface(); step(sl, 1, true); splash(sl, true); footprint(sl); acc = 0; } air = 0; return; }
     air = 0; var sp = d / Math.max(dt, 1e-3); if (sp < 0.4) { acc = Math.min(acc, 0.6); return; }
     acc += d; var stride = 0.62 + sp * 0.16;   // (a walk's stride about 1.1 m, a run's longer)
-    if (acc >= stride) { acc -= stride; if (acc > stride) acc = 0; foot ^= 1; var sf = surface(); step(sf, Math.min(1.3, 0.55 + sp * 0.11) * (foot ? 1 : 0.9), false); splash(sf, false); }
+    if (acc >= stride) { acc -= stride; if (acc > stride) acc = 0; foot ^= 1; var sf = surface(); step(sf, Math.min(1.3, 0.55 + sp * 0.11) * (foot ? 1 : 0.9), false); splash(sf, false); footprint(sf); }
   }
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: function (rp) { RP = rp; W = rp.W; }, update: update, alpha: alpha });
-  BC.footsteps = { surface: function () { return RP ? surface() : null; }, log: LOG, spl: SPL };
+  BC.footsteps = { surface: function () { return RP ? surface() : null; }, log: LOG, spl: SPL, prints: PR };
 })(window.BC = window.BC || {});
