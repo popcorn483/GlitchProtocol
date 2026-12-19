@@ -531,8 +531,28 @@
     var c1 = q(0.14, 0.08); dr('rbox', c1[0], y + 0.07, c1[1], ry, 0.06, 0.1, 0.04, hexc(['#f39c12', '#3498db', '#e74c3c'][k % 3]), 0);
     var c2 = q(0.13, -0.07); dr('disc', c2[0], y + 0.04, c2[1], 0, 0.09, 0.05, 0.09, [0.95, 0.93, 0.88, 1], 0); dr('disc', c2[0], y + 0.067, c2[1], 0, 0.075, 0.006, 0.075, hexc(['#e8d27a', '#c46b8a', '#7a4b2a'][k % 3]), 0);
     var c3 = q(0.07, 0.0); dr('rbox', c3[0], y + 0.024, c3[1], ry, 0.012, 0.006, 0.17, [0.75, 0.77, 0.8, 1], 25); }
+  // (v387) in the rain, most pupils out walking about the grounds put an umbrella up: a canopy of eight panels on a shaft, held
+  //  up in the right hand, its colour their own (black, navy, the school's maroon, red, green, a yellow one now and then)
+  var UMB = null, UMBC = ['#17181b', '#1b2142', '#7a1428', '#b3202b', '#2f6b3a', '#17181b', '#d9a520', '#1b2142'], RAINK = 0;
+  function umbMesh() { if (UMB) return UMB; var B = new BC.Builder(), N = 8, P = [[0, 0.27, 0]], RG = [[0.3, 0.2], [0.53, 0.0]];
+    function tri(a, b, c, k) { var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      [[a, b, c, 1], [a, c, b, -1]].forEach(function (q) { var sg = q[3], up = ny * sg > 0, sh = up ? k : 0.5;   // (the top of the canopy lit; its underside in shade)
+        [q[0], q[1], q[2]].forEach(function (v) { B.v(v[0], v[1], v[2], nx * sg, ny * sg, nz * sg, sh, sh, sh, 0, 0); }); }); }
+    for (var i = 0; i < N; i++) { var a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832, k = i % 2 ? 0.86 : 1;
+      function at(r, y, a) { return [r * Math.cos(a), y, r * Math.sin(a)]; }
+      var m0 = at(RG[0][0], RG[0][1], a0), m1 = at(RG[0][0], RG[0][1], a1), r0 = at(RG[1][0], RG[1][1], a0), r1 = at(RG[1][0], RG[1][1], a1);
+      tri(P[0], m0, m1, k); tri(m0, r0, r1, k); tri(m0, r1, m1, k); }
+    B._unf = true; UMB = R.upload(B); return UMB; }
+  function umbrella(p, pose) {
+    var H = pose.handsW && pose.handsW[1]; if (!H) return; var m = umbMesh(), c = hexc(UMBC[Math.floor(p.seed * 7.7) % UMBC.length]), top = H[1] + 0.9;
+    dr('cyl', H[0], (H[1] - 0.06 + top) / 2, H[2], 0, 0.016, top - H[1] + 0.06, 0.016, [0.16, 0.16, 0.17, 1], 25);   // (the shaft)
+    dr('cyl', H[0], H[1] - 0.02, H[2], 0, 0.034, 0.13, 0.034, [0.1, 0.08, 0.07, 1], 0);   // (the handle)
+    R.draw(m, M4.trs(H[0], top, H[2], p.seed, 1, 1, 1, Math.sin(T * 1.7 + p.seed) * 0.03, Math.cos(T * 1.3 + p.seed) * 0.03), c, 0, 26);
+    dr('cyl', H[0], top + 0.31, H[2], 0, 0.012, 0.08, 0.012, [0.16, 0.16, 0.17, 1], 25); }   // (the tip)
   function held(p, pose) {
     var H = pose.handsW, ry = p.ry;
+    if (p._umb) umbrella(p, pose);
     if (p.tray && H) { var mx = (H[0][0] + H[1][0]) / 2, my = Math.max(H[0][1], H[1][1]), mz = (H[0][2] + H[1][2]) / 2; tray(mx + Math.sin(ry) * 0.06, my + 0.02, mz + Math.cos(ry) * 0.06, ry, p.tray); }
     if (p.dine) { var fx = p.x + Math.sin(ry) * 0.45, fz = p.z + Math.cos(ry) * 0.45; tray(fx, p.y + 0.74, fz, ry, p.dine); }
     if (!H || !p.gym) return;
@@ -572,7 +592,7 @@
     //  lesson only from close by, and at most 18 people about the school at once, 8 in the shadows)
     var cand = [], small = Math.min(innerWidth, innerHeight) < 540, MAXN = sh ? 8 : Math.round((small ? 11 : 18) * Math.min(1, (BC.farMul || 1) * Math.min(1, BC.farDyn || 1)));   // (v253: fewer when the frame rate is pressed)
     for (var i = 0; i < LIFE.length; i++) { var q = LIFE[i]; if (q.hide || q.zh) continue; var dq = Math.hypot(q.x - e[0], q.z - e[2]); if (dq > (sh ? 25 : 45 * (BC.farMul || 1) * Math.max(0.6, Math.min(1, BC.farDyn || 1))) || (q.lesson && (dq > 11 || sh)) || (sh && (q.gym || (W.inFoot && W.inFoot(q.x, q.z)))) || Math.abs(q.y - e[1]) > 6 || !R.inView(q.x, q.y + 1, q.z, 1.5)) continue; cand.push([dq, q]); }
-    cand.sort(function (a, b) { return a[0] - b[0]; }); var shown = 0;
+    cand.sort(function (a, b) { return a[0] - b[0]; }); var shown = 0; var wxn = BC.weather ? BC.weather.now() : null; RAINK = wxn ? wxn.rain : 0;
     cand.forEach(function (cq) { var p = cq[1]; if (shown >= MAXN || (BC.seeChar && !BC.seeChar(p, e))) return; shown++; if (!sh) p._drT = T;   // (v262: drawn just now - its name tag and its chatter go only with a pupil you can see)   // (v237: not through walls)
       var wv = p.hand ? Math.max(0, Math.min(1, (Math.sin(T * 0.23 + p.seed) - 0.8) / 0.07)) : 0,   /* (v375: the arm eased up and down over half a second) */ talk = p.chat > T || p.say > T || (!!p.talk && !p.conv && Math.sin(T * 0.7 + p.seed) > 0.3);
       var pose = { t: T + p.seed, walk: p.walk || 0, seed: p.seed, sit: !!p.sit, seat: p.sit ? 0.47 : undefined, wave: wv, talk: talk };
@@ -583,6 +603,8 @@
       if (p.sport && p.sport !== 'tennis') matchPose(p, pose);
       else if (p.tray) pose.arms = [[-0.72, 0.06, -0.95], [-0.72, 0.06, -0.95]];   // (carrying a tray in both hands)
       else if (p.dine && !talk) { var ec = (T * 0.31 + p.seed) % 4; pose.arms = [[-0.78, 0.1, -0.75], ec < 0.9 ? [-0.95 - Math.sin(ec / 0.9 * Math.PI) * 0.35, 0.18, -0.75 - Math.sin(ec / 0.9 * Math.PI) * 1.45] : [-0.78, 0.1, -0.75]]; }   // (a forkful now and then)
+      p._umb = RAINK > 0.22 && !p.sport && !p.sit && !p.tray && !p.dine && !p.gym && p.queue === undefined && (p._dc === 4 || (p._dc === undefined && p.R && W && W.inFoot && !W.inFoot(p.hx, p.hz))) && ((p.seed * 13.37) % 1) < 0.75 && !pose.arms;
+      if (p._umb) { pose.arms = [null, [-0.98, 0.1, -1.3]]; pose.wave = 0; }   // (the umbrella held up in the right hand)
       BC.Char.draw(R, p.look, pose, p.x, p.y + (p.yOff || 0), p.z, p.ry);
       if (!sh) held(p, pose); });
     if (!sh) drawGames(e);
