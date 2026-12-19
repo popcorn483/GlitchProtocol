@@ -2411,37 +2411,44 @@
   // (v307) the buildings out in the grounds shut while their area is held: the Boat Club (its clubhouse doors and the boat shed's
   //  roller door) till the Boat Club Shore is cleared, the rugby pavilion's doors till the Rugby Pitches are
   function clubSetup() { if (CLUB.made) return; var H = BC.BOAT_CLUBHOUSE; if (!H || !W.doors || !W.doors.list || !W.cols) return; CLUB.made = true;
-    function lockDoors(list, y, area) { list.forEach(function (q) { var d = { x: q.at[0], z: q.at[1], y: y, a: q.a, len: q.len, t: 0, locked: true, club: true }; W.doors.list.push(d); area.doors.push(d);
+    function lockDoors(list, y, area) { list.forEach(function (q) { var d = { x: q.at[0], z: q.at[1], y: y, a: q.a, len: q.len, t: 0, locked: true, club: true, glass: !!q.glass }; W.doors.list.push(d); area.doors.push(d);
       var c = W.cols.add(d.x, d.z, d.len / 2 + 0.05, 0.1, d.a, d.y - 0.1, d.y + 2.3, 1); c.game = true; area.cols.push(c); }); }
     var A1 = { zone: 'Boat Club Shore', what: 'The Boat Club', doors: [], cols: [], open: null }; lockDoors(H.doors, H.y + 0.1, A1); CLUB.areas.push(A1); CLUB.doors = A1.doors;
-    var S = BC.BOAT_SHED; if (S) { var Fs = clubFrame(S), sc = Fs(0, -S.hl - 0.05); CLUB.shut = { x: sc[0], z: sc[1], y: S.y, a: S.a, w: 2 * S.hw - 1.2 }; CLUB.shutCol = W.cols.add(sc[0], sc[1], S.hw - 0.6, 0.1, S.a, S.y - 0.2, S.y + 3.5, 1); CLUB.shutCol.game = true; A1.cols.push(CLUB.shutCol); A1.shut = CLUB.shut; }
+    // (v420) the clubhouse's own doors inside, as its plans draw them: they open as you come to them, but the staff room's, the stores'
+    //  and the plant room's stay locked, the store's shut (staff only; a store can be searched, as the school's are)
+    (H.inner || []).forEach(function (q) { var d = { x: q.at[0], z: q.at[1], y: H.y + 0.1, a: q.a, len: q.len, t: 0, pair: !!q.pair, club: true };
+      if (q.store) d.store = { name: q.store }; if (q.locked) d.locked = true; W.doors.list.push(d);   // (a store's door: shut, searchable; the staff room's and the plant's: locked)
+      if (q.store || q.locked) W.cols.add(d.x, d.z, d.len / 2 + 0.05, 0.1, d.a, d.y - 0.1, d.y + 2.3, 1); });
+    // the roller doors down while the shore is held: the boat shed's open end (3.5 m), the launch house's in its river gable (2.4 m)
+    CLUB.shuts = []; A1.shuts = CLUB.shuts;
+    function shutter(x, z, y, ang, w, h) { var c = W.cols.add(x, z, w / 2, 0.1, ang, y - 0.2, y + h, 1); c.game = true; A1.cols.push(c); CLUB.shuts.push({ x: x, z: z, y: y, a: ang, w: w, h: h }); }
+    var S = BC.BOAT_SHED; if (S) { var Fs = clubFrame(S), sc = Fs(0, -S.hl - 0.05); shutter(sc[0], sc[1], S.y, S.a, 2 * S.hw - 1.2, 3.5); }
+    var LH = BC.BOAT_LAUNCH; if (LH && LH.door) shutter(LH.door.at[0], LH.door.at[1], LH.y, LH.door.a, LH.door.w, LH.door.h);
     if (BC.PAVILION) { var A2 = { zone: 'Rugby Pitches', what: 'The rugby pavilion', doors: [], cols: [], open: null }; lockDoors(BC.PAVILION.doors, BC.PAVILION.y, A2); CLUB.areas.push(A2); } }
   function clubState() { clubSetup(); if (!CLUB.made) return;
     CLUB.areas.forEach(function (A) { var o = zoneSecured(A.zone);
       if (o !== A.open) { A.open = o; A.doors.forEach(function (d) { d.locked = !o; d.t = 0; }); A.cols.forEach(function (c) { c.off = o; });
         if (o && G && A.seenShut && BC.game && BC.game.toast) BC.game.toast('🔓 <b>' + A.what + ' is open again</b><small>The area is clear of malware - people are coming back.</small>', 4200); if (!o) A.seenShut = 1; }
-      if (!o) { var near = A.doors.some(function (d) { return Math.hypot(d.x - me.x, d.z - me.z) < 1.8 && Math.abs(d.y - me.y) < 1.5; }) || (A.shut && Math.hypot(A.shut.x - me.x, A.shut.z - me.z) < 5.2 && Math.abs(A.shut.y - me.y) < 2);
+      if (!o) { var near = A.doors.some(function (d) { return Math.hypot(d.x - me.x, d.z - me.z) < 1.8 && Math.abs(d.y - me.y) < 1.5; }) || (A.shuts || []).some(function (q) { return Math.hypot(q.x - me.x, q.z - me.z) < q.w / 2 + 2 && Math.abs(q.y - me.y) < 2; });
         if (near && Date.now() - CLUB.msgT > 8000) { CLUB.msgT = Date.now(); toast('🔒 <b>' + A.what + ' is shut</b><small>Malware has taken over this area. Clear the ' + A.zone + ' to open it.</small>', 4200); } } });
     CLUB.open = CLUB.areas[0] ? CLUB.areas[0].open : true; }
   function clubLife(R, shadow, e, vis) {
-    if (!CLUB.made) return; var S = CLUB.shut;
-    if (!CLUB.open && S && Math.hypot(S.x - e[0], S.z - e[2]) < 120 && R.meshCache.box) {   // the shed's roller door, down
-      R.draw(R.meshCache.box, M4.trs(S.x, S.y + 1.75, S.z, S.a, S.w, 3.5, 0.08), [0.36, 0.39, 0.42], 0);
-      var nx = Math.sin(S.a), nz = Math.cos(S.a); for (var sl = 0; sl < 12; sl++) R.draw(R.meshCache.box, M4.trs(S.x - nx * 0.05, S.y + 0.15 + sl * 0.29, S.z - nz * 0.05, S.a, S.w - 0.04, 0.03, 0.02), [0.27, 0.29, 0.31], 0); }
+    if (!CLUB.made) return;
+    if (!CLUB.open && R.meshCache.box) (CLUB.shuts || []).forEach(function (S) { if (Math.hypot(S.x - e[0], S.z - e[2]) > 120) return;   // the roller doors, down
+      R.draw(R.meshCache.box, M4.trs(S.x, S.y + S.h / 2, S.z, S.a, S.w, S.h, 0.08), [0.36, 0.39, 0.42], 0);
+      var nx = Math.sin(S.a), nz = Math.cos(S.a), ns = Math.round(S.h / 0.29); for (var sl = 0; sl < ns; sl++) { [-1, 1].forEach(function (sd) { R.draw(R.meshCache.box, M4.trs(S.x + sd * nx * 0.05, S.y + 0.15 + sl * 0.29, S.z + sd * nz * 0.05, S.a, S.w - 0.04, 0.03, 0.02), [0.27, 0.29, 0.31], 0); }); } });
     var H = BC.BOAT_CLUBHOUSE; if (!CLUB.open || !H || Math.hypot(H.x - e[0], H.z - e[2]) > 45) return;
     if (!CLUB.looks) { CLUB.looks = []; for (var i = 0; i < 10; i++) { var l = pupilLook(520 + i); if (!l) { CLUB.looks = null; return; } if (i < 6) { l.c1 = '#13294b'; l.c2 = '#c8202f'; l.c3 = '#13294b'; l.pattern = 'none'; l.skirt = false; } l.back = 'none'; l.hat = 'none'; CLUB.looks.push(l); } }
-    var F = clubFrame(H), y0 = H.y + 0.1, y1 = H.y + H.fl, fwd = H.a + Math.PI / 2, NM = BC.PUPIL_NAMES || [], nb = (BC.PUPIL_NAMED || 0) + 140;
+    var F = clubFrame(H), y0 = H.y + 0.1, fwd = H.a + Math.PI / 2, NM = BC.PUPIL_NAMES || [], nb = (BC.PUPIL_NAMED || 0) + 140;
     function nm(k, alt) { return NM.length ? NM[(nb + k) % NM.length] : alt; }
     function put(k, lx, lz, yy, pose, ry, label, role) { var q = F(lx, lz); if (!vis(q[0], yy, q[1])) return; BC.Char.draw(R, CLUB.looks[k], pose, q[0], yy, q[1], ry); if (!shadow) scn(q[0], yy, q[1], nm(k, label), role); }
-    // on the ergs: five rowing, out of time with each other; the coach by the whiteboard
-    [[2.0, -4.4], [2.0, -3.0], [-0.6, -3.7], [2.6, 1.6], [2.6, 4.4]].forEach(function (q, k) {
+    // (v420) in the crew room: four on the ergs, out of time with each other, the fifth machine free; the coach by the whiteboard
+    //  behind them; someone at the tea point; two on the bench outside the Enniskillen end, by the way in
+    (H.ergs || []).slice(0, 4).forEach(function (q, k) {
       put(k, q[0] - 0.15, q[1], y0, Object.assign({ t: T + k * 0.7, seed: 520 + k, seat: 0.22 }, BC.Char.exercise('row', T * (0.9 + k * 0.07) + k * 1.3)), fwd, 'Rower', 'Boat Club · on the ergs'); });
-    put(5, -2.4, -4.6, y0, { t: T, walk: 0, seed: 525, talk: Math.sin(T * 0.8) > 0 }, H.a, 'Coach', 'Boat Club · coach');
-    // upstairs: two on the sofas watching the racing, two at a table by the window, one making tea
-    put(6, -1.6, -3.95, y1, { t: T, seed: 526, sit: true, seat: 0.45, talk: Math.sin(T * 0.5 + 1) > 0.5 }, H.a + Math.PI, 'Member', 'Boat Club · watching the racing');
-    put(7, 1.6, -3.95, y1, { t: T, seed: 527, sit: true, seat: 0.45 }, H.a + Math.PI, 'Member', 'Boat Club · watching the racing');
-    put(8, 4.05, -0.38, y1, { t: T, seed: 528, sit: true, seat: 0.47, talk: Math.sin(T * 0.9) > 0 }, fwd, 'Member', 'Boat Club · clubroom');
-    put(9, 5.55, 0.38, y1, { t: T, seed: 529, sit: true, seat: 0.47, talk: Math.sin(T * 0.9) <= 0 }, fwd + Math.PI, 'Member', 'Boat Club · clubroom');
+    if (H.coach) put(5, H.coach[0], H.coach[1], y0, { t: T, walk: 0, seed: 525, talk: Math.sin(T * 0.8) > 0 }, H.a + Math.PI, 'Coach', 'Boat Club · coach');
+    if (H.tea) put(6, H.tea[0], H.tea[1], y0, { t: T, walk: 0, seed: 526, talk: Math.sin(T * 0.5 + 1) > 0.5 }, H.a + Math.PI, 'Member', 'Boat Club · making the tea');
+    (H.bench || []).forEach(function (q, i) { put(7 + i, q[0], q[1], H.y + 0.05, { t: T, seed: 527 + i, sit: true, seat: 0.47, talk: Math.sin(T * 0.9) > 0 === !i }, H.a, 'Member', 'Boat Club · outside the clubhouse'); });
   }
   function riverLife(R, shadow, e, vis) {
     if (!CREW2) { CREW2 = []; for (var i = 0; i < 9; i++) { var r = pupilLook(330 + i); if (!r) { CREW2 = null; return; } r.c1 = '#13294b'; r.c2 = '#c8202f'; r.c3 = '#13294b'; r.pattern = 'none'; r.skirt = false; r.back = 'none'; r.hat = i === 8 ? 'cap' : 'none'; r.scale = i === 8 ? 0.78 : 0.88; CREW2.push(r); }
