@@ -99,10 +99,11 @@
       try { BC.__outdoor = outdoor(rp.W || BC.replica.W); } catch (e) { if (window.console) console.error('props outdoor', e); }
       fetch(PM._bin).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(function (b) { BINB = b; done(); }).catch(function (e) { if (window.console) console.error('props', e); });
       if (!A) { imgDone = true; done(); return; }
-      var img = new Image(); img.onload = function () { try { var src = img; if (TOUCH && img.width > 2048) { var cv = document.createElement('canvas'); cv.width = cv.height = img.width / 2; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); src = cv; }
+      var img = new Image(), As = TOUCH && /\.jpg$/.test(A) ? A.replace(/\.jpg$/, '_s.jpg') : null;   // (v389: on a phone the atlas at half size, 2048 - a quarter of the download and of the memory to open it)
+      img.onload = function () { try { var src = img; if (TOUCH && img.width > 2048) { var cv = document.createElement('canvas'); cv.width = cv.height = img.width / 2; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); src = cv; }
           var mts = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE); if (src.width > mts) { var cv2 = document.createElement('canvas'); cv2.width = cv2.height = mts; cv2.getContext('2d').drawImage(src, 0, 0, mts, mts); src = cv2; }
           atlasOK = R.setAtlas(2, src); } catch (e) { atlasOK = false; } imgDone = true; done(); };
-      img.onerror = function () { atlasOK = false; imgDone = true; done(); }; img.src = A;
+      img.onerror = function () { if (As && img.src.indexOf(As) >= 0) { img.src = A; return; } atlasOK = false; imgDone = true; done(); }; img.src = As || A;
     } catch (e) { if (window.console) console.error('props', e); } },
     // (indoor pieces go no further than the game's own furniture does - on a phone out in the grounds that is 30 m - and, like it, cast no
     //  shadows; the things outside are seen from further off and do)

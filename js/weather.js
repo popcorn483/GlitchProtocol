@@ -11,7 +11,7 @@
     rain: { cloud: 1.6, ovc: 0.82, rain: 1, gust: 0.7, name: 'Rain', emo: '🌧️' }, drizzle: { cloud: 1.45, ovc: 0.7, rain: 0.3, name: 'Drizzle', emo: '🌫️' },
     fog: { cloud: 1.4, ovc: 0.75, rain: 0, fog: 1, name: 'Fog', emo: '🌫️' } };
   var MODE = 'changing'; try { MODE = localStorage.getItem('mbctf-weather') || 'changing'; } catch (e) { }
-  var cur = { cloud: 0.35, ovc: 0, rain: 0, fog: 0 }, tgt = KINDS.clear, kind = 'clear', until = 0, wet = 0, R = null, RP = null, live = null, liveT = -1e9;
+  var liveSeen = false, cur = { cloud: 0.35, ovc: 0, rain: 0, fog: 0 }, tgt = KINDS.clear, kind = 'clear', until = 0, wet = 0, R = null, RP = null, live = null, liveT = -1e9;
   function pick() {   // (changing: mostly fine, sometimes grey, a shower now and then - each spell 5 to 12 minutes)
     var r = Math.random(), k = r < 0.34 ? 'clear' : r < 0.62 ? 'fair' : r < 0.78 ? 'cloudy' : r < 0.92 ? 'showers' : r < 0.97 ? 'rain' : 'drizzle';
     if (k === kind && Math.random() < 0.6) return pick(); return k; }
@@ -22,11 +22,18 @@
   function fetchLive() { liveT = performance.now();
     try { fetch('https://api.open-meteo.com/v1/forecast?latitude=54.344&longitude=-7.639&current=weather_code,cloud_cover,precipitation,wind_speed_10m&timezone=Europe%2FLondon', { cache: 'no-store', credentials: 'omit' })
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var c = j && j.current; if (!c) return; live = { k: wmo(c.weather_code, c.cloud_cover || 0), wind: c.wind_speed_10m || 10 }; }).catch(function () { live = live || { k: null }; }); } catch (e) { } }
+  // (v389) a word when the weather turns - a shower coming over, the sun coming out - in the corner, quietly
+  var TELL = { showers: ['🌦️', 'A shower coming over', 'Grab an umbrella - or run for the door'], rain: ['🌧️', 'Rain setting in', 'Proper Fermanagh weather'],
+    drizzle: ['🌫️', 'Drizzle', 'Fine, soft rain'], cloudy: ['☁️', 'Clouding over', null], clear: ['☀️', 'The sun is coming out', null], fair: ['🌤️', 'Brightening up', null] };
+  function tell(was, k) { if (was === k || !BC.game || !BC.game.toast || !TELL[k]) return; var wet0 = KINDS[was] && KINDS[was].rain > 0, t = TELL[k];
+    if ((k === 'clear' || k === 'fair') && !wet0 && was !== 'cloudy') return;   // (fine weather after fine weather: nothing to say)
+    if (k === 'cloudy' && wet0) t = ['☁️', 'The rain is easing off', null];
+    try { BC.game.toast(t[0] + ' <b>' + t[1] + '</b>' + (t[2] ? '<small>' + t[2] + '</small>' : ''), 2600); } catch (e) { } }
   function choose(now) {
     if (MODE === 'clear') { kind = 'clear'; tgt = KINDS.clear; return; }
-    if (MODE === 'live') { if (now - liveT > 15 * 60e3) fetchLive(); if (live && live.k) { kind = live.k; tgt = KINDS[kind]; return; } }
+    if (MODE === 'live') { if (now - liveT > 15 * 60e3) fetchLive(); if (live && live.k) { if (live.k !== kind && liveSeen) tell(kind, live.k); liveSeen = true; kind = live.k; tgt = KINDS[kind]; return; } }
     if (!until) { until = now + (3 + Math.random() * 3) * 60e3; return; }   // (a game starts in fine weather)
-    if (now > until) { kind = pick(); tgt = KINDS[kind]; until = now + (5 + Math.random() * 7) * 60e3; }
+    if (now > until) { var was = kind; kind = pick(); tgt = KINDS[kind]; until = now + (5 + Math.random() * 7) * 60e3; tell(was, kind); }
   }
   function grey(c, k) { var l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [c[0] + (l * 1.02 - c[0]) * k, c[1] + (l * 1.02 - c[1]) * k, c[2] + (l * 1.06 - c[2]) * k]; }
   function indoors() { var me = RP && RP.me, W = RP && RP.W; return !!(me && W && W.inFoot && W.inFoot(me.x, me.z) && me.y < W.groundAt(me.x, me.z) + 14); }

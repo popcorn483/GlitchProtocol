@@ -92,7 +92,7 @@
   // (v386) the big downloads - the 3D models' data and their picture, the photo surfaces, the animals - start now, while the scripts
   //  arrive and the school is built, instead of after it: they were the last things to arrive, several seconds into the game
   try { var tch = !!(window.matchMedia && matchMedia('(hover: none)').matches) && typeof navigator.deviceMemory === 'number' && navigator.deviceMemory < 4;
-    [['data/props.bin', 'fetch'], ['data/props_atlas.jpg', 'image'], [tch ? 'data/photo_a_s.jpg' : 'data/photo_a.jpg', 'image'], [tch ? 'data/photo_d_s.jpg' : 'data/photo_d.jpg', 'image'], ['data/land.jpg', 'image'], ['data/wildlife.js', 'script']].forEach(function (q) {
+    [['data/props.bin', 'fetch'], [matchMedia('(hover: none)').matches ? 'data/props_atlas_s.jpg' : 'data/props_atlas.jpg', 'image'], [tch ? 'data/photo_a_s.jpg' : 'data/photo_a.jpg', 'image'], [tch ? 'data/photo_d_s.jpg' : 'data/photo_d.jpg', 'image'], ['data/land.jpg', 'image'], ['data/wildlife.js', 'script']].forEach(function (q) {
       var l = document.createElement('link'); l.rel = 'preload'; l.as = q[1]; l.href = q[0]; if (q[1] === 'fetch') l.crossOrigin = 'anonymous'; document.head.appendChild(l); }); } catch (e) { }
   try { fetch('version.json?l=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) { document.getElementById('ldVer').textContent = v.version || ''; }).catch(function () { }); } catch (e) { }
 })();
