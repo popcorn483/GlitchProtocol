@@ -89,17 +89,15 @@
     B._unf = true; MESH = R2.upload(B); return MESH; }
   // (v397) snowflakes: small white flecks drifting down slowly, swaying as they fall
   var FMESH = null, FT = 20, FH = 16;
-  var FQ = (function () { var p = [], n = []; [[1, 0], [0, 1], [0.7, 0.7]].forEach(function (d) { var a = [-0.5 * d[0], -0.5, -0.5 * d[1]], b = [0.5 * d[0], -0.5, 0.5 * d[1]], c = [0.5 * d[0], 0.5, 0.5 * d[1]], e = [-0.5 * d[0], 0.5, -0.5 * d[1]];
-      [a, b, c, a, c, e, a, c, b, a, e, c].forEach(function (v) { p.push(v); n.push([0, 1, 0]); }); }); return { p: p, n: n }; })();
-  function fmesh(R2) { if (FMESH) return FMESH; var B = new BC.Builder(), M4 = BC.M4, s = 5521, n = LITE ? 1100 : 1900;
+  function fmesh(R2) { if (FMESH) return FMESH; var B = new BC.Builder(), M4 = BC.M4, s = 5521, n = LITE ? 850 : 1900;
     function rnd() { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }
-    for (var i = 0; i < n; i++) { var z = 0.03 + rnd() * 0.035; B.add(FQ, M4.trs(rnd() * FT, rnd() * FH, rnd() * FT, rnd() * 3, z, z, z, rnd(), rnd()), [0.95, 0.96, 1.0, 0.35], BC.MAT.paint); }
+    var OC = BC.P.octa(); for (var i = 0; i < n; i++) { var z = 0.034 + rnd() * 0.04; B.add(OC, M4.trs(rnd() * FT, rnd() * FH, rnd() * FT, rnd() * 3, z, z, z, rnd(), rnd()), [0.95, 0.96, 1.0, 0.35], BC.MAT.paint); }
     B._unf = true; FMESH = R2.upload(B); return FMESH; }
   function flakes(R2, e) {
     var a = cur.snow; if (a < 0.03) return; var m = fmesh(R2), M4 = BC.M4, t = performance.now() / 1000, fall = (t * 1.15) % FH, nk = 1 - 0.55 * ((R2.env && R2.env.night) || 0);
     var x0 = Math.floor(e[0] / FT) * FT, z0 = Math.floor(e[2] / FT) * FT, col = [0.95 * nk, 0.96 * nk, 1.0 * nk, Math.min(0.9, 0.3 + 0.6 * a)];
     for (var gx = -1; gx <= 1; gx++) for (var gz = -1; gz <= 1; gz++) { var bx = x0 + gx * FT, bz = z0 + gz * FT;
-      if (Math.max(Math.abs(bx + FT / 2 - e[0]), Math.abs(bz + FT / 2 - e[2])) > FT * 1.3) continue;
+      if (Math.max(Math.abs(bx + FT / 2 - e[0]), Math.abs(bz + FT / 2 - e[2])) > FT * (LITE ? 1.05 : 1.3)) continue;
       for (var lv = 0; lv < 2; lv++) { var y = e[1] - 6 - fall + lv * FH, sw = Math.sin(t * 0.6 + gx * 1.7 + gz * 2.3 + lv) * 0.6;   // (the whole layer swaying a little in the air)
         R2.nearF = 1.3; R2.draw(m, M4.trs(bx + sw, y, bz + sw * 0.6, 0, 1, 1, 1), col, 0.15); R2.nearF = 0; } }
   }
