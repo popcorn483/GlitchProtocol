@@ -93,7 +93,7 @@
       for (var lv = 0; lv < 2; lv++) { var y = e[1] - 8 - fall + lv * HGT; if (lv === 0 && a < 0.4 && (gx || gz)) continue;
         R2.draw(m, M4.trs(bx, y, bz, 0, 1, 1, 1), col, 0); } }
   }
-  BC.weather = { kinds: KINDS, now: function () { return { kind: kind, name: KINDS[kind].name, emo: KINDS[kind].emo, rain: cur.rain, wet: wet, mode: MODE }; },
+  BC.weather = { kinds: KINDS, now: function () { return { kind: kind, name: KINDS[kind].name, emo: KINDS[kind].emo, rain: cur.rain, wet: wet, bow: bow, mode: MODE }; },
     mode: function () { return MODE; }, setMode: function (m) { MODE = m; try { localStorage.setItem('mbctf-weather', m); } catch (e) { } until = performance.now() + 1; liveT = -1e9; },
     set: function (k, now) { if (KINDS[k]) { if (now && cur.rain > 0.25 && !(KINDS[k].rain > 0)) { lastRain = performance.now(); snapBow = true; } kind = k; tgt = KINDS[k]; until = performance.now() + 10 * 60e3; if (now) { cur = { cloud: tgt.cloud, ovc: tgt.ovc, rain: tgt.rain, fog: tgt.fog || 0, gust: tgt.gust || 0 }; wet = tgt.rain > 0.08 ? Math.min(1, 0.45 + tgt.rain) : 0; } } } };
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: function (rp) { RP = rp; R = rp.R; }, update: update, alpha: alpha });

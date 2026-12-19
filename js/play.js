@@ -1913,7 +1913,9 @@
     { id: 'end', i: '🎓', n: 'System Restored', d: 'Finish The Glitch Protocol.' },
     { id: 'film', i: '🎬', n: 'Director’s Cut', d: 'Watch the opening film again from the menu.' },
     { id: 'passport', i: '🗺️', n: 'Know Your Way Around', d: 'Get your department passport stamped in every department of the school.' },
-    { id: 'regular', i: '🧰', n: 'Part of the Furniture', d: 'Use 25 different things around the school - lockers, fountains, pianos, boards, benches...' }
+    { id: 'regular', i: '🧰', n: 'Part of the Furniture', d: 'Use 25 different things around the school - lockers, fountains, pianos, boards, benches...' },
+    { id: 'rainbow', i: '🌈', n: 'Over the Rainbow', d: 'Look out at a rainbow over the school after a shower.' },
+    { id: 'rain', i: '☔', n: 'Singing in the Rain', d: 'Defeat a piece of malware out in the pouring rain.' }
   ];
   function fmtT(t) { var m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
   function achieve(id) {
@@ -1923,7 +1925,7 @@
   }
   // the towpath run: armed on the castle's bank at the path's end, timed from the moment you set off, finished at the boathouse end;
   //  void if you take the drone, fast travel, or leave the path for more than a few seconds
-  var TP = null, TOW = null, PIT = null, achT = 0, achLast = null, towHint = 0, runHud = null;
+  var TP = null, TOW = null, PIT = null, achT = 0, achLast = null, towHint = 0, runHud = null, achKills = null;
   function tpInit() { var P = BC.GROUNDS2 && BC.GROUNDS2.towpath; if (!P) return null; var c = [0];
     for (var i = 1; i < P.length; i++) c.push(c[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return { P: P, c: c, L: c[c.length - 1] }; }
   function tpNear(x, z) {   // [distance off the path, distance along it from the boathouse end]
@@ -1986,6 +1988,10 @@
     if (Math.hypot(me.x - 146, me.z - 35) < 24) achieve('boat');
     var PG = BC.PORTORA_GATE; if (PG && PG.open < 0.05 && Math.hypot(me.x - PG.x, me.z - PG.z) < 7) achieve('gates');
     if ((g.kills || 0) >= 10) achieve('k10'); if ((g.kills || 0) >= 50) achieve('k50');
+    // (v392) the weather's two: a rainbow seen (facing away from the sun while one is out), and malware beaten in heavy rain
+    var wxA = BC.weather ? BC.weather.now() : null, kl = g.kills || 0;
+    if (wxA && wxA.bow > 0.45 && !ACH.got.rainbow) { var sn = RP.R && RP.R.env && RP.R.env.sun; if (sn) { var fx = -Math.sin(me.yaw || 0), fz = -Math.cos(me.yaw || 0), ax = -sn[0], az = -sn[2], al = Math.hypot(ax, az) || 1; if ((fx * ax + fz * az) / al > 0.6) achieve('rainbow'); } }
+    if (wxA && wxA.rain > 0.5 && achKills !== null && kl > achKills) achieve('rain'); achKills = kl;
     if (SHARDS.length && pkGot() >= SHARDS.length) achieve('packets');
     if (RELAYS.length && RELAYS.every(function (r) { return g.relays && g.relays[r.id]; })) achieve('relays');
     if (TRIALS.length && TRIALS.every(function (t) { return g.trials[t.id]; })) achieve('trials');
@@ -2006,7 +2012,7 @@
       (started && BC.settings ? '<button class="sec" id="gtSet">⚙️ Settings</button>' : '') + (started && BC.cine ? '<button class="sec" id="gtFilm">🎬 Watch the opening film</button>' : '') + '<button class="sec" id="gtTour">🚁 Drone tour only - no NPCs or tasks</button></div>' +
       (BC.setFar ? '<div class="gt-far"><span>🔭 Draw distance</span>' + [['auto', 'Auto'], ['near', 'Near'], ['standard', 'Standard'], ['far', 'Far'], ['max', 'Max']].map(function (q) { return '<button data-f="' + q[0] + '" class="' + (BC.farKey() === q[0] ? 'on' : '') + '">' + q[1] + '</button>'; }).join('') + '<small>How far away grass, furniture, signs and detail appear. Lower it if the game feels slow.</small></div>' : '') +
       (BC.replica && BC.replica.R && BC.STYLES ? '<div class="gt-sty"><span>🎨 Look</span>' + [[9, '📸 Realistic'], [8, 'Natural daylight'], [2, 'Animated film'], [7, 'Painterly']].map(function (q) { return '<button data-s="' + q[0] + '" class="' + (BC.replica.R.style === q[0] ? 'on' : '') + '">' + q[1] + '</button>'; }).join('') + '<small>Realistic: every room lit by its own ceiling lights, soft shade in the corners, real colour. The game remembers your choice.</small></div>' : '') +
-      '<p style="font-size:12px;color:#9fb3c8;margin-top:14px">WASD / arrows to move · drag to look · Shift to run · Space to jump · E to talk or interact · click or K to attack · 1-6 weapons · B armoury · J journal · V first / third person · F drone</p><p style="font-size:12px;margin:0"><a style="color:#9fb3c8" href="game/classic.html">The original Byte City</a> · <a style="color:#9fb3c8" href="https://popcorn483.github.io/MrButlersCTF/index.html">Mr B’s CTF</a></p></div>';
+      '<p style="font-size:12px;color:#9fb3c8;margin-top:14px">' + (window.matchMedia && matchMedia('(hover: none)').matches ? 'Left stick to move · drag the right side to look · 🏃 to run · B to jump · A to talk, use or attack · 🚁 the drone · 📱 your phone' : 'WASD / arrows to move · drag to look · Shift to run · Space to jump · E to talk or interact · click or K to attack · 1-6 weapons · B armoury · J journal · V first / third person · F drone') + '</p><p style="font-size:12px;margin:0"><a style="color:#9fb3c8" href="game/classic.html">The original Byte City</a> · <a style="color:#9fb3c8" href="https://popcorn483.github.io/MrButlersCTF/index.html">Mr B’s CTF</a></p></div>';
     UI.title.querySelectorAll('.gt-lv button').forEach(function (b) { b.onclick = function () { selLevel = b.getAttribute('data-l'); UI.title.querySelectorAll('.gt-lv button').forEach(function (x) { x.classList.toggle('on', x === b); }); $('gtLv').textContent = L[selLevel].name; armed = false; }; });
     UI.title.querySelectorAll('.gt-sty button').forEach(function (b) { b.onclick = function () { if (BC.replica && BC.replica.R) BC.replica.R.setStyle(+b.getAttribute('data-s')); try { localStorage.setItem('mbctf-look', b.getAttribute('data-s')); } catch (er) {}
       UI.title.querySelectorAll('.gt-sty button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
