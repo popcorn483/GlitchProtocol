@@ -42,7 +42,7 @@
   function grey(c, k) { var l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [c[0] + (l * 1.02 - c[0]) * k, c[1] + (l * 1.02 - c[1]) * k, c[2] + (l * 1.06 - c[2]) * k]; }
   function indoors() { var me = RP && RP.me, W = RP && RP.W; return !!(me && W && W.inFoot && W.inFoot(me.x, me.z) && me.y < W.groundAt(me.x, me.z) + 14); }
   function update(me, dt) {
-    if (!R || !BC.gameOn || (BC.cine && BC.cine.on)) { if (R && R.env) { R.env.wet = 0; R.env.rain = 0; R.env.gust = 0; R.env.bow = 0; R.env.snow = 0; R.env.flakes = 0; R.env.frost = 0; if (BASEC !== null) R.env.cloud = BASEC; } sound(0, false); return; }   // (the films and the drone tour keep their own fine day)
+    if (!R || !BC.gameOn || (BC.cine && BC.cine.on)) { if (R && R.env) { if (R.env.ct != null) R.env.ct += dt; R.env.wet = 0; R.env.rain = 0; R.env.gust = 0; R.env.bow = 0; R.env.snow = 0; R.env.flakes = 0; R.env.frost = 0; if (BASEC !== null) R.env.cloud = BASEC; } sound(0, false); return; }   // (the films and the drone tour keep their own fine day)
     var now = performance.now(); choose(now); var k = Math.min(1, dt * 0.05);   // (a change of weather takes about half a minute to come over)
     ['cloud', 'ovc', 'rain', 'gust', 'snow'].forEach(function (q) { cur[q] = (cur[q] || 0) + ((tgt[q] || 0) - (cur[q] || 0)) * k; }); cur.fog += ((tgt.fog || 0) - cur.fog) * k;
     wet += ((cur.rain > 0.08 ? Math.min(1, 0.45 + cur.rain) : 0) - wet) * Math.min(1, dt * (cur.rain > 0.08 ? 0.04 : 0.008));   // (wet quickly once it rains; dries slowly)
@@ -52,7 +52,7 @@
     var wantF = win && (kind === 'clear' || kind === 'fair') && lie < 0.2 && cur.rain < 0.05 ? (dm > 1200 ? 1 : 1 - Math.min(1, Math.max(0, (dm - 570) / 90))) : 0;
     frost = snapF ? wantF : frost + (wantF - frost) * Math.min(1, dt * (wantF > frost ? 0.01 : 0.03)); snapF = false;   // (v397: snow settles over a minute or two, and takes a good while to melt)
     var e = R.env, o = cur.ovc; if (!e.sunCol) return;
-    if (BASEC === null) BASEC = e.cloud || 0.5; e.cloud = Math.max(BASEC, cur.cloud); e.wet = wet * (e.real ? 1 : 0.6); e.rain = cur.rain; e.gust = cur.gust; e.snow = lie; e.flakes = cur.snow; e.frost = frost;   // (v394: the cloud from the sky's own cover each time - it had been kept at its greatest, so after the first rain the sky never cleared)
+    if (BASEC === null) BASEC = e.cloud || 0.5; e.cloud = Math.max(BASEC, cur.cloud); e.wet = wet * (e.real ? 1 : 0.6); e.rain = cur.rain; e.gust = cur.gust; e.snow = lie; e.flakes = cur.snow; e.frost = frost; if (e.ct == null) e.ct = R.t || 0; e.ct += dt * (1 + 1.8 * (cur.gust || 0));   // (v412: the clouds' own clock - they race over in a wind)   // (v394: the cloud from the sky's own cover each time - it had been kept at its greatest, so after the first rain the sky never cleared)
     if (o > 0.001) { var sk = 1 - 0.78 * o; e.sunCol = e.sunCol.map(function (v) { return v * sk; });   // (behind the cloud the sun is dim - the light is the sky's, even and grey)
       e.sky = grey(e.sky, 0.8 * o).map(function (v) { return v * (1 + 0.1 * o); }); e.zenith = grey(e.zenith, 0.9 * o).map(function (v) { return v * (1 - 0.32 * o) + 0.04 * o; });
       e.fog = grey(e.fog, 0.75 * o).map(function (v) { return v * (1 - 0.22 * o); }); e.ground = grey(e.ground, 0.35 * o); }
