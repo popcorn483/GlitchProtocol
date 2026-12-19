@@ -865,7 +865,7 @@
     '    base *= 1.0 - 0.22 * wr; spec = mix(spec, max(spec, 0.35), wr); shin = mix(shin, max(shin, 30.0), wr); }',
     // (v397) snow lying: out of doors, on whatever faces the sky - the grass, the soil, roofs, rock, the tops of walls and steps, the paving
     //  and tarmac (thinner there, and patchy) - white, in drifts thicker in some places than others; the steeper, the less
-    '  if (uSnow > 0.01 && inA < 0.5 && n.y > 0.4 && (m == 1.0 || m == 2.0 || m == 3.0 || m == 7.0 || m == 11.0 || m == 12.0 || m == 16.0 || m == 18.0 || m == 20.0 || m == 24.0 || m == 27.0 || m == 13.0 || m == 39.0 || m == 6.0 || m == 9.0)) {',   // (v401: and the tops of benches, bins, cars and sheds)
+    '  if (uSnow > 0.01 && inA < 0.5 && n.y > 0.4 && (m == 1.0 || m == 2.0 || m == 3.0 || m == 7.0 || m == 11.0 || m == 12.0 || m == 16.0 || m == 18.0 || m == 20.0 || m == 24.0 || m == 27.0 || m == 13.0 || m == 39.0 || m == 6.0 || m == 9.0 || (m == 0.0 && uGlow < 0.01 && uTint.a > 0.99))) {',   // (v401: and the tops of benches, bins, cars and sheds; v413: the courts - not the game\'s own glowing markers)
     '    float hard = (m == 2.0 || m == 3.0 || m == 16.0) ? 1.0 : 0.0, dr = n2(p.xz * 0.9) * 0.6 + n2(p.xz * 4.3) * 0.4;',
     '    float sc = uSnow * smoothstep(0.4, 0.85, n.y) * smoothstep(0.25 + 0.35 * hard, 0.55 + 0.3 * hard, dr + uSnow * 0.35) * (1.0 - 2.0 * inA) * (m == 13.0 ? 0.55 : 1.0);',
     '    base = mix(base, vec3(0.78, 0.8, 0.86) * (0.92 + 0.08 * n2(p.xz * 22.0)), sc); spec = mix(spec, 0.25, sc); shin = mix(shin, 14.0, sc); refl = mix(refl, 0.0, sc); }',
