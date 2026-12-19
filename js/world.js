@@ -2898,6 +2898,7 @@
       var x = t[0], z = t[1], s = t[2] || 2, h = groundAt(x, z); if (h < LOUGH + 0.2) return;
       if (BC.BOAT_STEPS && polylineDist(x, z, BC.BOAT_STEPS.line) < BC.BOAT_STEPS.width / 2 + 0.6 + 0.08 * s) return;   // (v196: none on the boat club steps)
       if (BC.BOAT_COMPOUND && BC.BOAT_COMPOUND.inside(x, z)) return;   // (v202: none in the boat compound)
+      if (t[3] === 'y' && (BC.ESTATE_CLEAR || []).some(function (P0) { return inPolyR(x, z, P0); })) return;
       if (t[3] === 'y') { var rdy = roadNear(x, z); if (rdy && rdy[0] < rdy[2].hw + 0.8) return; if (waterDist(x, z) < 0.5) return;   // (the understorey: a young tree)
         FOREST.add(x, h, z, 'young', s, 7000 + k); cols.add(x, z, 0.1 * s, 0.1 * s, 0, h - 1, h + 3, 6); return; }
       if (UNDER[Math.floor(x) + ',' + Math.floor(z)]) return;
@@ -2906,6 +2907,7 @@
       var fc = fineAt(x, z); if (fc === 3 || fc === 4 || fc === 7 || fc === 8 || fc === 9) return;   // (nor on a car park, a drive or paving)
       var oc = clsAt(x, z); if (oc >= 3 && oc !== 7 && oc !== 8) return;   // (nor on the site plan's tarmac or paving, beyond the landscape drawing)
       if (inFoot(x, z)) return;
+      if ((BC.ESTATE_CLEAR || []).some(function (P0) { return inPolyR(x, z, P0); })) return;   // (v422: nor where the estate has built - the rugby clubhouse and its lock-up)
       FOREST.add(x, h, z, 'mature', s / 2.5 * (0.9 + 0.2 * ((k * 0.618) % 1)), k);
       cols.add(x, z, 0.12 * s, 0.12 * s, 0, h - 1, h + 3, 6);
     });

@@ -2412,7 +2412,7 @@
   // (v307) the buildings out in the grounds shut while their area is held: the Boat Club (its clubhouse doors and the boat shed's
   //  roller door) till the Boat Club Shore is cleared, the rugby clubhouse's doors till the Rugby Pitches are
   function clubSetup() { if (CLUB.made) return; var H = BC.BOAT_CLUBHOUSE; if (!H || !W.doors || !W.doors.list || !W.cols) return; CLUB.made = true;
-    function lockDoors(list, y, area) { list.forEach(function (q) { var d = { x: q.at[0], z: q.at[1], y: y, a: q.a, len: q.len, t: 0, locked: true, club: true, glass: !!q.glass }; W.doors.list.push(d); area.doors.push(d);
+    function lockDoors(list, y, area) { list.forEach(function (q) { var d = { x: q.at[0], z: q.at[1], y: y, a: q.a, len: q.len, t: 0, locked: true, club: true, glass: !!q.glass, pair: !!q.pair }; W.doors.list.push(d); area.doors.push(d);
       var c = W.cols.add(d.x, d.z, d.len / 2 + 0.05, 0.1, d.a, d.y - 0.1, d.y + 2.3, 1); c.game = true; area.cols.push(c); }); }
     var A1 = { zone: 'Boat Club Shore', what: 'The Boat Club', doors: [], cols: [], open: null }; lockDoors(H.doors, H.y + 0.1, A1); CLUB.areas.push(A1); CLUB.doors = A1.doors;
     // (v420) the clubhouse's own doors inside, as its plans draw them: they open as you come to them, but the staff room's, the stores'
@@ -2427,7 +2427,9 @@
     var S = BC.BOAT_SHED; if (S) { var Fs = clubFrame(S), sc = Fs(0, -S.hl - 0.05); shutter(sc[0], sc[1], S.y, S.a, 2 * S.hw - 1.2, 3.5); }
     var LH = BC.BOAT_LAUNCH; if (LH && LH.door) shutter(LH.door.at[0], LH.door.at[1], LH.y, LH.door.a, LH.door.w, LH.door.h);
     if (BC.PAVILION) { var A2 = { zone: 'Rugby Pitches', what: 'The rugby clubhouse', doors: [], cols: [], open: null }; lockDoors(BC.PAVILION.doors, BC.PAVILION.y, A2); CLUB.areas.push(A2);
-      innerDoors(BC.PAVILION.inner, BC.PAVILION.y); } }   // (v422: the new clubhouse's doors inside - the office's and the staff room's locked)
+      innerDoors(BC.PAVILION.inner, BC.PAVILION.y);   // (v422: the new clubhouse's doors inside - the kitchen's, the office's, the staff room's and the lock-up's side door locked)
+      A2.shuts = []; (BC.PAVILION.shuts || []).forEach(function (q) { var c = W.cols.add(q.at[0], q.at[1], q.w / 2, 0.1, q.a, q.y - 0.2, q.y + q.h, 1); c.game = true; A2.cols.push(c);
+        A2.shuts.push({ x: q.at[0], z: q.at[1], y: q.y, a: q.a, w: q.w, h: q.h }); }); } }   // (the kit lock-up's roller door: down till the pitches are cleared)
   function clubState() { clubSetup(); if (!CLUB.made) return;
     CLUB.areas.forEach(function (A) { var o = zoneSecured(A.zone);
       if (o !== A.open) { A.open = o; A.doors.forEach(function (d) { d.locked = !o; d.t = 0; }); A.cols.forEach(function (c) { c.off = o; });
@@ -2437,9 +2439,9 @@
     CLUB.open = CLUB.areas[0] ? CLUB.areas[0].open : true; }
   function clubLife(R, shadow, e, vis) {
     if (!CLUB.made) return;
-    if (!CLUB.open && R.meshCache.box) (CLUB.shuts || []).forEach(function (S) { if (Math.hypot(S.x - e[0], S.z - e[2]) > 120) return;   // the roller doors, down
+    if (R.meshCache.box) CLUB.areas.forEach(function (A) { if (!A.open) (A.shuts || []).forEach(function (S) { if (Math.hypot(S.x - e[0], S.z - e[2]) > 120) return;   // the roller doors, down (v422: each area's own - the boat club's, the rugby lock-up's)
       R.draw(R.meshCache.box, M4.trs(S.x, S.y + S.h / 2, S.z, S.a, S.w, S.h, 0.08), [0.36, 0.39, 0.42], 0);
-      var nx = Math.sin(S.a), nz = Math.cos(S.a), ns = Math.round(S.h / 0.29); for (var sl = 0; sl < ns; sl++) { [-1, 1].forEach(function (sd) { R.draw(R.meshCache.box, M4.trs(S.x + sd * nx * 0.05, S.y + 0.15 + sl * 0.29, S.z + sd * nz * 0.05, S.a, S.w - 0.04, 0.03, 0.02), [0.27, 0.29, 0.31], 0); }); } });
+      var nx = Math.sin(S.a), nz = Math.cos(S.a), ns = Math.round(S.h / 0.29); for (var sl = 0; sl < ns; sl++) { [-1, 1].forEach(function (sd) { R.draw(R.meshCache.box, M4.trs(S.x + sd * nx * 0.05, S.y + 0.15 + sl * 0.29, S.z + sd * nz * 0.05, S.a, S.w - 0.04, 0.03, 0.02), [0.27, 0.29, 0.31], 0); }); } }); });
     var H = BC.BOAT_CLUBHOUSE; if (!CLUB.open || !H || Math.hypot(H.x - e[0], H.z - e[2]) > 45) return;
     if (!CLUB.looks) { CLUB.looks = []; for (var i = 0; i < 10; i++) { var l = pupilLook(520 + i); if (!l) { CLUB.looks = null; return; } if (i < 6) { l.c1 = '#13294b'; l.c2 = '#c8202f'; l.c3 = '#13294b'; l.pattern = 'none'; l.skirt = false; } l.back = 'none'; l.hat = 'none'; CLUB.looks.push(l); } }
     var F = clubFrame(H), y0 = H.y + 0.1, fwd = H.a + Math.PI / 2, NM = BC.PUPIL_NAMES || [], nb = (BC.PUPIL_NAMED || 0) + 140;
