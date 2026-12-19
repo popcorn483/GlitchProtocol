@@ -109,7 +109,7 @@
       h.insertBefore(EL, h.firstChild); }
     EL.style.display = ''; var s = SEG[seg(CK.m)], nt = night() > 0.5, ic = nt ? '🌙' : CK.m < 600 ? '🌅' : CK.m > 1080 ? '🌇' : '🕘';
     var wx = BC.weather ? BC.weather.now() : null; if (wx && wx.kind !== 'clear') ic = nt && wx.rain < 0.2 ? '☁️' : wx.emo;   // (v386: the weather in the corner, when it is not clear)
-    EL.innerHTML = ic + ' ' + DAYS[CK.d % 5] + ' ' + hm(CK.m) + ' <span style="color:#9fb3c8;font-weight:500">· ' + s[1] + '</span>';
+    EL.innerHTML = ic + (wx && wx.temp != null ? ' ' + Math.round(wx.temp) + '°' : '') + ' ' + DAYS[CK.d % 5] + ' ' + hm(CK.m) + ' <span style="color:#9fb3c8;font-weight:500">· ' + s[1] + '</span>';
   }
 
   // ---------------- the clock ----------------
