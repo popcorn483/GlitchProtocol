@@ -11,7 +11,7 @@
     rain: { cloud: 1.6, ovc: 0.82, rain: 1, gust: 0.7, name: 'Rain', emo: '🌧️' }, drizzle: { cloud: 1.45, ovc: 0.7, rain: 0.3, name: 'Drizzle', emo: '🌫️' },
     fog: { cloud: 1.4, ovc: 0.75, rain: 0, fog: 1, name: 'Fog', emo: '🌫️' } };
   var MODE = 'changing'; try { MODE = localStorage.getItem('mbctf-weather') || 'changing'; } catch (e) { }
-  var liveSeen = false, lastRain = 0, bow = 0, bowTold = false, snapBow = false, cur = { cloud: 0.35, ovc: 0, rain: 0, fog: 0 }, tgt = KINDS.clear, kind = 'clear', until = 0, wet = 0, R = null, RP = null, live = null, liveT = -1e9;
+  var BASEC = null, liveSeen = false, lastRain = 0, bow = 0, bowTold = false, snapBow = false, cur = { cloud: 0.35, ovc: 0, rain: 0, fog: 0 }, tgt = KINDS.clear, kind = 'clear', until = 0, wet = 0, R = null, RP = null, live = null, liveT = -1e9;
   function pick() {   // (changing: mostly fine, sometimes grey, a shower now and then - each spell 5 to 12 minutes)
     var r = Math.random(), k = r < 0.34 ? 'clear' : r < 0.62 ? 'fair' : r < 0.78 ? 'cloudy' : r < 0.92 ? 'showers' : r < 0.97 ? 'rain' : 'drizzle';
     if (k === kind && Math.random() < 0.6) return pick(); return k; }
@@ -38,12 +38,12 @@
   function grey(c, k) { var l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [c[0] + (l * 1.02 - c[0]) * k, c[1] + (l * 1.02 - c[1]) * k, c[2] + (l * 1.06 - c[2]) * k]; }
   function indoors() { var me = RP && RP.me, W = RP && RP.W; return !!(me && W && W.inFoot && W.inFoot(me.x, me.z) && me.y < W.groundAt(me.x, me.z) + 14); }
   function update(me, dt) {
-    if (!R || !BC.gameOn || (BC.cine && BC.cine.on)) { if (R && R.env) { R.env.wet = 0; R.env.rain = 0; R.env.gust = 0; R.env.bow = 0; } sound(0, false); return; }   // (the films and the drone tour keep their own fine day)
+    if (!R || !BC.gameOn || (BC.cine && BC.cine.on)) { if (R && R.env) { R.env.wet = 0; R.env.rain = 0; R.env.gust = 0; R.env.bow = 0; if (BASEC !== null) R.env.cloud = BASEC; } sound(0, false); return; }   // (the films and the drone tour keep their own fine day)
     var now = performance.now(); choose(now); var k = Math.min(1, dt * 0.05);   // (a change of weather takes about half a minute to come over)
     ['cloud', 'ovc', 'rain', 'gust'].forEach(function (q) { cur[q] = (cur[q] || 0) + ((tgt[q] || 0) - (cur[q] || 0)) * k; }); cur.fog += ((tgt.fog || 0) - cur.fog) * k;
     wet += ((cur.rain > 0.08 ? Math.min(1, 0.45 + cur.rain) : 0) - wet) * Math.min(1, dt * (cur.rain > 0.08 ? 0.04 : 0.008));   // (wet quickly once it rains; dries slowly)
     var e = R.env, o = cur.ovc; if (!e.sunCol) return;
-    e.cloud = Math.max(e.cloud || 0, cur.cloud); e.wet = wet * (e.real ? 1 : 0.6); e.rain = cur.rain; e.gust = cur.gust;
+    if (BASEC === null) BASEC = e.cloud || 0.5; e.cloud = Math.max(BASEC, cur.cloud);   // (v394: from the sky's own cover each time - it had been kept at its greatest, so after the first rain the sky never cleared) e.wet = wet * (e.real ? 1 : 0.6); e.rain = cur.rain; e.gust = cur.gust;
     if (o > 0.001) { var sk = 1 - 0.78 * o; e.sunCol = e.sunCol.map(function (v) { return v * sk; });   // (behind the cloud the sun is dim - the light is the sky's, even and grey)
       e.sky = grey(e.sky, 0.8 * o).map(function (v) { return v * (1 + 0.1 * o); }); e.zenith = grey(e.zenith, 0.9 * o).map(function (v) { return v * (1 - 0.32 * o) + 0.04 * o; });
       e.fog = grey(e.fog, 0.75 * o).map(function (v) { return v * (1 - 0.22 * o); }); e.ground = grey(e.ground, 0.35 * o); }
@@ -87,7 +87,7 @@
     var a = cur.rain; if (a < 0.03 || !BC.gameOn || (BC.cine && BC.cine.on) || !RP) return; var e = cam && cam.eye ? cam.eye : (RP.cam && RP.cam.eye); if (!e) return;
     if (indoors()) return;   // (inside, it rains outside - not on you)
     var m = mesh(R2), M4 = BC.M4, t = performance.now() / 1000, fall = (t * 11) % HGT;
-    var x0 = Math.floor(e[0] / TILE) * TILE, z0 = Math.floor(e[2] / TILE) * TILE, col = [0.8, 0.84, 0.9, Math.min(0.45, 0.18 + 0.27 * a)];
+    var x0 = Math.floor(e[0] / TILE) * TILE, z0 = Math.floor(e[2] / TILE) * TILE, nk = 1 - 0.6 * ((R2.env && R2.env.night) || 0), col = [0.8 * nk, 0.84 * nk, 0.9 * nk, Math.min(0.45, 0.18 + 0.27 * a)];   // (v394: at night the rain only catches a little light)
     for (var gx = -1; gx <= 1; gx++) for (var gz = -1; gz <= 1; gz++) { var bx = x0 + gx * TILE, bz = z0 + gz * TILE;
       if (Math.max(Math.abs(bx + TILE / 2 - e[0]), Math.abs(bz + TILE / 2 - e[2])) > TILE * (a > 0.5 ? 1.5 : 1.1)) continue;
       for (var lv = 0; lv < 2; lv++) { var y = e[1] - 8 - fall + lv * HGT; if (lv === 0 && a < 0.4 && (gx || gz)) continue;

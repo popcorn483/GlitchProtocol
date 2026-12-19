@@ -1,8 +1,9 @@
 {
- "version": "v393",
+ "version": "v394",
  "date": "2026-12-19",
  "notes": [
-  "The sounds of the grounds: out of doors the wind rises and falls (and gusts in showery weather), and on dry days there are birds - a robin, a blackbird, a chiffchaff, a wren - busiest first thing in the morning",
-  "Settings › Display › Sound: sound effects On, Quiet or Off, and a Music switch (handy on a phone, where there's no M key)"
+  "Fixed: after the first shower the sky stayed grey for good - now it clears again when the weather does",
+  "Raindrops on the windows: close to a window in the rain you see drops beaded on the glass and the odd one running down it; they dry off with the ground",
+  "Behind thick rain cloud there's no sun's disc by day, and no moon or stars at night; the rain catches less light after dark"
  ]
 }

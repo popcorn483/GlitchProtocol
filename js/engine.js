@@ -619,6 +619,16 @@
     '      vec3 room = mix(vec3(0.72, 0.7, 0.66), rc2 * dk, bl);',
     '      base = mix(base, room * 0.07, 0.85); rmE = mix(vec3(0.9, 0.85, 0.75), room * (rd.y > 0.0 && tt == ty ? 1.6 : 1.0) * dk, bl) * 1.4; }',
     '    emis += uNight * lit * vec3(1.0, 0.82, 0.55) * 0.9 * rmE;',
+    // (v394) rain on the glass, seen from close by: drops beaded on the pane - and while it rains, now and then one running down it,
+    //  a thin wet trail behind - each bending the light it reflects; they stay a while after the rain, drying with the ground
+    '    if (uWet > 0.05 && abs(n.y) < 0.4) { vec3 gn = normalize(vec3(n.x, 0.0, n.z)); vec3 gt = vec3(-gn.z, 0.0, gn.x); vec2 gq = vec2(dot(p.xz, gt.xz), p.y) * 28.0;',
+    '      float gf = (1.0 - smoothstep(0.3, 0.8, FWU(vec2(dot(p.xz, gt.xz), p.y)) * 28.0)) * uWet; if (gf > 0.01) {',
+    '        vec2 gc = floor(gq), gu = fract(gq) - 0.5; float gh = h21(gc + 0.37), gr = 0.12 + 0.22 * gh; vec2 gd = gu - (vec2(gh, h21(gc + 5.1)) - 0.5) * 0.5; float gl = length(gd);',
+    '        float gm = (1.0 - smoothstep(gr * 0.7, gr, gl)) * step(0.55, h21(gc + 2.3)); vec2 gdir = gd / max(gr, 1e-3);',
+    '        float rk = step(0.82, h21(vec2(gc.x, 11.0))) * smoothstep(0.05, 0.3, uRain), gs = fract(gq.y / 24.0 + uTime * (0.08 + 0.1 * h21(vec2(gc.x, 3.0))) + h21(vec2(gc.x, 7.0)));',
+    '        float gx = gu.x - (h21(vec2(gc.x, 5.0)) - 0.5) * 0.3, hd = (1.0 - smoothstep(0.1, 0.2, abs(gx))) * (1.0 - smoothstep(0.0, 0.045, gs)), tr = (1.0 - smoothstep(0.03, 0.07, abs(gx))) * step(0.045, gs) * (1.0 - smoothstep(0.05, 0.4, gs)) * 0.6;',
+    '        float gw = max(gm, rk * max(hd, tr)) * gf; vec2 gb = gm > 0.0 ? gdir : vec2(gx * 6.0, 0.4);',
+    '        n = normalize(n + (gt * gb.x + vec3(0.0, gb.y, 0.0)) * 0.4 * gw); base = mix(base, base * 1.6 + 0.012, gw); spec = mix(spec, 2.2, gw); } }',
     '  } else if (m == 40.0) {', // (v356) a weldmesh fence panel: upright wires every 50 mm, paired cross wires every 200 mm - see-through between them;
     //  each wire's share of the pixel worked out, so far off the panel fades to an even green haze rather than shimmering
     '    vec2 wq = vec2(uvW.x, p.y); vec2 cc = vec2(0.05, 0.2), rr = vec2(0.0025, 0.0045); vec2 aa = max(vec2(FWU(wq.x), FWU(wq.y)), vec2(1e-5));',
@@ -1018,8 +1028,9 @@
     '  float t = clamp(d.y, 0.0, 1.0);',
     '  vec3 col = mix(uFog, uZenith, pow(t, 0.55));',
     '  float s = max(dot(d, uSun), 0.0);',
-    '  col += uSunCol * (pow(s, 900.0)*6.0*(1.0+uNight*2.0) + pow(s, 12.0)*0.18 + pow(s, 3.0)*0.06*(1.0-uNight));',
-    '  if (uNight > 0.0 && d.y > 0.0) { vec2 sp = d.xz / (d.y + 0.35) * 160.0; float st = step(0.9965, h21(floor(sp))) * smoothstep(0.0, 0.25, d.y); float tw = 0.6 + 0.4*sin(uTime*3.0 + h21(floor(sp))*40.0); col += vec3(0.9,0.95,1.0) * st * tw * uNight * 1.4; }',
+    '  float ovk = 1.0 - smoothstep(0.95, 1.45, uCloud);',   // (v394: behind a sky full of rain cloud, no sun's disc - nor moon, nor stars)
+    '  col += uSunCol * (pow(s, 900.0)*6.0*(1.0+uNight*2.0)*ovk + pow(s, 12.0)*0.18*(0.4 + 0.6*ovk) + pow(s, 3.0)*0.06*(1.0-uNight));',
+    '  if (uNight > 0.0 && d.y > 0.0) { vec2 sp = d.xz / (d.y + 0.35) * 160.0; float st = step(0.9965, h21(floor(sp))) * smoothstep(0.0, 0.25, d.y); float tw = 0.6 + 0.4*sin(uTime*3.0 + h21(floor(sp))*40.0); col += vec3(0.9,0.95,1.0) * st * tw * uNight * 1.4 * ovk; }',
     '  if (d.y > 0.0) {',
     '    vec2 cp = d.xz / (d.y + 0.08) * 1.6 + vec2(uTime*0.012, uTime*0.004);',
     '    vec2 cw = cp + (vec2(n2(cp * 0.8 + 1.3), n2(cp * 0.8 + 7.1)) - 0.5) * 0.7;',   // (v352: the cloud field folded on itself - billows and rolls rather than round blots)
