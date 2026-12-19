@@ -12,7 +12,7 @@
     fog: { cloud: 1.4, ovc: 0.75, rain: 0, fog: 1, name: 'Fog', emo: '🌫️' },
     snow: { cloud: 1.5, ovc: 0.72, rain: 0, snow: 1, gust: 0.25, name: 'Snow', emo: '🌨️' } };   // (v397)
   var MODE = 'changing'; try { MODE = localStorage.getItem('mbctf-weather') || 'changing'; } catch (e) { }
-  var lie = 0, BASEC = null, liveSeen = false, lastRain = 0, bow = 0, bowTold = false, snapBow = false, cur = { cloud: 0.35, ovc: 0, rain: 0, fog: 0, snow: 0 }, tgt = KINDS.clear, kind = 'clear', until = 0, wet = 0, R = null, RP = null, live = null, liveT = -1e9;
+  var snapF = false, frost = 0, lie = 0, BASEC = null, liveSeen = false, lastRain = 0, bow = 0, bowTold = false, snapBow = false, cur = { cloud: 0.35, ovc: 0, rain: 0, fog: 0, snow: 0 }, tgt = KINDS.clear, kind = 'clear', until = 0, wet = 0, R = null, RP = null, live = null, liveT = -1e9;
   function pick() {   // (changing: mostly fine, sometimes grey, a shower now and then - each spell 5 to 12 minutes)
     var mo = new Date().getMonth(); if ((mo === 11 || mo <= 1) && kind !== 'snow' && Math.random() < 0.07) return 'snow';   // (v397: in the winter months, now and then a snow shower)
     var r = Math.random(), k = r < 0.34 ? 'clear' : r < 0.62 ? 'fair' : r < 0.78 ? 'cloudy' : r < 0.92 ? 'showers' : r < 0.97 ? 'rain' : 'drizzle';
@@ -41,13 +41,17 @@
   function grey(c, k) { var l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [c[0] + (l * 1.02 - c[0]) * k, c[1] + (l * 1.02 - c[1]) * k, c[2] + (l * 1.06 - c[2]) * k]; }
   function indoors() { var me = RP && RP.me, W = RP && RP.W; return !!(me && W && W.inFoot && W.inFoot(me.x, me.z) && me.y < W.groundAt(me.x, me.z) + 14); }
   function update(me, dt) {
-    if (!R || !BC.gameOn || (BC.cine && BC.cine.on)) { if (R && R.env) { R.env.wet = 0; R.env.rain = 0; R.env.gust = 0; R.env.bow = 0; R.env.snow = 0; R.env.flakes = 0; if (BASEC !== null) R.env.cloud = BASEC; } sound(0, false); return; }   // (the films and the drone tour keep their own fine day)
+    if (!R || !BC.gameOn || (BC.cine && BC.cine.on)) { if (R && R.env) { R.env.wet = 0; R.env.rain = 0; R.env.gust = 0; R.env.bow = 0; R.env.snow = 0; R.env.flakes = 0; R.env.frost = 0; if (BASEC !== null) R.env.cloud = BASEC; } sound(0, false); return; }   // (the films and the drone tour keep their own fine day)
     var now = performance.now(); choose(now); var k = Math.min(1, dt * 0.05);   // (a change of weather takes about half a minute to come over)
     ['cloud', 'ovc', 'rain', 'gust', 'snow'].forEach(function (q) { cur[q] = (cur[q] || 0) + ((tgt[q] || 0) - (cur[q] || 0)) * k; }); cur.fog += ((tgt.fog || 0) - cur.fog) * k;
     wet += ((cur.rain > 0.08 ? Math.min(1, 0.45 + cur.rain) : 0) - wet) * Math.min(1, dt * (cur.rain > 0.08 ? 0.04 : 0.008));   // (wet quickly once it rains; dries slowly)
-    lie += ((cur.snow > 0.2 ? 0.85 : 0) - lie) * Math.min(1, dt * (cur.snow > 0.2 ? 0.012 : 0.0035));   // (v397: snow settles over a minute or two, and takes a good while to melt)
+    lie += ((cur.snow > 0.2 ? 0.85 : 0) - lie) * Math.min(1, dt * (cur.snow > 0.2 ? 0.012 : 0.0035));
+    // (v402) frost: in the winter months, on a clear or fair night and into the morning, thawing between about half nine and eleven
+    var dm = BC.day && BC.day.now ? BC.day.now().m : 720, mo = new Date().getMonth(), win = mo === 11 || mo <= 1;
+    var wantF = win && (kind === 'clear' || kind === 'fair') && lie < 0.2 && cur.rain < 0.05 ? (dm > 1200 ? 1 : 1 - Math.min(1, Math.max(0, (dm - 570) / 90))) : 0;
+    frost = snapF ? wantF : frost + (wantF - frost) * Math.min(1, dt * (wantF > frost ? 0.01 : 0.03)); snapF = false;   // (v397: snow settles over a minute or two, and takes a good while to melt)
     var e = R.env, o = cur.ovc; if (!e.sunCol) return;
-    if (BASEC === null) BASEC = e.cloud || 0.5; e.cloud = Math.max(BASEC, cur.cloud); e.wet = wet * (e.real ? 1 : 0.6); e.rain = cur.rain; e.gust = cur.gust; e.snow = lie; e.flakes = cur.snow;   // (v394: the cloud from the sky's own cover each time - it had been kept at its greatest, so after the first rain the sky never cleared)
+    if (BASEC === null) BASEC = e.cloud || 0.5; e.cloud = Math.max(BASEC, cur.cloud); e.wet = wet * (e.real ? 1 : 0.6); e.rain = cur.rain; e.gust = cur.gust; e.snow = lie; e.flakes = cur.snow; e.frost = frost;   // (v394: the cloud from the sky's own cover each time - it had been kept at its greatest, so after the first rain the sky never cleared)
     if (o > 0.001) { var sk = 1 - 0.78 * o; e.sunCol = e.sunCol.map(function (v) { return v * sk; });   // (behind the cloud the sun is dim - the light is the sky's, even and grey)
       e.sky = grey(e.sky, 0.8 * o).map(function (v) { return v * (1 + 0.1 * o); }); e.zenith = grey(e.zenith, 0.9 * o).map(function (v) { return v * (1 - 0.32 * o) + 0.04 * o; });
       e.fog = grey(e.fog, 0.75 * o).map(function (v) { return v * (1 - 0.22 * o); }); e.ground = grey(e.ground, 0.35 * o); }
@@ -112,8 +116,8 @@
       for (var lv = 0; lv < 2; lv++) { var y = e[1] - 8 - fall + lv * HGT; if (lv === 0 && a < 0.4 && (gx || gz)) continue;
         R2.nearF = 0.7; R2.draw(m, M4.trs(bx, y, bz, 0, 1, 1, 1), col, 0); R2.nearF = 0; } }
   }
-  BC.weather = { kinds: KINDS, now: function () { return { kind: kind, name: KINDS[kind].name, emo: KINDS[kind].emo, rain: cur.rain, wet: wet, bow: bow, snow: cur.snow, lie: lie, mode: MODE }; },
+  BC.weather = { kinds: KINDS, now: function () { return { kind: kind, name: KINDS[kind].name, emo: KINDS[kind].emo, rain: cur.rain, wet: wet, bow: bow, snow: cur.snow, lie: lie, frost: frost, mode: MODE }; },
     mode: function () { return MODE; }, setMode: function (m) { MODE = m; try { localStorage.setItem('mbctf-weather', m); } catch (e) { } until = performance.now() + 1; liveT = -1e9; },
-    set: function (k, now) { if (KINDS[k]) { if (now && cur.rain > 0.25 && !(KINDS[k].rain > 0)) { lastRain = performance.now(); snapBow = true; } kind = k; tgt = KINDS[k]; until = performance.now() + 10 * 60e3; if (now) { cur = { cloud: tgt.cloud, ovc: tgt.ovc, rain: tgt.rain, fog: tgt.fog || 0, gust: tgt.gust || 0, snow: tgt.snow || 0 }; lie = tgt.snow ? 0.85 : lie; wet = tgt.rain > 0.08 ? Math.min(1, 0.45 + tgt.rain) : 0; } } } };
+    set: function (k, now) { if (KINDS[k]) { if (now && cur.rain > 0.25 && !(KINDS[k].rain > 0)) { lastRain = performance.now(); snapBow = true; } kind = k; tgt = KINDS[k]; until = performance.now() + 10 * 60e3; if (now) { cur = { cloud: tgt.cloud, ovc: tgt.ovc, rain: tgt.rain, fog: tgt.fog || 0, gust: tgt.gust || 0, snow: tgt.snow || 0 }; lie = tgt.snow ? 0.85 : lie; snapF = true; wet = tgt.rain > 0.08 ? Math.min(1, 0.45 + tgt.rain) : 0; } } } };
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: function (rp) { RP = rp; R = rp.R; }, update: update, alpha: alpha });
 })(window.BC = window.BC || {});
