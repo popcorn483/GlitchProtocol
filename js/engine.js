@@ -374,8 +374,8 @@
   var FSMAIN = [
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
     'varying float vCS;',
-    'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith; uniform float uCloud; uniform float uWet; uniform float uRain; uniform float uGustF; uniform vec4 uPit[3]; uniform vec4 uPitX; uniform vec4 uPitY; uniform sampler2D uAtA; uniform sampler2D uAtB; uniform float uAtOn; uniform vec3 uClk; uniform vec3 uClkC; uniform sampler2D uAtC; uniform float uAtCOn;',
-    'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip; uniform vec2 uFade; uniform float uMist;',
+    'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith; uniform float uCloud; uniform float uWet; uniform float uRain; uniform float uGustF; uniform float uSnow; uniform vec4 uPit[3]; uniform vec4 uPitX; uniform vec4 uPitY; uniform sampler2D uAtA; uniform sampler2D uAtB; uniform float uAtOn; uniform vec3 uClk; uniform vec3 uClkC; uniform sampler2D uAtC; uniform float uAtCOn;',
+    'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip; uniform vec2 uFade; uniform float uMist; uniform float uNearF;',
     'uniform float uReal; uniform sampler2D uMk; uniform sampler2D uMk2; uniform sampler2D uMk3; uniform vec4 uMkR; uniform vec4 uMkR3; uniform float uMkOn;',
     'uniform sampler2D uDet1; uniform sampler2D uDet2; uniform sampler2D uDet3; uniform float uDetN;',
     '#ifdef GMASK',   // (v346) the grass map (lawn or long grass, how thick) - the same one the blades grow from
@@ -454,7 +454,7 @@
     '#ifdef PHOTO',
     '//PHSEL',
     '#endif',
-    'void main(){ if (vW.y > uClip) discard; if (uFade.y > 0.0) { float fq = (length(vW - uCam) - uFade.x) / (uFade.y - uFade.x); if (fq > 0.0 && fq > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard; } if (uClip < 1e4 && !gl_FrontFacing) { gl_FragColor = vec4(0.09, 0.09, 0.11, 1.0); return; }',
+    'void main(){ if (vW.y > uClip) discard; if (uNearF > 0.0 && length(vW - uCam) < uNearF) discard; if (uFade.y > 0.0) { float fq = (length(vW - uCam) - uFade.x) / (uFade.y - uFade.x); if (fq > 0.0 && fq > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard; } if (uClip < 1e4 && !gl_FrontFacing) { gl_FragColor = vec4(0.09, 0.09, 0.11, 1.0); return; }',
     '  vec3 n = normalize(vN);',
     '  vec3 base = toLin(vC.rgb * uTint.rgb);',
     '  float vq = floor(vM + 0.5), rq = floor(vq / 64.0 + 0.001), m = vq - rq * 64.0;',
@@ -859,6 +859,12 @@
     '    base *= mix(1.0, sft ? 0.8 : 0.56 - 0.1 * pd, wk); spec = mix(spec, sft ? 0.22 : 0.85 + 0.9 * pd, wk); shin = mix(shin, sft ? 20.0 : 70.0 + 140.0 * pd, wk);',
     '    if (!sft) refl = max(refl, wk * (0.16 + 0.6 * pd));',
     '    if (uRain > 0.02 && pd > 0.05) { float fd = (1.0 - smoothstep(4.0, 20.0, length(uCam - vW))) * (1.0 - smoothstep(0.012, 0.03, FWU(p.xz))); vec2 rr = rip(p.xz, uTime) * 0.2 * uRain * pd * fd; n = normalize(n + vec3(rr.x, 0.0, rr.y)); } }',   // (and in the puddles)
+    // (v397) snow lying: out of doors, on whatever faces the sky - the grass, the soil, roofs, rock, the tops of walls and steps, the paving
+    //  and tarmac (thinner there, and patchy) - white, in drifts thicker in some places than others; the steeper, the less
+    '  if (uSnow > 0.01 && inA < 0.5 && n.y > 0.4 && (m == 1.0 || m == 2.0 || m == 3.0 || m == 7.0 || m == 11.0 || m == 12.0 || m == 16.0 || m == 18.0 || m == 20.0 || m == 24.0 || m == 27.0 || m == 13.0)) {',
+    '    float hard = (m == 2.0 || m == 3.0 || m == 16.0) ? 1.0 : 0.0, dr = n2(p.xz * 0.9) * 0.6 + n2(p.xz * 4.3) * 0.4;',
+    '    float sc = uSnow * smoothstep(0.4, 0.85, n.y) * smoothstep(0.25 + 0.35 * hard, 0.55 + 0.3 * hard, dr + uSnow * 0.35) * (1.0 - 2.0 * inA) * (m == 13.0 ? 0.55 : 1.0);',
+    '    base = mix(base, vec3(0.78, 0.8, 0.86) * (0.92 + 0.08 * n2(p.xz * 22.0)), sc); spec = mix(spec, 0.25, sc); shin = mix(shin, 14.0, sc); refl = mix(refl, 0.0, sc); }',
     '  vec3 hv = normalize(uSun + v);',
     '  float sp = pow(max(dot(n,hv),0.0), shin) * spec * sh;',
     '  float fres = pow(1.0 - max(dot(n,v),0.0), 5.0);',
@@ -1202,7 +1208,7 @@
     this.gmOK = (gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) || 8) >= 16 && !/[?&]gm=0/.test(location.search);
     var FS = (dd ? DD_ON : '') + (this.phOK ? '#extension GL_EXT_shader_texture_lod : enable\n#define PHOTO 1\n' : '') + (this.gmOK ? '#define GMASK 1\n' : '') + (/[?&]cs=0/.test(location.search) ? '#define NOCS 1\n' : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN.replace("//PHSEL", this.phOK ? photoSel(BC.PHOTOS) : '');   // (v337: the photo surfaces need gradient lookups and two more texture units)
     var MAINU = ['uMist', 'uPCF', 'uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
-    MAINU.push('uClk', 'uClkC', 'uAtC', 'uAtCOn', 'uAtA', 'uAtB', 'uAtOn', 'uCloud', 'uWet', 'uRain', 'uGust', 'uGustF', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uPhA', 'uPhD', 'uPhOn', 'uGM', 'uGMB', 'uSunVS', 'uCloudVS', 'uRealVS', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
+    MAINU.push('uClk', 'uClkC', 'uAtC', 'uAtCOn', 'uAtA', 'uAtB', 'uAtOn', 'uCloud', 'uWet', 'uRain', 'uGust', 'uGustF', 'uSnow', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uNearF', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uPhA', 'uPhD', 'uPhOn', 'uGM', 'uGMB', 'uSunVS', 'uCloudVS', 'uRealVS', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
     try { this.main = compile(gl, VS, FS, MA, MAINU); } catch (e) { this.mainFallback = String(e && e.message || e).slice(0, 400); if (window.console) console.warn('main shader: plain version', this.mainFallback); FS = HP + FWU_NO + FSMAIN; this.main = null; }
     if (!this.main) this.main = compile(gl, VS, FS, MA, MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC', 'aI', 'aJ'], ['uLPV', 'uM', 'uTime', 'uMatO', 'uInst', 'uGust']);
@@ -1449,7 +1455,7 @@
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.landTex || null); gl.uniform1i(M.u.uLand, 3); gl.uniform1f(M.u.uLandOn, this.landTex ? 1 : 0);
     if (this.landR) gl.uniform4f(M.u.uLandR, this.landR.x0, this.landR.z0, 1 / this.landR.w, 1 / this.landR.h);
     gl.uniform1f(M.u.uReal, e.real || 0); gl.uniform1f(M.u.uMkOn, this.mkA && e.real ? 1 : 0);
-    gl.uniform1f(M.u.uCloud, e.cloud || 0); gl.uniform1f(M.u.uWet, e.wet || 0); gl.uniform1f(M.u.uRain, e.rain || 0); gl.uniform1f(M.u.uGust, e.gust || 0); gl.uniform1f(M.u.uGustF, e.gust || 0); gl.uniform1f(M.u.uCloudVS, e.cloud || 0); gl.uniform3fv(M.u.uSunVS, e.sun); gl.uniform1f(M.u.uRealVS, e.real || 0);
+    gl.uniform1f(M.u.uCloud, e.cloud || 0); gl.uniform1f(M.u.uWet, e.wet || 0); gl.uniform1f(M.u.uRain, e.rain || 0); gl.uniform1f(M.u.uGust, e.gust || 0); gl.uniform1f(M.u.uGustF, e.gust || 0); gl.uniform1f(M.u.uSnow, e.snow || 0); gl.uniform1f(M.u.uCloudVS, e.cloud || 0); gl.uniform3fv(M.u.uSunVS, e.sun); gl.uniform1f(M.u.uRealVS, e.real || 0);
     if (BC.PITCHES && !this._pitU) { var PU = new Float32Array(12), PX = [0, 0, 0, 0], PY = [0, 0, 0, 0]; BC.PITCHES.slice(0, 3).forEach(function (q, i) { PU.set([q.x, q.z, Math.cos(q.a), Math.sin(q.a)], i * 4); PX[i] = q.X + 3; PY[i] = q.Z + (q.G || 0) + 3; }); this._pitU = [PU, PX, PY, BC.PITCHES[0].y]; }
     if (this._pitU) { gl.uniform4fv(M.u.uPit, this._pitU[0]); gl.uniform4fv(M.u.uPitX, this._pitU[1]); gl.uniform4fv(M.u.uPitY, this._pitU[2]); }
     var nd = this.det && e.real ? this.det.length : 0; gl.uniform1f(M.u.uDetN, nd);
@@ -1644,6 +1650,7 @@
       // (v253: a mesh of details with a draw distance dissolves over its last stretch - js/app.js keeps maxD moving with the frame
       //  rate - instead of whole tiles of chairs and signs blinking in and out at the edge)
       var fd = mesh.maxD && !window.__allD ? mesh.maxD : 0;
+      var nf = this.nearF || 0; if (P._nf !== nf && P.u.uNearF) { P._nf = nf; gl.uniform1f(P.u.uNearF, nf); }   // (v397: rain and snow close to your eye left out - they were big blocks)
       if (P._fd !== fd && P.u.uFade) { P._fd = fd; if (fd) gl.uniform2f(P.u.uFade, fd - Math.max(3, fd * 0.16), fd); else gl.uniform2f(P.u.uFade, 0, 0); }
     }
     if (mesh.tiles) this.drawTiles(mesh); else gl.drawArrays(gl.TRIANGLES, 0, mesh.n);

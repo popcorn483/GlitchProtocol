@@ -19,12 +19,14 @@
     var inF = W.inFoot && W.inFoot(me.x, me.z) && me.y < g + 14, ph = me.x > -29.2 && me.x < 20.2 && me.z > -31.8 && me.z < -5.4;   // (Portora House's own walls: js/zones.js)
     if (ph && (inF || me.y > g + 0.5)) return 'boards'; if (inF) return 'floor';
     if (me.y > g + 0.35) return 'hard';   // (on steps, a deck, a bridge, a wall)
+    var wx = BC.weather ? BC.weather.now() : null; if (wx && wx.lie > 0.3) return 'snow';   // (v397: lying snow)
     var k = BC.clsAt ? BC.clsAt(me.x, me.z) : 0; return k >= 3 ? 'hard' : 'grass'; }   // (js/world.js SURF: 0-2 grass; 3, 4, 5, 9 tarmac; 6, 10 paving; 7, 8 the courts)
   var LOG = { n: 0, last: null, at: null };   // (at: a test's clock for the splashes)
   function step(kind, loud, land) {
     LOG.n++; LOG.last = kind; var c = ctx(); if (!c) return; var t = c.currentTime + 0.005, v = 0.75 + Math.random() * 0.35, wx = BC.weather ? BC.weather.now() : null, wet = wx && kind !== 'floor' && kind !== 'boards' ? wx.wet : 0;
     loud *= v * (land ? 1.6 : 1); var p = 0.88 + Math.random() * 0.24;
-    if (kind === 'grass') { burst(c, t, 'lowpass', 900 * p, 0.7, 0.05 * loud, 0.11); burst(c, t + 0.01, 'bandpass', 3200 * p, 0.9, 0.012 * loud, 0.07); }
+    if (kind === 'snow') { for (var q = 0; q < 4; q++) burst(c, t + q * 0.018 + Math.random() * 0.008, 'bandpass', (1800 + Math.random() * 1600) * p, 1.6, 0.03 * loud, 0.035); burst(c, t, 'lowpass', 500 * p, 0.7, 0.04 * loud, 0.09); return; }   // (the crunch of it)
+    else if (kind === 'grass') { burst(c, t, 'lowpass', 900 * p, 0.7, 0.05 * loud, 0.11); burst(c, t + 0.01, 'bandpass', 3200 * p, 0.9, 0.012 * loud, 0.07); }
     else if (kind === 'boards') { thump(c, t, 120 * p, 0.09 * loud, 0.09); burst(c, t, 'bandpass', 900 * p, 1.4, 0.035 * loud, 0.06); }
     else if (kind === 'floor') { thump(c, t, 95 * p, 0.06 * loud, 0.06); burst(c, t, 'bandpass', 2100 * p, 1.3, 0.04 * loud, 0.045); }
     else { thump(c, t, 80 * p, 0.05 * loud, 0.05); burst(c, t, 'bandpass', 1700 * p, 1.1, 0.045 * loud, 0.05); burst(c, t + 0.008, 'highpass', 4200 * p, 0.7, 0.012 * loud, 0.035); }

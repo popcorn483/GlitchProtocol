@@ -103,7 +103,7 @@
     if (TAB === 'disp') return '<h4>Look</h4>' +
       seg('Visual style', 'How the school is drawn.', [[9, 'Realistic'], [8, 'Natural'], [2, 'Animated'], [7, 'Painterly']], look, 'look') +
       seg('Time of day', 'Follow the school day and night, or keep it daytime.', [['live', 'School day'], ['day', 'Always day']], BC.day ? BC.day.mode() : 'live', 'tod') +
-      seg('Weather', 'Changing: sun, cloud and passing showers. Live: the real weather in Enniskillen now. Fine: always dry.', [['changing', 'Changing'], ['live', 'Live'], ['clear', 'Always fine']], BC.weather ? BC.weather.mode() : 'changing', 'wx') +
+      seg('Weather', 'Changing: sun, cloud and passing showers - and in winter the odd snow shower. Live: the real weather in Enniskillen now. Fine: always dry.', [['changing', 'Changing'], ['live', 'Live'], ['clear', 'Always fine']], BC.weather ? BC.weather.mode() : 'changing', 'wx') +
       '<h4>Sound</h4>' + seg('Sound effects', 'Footsteps, the rain and the wind, the birds, the bell and the game\'s bleeps.', [['on', 'On'], ['quiet', 'Quiet'], ['off', 'Off']], S.sfx || 'on', 'sfx') +
       seg('Music', TOUCH ? '' : 'Or press M.', [['on', 'On'], ['off', 'Off']], BC.Music && !BC.Music.on ? 'off' : 'on', 'mus');
     if (TAB === 'hud') return '<h4>Show on screen</h4>' + HUD.map(function (h) { var n = HUDN[h[0]] || [h[1], '']; return sw(n[0], n[1], 'data-hud="' + h[0] + '"', S.hud[h[0]]); }).join('');
