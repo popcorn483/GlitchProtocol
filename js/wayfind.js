@@ -182,7 +182,8 @@
       'box-shadow:0 2px 10px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);opacity:0;transition:opacity .4s ease;white-space:nowrap;max-width:92vw}' +
       '#wfChip.on{opacity:1}#wfChip .sw{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}' +
       '#wfChip small{opacity:.7;font-weight:500;margin-left:2px}' +
-      'body.game #wfChip{top:calc(max(10px,env(safe-area-inset-top)) + 44px)}';
+      'body.game #wfChip{top:calc(max(10px,env(safe-area-inset-top)) + 44px);pointer-events:auto;cursor:var(--curp,pointer)}' +
+      '#wfChip .zp{margin-left:4px;padding:2px 8px;border-radius:999px;background:#ffd166;color:#1b1b1b;font-size:11px;font-weight:700}#wfChip .zp.ok{background:#39d98a}#wfChip:not(.on){pointer-events:none}';
     document.head.appendChild(s); chip = document.createElement('div'); chip.id = 'wfChip'; document.body.appendChild(chip); }
   function ready(rp) { RP = rp; if (!chip) css();
     RPsee = function (x0, z0, x1, z1, y) { var W = RP.W, Lc = W.cols; var n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.3);
@@ -195,12 +196,19 @@
     if (!chip || !ZG) return; if ((tick += dt) < 0.25) return; tick = 0;
     var busy = BC.uiBusy && BC.uiBusy(), cine = BC.cine && BC.cine.on;
     var z = (me.fly || busy || cine) ? null : BC.zoneAt(me.x, me.y, me.z);
-    if (!z) { chip.classList.remove('on'); return; }
-    var D = z.dept, id = D ? D.id : (z.lname[0] || ''), lv = inPH(me.x, me.z) ? 'Portora House · ' + z.lname[0] : z.lname[0] + ' · ' + z.lname[1];
-    var h = D ? '<span class="sw" style="background:' + D.col + '">' + D.emo + '</span>' + D.name + '<small>' + lv + '</small>' : '<span class="sw" style="background:#3b4656">📍</span>' + (inPH(me.x, me.z) ? 'Portora House' : 'Corridors') + '<small>' + z.lname[0] + ' · ' + z.lname[1] + '</small>';
+    // (v385) in the game: the zone you are in (js/zones.js) - and, inside, the department and the floor - with how much is left to do
+    //  in it; tap it for the Journal's Zones page. Out of the game (the drone tour) the department, as before
+    var ZN = !(me.fly || busy || cine) && BC.gameOn && BC.zones ? BC.zones.zoneOf(me.x, me.y, me.z) : null;
+    if (!z && !ZN) { chip.classList.remove('on'); return; }
+    var D = z ? z.dept : null, id = D ? D.id : z ? (z.lname[0] || '') : '', lv = z ? (inPH(me.x, me.z) ? 'Portora House · ' + z.lname[0] : z.lname[0] + ' · ' + z.lname[1]) : '', h;
+    if (ZN) { var sm = BC.zones.summary()[ZN.id], lf = sm ? sm.n - sm.d : 0, sub = z ? (D ? D.short + ' · ' : '') + z.lname[0] : '';
+      if (!z) (BC.Combat && BC.Combat.zones ? BC.Combat.zones() : []).forEach(function (c) { if (!c.secured && Math.hypot(me.x - c.cx, me.z - c.cz) < c.r1 + 4) sub = '🦠 ' + BC.Combat.zoneAlive(c) + ' malware left'; });
+      h = '<span class="sw" style="background:' + ZN.col + '">' + ZN.emo + '</span>' + ZN.name + (sub ? '<small>' + sub + '</small>' : '') + (sm && sm.n ? '<b class="zp' + (lf ? '' : ' ok') + '">' + (lf ? lf + ' to do' : '✓ done') + '</b>' : '');
+      if (!chip._tap) { chip._tap = 1; chip.addEventListener('click', function () { if (BC.game && BC.game.openZones) BC.game.openZones(); }); }
+    } else h = D ? '<span class="sw" style="background:' + D.col + '">' + D.emo + '</span>' + D.name + '<small>' + lv + '</small>' : '<span class="sw" style="background:#3b4656">📍</span>' + (inPH(me.x, me.z) ? 'Portora House' : 'Corridors') + '<small>' + z.lname[0] + ' · ' + z.lname[1] + '</small>';
     if (chip._h !== h) { chip.innerHTML = h; chip._h = h; } chip.classList.add('on');
     if (id !== pend) { pend = id; pendT = 0; } else pendT += 0.25;
-    if (D && pend === D.id && pendT >= 0.75 && lastId !== D.id) { lastId = D.id;
+    if (z && D && pend === D.id && pendT >= 0.75 && lastId !== D.id) { lastId = D.id;
       var s = seenGet(); if (!s[D.id] && BC.gameOn) { s[D.id] = 1; seenSet(s); var all = BC.passport(), n = all.filter(function (q) { return q.seen; }).length;
         if (BC.game && BC.game.toast) BC.game.toast('🗺️ <b>New department: ' + D.name + '</b><small>Passport stamped · ' + n + ' of ' + all.length + ' departments found' + (BC.game.reward ? ' · +10 XP' : '') + '</small>', 3200);
         if (BC.game && BC.game.reward) BC.game.reward(10, 1, n === all.length ? 'passport' : null); } }

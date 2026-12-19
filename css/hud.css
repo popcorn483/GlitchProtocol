@@ -34,7 +34,7 @@ html body #wfChip small { color: var(--ui-mu); }
 html body #gPrompt { background: var(--ui-bg2); border: 1px solid rgba(61, 245, 166, 0.45); border-radius: var(--ui-r); font-weight: 550; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 html body #gPrompt kbd { background: var(--ui-acc); color: #04140b; font-weight: 700; }
 html body .gtoast { background: var(--ui-bg2); border: 1px solid var(--ui-bd); border-radius: var(--ui-r); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-html body .gtoast b { color: var(--ui-acc); } html body .gtoast small { color: #b8c6d4; }
+html body .gtoast b { color: var(--ui-acc); } html body .gtoast small { color: #b8c6d4; display: block; margin-top: 1px; }   /* (v385: a toast's second line on a line of its own) */
 html body .gbanner { background: linear-gradient(135deg, rgba(43, 191, 126, 0.22), rgba(15, 22, 34, 0.96)) !important; border: 1px solid rgba(61, 245, 166, 0.45) !important; }
 
 /* ---- people talking ---- */

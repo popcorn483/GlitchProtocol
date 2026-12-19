@@ -955,6 +955,33 @@
   }
   // (v230) the infected areas - the zones malware still holds. One can be tracked (from the map or the 🦠 button): the arrow and the
   //  marker then lead to it instead of the quest, until it's cleared - then on to the next nearest, until none are left
+  // (v385) everything there is to do round the school, for the zones (js/zones.js): where each thing is, and whether it is done
+  function sideQ(Q) { return !Q.job && !Q.main && (Q.side || /^Side quest/.test(Q.spec || '')); }
+  function zoneItems() { if (!G) return []; var L = [], CZ = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : [], l = lvl();
+    CZ.forEach(function (z) { var al = z.secured ? 0 : BC.Combat.zoneAlive(z); L.push({ k: 'virus', id: z.id, name: z.name, x: z.cx, y: W.groundAt(z.cx, z.cz), z: z.cz, done: !!(z.secured || zoneCleared(z.id)),
+      sub: z.secured || zoneCleared(z.id) ? 'Secured' : al + ' malware left · level ' + z.lvl + (l < z.lvl ? ' (you are level ' + l + ')' : '') }); });
+    SCAFS.forEach(function (q) { L.push({ k: 'scaf', id: q.id, name: q.name + ' scaffold climb', x: q.x, y: q.gy, z: q.z, done: !!G.flags['scaf_' + q.id], sub: 'A data cache on the top deck' }); });
+    SHARDS.forEach(function (o) { L.push({ k: 'packet', id: 'pk' + o.i, name: 'Data packet', x: o.x, y: o.y - 1.1, z: o.z, done: !!G.packets[o.i], sub: W.inFoot && W.inFoot(o.x, o.z) ? storeyName(o.y - 1.1) : 'Outside' }); });
+    EGGS.forEach(function (e) { var f = !!G.flags['egg_' + e.id]; L.push({ k: 'egg', id: e.id, name: f ? e.name : 'A hidden Easter egg', x: e.x, y: e.y, z: e.z, done: f, sub: f ? 'Found' : 'Hidden somewhere in this zone - look for something odd', secret: !f }); });
+    if (JB) JB.list().forEach(function (J) { if (!J.spot || !S.Q[J.qid]) return; var n = npc(J.id), st = jobState(J); L.push({ k: 'job', id: J.id, name: J.title, x: J.spot[0], y: J.spot[2], z: J.spot[1], done: st === 2,
+      sub: (n ? n.name : '') + (st === 2 ? ' · done' : st === 1 ? ' · taken on' : done('p_arrive') ? ' · on offer' : ' · after you arrive'), q: J.qid, who: J.id }); });
+    openStations().forEach(function (o) { L.push({ k: 'station', id: o.id, name: o.name, x: o.x, y: o.y, z: o.z, done: !!(G.arcade[o.id] && G.arcade[o.id].done), sub: 'ICT station' + (o.room ? ' · ' + o.room : '') }); });
+    RELAYS.forEach(function (r) { var f = !!(G.relays && G.relays[r.id]); L.push({ k: 'relay', id: r.id, name: f ? r.name : 'A data relay', x: r.x, y: r.y, z: r.z, done: f, sub: f ? 'Found - fast travel from the Journal' : 'Not found yet' }); });
+    Object.keys(S.Q).forEach(function (k) { var Q = S.Q[k]; if (!sideQ(Q)) return; var gid = giverOf(Q); if (gid === 'pix' && !Q.zone) return;
+      var st = G.q[Q.id], dn = done(Q.id), on = !!(st && st.started && !dn), of = !dn && !on && offerable(Q); if (!dn && !on && !of) return;
+      var p = null, gn = npc(gid); if (Q.zone) { var gz = CZ.filter(function (z) { return z.name === Q.zone; })[0]; if (gz) p = [gz.cx, W.groundAt(gz.cx, gz.cz), gz.cz]; }
+      if (!p && gn) p = [gn.x, gn.y, gn.z]; if (!p) return;
+      L.push({ k: 'side', id: Q.id, name: Q.title, x: p[0], y: p[1], z: p[2], done: dn, sub: dn ? 'Done' : on ? hintOf(Q) : 'On offer from ' + (gn ? gn.name : 'someone'), q: Q.id, who: gid }); });
+    return L; }
+  // (following one: an infected area is tracked as before, a quest you are on is tracked, a job or a side quest not yet taken on leads to
+  //  whoever gives it, and anything else - a packet, a climb, a station, a relay - is a point the guide arrow leads to)
+  function zoneTrack(it) { if (!G || !it) return;
+    if (it.k === 'virus') { trackZone(it.id); return; }
+    if ((it.k === 'side' || it.k === 'job') && it.q && G.q[it.q] && G.q[it.q].started && !done(it.q)) { G.track = it.q; G.trackZone = null; G.guide = null; save(); hudT = 0; toast('📍 <b>' + esc(S.Q[it.q].title) + '</b><small>' + esc(hintOf(S.Q[it.q])) + '</small>', 4200); return; }
+    if ((it.k === 'side' || it.k === 'job') && it.who) { var n = npc(it.who); if (n && staffOnly(n)) { toast('📱 <b>' + esc(n.name) + ' is in a staff area</b><small>Call them from 📱 Contacts to take the job on.</small>', 4200); return; } setGuide('p:' + it.who); return; }
+    if (it.secret) return;
+    var zn = BC.zones ? BC.zones.zoneOf(it.x, it.y, it.z) : null; G.zpt = { x: it.x, y: it.y, z: it.z, name: it.name, zone: zn ? zn.name : '' }; G.guide = 'z:' + it.k + ':' + it.id; G.trackZone = null; GW = null; save(); hudT = 0;
+    toast('🧭 Guiding you to <b>' + esc(it.name) + '</b><small>' + esc(zn ? zn.name : '') + ' · follow the arrow at the top</small>', 3200); }
   function zonesLeft() { var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : []; return Z.filter(function (z) { return !z.secured; }); }
   function trackedZone() { if (!G || !G.trackZone) return null; var z = zonesLeft().filter(function (q) { return q.id === G.trackZone; })[0]; return z || null; }
   function nearestZone(x, z, not) { var b = null, bd = 1e9; zonesLeft().forEach(function (q) { if (q.id === not) return; var d = Math.hypot(q.cx - x, q.cz - z); if (d < bd) { bd = d; b = q; } }); return b; }
@@ -982,13 +1009,14 @@
     me.x = p[0]; me.y = p[1] + 0.05; me.z = p[2]; me.vy = 0; me.yaw = Math.atan2(-(n.x - p[0]), -(n.z - p[2])); me.pitch = 0;
     sparkle(me.x, me.y + 1, me.z, 60); if (G.guide === 'p:' + id) { G.guide = null; GW = null; } save();
     toast('✨ Teleported to <b>' + esc(n.name) + '</b>', 2600); return true; }
-  function guidePerson() { return G && G.guide && /^p:/.test(G.guide) ? npc(G.guide.slice(2)) : null; }
+  function guidePerson() { if (G && G.guide && /^z:/.test(G.guide)) return G.zpt ? { x: G.zpt.x, y: G.zpt.y, z: G.zpt.z, name: G.zpt.name, role: G.zpt.zone || '', point: true } : null;   // (v385: a thing in a zone)
+    return G && G.guide && /^p:/.test(G.guide) ? npc(G.guide.slice(2)) : null; }
   function guideDept() { var P = guidePerson(); if (P) { var zp = BC.zoneAt ? BC.zoneAt(P.x, P.y, P.z) : null, dp = zp && zp.dept; return { id: G.guide, name: P.name, col: dp ? dp.col : '#0f9fa8', person: P, dept: dp }; }
     return G && G.guide && BC.deptById ? BC.deptById(G.guide) : null; }
-  function guideStep() { var D = guideDept(); if (!D) { if (G && G.guide && /^p:/.test(G.guide)) G.guide = null; GW = null; return null; }
+  function guideStep() { var D = guideDept(); if (!D) { if (G && G.guide && /^[pz]:/.test(G.guide)) G.guide = null; GW = null; return null; }
     if (D.person && staffOnly(D.person)) { G.guide = null; GW = null; return null; }   // (never into a staff area - an old save's guide included)
     if (D.person) { var P = D.person, dh = Math.hypot(P.x - me.x, P.z - me.z), dy = P.y - me.y;
-      if (dh < 2.6 && Math.abs(dy) < 1.6) { G.guide = null; GW = null; save(); toast('📍 <b>You’ve found ' + esc(P.name) + '</b><small>' + esc(P.role || '') + ' · walk up and talk to them.</small>', 3200); sfx('ach'); return null; }
+      if (dh < 2.6 && Math.abs(dy) < 1.6) { G.guide = null; GW = null; save(); toast('📍 <b>' + (P.point ? 'Here it is: ' : 'You’ve found ') + esc(P.name) + '</b><small>' + esc(P.role || '') + (P.point ? '' : ' · walk up and talk to them.') + '</small>', 3200); sfx('ach'); return null; }
       var wp = D.dept && BC.wayNext ? BC.wayNext(me.x, me.y, me.z, D.dept.id) : null;
       if (wp && !wp.arrived && dh > 6) { wp.D = D; GW = wp; return wp; }
       GW = { x: P.x, y: P.y, z: P.z, d: Math.hypot(dh, dy), straight: true, D: D, stairs: Math.abs(dy) > 2, up: dy > 0 }; return GW; }
@@ -1775,13 +1803,14 @@
   // ---------------- the journal (v317): one clean panel - its sections down the side (along the top on a phone), your level in the
   //  header, and in each section rows: a status mark, the name and a line under it, and what you can do with it on the right ----------------
   var JTAB = 'quests';
-  var JICON = { quests: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>', story: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>',
+  var JICON = { zones: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>', quests: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>', story: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>',
     codex: '<path d="M12 3l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4"/>', spec: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', notes: '<path d="M6 3h9l5 5v13H6z"/><path d="M14 3v6h6M9 13h7M9 17h5"/>',
     travel: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', ach: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>' };
-  var JTABS = [['quests', 'Quests'], ['story', 'Story'], ['codex', 'Codex'], ['spec', 'Specification'], ['notes', 'Notes'], ['travel', 'Fast travel'], ['ach', 'Achievements']];
+  var JTABS = [['quests', 'Quests'], ['zones', 'Zones'], ['story', 'Story'], ['codex', 'Codex'], ['spec', 'Specification'], ['notes', 'Notes'], ['travel', 'Fast travel'], ['ach', 'Achievements']];
   function jClose() { if (UI.jn.hidden) return; UI.jn.hidden = true; busy--; }
   function jRow(mark, title, sub, right, cls) { return '<div class="jr' + (cls ? ' ' + cls : '') + '"><span class="mk">' + mark + '</span><div class="jt"><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>' + (right ? '<div class="jx-r">' + right + '</div>' : '') + '</div>'; }
   var MK = { done: '<i class="m ok">✓</i>', on: '<i class="m on">▸</i>', lock: '<i class="m lk">•</i>', star: '<i class="m st">★</i>', job: '<i class="m jb">!</i>', pin: '<i class="m pn">◆</i>' };
+  var JZT = [];
   function journal(tab) {
     if (!G) return; tab = tab || JTAB || 'quests'; JTAB = tab; if (UI.jn.hidden) busy++; UI.jn.hidden = false;
     var B = bank(), l = lvl(), x0 = (l - 1) * (l - 1) * 60, x1 = l * l * 60, pc = Math.max(0, Math.min(100, (G.xp - x0) / (x1 - x0) * 100)), h = '';
@@ -1830,6 +1859,18 @@
       var nA = ACHS.filter(function (a) { return ACH.got[a.id]; }).length;
       h += '<h4>Achievements · ' + nA + ' of ' + ACHS.length + '</h4><div class="jach">' + ACHS.map(function (a) { var ok = ACH.got[a.id], b = a.id === 'tow' || a.id === 'tow2' ? ACH.best.tow : a.id === 'try' ? ACH.best.try : 0;
         return '<div class="ja' + (ok ? ' got' : '') + '"><span class="ai">' + (ok ? a.i : '🔒') + '</span><div><b>' + esc(a.n) + '</b><small>' + esc(a.d) + (b ? ' · Your best ' + fmtT(b) : '') + '</small></div></div>'; }).join('') + '</div>';
+    } else if (tab === 'zones' && BC.zones) {   // (v385) every zone, what is done in it and what is still to do - each thing can be followed
+      var SM = BC.zones.summary(true), here = BC.zones.zoneOf(me.x, me.y, me.z), ZK = { virus: ['🦠', 'Infected area'], scaf: ['🏗️', 'Scaffold climb'], packet: ['🔷', 'Data packets'], egg: ['🥚', 'Easter eggs'],
+        job: ['🛠️', 'Teachers’ jobs'], station: ['🖥️', 'ICT stations'], relay: ['📡', 'Data relays'], side: ['📜', 'Side quests'] }, ORD = ['virus', 'scaf', 'side', 'job', 'station', 'packet', 'egg', 'relay'];
+      var zs = BC.zones.list.slice().sort(function (a, b) { return (a === here ? -1 : 0) - (b === here ? -1 : 0); }), tn = 0, td = 0; zs.forEach(function (z) { tn += SM[z.id].n; td += SM[z.id].d; });
+      JZT = []; h += '<h4>Zones</h4><p class="jp">You are in <b>' + esc(here.name) + '</b>. ' + td + ' of ' + tn + ' things done across the school. Open a zone to see what is left, and follow any of it.</p><div class="zl">' +
+        zs.map(function (z) { var m = SM[z.id], left = m.list.filter(function (it) { return !it.done; }).sort(function (a, b) { return ORD.indexOf(a.k) - ORD.indexOf(b.k); }), pc = m.n ? Math.round(m.d / m.n * 100) : 100, fin = m.n && m.d === m.n;
+          var chips = ORD.filter(function (k) { return m.kinds[k]; }).map(function (k) { var c = m.kinds[k]; return '<span class="zk' + (c.d === c.n ? ' ok' : '') + '" title="' + ZK[k][1] + '">' + ZK[k][0] + ' ' + c.d + '/' + c.n + '</span>'; }).join('');
+          return '<details class="zc' + (fin ? ' fin' : '') + '"' + (z === here ? ' open' : '') + '><summary><span class="ze" style="background:' + z.col + '">' + z.emo + '</span><span class="zn"><b>' + esc(z.name) + (z === here ? ' <em>You are here</em>' : '') + '</b>' +
+            '<span class="zb"><i style="width:' + pc + '%"></i></span></span><span class="zp">' + (fin ? '✓' : m.d + '/' + m.n) + '</span></summary><div class="zks">' + chips + '</div>' +
+            (left.length ? '<div class="zi">' + left.map(function (it) { var i = JZT.push(it) - 1, tr = !it.secret;
+              return '<div class="zr"><span>' + ZK[it.k][0] + '</span><div><b>' + esc(it.name) + '</b><small>' + esc(it.sub || '') + '</small></div>' + (tr ? '<button class="jb" data-zt="' + i + '">' + (it.k === 'virus' ? '🎯 Track' : '🧭 Go') + '</button>' : '') + '</div>'; }).join('') + '</div>'
+              : '<div class="zdone">' + (m.n ? '🏅 Everything here is done.' : 'Nothing to do here yet.') + '</div>') + '</details>'; }).join('') + '</div>';
     } else if (tab === 'travel') {
       G.relays = G.relays || { court: true };
       h += '<h4>Fast travel</h4><p class="jp">Data relays you have found. Walk near a relay to add it.</p><div class="jl">' + RELAYS.map(function (r) { var ok = G.relays[r.id], jam = ok && r.corrupt && !r.corrupt.dead;
@@ -1846,6 +1887,7 @@
     UI.jn.querySelectorAll('button[data-go]').forEach(function (b) { b.onclick = function () { jClose(); travel(b.getAttribute('data-go')); }; });
     UI.jn.querySelectorAll('button[data-tr]').forEach(function (b) { b.onclick = function () { G.track = b.getAttribute('data-tr'); G.trackZone = null; save(); journal('quests'); hudT = 0; }; });
     UI.jn.querySelectorAll('button[data-arm]').forEach(function (b) { b.onclick = function () { jClose(); if (BC.Combat) BC.Combat.armoury(); }; });
+    UI.jn.querySelectorAll('button[data-zt]').forEach(function (b) { b.onclick = function () { var it = JZT[+b.getAttribute('data-zt')]; jClose(); zoneTrack(it); }; });
   }
   window.addEventListener('keydown', function (e) { if (!UI.jn || UI.jn.hidden) return; if (e.code === 'Escape' || (e.code === 'KeyJ' && !e.repeat)) { e.preventDefault(); e.stopPropagation(); jClose(); } }, true);   // (v317: Esc or J closes it)
 
@@ -2119,10 +2161,11 @@
       var zw = BC.zoneAt ? BC.zoneAt(me.x, me.y, me.z) : null; if (zw && zw.dept) return { name: zw.dept.name, sub: zw.lname[0] + ' · ' + zw.lname[1], inside: true, dept: zw.dept };   // (v234: the department's area, from js/wayfind.js)
       return { name: dp ? dp[1] : /Circulation|Staircore|Lift|Corridor/.test(nm) || !nm ? 'Corridors' : nm, sub: storeyName(me.y), inside: true };
     }
-    for (var i = 0; i < AREAS.length; i++) { var a = AREAS[i]; if (Math.hypot(me.x - a[1], me.z - a[2]) < a[3]) return { name: a[0], sub: 'School grounds', safe: true }; }
-    var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : [], zb = null, zd = 1e9;
+    var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : [], zb = null, zd = 1e9;   // (v385: an infected area first - it matters more than the car park's name)
     Z.forEach(function (z) { var d = Math.hypot(me.x - z.cx, me.z - z.cz); if (d < z.r1 + 4 && d < zd) { zd = d; zb = z; } });
-    if (zb) return { name: zb.name, sub: zb.secured ? '🛡️ Secured' : '🦠 Malware level ' + zb.lvl + ' · ' + BC.Combat.zoneAlive(zb) + ' left', danger: !zb.secured, zone: zb };
+    if (zb && !zb.secured) return { name: zb.name, sub: '🦠 Malware level ' + zb.lvl + ' · ' + BC.Combat.zoneAlive(zb) + ' left', danger: true, zone: zb };
+    for (var i = 0; i < AREAS.length; i++) { var a = AREAS[i]; if (Math.hypot(me.x - a[1], me.z - a[2]) < a[3]) return { name: a[0], sub: 'School grounds', safe: true }; }
+    if (zb) return { name: zb.name, sub: '🛡️ Secured', zone: zb };
     if (CASTLE && Math.hypot(me.x - CASTLE.x, me.z - CASTLE.z) < 30) return { name: 'Portora Castle', sub: 'The ruins' };
     return { name: 'School grounds', sub: me.z < -300 ? 'Castle Lane' : me.x > 100 ? 'The lough shore' : 'ERGS' };
   }
@@ -2154,11 +2197,21 @@
   function thought(q) { var e = document.getElementById('gThought'); if (!e) { e = document.createElement('div'); e.id = 'gThought'; document.body.appendChild(e); }
     e.textContent = q; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove('on'); }, 4500); }
   BC.wisecrack = function (q) { if (T - wiseT < 90 || Math.random() > 0.5) return; wiseT = T; thought(q); };
+  var ZID = '', ZIDT = 0, ZCHK = 0, ZTO = -9;
   function zoneTick(dt) {
+    zoneDone(dt);
+    var zn = BC.zones && !me.fly ? BC.zones.zoneOf(me.x, me.y, me.z) : null;   // (v385: the zone you are in - named on screen in place of the area)
+    if (zn && zn.id !== ZID) { ZIDT += dt; if (ZIDT > 1.2) { var wz = ZID; ZID = zn.id; ZIDT = 0; if (wz) { var sm = BC.zones.summary()[zn.id], lf = sm.n - sm.d;
+      ZTO = T; toast(zn.emo + ' <b>' + esc(zn.name) + '</b><small>' + (sm.n ? (lf ? lf + ' thing' + (lf === 1 ? '' : 's') + ' still to do here · tap the zone at the top to see them' : '🏅 Everything here is done') : 'Zone') + '</small>', 3000, 'gzone'); } } } else ZIDT = 0;
     var z = zoneHere(); ZNOW = z; if (z.name === ZSEEN) { ZT = 0; return; }
     ZT += dt; if (ZT < 1.2) return; ZT = 0; var was = ZSEEN; ZSEEN = z.name;
-    if (was && !(z.inside && z.name === 'Corridors')) { toast('📍 <b>' + esc(z.name) + '</b><small>' + esc(z.sub) + '</small>', 2600, 'gzone' + (z.danger ? ' bad' : '')); wisecrack(z); }
+    if (was && !(z.inside && z.name === 'Corridors')) { if (z.danger && T - ZTO > 4) toast('🦠 <b>' + esc(z.name) + '</b><small>' + esc(z.sub) + '</small>', 2600, 'gzone bad'); wisecrack(z); }
   }
+  // (a zone with everything in it done: a banner and a reward, once. An old save's finished zones are counted quietly the first time)
+  function zoneDone(dt) { if (!G || !BC.zones || (ZCHK += dt) < 3) return; ZCHK = 0; var SM = BC.zones.summary(), first = !G.flags.zonesSeen; G.flags.zonesSeen = 1;
+    BC.zones.list.forEach(function (z) { var m = SM[z.id]; if (!m.n || m.d < m.n || G.flags['zone_' + z.id]) return; G.flags['zone_' + z.id] = 1; if (first) return;
+      reward(150, 100); sfx('quest'); banner('Zone complete: ' + z.name, '🏅 Everything here is done · +150 XP · +100 bits<small>' + BC.zones.list.filter(function (q) { return G.flags['zone_' + q.id]; }).length + ' of ' + BC.zones.list.length + ' zones complete</small>'); });
+    if (first) save(); }
   var HQ = { sig: '', until: 0 };
   function hud() {
     if (!HQ.tap && $('gQuest')) { HQ.tap = 1; $('gQuest').addEventListener('click', function () { HQ.until = performance.now() < HQ.until ? 0 : performance.now() + 8000; this.classList.toggle('open', performance.now() < HQ.until); }); }
@@ -2166,7 +2219,8 @@
     $('gStat').classList.toggle('hurt', G.integ < 99);   // (v315: the parts named, so a phone can show it as just "Lv 1" and a thin bar)
     $('gStat').innerHTML = '<b class="gs-yr">' + esc(B.name) + '</b><span class="gs-dot"> · </span><span class="gs-lw">Level </span><span class="gs-lv">' + l + '</span><div class="gh-bar"><i style="width:' + ((G.xp - x0) / (x1 - x0) * 100) + '%"></i></div>' +
       '<div class="gh-bar hp" title="Integrity"><i style="width:' + G.integ + '%"></i></div><div class="gh-row"><span>🪙 ' + G.bits + '</span><span>🔷 ' + pkGot() + '</span><span>🦠 ' + (G.kills || 0) + '</span><span>🤖 ' + G.botN + '</span></div>' +
-      (ZNOW ? '<div class="gh-zone" style="margin-top:4px;font-size:12px;color:' + (ZNOW.danger ? '#ff8a9a' : '#bfe3ff') + '">📍 ' + esc(ZNOW.name) + ' <span style="opacity:.75">· ' + esc(ZNOW.sub) + '</span></div>' : '');
+      (ZNOW ? (function () { var zn = BC.zones ? BC.zones.zoneOf(me.x, me.y, me.z) : null, sm = zn && BC.zones.summary()[zn.id], lf = sm ? sm.n - sm.d : 0;
+        return '<div class="gh-zone" style="margin-top:4px;font-size:12px;color:' + (ZNOW.danger ? '#ff8a9a' : '#bfe3ff') + '">' + (zn ? zn.emo + ' ' + esc(zn.name) : '📍 ' + esc(ZNOW.name)) + ' <span style="opacity:.75">· ' + (ZNOW.danger ? esc(ZNOW.sub) : sm && sm.n ? (lf ? lf + ' to do' : '✓ all done') : esc(ZNOW.sub)) + '</span></div>'; })() : '');
     var Qt = tracked(), ch = Qt && (S.CHAPTERS || []).filter(function (c) { return c.n === Qt.ch; })[0], ZL = zonesLeft(), TZ = trackedZone(), ib = $('gInfBtn');
     if (ib) { var cbt = BC.Combat && BC.Combat.zones && BC.Combat.zones().length; ib.hidden = !cbt; ib.lastChild.textContent = ZL.length ? ' to clear' : ' all clear'; ib.querySelector('span').textContent = ZL.length || '✓'; ib.classList.toggle('on', !!TZ); }
     var GD = guideDept(); $('gQuest').innerHTML = (GD ? '<div class="gh-trk" style="border-color:' + GD.col + '">🧭 Heading to <b>' + esc(GD.name) + '</b></div>' : '') + (TZ ? '<div class="gh-trk">🎯 Clearing <b>' + esc(TZ.name) + '</b> · ' + BC.Combat.zoneAlive(TZ) + ' malware left</div>' : '') + (Qt ? '<span style="font-size:11px;color:#9fb3c8;text-transform:uppercase;letter-spacing:.06em">' + esc(Qt.side ? 'Side quest' : ch ? ch.title : '') + '</span><br>' : '') + '<b>' + esc(Qt ? Qt.title : 'Free roam') + '</b><small>' + esc(hintOf(Qt)) + '</small>';
@@ -2687,7 +2741,12 @@
         { name: 'Lough Shore Lawns', x: 106, z: -116, r: 26, lvl: 4, side: 1, types: ['worm', 'virus', 'worm', 'adware'], node: ['📶', 'Wi-Fi bridge'] },
         { name: 'The Top Field', x: 52, z: -368, r: 26, lvl: 7, side: 1, types: ['spyware', 'trojan', 'spyware', 'worm'], node: ['🚁', 'drone dock'] },
         { name: 'Castle Road Meadow', x: -2, z: -482, r: 24, lvl: 10, side: 1, types: ['ransomware', 'rootkit', 'trojan'], node: ['🔋', 'solar battery store'] },
-        { name: '1st XV Pitch', x: -58, z: -604, r: 28, lvl: 11, side: 1, big: 1, types: ['botnet', 'rootkit', 'ransomware', 'spyware'], node: ['📺', 'scoreboard'] }]
+        { name: '1st XV Pitch', x: -58, z: -604, r: 28, lvl: 11, side: 1, big: 1, types: ['botnet', 'rootkit', 'ransomware', 'spyware'], node: ['📺', 'scoreboard'] },
+        // (v385) and four more, so that every zone out in the grounds (js/zones.js) has its infected area as well as its scaffold climb
+        { name: 'West Lawn', x: -80, z: 52, r: 20, lvl: 2, types: ['adware', 'virus', 'adware'], node: ['🌡️', 'soil sensor hub'] },
+        { name: 'Bus Drop-off', x: -62, z: -200, r: 18, lvl: 4, types: ['virus', 'worm', 'adware'], node: ['🚏', 'bus-stop display'] },
+        { name: 'The Back Field', x: -62, z: -308, r: 22, lvl: 8, types: ['trojan', 'spyware', 'rootkit'], node: ['🔦', 'floodlight controller'] },
+        { name: 'Shore Meadow', x: 70, z: -446, r: 22, lvl: 9, types: ['ransomware', 'trojan', 'worm'], node: ['🐝', 'beehive monitor'] }]
     };
     BC.Combat.init({ R: R, W: CW, player: me, cam: { get eye() { return RP.cam ? RP.cam.eye : [me.x, me.y + 1.6, me.z]; }, get target() { return RP.cam ? RP.cam.target : [me.x - Math.sin(me.yaw), me.y + 1.6, me.z - Math.cos(me.yaw)]; } },
       FX: FX, Audio: BC.Audio, G: function () { if (G && !G.look) G.look = BC.avatarLook; return G; }, mode: function () { return started && gameOn && !me.fly ? (BC.uiBusy() ? 'dialog' : 'play') : 'off'; }, T: function () { return T; },
@@ -2722,7 +2781,7 @@
       R.draw(p.sh === 'sph' ? sp : bx, M4.trs(p.x, p.y, p.z, r, sz, sz * (p.sy || 1), sz, r * 0.7), p.col || [1, 1, 1], p.glow === undefined ? 1 : p.glow); }); }
   function combatAlpha() { if (!cbtOn || !G || !started || !gameOn || me.fly) return; if (BC.Combat.drawAlpha) BC.Combat.drawAlpha(); }
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: function (m, dt, t) { moversUpdate(m, dt, t); update(m, dt, t); combatUpdate(dt); }, draw: function (R2, c, t) { draw(R2, c, t); combatDraw(R2); }, alpha: combatAlpha, shadow: shadow, fly: fly, key: key });
-  BC.game = { npcList: function () { return NPCS; }, staffOnly: function (n) { return staffOnly(n); }, teleport: function (id) { return teleportTo(id); }, npcVisible: function (n) { return npcVisible(n); }, reward: function (xp, bits) { reward(xp, bits || 0); save(); }, lvl: function () { return G ? lvl() : 1; }, busyNow: function () { return busy > 0; }, lesson: function (id) { return lesson(id); }, riverPos: function () { return RIVPOS; }, runPos: function () { return RUNPOS; }, riverLine: function () { return riverLine(); }, glitch: function () { return BOSS ? { x: BOSS.x, y: BOSS.y, z: BOSS.z, hp: BOSS.hp, max: BOSS.max, gone: !!(G && done('f_boss')) } : null; }, pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, saga: { visit: function (v) { queueVisit(v); }, offers: function (id) { return offersFor(id).map(function (q) { return q.id; }); }, col: function () { return COL; }, spots: function () { return SPOT; }, courses: function () { return COURSES; }, race: function () { return RACE; }, start: function () { startNewQuests(); }, offer: offerJob }, trackZone: trackZone, trackedZone: function () { return trackedZone(); }, zonesLeft: zonesLeft, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS,
+  BC.game = { zoneItems: function () { return zoneItems(); }, zoneTrack: function (it) { zoneTrack(it); }, openZones: function () { if (G && !busy) journal('zones'); }, npcList: function () { return NPCS; }, staffOnly: function (n) { return staffOnly(n); }, teleport: function (id) { return teleportTo(id); }, npcVisible: function (n) { return npcVisible(n); }, reward: function (xp, bits) { reward(xp, bits || 0); save(); }, lvl: function () { return G ? lvl() : 1; }, busyNow: function () { return busy > 0; }, lesson: function (id) { return lesson(id); }, riverPos: function () { return RIVPOS; }, runPos: function () { return RUNPOS; }, riverLine: function () { return riverLine(); }, glitch: function () { return BOSS ? { x: BOSS.x, y: BOSS.y, z: BOSS.z, hp: BOSS.hp, max: BOSS.max, gone: !!(G && done('f_boss')) } : null; }, pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, saga: { visit: function (v) { queueVisit(v); }, offers: function (id) { return offersFor(id).map(function (q) { return q.id; }); }, col: function () { return COL; }, spots: function () { return SPOT; }, courses: function () { return COURSES; }, race: function () { return RACE; }, start: function () { startNewQuests(); }, offer: offerJob }, trackZone: trackZone, trackedZone: function () { return trackedZone(); }, zonesLeft: zonesLeft, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS,
     reward: function (xp, bits, ach) { if (!G) return; reward(xp || 0, bits || 0); if (ach) achieve(ach); save(); hudT = 0; }, achieve: function (id) { achieve(id); }, sfx: function (k) { sfx(k); },
     // (v383) the teachers' jobs, for the phone's Contacts: where each stands, taking one on by phone, and following it
     job: function (id) { var Q = jobQ(id); if (!Q || !G) return null; var q = G.q[Q.id]; return { title: Q.title, state: q && q.done ? 'done' : q && q.started ? 'on' : offerable(Q) ? 'offer' : 'later' }; },

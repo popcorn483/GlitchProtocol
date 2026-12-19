@@ -514,3 +514,22 @@ body.wpn-away #gTouch #gAtk.pad.act { opacity: 1; filter: none; }
   #gJ .pane { padding: 2px 16px 16px; } #gJ .jg { grid-template-columns: repeat(2, minmax(0,1fr)); } #gJ .jach { grid-template-columns: 1fr; }
   #gJ .jsp { grid-template-columns: minmax(0,1fr) 70px 46px; gap: 10px; } #gJ .jsub { padding-left: 14px; } #gJ .mini { display: none; }
 }
+/* (v385) the Journal's Zones page: a card for each zone - its bar, what it holds, and (opened) everything still to do in it */
+#gJ .zl { display: flex; flex-direction: column; gap: 8px; }
+#gJ .zc { border: 1px solid rgba(255,255,255,.07); border-radius: 12px; background: rgba(255,255,255,.015); overflow: hidden; }
+#gJ .zc[open] { background: rgba(255,255,255,.03); border-color: rgba(61,245,166,.22); }
+#gJ .zc.fin { border-color: rgba(43,191,126,.35); }
+#gJ .zc summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: var(--curp); }
+#gJ .zc summary::-webkit-details-marker { display: none; }
+#gJ .ze { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 15px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.28); }
+#gJ .zn { flex: 1; min-width: 0; } #gJ .zn b { display: block; font: 600 14px/1.3 system-ui, sans-serif; color: #eef3f8; } #gJ .zn em { font-style: normal; font: 600 10.5px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #3df5a6; margin-left: 6px; }
+#gJ .zb { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: #1f2a3a; overflow: hidden; } #gJ .zb i { display: block; height: 100%; background: linear-gradient(90deg, #2bbf7e, #3df5a6); }
+#gJ .zp { flex: none; font: 650 13px system-ui, sans-serif; color: #a7b4c4; min-width: 46px; text-align: right; } #gJ .zc.fin .zp { color: #3df5a6; }
+#gJ .zks { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px 56px; }
+#gJ .zk { font: 600 12px system-ui, sans-serif; color: #c3cfdc; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.05); } #gJ .zk.ok { background: rgba(43,191,126,.16); color: #3df5a6; }
+#gJ .zi { padding: 0 10px 10px 10px; display: flex; flex-direction: column; gap: 4px; }
+#gJ .zr { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.03); }
+#gJ .zr > span { width: 24px; text-align: center; font-size: 16px; flex: none; } #gJ .zr > div { flex: 1; min-width: 0; }
+#gJ .zr b { display: block; font: 550 13.5px/1.3 system-ui, sans-serif; color: #eef3f8; } #gJ .zr small { display: block; margin-top: 1px; font-size: 12px; line-height: 1.35; color: #8495a9; }
+#gJ .zr .jb { padding: 5px 10px; flex: none; }
+#gJ .zdone { padding: 4px 14px 12px 56px; color: #8fb3a6; font-size: 13px; }

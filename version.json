@@ -1,10 +1,11 @@
 {
- "version": "v384",
+ "version": "v385",
  "date": "2026-12-19",
  "notes": [
-  "Data packets spread out: none bunched together any more - each is at least 7.5 m from the next on its floor (rooms listed twice had been doubling them up)",
-  "No data packets in staff-only rooms (offices, prep and resource rooms, the staff room, Portora House's offices) - every one left is somewhere pupils can go",
-  "Every packet checked: all 89 can be reached on foot through the doors and up the stairs",
-  "Packet counts only count packets still out there, so the totals always add up"
+  "Zones: the school and grounds are now 22 named zones - 15 out in the grounds, the School Grounds round the buildings, and 6 inside (Portora House, Reception & Library, East Wing, Science & Arts Block, Sports Block, Hall, Music & Dining)",
+  "Every zone out in the grounds has exactly one scaffold climb and its own infected area - four new infected areas (West Lawn, Bus Drop-off, The Back Field, Shore Meadow)",
+  "The zone you're in is shown at the top instead of the area, with how many things are left to do there - tap it to open the Journal's new Zones page",
+  "Zones page: each zone's infected area, scaffold, side quests, teachers' jobs, ICT stations, data packets, Easter eggs and data relays - what's done and what's left, with a Go button to be guided to any of it",
+  "Finish everything in a zone for a Zone complete reward; the map of the grounds labels every zone with what's left"
  ]
 }

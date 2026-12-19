@@ -160,6 +160,9 @@
         LB.push([c[0], c[1] - r - 9, z.secured ? '🛡️ ' + z.name : '🦠 ' + z.name + ' · ' + BC.Combat.zoneAlive(z), z === TZ ? 900 : z.secured ? 10 : 200 - Math.hypot(z.cx - Rp.me.x, z.cz - Rp.me.z) / 10, null, '600 10px system-ui,sans-serif', null]); }); }
     else places.forEach(function (p) { var s = P(p.x, p.z); g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], s[1], 4, 0, 6.283); g.fill(); g.strokeStyle = '#1b2430'; g.lineWidth = 2; g.stroke();
       LB.push([s[0], s[1] - 13, p.icon + ' ' + p.name, 100, '#2e7d5b', '600 11px system-ui,sans-serif', { place: p }]); });
+    if (BC.gameOn && BC.zones && BC.zones.centers) {   // (v385) the zones out in the grounds: each one's name, and how much is left to do in it
+      var SMz = BC.zones.summary(); BC.zones.centers().forEach(function (c) { var s = P(c.x, c.cz), m2 = SMz[c.z.id], lf = m2 ? m2.n - m2.d : 0;
+        LB.push([s[0], s[1] + 16, c.z.emo + ' ' + c.z.name + (m2 && m2.n ? (lf ? ' · ' + lf + ' to do' : ' · ✓') : ''), 60, lf ? '#24415e' : '#1f6b45', '600 10.5px system-ui,sans-serif', null]); }); }
     var me = Rp.me, m = P(me.x, me.z);
     g.save(); g.translate(m[0], m[1]); g.rotate(-me.yaw); g.fillStyle = '#ffd23f'; g.strokeStyle = '#1b1b1b'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath(); g.stroke(); g.fill(); g.restore();
     LB.push([m[0], m[1] + 18, 'You', 1000, '#ffd23f', '700 11px system-ui,sans-serif', null]); }
