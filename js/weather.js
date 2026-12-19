@@ -43,7 +43,7 @@
     ['cloud', 'ovc', 'rain', 'gust'].forEach(function (q) { cur[q] = (cur[q] || 0) + ((tgt[q] || 0) - (cur[q] || 0)) * k; }); cur.fog += ((tgt.fog || 0) - cur.fog) * k;
     wet += ((cur.rain > 0.08 ? Math.min(1, 0.45 + cur.rain) : 0) - wet) * Math.min(1, dt * (cur.rain > 0.08 ? 0.04 : 0.008));   // (wet quickly once it rains; dries slowly)
     var e = R.env, o = cur.ovc; if (!e.sunCol) return;
-    if (BASEC === null) BASEC = e.cloud || 0.5; e.cloud = Math.max(BASEC, cur.cloud);   // (v394: from the sky's own cover each time - it had been kept at its greatest, so after the first rain the sky never cleared) e.wet = wet * (e.real ? 1 : 0.6); e.rain = cur.rain; e.gust = cur.gust;
+    if (BASEC === null) BASEC = e.cloud || 0.5; e.cloud = Math.max(BASEC, cur.cloud); e.wet = wet * (e.real ? 1 : 0.6); e.rain = cur.rain; e.gust = cur.gust;   // (v394: the cloud from the sky's own cover each time - it had been kept at its greatest, so after the first rain the sky never cleared)
     if (o > 0.001) { var sk = 1 - 0.78 * o; e.sunCol = e.sunCol.map(function (v) { return v * sk; });   // (behind the cloud the sun is dim - the light is the sky's, even and grey)
       e.sky = grey(e.sky, 0.8 * o).map(function (v) { return v * (1 + 0.1 * o); }); e.zenith = grey(e.zenith, 0.9 * o).map(function (v) { return v * (1 - 0.32 * o) + 0.04 * o; });
       e.fog = grey(e.fog, 0.75 * o).map(function (v) { return v * (1 - 0.22 * o); }); e.ground = grey(e.ground, 0.35 * o); }

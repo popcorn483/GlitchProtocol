@@ -1,9 +1,9 @@
 {
- "version": "v394",
+ "version": "v395",
  "date": "2026-12-19",
  "notes": [
-  "Fixed: after the first shower the sky stayed grey for good - now it clears again when the weather does",
-  "Raindrops on the windows: close to a window in the rain you see drops beaded on the glass and the odd one running down it; they dry off with the ground",
-  "Behind thick rain cloud there's no sun's disc by day, and no moon or stars at night; the rain catches less light after dark"
+  "Fixed: in the last update the rain had stopped wetting the ground (no dark tarmac, puddles or rings) and the wind had dropped - all back",
+  "After the first shower the sky clears again when the weather does",
+  "Raindrops on the windows; no sun's disc, moon or stars through thick rain cloud"
  ]
 }
