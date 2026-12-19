@@ -1,6 +1,6 @@
 /* Footsteps (v388): your own steps, by what is underfoot - a soft brush on the grass, a crisp tap on tarmac and paving, a hollower
    knock on the floors indoors (the boards of Portora House warmer still), - and, out of
-   doors in the wet, a splash in each one. A thud as you land from a jump. Made in the browser from a little noise and a tone, quiet
+   doors in the wet, a splash in each one (and on tarmac and paving, one you can see). A thud as you land from a jump. Made in the browser from a little noise and a tone, quiet
    under everything else, and only while you are on your feet (not in the drone, not in a film). */
 (function (BC) {
   'use strict';
@@ -20,7 +20,7 @@
     if (ph && (inF || me.y > g + 0.5)) return 'boards'; if (inF) return 'floor';
     if (me.y > g + 0.35) return 'hard';   // (on steps, a deck, a bridge, a wall)
     var k = BC.clsAt ? BC.clsAt(me.x, me.z) : 0; return k >= 3 ? 'hard' : 'grass'; }   // (js/world.js SURF: 0-2 grass; 3, 4, 5, 9 tarmac; 6, 10 paving; 7, 8 the courts)
-  var LOG = { n: 0, last: null };
+  var LOG = { n: 0, last: null, at: null };   // (at: a test's clock for the splashes)
   function step(kind, loud, land) {
     LOG.n++; LOG.last = kind; var c = ctx(); if (!c) return; var t = c.currentTime + 0.005, v = 0.75 + Math.random() * 0.35, wx = BC.weather ? BC.weather.now() : null, wet = wx && kind !== 'floor' && kind !== 'boards' ? wx.wet : 0;
     loud *= v * (land ? 1.6 : 1); var p = 0.88 + Math.random() * 0.24;
@@ -30,17 +30,28 @@
     else { thump(c, t, 80 * p, 0.05 * loud, 0.05); burst(c, t, 'bandpass', 1700 * p, 1.1, 0.045 * loud, 0.05); burst(c, t + 0.008, 'highpass', 4200 * p, 0.7, 0.012 * loud, 0.035); }
     if (wet > 0.2) burst(c, t + 0.012, 'bandpass', (kind === 'grass' ? 2300 : 2900) * p, 0.6, (kind === 'grass' ? 0.018 : 0.04) * wet * loud, 0.16);   // (the splash)
   }
+  // (v390) and to see: on wet tarmac and paving a ring spreads from each footfall and a few drops kick up
+  var SPL = [], RING = null, DROP = null, hx = 0, hz = 1;
+  function splash(kind, land) { var me = RP.me, wx = BC.weather ? BC.weather.now() : null, wet = wx ? wx.wet : 0; if (wet < 0.3 || kind !== 'hard' || SPL.length > 12) return;
+    var sd = land ? 0 : (foot ? 0.11 : -0.11); var sx = me.x + hz * sd, sz = me.z - hx * sd, sy = BC.surfY ? BC.surfY(sx, sz) : null; sy = sy !== null && Math.abs(sy - me.y) < 0.2 ? Math.max(sy, me.y) : me.y;
+    SPL.push({ x: sx, z: sz, y: sy + 0.008, t: performance.now() / 1000, k: land ? 1.5 : 1, w: wet, sd: Math.random() * 6.28 }); }
+  function alpha(R2) {
+    if (!SPL.length) return; var now = LOG.at != null ? LOG.at : performance.now() / 1000, M4 = BC.M4; if (!RING) { RING = R2.prim('fs_ring', BC.P.torus(24, 0.035)); DROP = R2.prim('fs_drop', BC.P.sphere(6)); }
+    for (var i = SPL.length - 1; i >= 0; i--) { var q = SPL[i], a = (now - q.t) / 0.5; if (a >= 1) { SPL.splice(i, 1); continue; } if (a < 0) continue;
+      var r = (0.06 + 0.32 * Math.sqrt(a)) * q.k, al = (1 - a) * (1 - a) * 0.34 * q.w; R2.draw(RING, M4.trs(q.x, q.y, q.z, 0, r, 0.02, r), [0.86, 0.9, 0.95, al], 0);
+      if (a < 0.6) for (var d = 0; d < 5; d++) { var an = q.sd + d * 1.2566, tt = a * 0.5, ho = 0.55 * tt * q.k, vy = 1.3 * tt - 4.9 * tt * tt; if (vy < 0) continue;
+        R2.draw(DROP, M4.trs(q.x + Math.cos(an) * ho, q.y + vy, q.z + Math.sin(an) * ho, 0, 0.022, 0.032, 0.022), [0.88, 0.92, 0.97, (1 - a / 0.6) * 0.65 * q.w], 0); } } }
   function update(me, dt) {
     if (!RP || !W || !BC.gameOn || document.hidden || me.fly || (BC.cine && BC.cine.on) || BC.paused) { px = null; return; }
     if (px === null) { px = me.x; pz = me.z; acc = 0; wasGround = !!me.onGround; return; }
-    var d = Math.hypot(me.x - px, me.z - pz); px = me.x; pz = me.z;
+    var d = Math.hypot(me.x - px, me.z - pz); if (d > 0.01) { hx = (me.x - px) / d; hz = (me.z - pz) / d; } px = me.x; pz = me.z;
     if (d > 3) { acc = 0; return; }   // (a teleport, a lift, a warp: no steps for it)
     if (!me.onGround) { air += dt; wasGround = false; return; }
-    if (!wasGround) { wasGround = true; if (air > 0.35) { step(surface(), 1, true); acc = 0; } air = 0; return; }
+    if (!wasGround) { wasGround = true; if (air > 0.35) { var sl = surface(); step(sl, 1, true); splash(sl, true); acc = 0; } air = 0; return; }
     air = 0; var sp = d / Math.max(dt, 1e-3); if (sp < 0.4) { acc = Math.min(acc, 0.6); return; }
     acc += d; var stride = 0.62 + sp * 0.16;   // (a walk's stride about 1.1 m, a run's longer)
-    if (acc >= stride) { acc -= stride; if (acc > stride) acc = 0; foot ^= 1; step(surface(), Math.min(1.3, 0.55 + sp * 0.11) * (foot ? 1 : 0.9), false); }
+    if (acc >= stride) { acc -= stride; if (acc > stride) acc = 0; foot ^= 1; var sf = surface(); step(sf, Math.min(1.3, 0.55 + sp * 0.11) * (foot ? 1 : 0.9), false); splash(sf, false); }
   }
-  BC.hooks = BC.hooks || []; BC.hooks.push({ ready: function (rp) { RP = rp; W = rp.W; }, update: update });
-  BC.footsteps = { surface: function () { return RP ? surface() : null; }, log: LOG };
+  BC.hooks = BC.hooks || []; BC.hooks.push({ ready: function (rp) { RP = rp; W = rp.W; }, update: update, alpha: alpha });
+  BC.footsteps = { surface: function () { return RP ? surface() : null; }, log: LOG, spl: SPL };
 })(window.BC = window.BC || {});

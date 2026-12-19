@@ -2658,6 +2658,10 @@
       var fx = (x - tx) / 2, fz = (z - tz) / 2, h00 = groundRaw(tx, tz), h10 = groundRaw(tx + 2, tz), h01 = groundRaw(tx, tz + 2), h11 = groundRaw(tx + 2, tz + 2);
       return fz >= fx ? h00 + fz * (h01 - h00) + fx * (h11 - h01) : h00 + fx * (h10 - h00) + fz * (h11 - h10);
     }
+    // (v390) the top of the paving and tarmac laid over the ground here (the GROUPS below: each a few centimetres up), or null where
+    //  there is none - for what lies on it (js/footsteps.js: a splash where you tread)
+    var SDY = { 3: 0.07, 9: 0.07, 4: 0.06, 7: 0.065, 8: 0.06, 5: 0.06, 6: 0.06, 2: 0.05 };
+    BC.surfY = function (x, z) { var f = fineAt(x, z), d = SDY[f]; return d ? meshH(x, z) + d : null; };
     if (FC) (function () {
       var R0 = FN.res, NW = FN.w, NH = FN.h;
       var GROUPS = [{ c: 3, c2: 9, col: hex('#45474b'), mat: MT.asphalt, kerb: true, dy: 0.07 }, { c: 4, col: hex('#a3a097'), mat: MT.paving, dy: 0.06 },
