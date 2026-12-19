@@ -925,7 +925,7 @@
   // grass field: a patch of blades tiled round the camera; terrain height and a grass mask come from textures
   var VSG = HP + [NOISE,
     'attribute vec4 aG; attribute vec3 aR;',
-    'uniform vec4 uHB; uniform mat4 uPV; uniform mat4 uLPV; uniform vec2 uOrg; uniform sampler2D uHT; uniform sampler2D uMT; uniform vec4 uMB; uniform vec3 uCam; uniform vec3 uFoc; uniform float uTime; uniform float uRad; uniform float uDen; uniform float uWide; uniform float uReal;',
+    'uniform vec4 uHB; uniform mat4 uPV; uniform mat4 uLPV; uniform vec2 uOrg; uniform sampler2D uHT; uniform sampler2D uMT; uniform vec4 uMB; uniform vec3 uCam; uniform vec3 uFoc; uniform float uTime; uniform float uRad; uniform float uDen; uniform float uWide; uniform float uReal; uniform float uGustV;',
     'uniform float uSc; uniform float uPx; uniform float uNear; uniform float uRadT; uniform vec4 uPA[3]; uniform vec4 uPB[3];',   // (v345: the rugby pitches - centre, turn; half width, half length, in-goal depth)
     'float dash(float t, float L){ float nn = floor(L / 3.0); return step(fract(t * nn), 0.5); }',
     'float lineAt(vec2 r){ float w = 0.0;',   // (v345: is this blade on a painted line? the same lines as js/estate.js paints - touchlines, the lines across, the dashed ones)
@@ -968,7 +968,7 @@
     '  gust = smoothstep(0.25, 0.85, gust);',
     '  float sway = sin(uTime*2.1 + along*0.4 + aR.x*6.0) * 0.12;',   // the steady back-and-forth
     '  float flutter = sin(uTime*9.0 + aR.x*60.0 + along) * 0.06 * gust;',
-    '  float push = (0.18 + 0.9*gust + sway) * (0.6 + 0.4*aR.y);',
+    '  float push = (0.18 + 0.9*gust*(1.0 + 0.8*uGustV) + sway*(1.0 + 0.5*uGustV)) * (0.6 + 0.4*aR.y);',   // (v407: harder in a wind)
     '  vec2 bend = (lean + WD * push + WP * flutter) * t * t * H;',
     '  float droop = 1.0 - 0.3 * min(1.0, push*push) * t;',   // a bent blade gets lower, its length stays about the same
     '  float gy = hAt(root) - 0.02;',
@@ -1229,7 +1229,7 @@
       this.postOn = true;
     } catch (e) { this.postOn = false; }
     try {   // grass blades need texture reads in the vertex shader (almost every device has them)
-      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uHB', 'uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uWide', 'uReal', 'uSc', 'uPx', 'uNear', 'uRadT', 'uPA', 'uPB', 'uCloud', 'uSunV', 'uNightG', 'uFrostG', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uMist']);
+      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uHB', 'uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uWide', 'uReal', 'uSc', 'uPx', 'uNear', 'uRadT', 'uPA', 'uPB', 'uCloud', 'uSunV', 'uNightG', 'uFrostG', 'uGustV', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uMist']);
     } catch (e) { this.grassP = null; if (window.console) console.warn('grass field off', e); }
     this.skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -1694,7 +1694,7 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, this.gBufR); gl.enableVertexAttribArray(P.a.aR); gl.vertexAttribPointer(P.a.aR, 3, gl.FLOAT, false, 0, 0);
     gl.uniformMatrix4fv(P.u.uPV, false, this.PV); gl.uniformMatrix4fv(P.u.uLPV, false, this.LPV);
     gl.uniform3fv(P.u.uCam, this.camEye); gl.uniform3fv(P.u.uFoc, focus); gl.uniform1f(P.u.uTime, this.t); gl.uniform1f(P.u.uRad, rad); gl.uniform1f(P.u.uDen, 1.0); gl.uniform1f(P.u.uReal, this.env.real || 0);
-    radT = Math.max(rad, radT || rad); gl.uniform1f(P.u.uRadT, radT); gl.uniform1f(P.u.uCloud, this.env.cloud || 0); if (P.u.uFrostG) gl.uniform1f(P.u.uFrostG, Math.max((this.env.frost || 0) * 0.9, (this.env.snow || 0) * 0.3)); gl.uniform3fv(P.u.uSunV, this.env.sun); gl.uniform1f(P.u.uNightG, this.env.night || 0);
+    radT = Math.max(rad, radT || rad); gl.uniform1f(P.u.uRadT, radT); gl.uniform1f(P.u.uCloud, this.env.cloud || 0); if (P.u.uGustV) gl.uniform1f(P.u.uGustV, this.env.gust || 0); if (P.u.uFrostG) gl.uniform1f(P.u.uFrostG, Math.max((this.env.frost || 0) * 0.9, (this.env.snow || 0) * 0.3)); gl.uniform3fv(P.u.uSunV, this.env.sun); gl.uniform1f(P.u.uNightG, this.env.night || 0);
     if (!this._pitG && BC.PITCHES) { var GA = new Float32Array(12), GB = new Float32Array(12); BC.PITCHES.slice(0, 3).forEach(function (q, i) { GA.set([q.x, q.z, Math.cos(q.a), Math.sin(q.a)], i * 4); GB.set([q.X, q.Z, q.G || 0, q.y], i * 4); }); this._pitG = [GA, GB]; }
     if (this._pitG) { gl.uniform4fv(P.u.uPA, this._pitG[0]); gl.uniform4fv(P.u.uPB, this._pitG[1]); } gl.uniform1f(P.u.uSc, 1); gl.uniform1f(P.u.uNear, 0); gl.uniform1f(P.u.uPx, 2 / ((this.P ? this.P[5] : 1.5) * Math.max(200, gl.drawingBufferHeight)));
     gl.uniform3fv(P.u.uSun, e.sun); gl.uniform3fv(P.u.uSunCol, e.sunCol); gl.uniform3fv(P.u.uSky, e.sky); gl.uniform3fv(P.u.uGround, e.ground); gl.uniform3fv(P.u.uFog, lin(e.fog)); gl.uniform2fv(P.u.uFogR, e.fogR); gl.uniform1f(P.u.uMist, e.mist || 0);
