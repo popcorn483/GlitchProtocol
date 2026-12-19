@@ -859,6 +859,10 @@
     '    base *= mix(1.0, sft ? 0.8 : 0.56 - 0.1 * pd, wk); spec = mix(spec, sft ? 0.22 : 0.85 + 0.9 * pd, wk); shin = mix(shin, sft ? 20.0 : 70.0 + 140.0 * pd, wk);',
     '    if (!sft) refl = max(refl, wk * (0.16 + 0.6 * pd));',
     '    if (uRain > 0.02 && pd > 0.05) { float fd = (1.0 - smoothstep(4.0, 20.0, length(uCam - vW))) * (1.0 - smoothstep(0.012, 0.03, FWU(p.xz))); vec2 rr = rip(p.xz, uTime) * 0.2 * uRain * pd * fd; n = normalize(n + vec3(rr.x, 0.0, rr.y)); } }',   // (and in the puddles)
+    // (v409) and the walls out of doors darkened by the rain - brick, stone and render a shade deeper, in uneven runs down the face
+    '  if (uWet > 0.0 && inA < 0.5 && abs(n.y) < 0.35 && (m == 4.0 || m == 18.0 || m == 19.0 || m == 27.0 || m == 5.0)) { vec2 wq = vec2(dot(p.xz, normalize(vec2(-n.z, n.x) + 1e-4)), p.y);',
+    '    float wr = uWet * (1.0 - 2.0 * inA) * (0.5 + 0.5 * n2(vec2(wq.x * 0.9, wq.y * 0.08)));',
+    '    base *= 1.0 - 0.22 * wr; spec = mix(spec, max(spec, 0.35), wr); shin = mix(shin, max(shin, 30.0), wr); }',
     // (v397) snow lying: out of doors, on whatever faces the sky - the grass, the soil, roofs, rock, the tops of walls and steps, the paving
     //  and tarmac (thinner there, and patchy) - white, in drifts thicker in some places than others; the steeper, the less
     '  if (uSnow > 0.01 && inA < 0.5 && n.y > 0.4 && (m == 1.0 || m == 2.0 || m == 3.0 || m == 7.0 || m == 11.0 || m == 12.0 || m == 16.0 || m == 18.0 || m == 20.0 || m == 24.0 || m == 27.0 || m == 13.0 || m == 39.0 || m == 6.0 || m == 9.0)) {',   // (v401: and the tops of benches, bins, cars and sheds)
