@@ -1,11 +1,10 @@
 {
- "version": "v385",
+ "version": "v386",
  "date": "2026-12-19",
  "notes": [
-  "Zones: the school and grounds are now 22 named zones - 15 out in the grounds, the School Grounds round the buildings, and 6 inside (Portora House, Reception & Library, East Wing, Science & Arts Block, Sports Block, Hall, Music & Dining)",
-  "Every zone out in the grounds has exactly one scaffold climb and its own infected area - four new infected areas (West Lawn, Bus Drop-off, The Back Field, Shore Meadow)",
-  "The zone you're in is shown at the top instead of the area, with how many things are left to do there - tap it to open the Journal's new Zones page",
-  "Zones page: each zone's infected area, scaffold, side quests, teachers' jobs, ICT stations, data packets, Easter eggs and data relays - what's done and what's left, with a Go button to be guided to any of it",
-  "Finish everything in a zone for a Zone complete reward; the map of the grounds labels every zone with what's left"
+  "Weather: sunny spells, fair-weather cloud, grey overcast skies and passing showers - and now and then proper Fermanagh rain",
+  "Rain falls round you out of doors (not indoors), the light goes grey and even, the haze closes in, and the tarmac and paving go dark and glossy with the sky in them and puddles in the dips",
+  "Settings › Graphics › Weather: Changing, Live (the real weather in Enniskillen right now) or Always fine; the weather shows by the clock",
+  "Faster loading: the 3D models, photo surfaces and wildlife now download while the school is being built instead of afterwards"
  ]
 }

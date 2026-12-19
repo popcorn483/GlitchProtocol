@@ -369,7 +369,7 @@
   var FSMAIN = [
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
     'varying float vCS;',
-    'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith; uniform float uCloud; uniform vec4 uPit[3]; uniform vec4 uPitX; uniform vec4 uPitY; uniform sampler2D uAtA; uniform sampler2D uAtB; uniform float uAtOn; uniform vec3 uClk; uniform vec3 uClkC; uniform sampler2D uAtC; uniform float uAtCOn;',
+    'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith; uniform float uCloud; uniform float uWet; uniform vec4 uPit[3]; uniform vec4 uPitX; uniform vec4 uPitY; uniform sampler2D uAtA; uniform sampler2D uAtB; uniform float uAtOn; uniform vec3 uClk; uniform vec3 uClkC; uniform sampler2D uAtC; uniform float uAtCOn;',
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip; uniform vec2 uFade; uniform float uMist;',
     'uniform float uReal; uniform sampler2D uMk; uniform sampler2D uMk2; uniform sampler2D uMk3; uniform vec4 uMkR; uniform vec4 uMkR3; uniform float uMkOn;',
     'uniform sampler2D uDet1; uniform sampler2D uDet2; uniform sampler2D uDet3; uniform float uDetN;',
@@ -836,6 +836,12 @@
     '      vec2 gw = vec2(texture2D(uMk3, wq + vec2(uMkR3.z, 0.0)).a - texture2D(uMk3, wq - vec2(uMkR3.z, 0.0)).a, texture2D(uMk3, wq + vec2(0.0, uMkR3.w)).a - texture2D(uMk3, wq - vec2(0.0, uMkR3.w)).a);',
     '      float fw = length(gw) > 0.004 ? dot(n.xz, normalize(gw)) : 0.0;',   // (a face turned towards the windows takes their light; one turned away, little)
     '      amb += vec3(0.2, 0.225, 0.26) * wdl * (0.42 * max(n.y, 0.0) + 0.45 * max(fw, 0.0) + 0.16) * inA * cAO * ao * (1.0 - uNight); } }',   // (v328: daylight from the windows, brightest along them and falling away across the room - js/realism.js)   // (v328: daylight from the windows, brightest along them and falling away across the room - js/realism.js)   // (a ceiling indoors is lit by the room: the light off the floor and walls, not the grass outside)
+    // (v386) rain (js/weather.js): out of doors, the ground's upper faces wet - darker, glossy, the sky in them; puddles lying in the dips
+    //  of the tarmac and the paving, the grass and the soil only darkened
+    '  if (uWet > 0.0 && inA < 0.5 && n.y > 0.55 && (m == 1.0 || m == 2.0 || m == 3.0 || m == 4.0 || m == 7.0 || m == 11.0 || m == 12.0 || m == 16.0 || m == 24.0)) {',
+    '    bool sft = m == 1.0 || m == 24.0 || m == 7.0; float pd = (m == 2.0 || m == 3.0 || m == 16.0) ? smoothstep(0.6, 0.74, fbm(p.xz * 0.28 + 3.7)) : 0.0, wk = uWet * (1.0 - 2.0 * inA);',
+    '    base *= mix(1.0, sft ? 0.8 : 0.62 - 0.12 * pd, wk); spec = mix(spec, sft ? 0.22 : 0.85 + 0.9 * pd, wk); shin = mix(shin, sft ? 20.0 : 70.0 + 140.0 * pd, wk);',
+    '    if (!sft) refl = max(refl, wk * (0.16 + 0.6 * pd)); }',
     '  vec3 hv = normalize(uSun + v);',
     '  float sp = pow(max(dot(n,hv),0.0), shin) * spec * sh;',
     '  float fres = pow(1.0 - max(dot(n,v),0.0), 5.0);',
@@ -1169,7 +1175,7 @@
     this.gmOK = (gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) || 8) >= 16 && !/[?&]gm=0/.test(location.search);
     var FS = (dd ? DD_ON : '') + (this.phOK ? '#extension GL_EXT_shader_texture_lod : enable\n#define PHOTO 1\n' : '') + (this.gmOK ? '#define GMASK 1\n' : '') + (/[?&]cs=0/.test(location.search) ? '#define NOCS 1\n' : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN.replace("//PHSEL", this.phOK ? photoSel(BC.PHOTOS) : '');   // (v337: the photo surfaces need gradient lookups and two more texture units)
     var MAINU = ['uMist', 'uPCF', 'uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
-    MAINU.push('uClk', 'uClkC', 'uAtC', 'uAtCOn', 'uAtA', 'uAtB', 'uAtOn', 'uCloud', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uPhA', 'uPhD', 'uPhOn', 'uGM', 'uGMB', 'uSunVS', 'uCloudVS', 'uRealVS', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
+    MAINU.push('uClk', 'uClkC', 'uAtC', 'uAtCOn', 'uAtA', 'uAtB', 'uAtOn', 'uCloud', 'uWet', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uPhA', 'uPhD', 'uPhOn', 'uGM', 'uGMB', 'uSunVS', 'uCloudVS', 'uRealVS', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
     try { this.main = compile(gl, VS, FS, MA, MAINU); } catch (e) { this.mainFallback = String(e && e.message || e).slice(0, 400); if (window.console) console.warn('main shader: plain version', this.mainFallback); FS = HP + FWU_NO + FSMAIN; this.main = null; }
     if (!this.main) this.main = compile(gl, VS, FS, MA, MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC', 'aI', 'aJ'], ['uLPV', 'uM', 'uTime', 'uMatO', 'uInst']);
@@ -1416,7 +1422,7 @@
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.landTex || null); gl.uniform1i(M.u.uLand, 3); gl.uniform1f(M.u.uLandOn, this.landTex ? 1 : 0);
     if (this.landR) gl.uniform4f(M.u.uLandR, this.landR.x0, this.landR.z0, 1 / this.landR.w, 1 / this.landR.h);
     gl.uniform1f(M.u.uReal, e.real || 0); gl.uniform1f(M.u.uMkOn, this.mkA && e.real ? 1 : 0);
-    gl.uniform1f(M.u.uCloud, e.cloud || 0); gl.uniform1f(M.u.uCloudVS, e.cloud || 0); gl.uniform3fv(M.u.uSunVS, e.sun); gl.uniform1f(M.u.uRealVS, e.real || 0);
+    gl.uniform1f(M.u.uCloud, e.cloud || 0); gl.uniform1f(M.u.uWet, e.wet || 0); gl.uniform1f(M.u.uCloudVS, e.cloud || 0); gl.uniform3fv(M.u.uSunVS, e.sun); gl.uniform1f(M.u.uRealVS, e.real || 0);
     if (BC.PITCHES && !this._pitU) { var PU = new Float32Array(12), PX = [0, 0, 0, 0], PY = [0, 0, 0, 0]; BC.PITCHES.slice(0, 3).forEach(function (q, i) { PU.set([q.x, q.z, Math.cos(q.a), Math.sin(q.a)], i * 4); PX[i] = q.X + 3; PY[i] = q.Z + (q.G || 0) + 3; }); this._pitU = [PU, PX, PY, BC.PITCHES[0].y]; }
     if (this._pitU) { gl.uniform4fv(M.u.uPit, this._pitU[0]); gl.uniform4fv(M.u.uPitX, this._pitU[1]); gl.uniform4fv(M.u.uPitY, this._pitU[2]); }
     var nd = this.det && e.real ? this.det.length : 0; gl.uniform1f(M.u.uDetN, nd);

@@ -108,6 +108,7 @@
     if (!EL || !EL.isConnected) { EL = document.createElement('div'); EL.id = 'gClock'; EL.style.cssText = 'align-self:flex-start;background:rgba(14,20,30,.78);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:3px 9px;color:#fff;font:600 12px/1.3 system-ui,"Segoe UI",Arial,sans-serif;white-space:nowrap';
       h.insertBefore(EL, h.firstChild); }
     EL.style.display = ''; var s = SEG[seg(CK.m)], nt = night() > 0.5, ic = nt ? '🌙' : CK.m < 600 ? '🌅' : CK.m > 1080 ? '🌇' : '🕘';
+    var wx = BC.weather ? BC.weather.now() : null; if (wx && wx.kind !== 'clear') ic = nt && wx.rain < 0.2 ? '☁️' : wx.emo;   // (v386: the weather in the corner, when it is not clear)
     EL.innerHTML = ic + ' ' + DAYS[CK.d % 5] + ' ' + hm(CK.m) + ' <span style="color:#9fb3c8;font-weight:500">· ' + s[1] + '</span>';
   }
 

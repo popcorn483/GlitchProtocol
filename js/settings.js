@@ -92,7 +92,8 @@
       sw('Frame-rate counter', 'Shown in the bottom-left corner.', 'data-fps', S.fps);
     if (TAB === 'disp') return '<h4>Look</h4>' +
       seg('Visual style', 'How the school is drawn.', [[9, 'Realistic'], [8, 'Natural'], [2, 'Animated'], [7, 'Painterly']], look, 'look') +
-      seg('Time of day', 'Follow the school day and night, or keep it daytime.', [['live', 'School day'], ['day', 'Always day']], BC.day ? BC.day.mode() : 'live', 'tod');
+      seg('Time of day', 'Follow the school day and night, or keep it daytime.', [['live', 'School day'], ['day', 'Always day']], BC.day ? BC.day.mode() : 'live', 'tod') +
+      seg('Weather', 'Changing: sun, cloud and passing showers. Live: the real weather in Enniskillen now. Fine: always dry.', [['changing', 'Changing'], ['live', 'Live'], ['clear', 'Always fine']], BC.weather ? BC.weather.mode() : 'changing', 'wx');
     if (TAB === 'hud') return '<h4>Show on screen</h4>' + HUD.map(function (h) { var n = HUDN[h[0]] || [h[1], '']; return sw(n[0], n[1], 'data-hud="' + h[0] + '"', S.hud[h[0]]); }).join('');
     if (TAB === 'cred') {   // (v333) the free 3D models in the game and who made them - Creative Commons Attribution asks for each to be credited
       var seen = {}, rows = [];
@@ -123,6 +124,7 @@
       if (fn === 'cap') { S.cap = +v; if (BC.setCap) BC.setCap(S.cap); } else if (fn === 'q') { S.q = v; if (BC.setQuality) BC.setQuality(v); } else if (fn === 'far') { if (BC.setFar) BC.setFar(v); }
       else if (fn === 'tod') { if (BC.day) BC.day.setMode(v); }
       else if (fn === 'mouse') { if (BC.setMouse) BC.setMouse(v); }
+      else if (fn === 'wx') { if (BC.weather) BC.weather.setMode(v); }
       else if (fn === 'look') { if (R && R.setStyle) R.setStyle(+v); try { localStorage.setItem('mbctf-look', v); } catch (e) { } }
       save(); g.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; }); });
     var fp = EL.querySelector('[data-fps]'); if (fp) fp.onchange = function (e) { S.fps = e.target.checked ? 1 : 0; FP.hidden = !S.fps; save(); };

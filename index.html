@@ -89,6 +89,11 @@
     STG.forEach(function (q) { if (p >= q[0]) t = q[1]; }); bar.style.transform = 'scaleX(' + (0.04 + 0.84 * p).toFixed(3) + ')'; if (st.textContent !== t) st.textContent = t; }
   var BCL = window.BC_LOAD = { done: false, build: function () { BCL.done = true; bar.style.transform = 'scaleX(.94)'; st.textContent = 'Building the school from the plans'; } };
   var iv = setInterval(function () { if (L.style.display === 'none') { clearInterval(iv); return; } tick(); }, 90); tick();
+  // (v386) the big downloads - the 3D models' data and their picture, the photo surfaces, the animals - start now, while the scripts
+  //  arrive and the school is built, instead of after it: they were the last things to arrive, several seconds into the game
+  try { var tch = !!(window.matchMedia && matchMedia('(hover: none)').matches) && typeof navigator.deviceMemory === 'number' && navigator.deviceMemory < 4;
+    [['data/props.bin', 'fetch'], ['data/props_atlas.jpg', 'image'], [tch ? 'data/photo_a_s.jpg' : 'data/photo_a.jpg', 'image'], [tch ? 'data/photo_d_s.jpg' : 'data/photo_d.jpg', 'image'], ['data/land.jpg', 'image'], ['data/wildlife.js', 'script']].forEach(function (q) {
+      var l = document.createElement('link'); l.rel = 'preload'; l.as = q[1]; l.href = q[0]; if (q[1] === 'fetch') l.crossOrigin = 'anonymous'; document.head.appendChild(l); }); } catch (e) { }
   try { fetch('version.json?l=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) { document.getElementById('ldVer').textContent = v.version || ''; }).catch(function () { }); } catch (e) { }
 })();
 </script>
@@ -152,6 +157,7 @@
 <script src="js/lore.js"></script>
 <script src="js/events.js"></script>
 <script src="js/day.js"></script>
+<script src="js/weather.js"></script>
 <script src="js/messages.js"></script>
 <script src="js/glitch.js"></script>
 <script src="js/music.js"></script>
