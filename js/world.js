@@ -212,6 +212,13 @@
     for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; var front = x >= -38 && x <= 31 && !(x > 22.5 && z < -4.5), visit = x >= -45.5 && x < -38 && z >= -9.4, foot = x >= -77 && x < -45.5 && z >= 2 && z <= 5.5;
       if (!front && !visit && !foot) continue; var k = j * FN.w + i; if (FC[k] === 4 || FC[k] === 8) FC[k] = 9; } } })();   // (to the east wing's corner too - not the path up its side;
       //  west, up to the visitor entrance and on under its canopy to the doors - the path beyond to the court left paved; and the footway along the drive past the ERGS sign, to the west car park's corner - v374)
+  // (v416) the path down the east side of Portora House to the pupils' entrance at the back: one buff paved path, right up against the
+  //  wall, from the tarmac at the front to the paving behind the house - it had been tarmac for its first nine metres and buff after,
+  //  with a sliver of grass left along the wall; and the tarmac at that corner squared off along the house's front (a notch of grass
+  //  had been left in it, between this path and the one by the car park)
+  if (FC) (function () { for (var j = 0; j < FN.h; j++) { var z = FN.z0 + (j + 0.5) * FN.res; if (z < -26.6 || z > -2.5) continue;
+    for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; if (x < 19.5 || x >= 25.5) continue; var k = j * FN.w + i;
+      if (z < -4.5) { if (x < 22) FC[k] = 8; } else if (FC[k] <= 2) FC[k] = 9; } } })();
   // (the yard south of the WC block, between it and the Maths block: at Level B1 under a deck at Level 00 - the B1 sheet's
   //  Circulation LB1_012 opens onto it at the foot of Staircore 6, the Level 00 sheet's doors 0015/0016 onto the deck above)
   function courtyard(x, z) {
@@ -2367,6 +2374,14 @@
       B.add(BC.P.box(), BC.M4.trs(cx, Y - 0.103, cz, a, Lq, 0.2, Tq), tim === 2 ? COL.roof : tim ? COL.timber : COL.vinyl, tim === 2 ? MT.roof || MT.concrete : tim ? MT.wood : MT.tile);   // (2: under a roof, not a room - the roof's own finish)
       if (tim === 2) B.add(BC.P.box(), BC.M4.trs(cx, Y - 0.206, cz, a, Lq, 0.012, Tq), COL.ceiling, MT.plaster);   // (and seen from the room below, a ceiling)
       cols.add(cx, cz, Lq / 2, Tq / 2, a, Y - 0.2, Y - 0.003, 3); });
+    // (v416) the floor fills (data/floorfill.js): the cracks, seams and notches still open in the floors - round the stairwells' cuts
+    //  above all, and where two wings' floors meet at an angle - closed with the finish of the floor beside each one, 6 mm under the
+    //  floor's face (so where a fill runs under a floor's edge the floor shows, and the two never meet in one plane), walked on
+    var FFL = BC.FLOORFILL && !/[?&]ffill=0/.test(location.search) ? BC.FLOORFILL : null;
+    if (FFL) Object.keys(FFL.L).forEach(function (ky) { var Y = +ky, A = FFL.L[ky], cs = FFL.cs;
+      for (var k = 0; k < A.length; k += 5) { var w = A[k + 2] * cs, d = A[k + 3] * cs, cx = FFL.x0 + A[k] * cs + w / 2, cz = FFL.z0 + A[k + 1] * cs + d / 2, f = FFL.pal[A[k + 4]] || FFL.pal[0];
+        B.add(PRIMS.top, BC.M4.trs(cx, Y - 0.011, cz, 0, w, 0.01, d), [f[0], f[1], f[2], 0], f[3]);
+        if (w > 0.12 && d > 0.12) cols.add(cx, cz, w / 2, d / 2, 0, Y - 0.2, Y - 0.006, 3); } });
     // (v276) glass balustrades (data/patch.js BC.RAILS): a glass panel in a base channel, steel posts and a handrail, 1.1 m high
     if (BC.RAILS) BC.RAILS.forEach(function (q) {
       var y = q[0], dx = q[3] - q[1], dz = q[4] - q[2], Lr = Math.hypot(dx, dz), a = Math.atan2(-dz, dx), cx = (q[1] + q[3]) / 2, cz = (q[2] + q[4]) / 2;
@@ -2551,6 +2566,9 @@
     S.parts.forEach(function (part) { var W = info.parts[part.id].W;
       part.levels.forEach(function (L0, li) { if (li > 0 && L0.y > 0.1) return; var code = L0.y < -1 ? 2 : 1;   // (every storey at or below Level 00: B1 = 2)
         L0.floor.forEach(function (r) { for (var x = r[0]; x < r[2]; x += 0.2) for (var z = r[1]; z < r[3]; z += 0.2) { var p = W(x + 0.1 < r[2] ? x + 0.1 : (x + r[2]) / 2, z + 0.1 < r[3] ? z + 0.1 : (z + r[3]) / 2), i = Math.floor((p[0] - gx0) * 4), j = Math.floor((p[1] - gz0) * 4); if (i >= 0 && j >= 0 && i < fw && j < fh && FA[j * fw + i] < code) FA[j * fw + i] = code; } }); }); });
+    if (FFL) Object.keys(FFL.L).forEach(function (ky) { var Y = +ky; if (Y > 0.1) return; var A = FFL.L[ky], cs = FFL.cs, code = Y < -1 ? 2 : 1;   // (v416: the ground kept under the floor fills too)
+      for (var k = 0; k < A.length; k += 5) { var x0 = FFL.x0 + A[k] * cs, z0 = FFL.z0 + A[k + 1] * cs, x1 = x0 + A[k + 2] * cs, z1 = z0 + A[k + 3] * cs;
+        for (var fx = Math.floor((x0 - gx0) * 4); fx <= Math.floor((x1 - gx0) * 4 - 1e-6); fx++) for (var fz = Math.floor((z0 - gz0) * 4); fz <= Math.floor((z1 - gz0) * 4 - 1e-6); fz++) if (fx >= 0 && fz >= 0 && fx < fw && fz < fh && !FA[fz * fw + fx]) FA[fz * fw + fx] = code; } });
     AREAS.forEach(function (r) { for (var ax = r[0] + 0.125; ax < r[2]; ax += 0.25) for (var az = r[1] + 0.125; az < r[3]; az += 0.25) FA[Math.floor((az - gz0) * 4) * fw + Math.floor((ax - gx0) * 4)] = 1; });
 
     // (a lift shaft is open down to its lowest stop: no ground standing up inside it)
@@ -2663,7 +2681,8 @@
     //  there is none - for what lies on it (js/footsteps.js: a splash where you tread)
     var SDY = { 3: 0.07, 9: 0.07, 4: 0.06, 7: 0.065, 8: 0.06, 5: 0.06, 6: 0.06, 2: 0.05 };
     BC.surfY = function (x, z) { var f = fineAt(x, z), d = SDY[f]; return d ? meshH(x, z) + d : null; };
-    BC.meshH = function (x, z) { return meshH(x, z); };   // (v404: the drawn ground's own height here)
+    BC.meshH = function (x, z) { return meshH(x, z); };
+    BC.fineAt = function (x, z) { return fineAt(x, z); };   // (v404: the drawn ground's own height here)
     if (FC) (function () {
       var R0 = FN.res, NW = FN.w, NH = FN.h;
       var GROUPS = [{ c: 3, c2: 9, col: hex('#45474b'), mat: MT.asphalt, kerb: true, dy: 0.07 }, { c: 4, col: hex('#a3a097'), mat: MT.paving, dy: 0.06 },

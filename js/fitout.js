@@ -304,7 +304,7 @@
         var dW = da + Math.PI / 2;   // (wide across the front of the room, the teacher behind it)
         FB.add(MD.rbox(1.5, 0.035, 0.75, 0.008, 1), M4.trs(dp[0], y + 0.705, dp[1], dW, 1, 1, 1), DESK, MT.veneer);
         FB.add(MD.deskFrame(0.75, 1.5, 0.705), M4.trs(dp[0], y, dp[1], dW, 1, 1, 1), hex('#3b3f45'), MT.metal);
-        var pd = [dp[0] + sx * 0.5, dp[1] + sz * 0.5]; FB.add(MD.rbox(0.42, 0.66, 0.68, 0.006, 1), M4.trs(pd[0], y + 0.02, pd[1], dW, 1, 1, 1), hex('#d9d6cf'), MT.paint);      // pedestal drawers
+        var pd = [dp[0] + sx * 0.47, dp[1] + sz * 0.47]; FB.add(MD.rbox(0.42, 0.65, 0.68, 0.006, 1), M4.trs(pd[0], y + 0.02, pd[1], dW, 1, 1, 1), hex('#d9d6cf'), MT.paint);      // pedestal drawers (v416: between the legs, its end clear of the frame's end rail and its top under the rails - its end had been in the same plane as the rail and the leg faces, and flickered)
         [0.17, 0.38, 0.6].forEach(function (hy) { var hq = [pd[0] - ix * 0.352, pd[1] - iz * 0.352]; FB.add(P.box(), M4.trs(hq[0], y + hy, hq[1], toT, 0.012, 0.014, 0.12), hex('#8d939a'), MT.metal);
           FB.add(P.box(), M4.trs(pd[0] - ix * 0.342, y + hy - 0.075, pd[1] - iz * 0.342, toT, 0.004, 0.004, 0.38), hex('#9a978f'), MT.paint); });
         var mp = [dp[0] + ix * 0.2, dp[1] + iz * 0.2], kp = [dp[0] - ix * 0.12, dp[1] - iz * 0.12], PSD = BC.PROPSYS;

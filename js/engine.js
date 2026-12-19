@@ -783,7 +783,7 @@
     '    if (uDetN > 2.5 && (m == 4.0 || m == 18.0 || m == 19.0 || m == 16.0 || m == 2.0 || m == 3.0) && !(m == 3.0 && mod(p.y + 0.2, 4.15) < 1.2 && n.y > 0.9 && uMkOn > 0.5 && texture2D(uMk, (p.xz - uMkR.xy) * uMkR.zw).a > 0.5)) {',
     '      float gr = texture2D(uDet3, (abs(n.y) > 0.6 ? p.xz : uv) / 9.0).a; base *= 1.0 - 0.22 * smoothstep(0.45, 0.85, gr) * uReal; }',
     '    if ((m == 2.0 || m == 3.0) && n.y > 0.9) { float inD = uMkOn > 0.5 ? texture2D(uMk, (p.xz - uMkR.xy) * uMkR.zw).a : 0.0;',
-    '      if (inD < 0.5) { float wq = fbm(p.xz * 0.09 + vec2(3.7, 1.3)) + 0.18 * (n2(p.xz * 0.7) - 0.5), pd = smoothstep(0.64, 0.68, wq) * uReal, dmp = smoothstep(0.55, 0.64, wq) * uReal;',
+    '      if (inD < 0.5) { float wq = fbm(p.xz * 0.09 + vec2(3.7, 1.3)) + 0.18 * (n2(p.xz * 0.7) - 0.5), pd = smoothstep(0.64, 0.68, wq) * uReal * smoothstep(0.15, 0.6, uWet), dmp = smoothstep(0.55, 0.64, wq) * uReal * (0.3 + 0.7 * uWet);',   // (v416: standing water only when it has rained - js/weather.js - a faint damp tone otherwise)
     '        base *= (1.0 - 0.3 * dmp) * (1.0 - 0.35 * pd); spec = mix(spec, 1.5, pd); shin = mix(shin, 320.0, pd); refl = max(refl, 0.72 * pd); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), pd)); } }',
     '  }',
     // contact darkening near the ground on vertical walls
