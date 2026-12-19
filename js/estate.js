@@ -519,15 +519,17 @@
             B.add(BC.P.box(), M4.trs(oc2[0] + nx * 0.02, y + 3.85, oc2[1] + nz * 0.02, a, 0.03, 0.5, 0.2), hex('#7a1f2b'), MT.paint); }
         } else if (S.kind === 'club') {   // the clubhouse: pale cladding, two floors, its deck along the water
           // (v306) built inside: the walls with real openings - its door onto the deck, the Northridge door in its gable, the windows - a
-          //  plaster lining inside; downstairs the erg room (eight rowing machines facing the windows), the changing room in the corner,
+          //  plaster lining inside; downstairs the training room (v419: grey painted blockwork, a timber floor, six rowing machines facing the
+          //  windows, two power racks and a plate tree at the upstream end), the changing room in the corner,
           //  the stair up the land wall; upstairs the clubroom - the tea counter, tables by the river windows, the sofas and the screen,
           //  the trophy cabinet and the honour boards. Its two doors are js/play.js's: locked till the Boat Club Shore is cleared
-          var H2 = 5.4, FL = 2.8, IW = hw - 0.15, IL = hl - 0.15, WHT = hex('#ece8df'), CEIL = hex('#f2f0ea'), FLOOR0 = hex('#3d4a52'), FLOOR1 = hex('#8a6a4a'), GLZ = hex('#6f8798'), FRM = hex('#efece4');
+          var H2 = 5.4, FL = 2.8, IW = hw - 0.15, IL = hl - 0.15, WHT = hex('#ece8df'), GBRK = hex('#b9bcbe'), CEIL = hex('#f2f0ea'), FLOOR0 = hex('#a8743f'), FLOOR1 = hex('#8a6a4a'), GLZ = hex('#6f8798'), FRM = hex('#efece4');
           // a wall along local z (at x = fixed) or along x (at z = fixed), from u0 to u1, with openings [u0, u1, bottom, top, 'w'|'d']
           function wallRun(axis, fixed, u0, u1, opens) { var sg = fixed < 0 ? -1 : 1;
             function piece(p0, p1, v0, v1) { if (p1 - p0 < 0.01 || v1 - v0 < 0.01) return; var mid = (p0 + p1) / 2, len = p1 - p0;
               [[0.05, 0.2, v0 < 0.5 ? 1 : 0], [-0.1, 0.1, 2]].forEach(function (L) { var off = fixed + sg * L[0], lx = axis === 'z' ? off : mid, lz = axis === 'z' ? mid : off, w = axis === 'z' ? L[1] : len, d = axis === 'z' ? len : L[1];
-                if (L[2] === 2) { box(F, a, lx, lz, w, d, y + Math.max(0.1, v0), y + v1, WHT, MT.plaster, 1); return; }   // (the plaster lining inside)
+                if (L[2] === 2) { var b0 = Math.max(0.1, v0), b1 = Math.min(v1, FL - 0.2); if (b1 - b0 > 0.01) box(F, a, lx, lz, w, d, y + b0, y + b1, GBRK, MT.brick, 1);   // (v419: downstairs, the training room's painted blockwork - grey, as the club's own photographs of a morning session show it)
+                  var p0 = Math.max(v0, FL - 0.2); if (v1 - p0 > 0.01) box(F, a, lx, lz, w, d, y + p0, y + v1, WHT, MT.plaster, 1); return; }   // (the plaster lining upstairs)
                 if (v0 < 0.5) box(F, a, lx, lz, w, d, y + v0, y + Math.min(0.5, v1), PL, MT.concrete, 1);
                 if (v1 > 0.5) box(F, a, lx, lz, w, d, y + Math.max(0.5, v0), y + v1, PALE, MT.wood, 1); }); }
             var u = u0; opens.slice().sort(function (p, q) { return p[0] - q[0]; }).forEach(function (o) { piece(u, o[0], 0, H2); piece(o[0], o[1], 0, o[2]); piece(o[0], o[1], o[3], H2); u = o[1];
@@ -547,7 +549,7 @@
           pitched(F, a, y + H2, hw, hl, S.w * 0.18, ROOF, PALE, 0.35);
           northridge(F, a, y, hl, true);
           // the floors: the erg room's rubber floor; the first floor over it with the stairwell left open (x -6.65..-5.55, z -4.8..-1.0)
-          box(F, a, 0, 0, 2 * IW, 2 * IL, y + 0.1, y + 0.112, FLOOR0, MT.rubber || MT.paint);
+          box(F, a, 0, 0, 2 * IW, 2 * IL, y + 0.1, y + 0.112, FLOOR0, MT.wood);   // (v419: a sprung timber floor, the racks on black rubber mats)
           var SX0 = -IW, SX1 = -IW + 1.1, SZ0 = -4.8, SZ1 = -1.0;
           [[SX1, -IL, IW, IL], [-IW, -IL, SX1, SZ0], [-IW, SZ1, SX1, IL]].forEach(function (q) { var cx = (q[0] + q[2]) / 2, cz = (q[1] + q[3]) / 2, w = q[2] - q[0], d = q[3] - q[1];
             box(F, a, cx, cz, w, d, y + FL - 0.2, y + FL, CEIL, MT.plaster, 3); box(F, a, cx, cz, w, d, y + FL, y + FL + 0.012, FLOOR1, MT.wood); });
@@ -570,7 +572,7 @@
               box(F, a, hu, hv, 0.04, 0.04, y + 1.6, y + 1.66, hex('#c9ccd0'), MT.steel); } });
           for (var lk = 0; lk < 5; lk++) box(F, a, -4.9 + lk * 0.5, 1.72, 0.48, 0.5, y + 0.1, y + 1.9, [hex('#2d5f9a'), hex('#c8202f'), hex('#2d5f9a'), hex('#e3c542'), hex('#2d5f9a')][lk], MT.metal, 7);   // (lockers)
           // the ergs: eight rowing machines in two rows facing the river, a rower's view of the water
-          [[2.0, -4.4], [2.0, -3.0], [2.0, -1.6], [-0.6, -3.7], [-0.6, -2.3], [2.6, 1.6], [2.6, 3.0], [2.6, 4.4]].forEach(function (EQ) { var ex = EQ[0], ez = EQ[1];   // (clear of the paths in from both doors)
+          [[2.0, -3.0], [2.0, -1.6], [-0.6, -2.3], [2.6, 1.6], [2.6, 3.0], [2.6, 4.4]].forEach(function (EQ) { var ex = EQ[0], ez = EQ[1];   // (clear of the paths in from both doors)
             box(F, a, ex, ez, 2.4, 0.12, y + 0.18, y + 0.24, hex('#2a2d31'), MT.metal);                            // (the rail)
             box(F, a, ex + 1.05, ez, 0.42, 0.44, y + 0.12, y + 0.62, hex('#1b1c1e'), MT.plastic);                   // (the flywheel housing)
             box(F, a, ex + 1.18, ez, 0.06, 0.06, y + 0.62, y + 1.05, hex('#3a3f44'), MT.metal); box(F, a, ex + 1.2, ez, 0.04, 0.22, y + 1.0, y + 1.16, hex('#0f2236'), MT.glass);   // (the monitor on its arm)
@@ -578,7 +580,22 @@
             box(F, a, ex - 0.2, ez, 0.3, 0.26, y + 0.26, y + 0.32, hex('#111214'), MT.plastic);                     // (the seat)
             box(F, a, ex - 1.15, ez, 0.08, 0.3, y + 0.12, y + 0.26, hex('#2a2d31'), MT.metal);                      // (the back leg)
             cols.add.apply(cols, [F(ex, ez)[0], F(ex, ez)[1], 1.25, 0.25, a, y + 0.1, y + 0.6, 7]); });
-          BC.BOAT_ERGS = [[2.0, -4.4], [2.0, -3.0], [2.0, -1.6], [-0.6, -3.7], [-0.6, -2.3], [2.6, 1.6], [2.6, 3.0], [2.6, 4.4]].map(function (EQ) { var c = F(EQ[0], EQ[1]); return [c[0], c[1]]; });
+          // (v419) the strength corner at the upstream end, as in the club's photographs of its training sessions: two power racks on
+          //  black rubber mats, each with a loaded bar on its hooks, and the black bumper plates on a plate tree in the corner
+          [0.3, 2.6].forEach(function (rx) { var rz = -IL + 0.62, PRK = hex('#2a2d31'), BAR = hex('#b7bcc1'), PLT = hex('#121314');
+            box(F, a, rx, rz, 1.6, 1.4, y + 0.112, y + 0.13, hex('#1b1c1e'), MT.paint);   // (the mat)
+            [[-0.55, -0.45], [0.55, -0.45], [-0.55, 0.45], [0.55, 0.45]].forEach(function (u) { box(F, a, rx + u[0], rz + u[1], 0.075, 0.075, y + 0.13, y + 2.35, PRK, MT.metal); });   // (the uprights)
+            [-0.45, 0.45].forEach(function (dz) { box(F, a, rx, rz + dz, 1.18, 0.075, y + 2.28, y + 2.35, PRK, MT.metal); box(F, a, rx, rz + dz, 1.18, 0.06, y + 0.2, y + 0.26, PRK, MT.metal); });   // (the top and bottom ties)
+            [-0.55, 0.55].forEach(function (dx) { box(F, a, rx + dx, rz, 0.075, 0.98, y + 2.28, y + 2.35, PRK, MT.metal); });
+            var bc = F(rx, rz - 0.53); B.add(P.box(), M4.trs(bc[0], y + 1.42, bc[1], a, 2.2, 0.03, 0.03), BAR, MT.steel);   // (the bar on its J-hooks, across the front)
+            [-1, 1].forEach(function (e) { [0.0, 0.06].forEach(function (k) { var pq = F(rx + e * (0.78 + k), rz - 0.53); B.add(P.cyl(18, 1, 1, true), M4.trs(pq[0], y + 1.42, pq[1], a, 0.45, 0.05, 0.45, 0, Math.PI / 2), PLT, MT.plastic); }); });
+            solid(F, a, rx, rz, 1.3, 1.1, y + 0.1, y + 2.35, 7); });
+          var tq = F(4.6, -IL + 0.45); box(F, a, 4.6, -IL + 0.45, 0.6, 0.6, y + 0.112, y + 0.16, hex('#2a2d31'), MT.metal);   // the plate tree
+          B.add(P.cyl(8, 1, 1, true), M4.trs(tq[0], y + 0.75, tq[1], 0, 0.05, 1.2, 0.05), hex('#2a2d31'), MT.metal);
+          for (var pt = 0; pt < 6; pt++) { var ph = y + 0.35 + (pt % 3) * 0.32, pe = pt < 3 ? -1 : 1, pp = F(4.6 + pe * 0.12, -IL + 0.45);
+            B.add(P.cyl(18, 1, 1, true), M4.trs(pp[0], ph, pp[1], a, 0.45 - (pt % 3) * 0.06, 0.06, 0.45 - (pt % 3) * 0.06, 0, Math.PI / 2), hex('#121314'), MT.plastic); }
+          solid(F, a, 4.6, -IL + 0.45, 0.7, 0.7, y + 0.1, y + 1.4, 7);
+          BC.BOAT_ERGS = [[2.0, -3.0], [2.0, -1.6], [-0.6, -2.3], [2.6, 1.6], [2.6, 3.0], [2.6, 4.4]].map(function (EQ) { var c = F(EQ[0], EQ[1]); return [c[0], c[1]]; });
           box(F, a, -2.4, -IL + 0.04, 2.4, 0.04, y + 1.0, y + 2.1, hex('#f8f8f6'), MT.paint);                       // the coaches' whiteboard on the upstream gable
           box(F, a, -2.4, -IL + 0.065, 2.2, 0.01, y + 1.65, y + 1.7, hex('#2d5f9a'), MT.paint); box(F, a, -2.8, -IL + 0.065, 1.0, 0.01, y + 1.45, y + 1.48, hex('#c8202f'), MT.paint);
           box(F, a, 4.6, 5.45, 2.2, 0.5, y + 0.1, y + 0.75, hex('#2a2d31'), MT.metal, 7);                          // (a rack of kettlebells and weights)
