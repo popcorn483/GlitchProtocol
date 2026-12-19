@@ -14,7 +14,8 @@
   var MODE = 'changing'; try { MODE = localStorage.getItem('mbctf-weather') || 'changing'; } catch (e) { }
   var snapF = false, frost = 0, lie = 0, BASEC = null, liveSeen = false, lastRain = 0, bow = 0, bowTold = false, snapBow = false, cur = { cloud: 0.35, ovc: 0, rain: 0, fog: 0, snow: 0 }, tgt = KINDS.clear, kind = 'clear', until = 0, wet = 0, R = null, RP = null, live = null, liveT = -1e9;
   function pick() {   // (changing: mostly fine, sometimes grey, a shower now and then - each spell 5 to 12 minutes)
-    var mo = new Date().getMonth(); if ((mo === 11 || mo <= 1) && kind !== 'snow' && Math.random() < 0.07) return 'snow';   // (v397: in the winter months, now and then a snow shower)
+    var mo = new Date().getMonth(); if ((mo === 11 || mo <= 1) && kind !== 'snow' && Math.random() < 0.07) return 'snow';
+    var dmP = BC.day && BC.day.now ? BC.day.now().m : 720; if ((mo >= 9 || mo <= 2) && dmP < 600 && kind !== 'fog' && Math.random() < 0.1) return 'fog';   // (v403: and on an autumn or winter morning, now and then, fog)   // (v397: in the winter months, now and then a snow shower)
     var r = Math.random(), k = r < 0.34 ? 'clear' : r < 0.62 ? 'fair' : r < 0.78 ? 'cloudy' : r < 0.92 ? 'showers' : r < 0.97 ? 'rain' : 'drizzle';
     if (k === kind && Math.random() < 0.6) return pick(); return k; }
   function wmo(c, cc) {   // Open-Meteo's weather code to ours
@@ -62,7 +63,8 @@
     var wantBow = e.sun && e.sun[1] > 0.04 && e.sun[1] < 0.62 && !(e.night > 0.3) && lastRain > 0 && now - lastRain < 160e3 && cur.rain < 0.1 && o < 0.4 ? 1 : 0;
     bow = snapBow ? wantBow : bow + (wantBow - bow) * Math.min(1, dt * (wantBow ? 0.12 : 0.06)); snapBow = false; e.bow = bow;
     if (bow > 0.45 && !bowTold) { bowTold = true; try { if (BC.game && BC.game.toast) BC.game.toast('🌈 <b>A rainbow</b><small>Turn your back to the sun</small>', 3200); } catch (er) { } }
-    var ff = Math.max(o * 0.45, cur.fog * 0.85, cur.rain * 0.4, cur.snow * 0.5); if (e.fogR && ff > 0.001) e.fogR = [e.fogR[0] * (1 - 0.55 * ff), e.fogR[1] * (1 - 0.6 * ff)];
+    var ff = Math.max(o * 0.45, cur.rain * 0.4, cur.snow * 0.5); if (e.fogR && ff > 0.001) e.fogR = [e.fogR[0] * (1 - 0.55 * ff), e.fogR[1] * (1 - 0.6 * ff)];
+    if (e.fogR && cur.fog > 0.001) e.fogR = [e.fogR[0] * (1 - 0.8 * cur.fog), e.fogR[1] * (1 - 0.85 * cur.fog)];   // (v403: fog is fog - the far side of the lawn going grey, the lough lost)
   }
   // ---- (v387) the sound of it: a hiss of rain with the patter of drops in it, muffled to a drum on the roof indoors ----
   var AU = null;
