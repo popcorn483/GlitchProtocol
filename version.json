@@ -1,7 +1,8 @@
 {
- "version": "v414",
+ "version": "v415",
  "date": "2026-12-19",
  "notes": [
-  "The Geography weather station's anemometer (once you've set it up for the teacher) spins faster when the wind gets up"
+  "Choosing 'Always fine' in Settings clears rain, snow and puddles at once",
+  "The birds go quiet while it's snowing"
  ]
 }

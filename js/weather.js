@@ -124,7 +124,8 @@
         R2.nearF = 0.7; R2.draw(m, M4.trs(bx, y, bz, 0, 1, 1, 1), col, 0); R2.nearF = 0; } }
   }
   BC.weather = { kinds: KINDS, now: function () { return { kind: kind, name: KINDS[kind].name, emo: KINDS[kind].emo, rain: cur.rain, wet: wet, bow: bow, snow: cur.snow, lie: lie, frost: frost, mode: MODE, temp: MODE === 'live' && live && live.k ? live.temp : null }; },
-    mode: function () { return MODE; }, setMode: function (m) { MODE = m; try { localStorage.setItem('mbctf-weather', m); } catch (e) { } until = performance.now() + 1; liveT = -1e9; },
+    mode: function () { return MODE; }, setMode: function (m) { MODE = m; try { localStorage.setItem('mbctf-weather', m); } catch (e) { } until = performance.now() + 1; liveT = -1e9;
+      if (m === 'clear') { kind = 'clear'; tgt = KINDS.clear; cur = { cloud: tgt.cloud, ovc: 0, rain: 0, fog: 0, snow: 0, gust: 0 }; wet = 0; lie = 0; } },   // (v415: chosen in Settings, fine weather at once)
     set: function (k, now) { if (KINDS[k]) { if (now && cur.rain > 0.25 && !(KINDS[k].rain > 0)) { lastRain = performance.now(); snapBow = true; } kind = k; tgt = KINDS[k]; until = performance.now() + 10 * 60e3; if (now) { cur = { cloud: tgt.cloud, ovc: tgt.ovc, rain: tgt.rain, fog: tgt.fog || 0, gust: tgt.gust || 0, snow: tgt.snow || 0 }; lie = tgt.snow ? 0.85 : lie; snapF = true; wet = tgt.rain > 0.08 ? Math.min(1, 0.45 + tgt.rain) : 0; } } } };
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: function (rp) { RP = rp; R = rp.R; }, update: update, alpha: alpha });
 })(window.BC = window.BC || {});

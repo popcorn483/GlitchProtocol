@@ -41,7 +41,7 @@
     WD.g.gain.setTargetAtTime(lvl, t, 0.4); WD.bp.frequency.setTargetAtTime(300 + 260 * swell + 300 * gust, t, 0.6); WD.lp.frequency.setTargetAtTime(out ? 2600 : 700, t, 0.4);
     // birds: by day, dry, out of doors on the ground - more of them at the start of the day
     var dy = BC.day && BC.day.now ? BC.day.now() : null, m = dy ? dy.m : 720, nightish = BC.day && BC.day.dark && BC.day.dark();
-    if (!out || me.fly || rain > 0.08 || nightish || m < 330 || m > 1170) { nextBird = Math.max(nextBird, t + 2); return; }
+    if (!out || me.fly || rain > 0.08 || (wx && wx.snow > 0.3) || nightish || m < 330 || m > 1170) { nextBird = Math.max(nextBird, t + 2); return; }
     if (t < nextBird) return; var dawn = m < 540 ? 1 : 0;
     var k = Math.floor(Math.random() * SONGS.length), far = Math.random(); SONGS[k](c, t + 0.05, (0.006 + 0.012 * (1 - far)) * (gust > 0.6 ? 0.7 : 1), (Math.random() * 2 - 1) * 0.8);
     nextBird = t + (dawn ? 2.5 + Math.random() * 4 : 5 + Math.random() * 10);
