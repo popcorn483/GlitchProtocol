@@ -1,7 +1,7 @@
 /* Snowmen (v399): once the snow has lain a while (js/weather.js), pupils build snowmen on the lawns - three balls of snow, coal eyes
    and buttons, a carrot nose, stick arms, and an ERGS scarf and bobble hat in navy and red - where the malware has been cleared. Each is built only while you are not
    looking at it (no snowman appearing in front of you), and as the snow melts it sinks and shrinks away, its hat and scarf left on the
-   grass a moment before they go too. Solid while it stands. */
+   grass a moment before they go too. Solid while it stands. And while the snow lies, pupils out on the grounds throw snowballs at each other. */
 (function (BC) {
   'use strict';
   var SPOTS = [[8, 52, 2.6], [-30, 60, 0.4], [30, 92, -2.2]];   // (open grass on the front and lower lawns: [x, z, facing])
@@ -45,6 +45,25 @@
       var k = s.k, sc = 0.35 + 0.65 * k, sink = (1 - k) * 0.5;   // (it settles and shrinks as it melts)
       R2.draw(MESH, M4.trs(s.x, s.y - sink, s.z, s.ry, sc, sc * (0.6 + 0.4 * k), sc)); if (k > 0.15) R2.draw(HAT, M4.trs(s.x, s.y - sink, s.z, s.ry, sc, sc * (0.6 + 0.4 * k), sc)); });
   }
-  BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: update, draw: function (R2) { drawAll(R2, false); }, shadow: function (R2) { drawAll(R2, true); } });
-  BC.snowmen = { list: function () { return S; } };
+  // and snowballs: pupils out on the grounds lobbing them at each other, each landing in a little burst of snow
+  var BALLS = [], PUFF = [], ballT = 3, BM = null;
+  function snowballs(me, dt, lie) {
+    var now = performance.now() / 1000;
+    if (lie > 0.5 && (ballT -= dt) <= 0 && BC.life && BC.life.list) { ballT = 2 + Math.random() * 4;
+      var L = BC.life.list().filter(function (p) { return !p.hide && !p.zh && p._dc === 4 && !p.sport && Math.hypot(p.x - me.x, p.z - me.z) < 40; });
+      for (var t = 0; t < 6 && L.length > 1; t++) { var a = L[Math.floor(Math.random() * L.length)], b = L[Math.floor(Math.random() * L.length)], d = Math.hypot(a.x - b.x, a.z - b.z);
+        if (a === b || d < 3 || d > 10 || !safe(a) || !safe(b)) continue;
+        BALLS.push({ a: [a.x + Math.sin(a.ry) * 0.3, a.y + 1.45, a.z + Math.cos(a.ry) * 0.3], b: b, t0: now, dur: 0.35 + d * 0.06, h: 0.5 + d * 0.06 }); break; } }
+    for (var i = BALLS.length - 1; i >= 0; i--) { var q = BALLS[i]; if (now - q.t0 >= q.dur) { var tg = q.b; for (var k = 0; k < 9; k++) { var an = Math.random() * 6.283; PUFF.push({ x: tg.x, y: tg.y + 1.2, z: tg.z, vx: Math.cos(an) * (0.6 + Math.random()), vy: 0.6 + Math.random() * 1.2, vz: Math.sin(an) * (0.6 + Math.random()), t0: now }); } BALLS.splice(i, 1); } }
+    for (var j = PUFF.length - 1; j >= 0; j--) if (now - PUFF[j].t0 > 0.55) PUFF.splice(j, 1);
+  }
+  function drawBalls(R2) {
+    if (!BALLS.length && !PUFF.length) return; if (!BM) BM = R2.prim('sm_ball', BC.P.sphere(8)); var M4 = BC.M4, now = performance.now() / 1000, W8 = [0.95, 0.96, 1.0, 1];
+    BALLS.forEach(function (q) { var f = Math.min(1, (now - q.t0) / q.dur), b = [q.b.x, q.b.y + 1.2, q.b.z], x = q.a[0] + (b[0] - q.a[0]) * f, z = q.a[2] + (b[2] - q.a[2]) * f, y = q.a[1] + (b[1] - q.a[1]) * f + Math.sin(f * Math.PI) * q.h;
+      R2.draw(BM, M4.trs(x, y, z, 0, 0.12, 0.12, 0.12), W8, 0.1); });
+    PUFF.forEach(function (p) { var t = now - p.t0; R2.draw(BM, M4.trs(p.x + p.vx * t, p.y + p.vy * t - 4.9 * t * t, p.z + p.vz * t, 0, 0.045, 0.045, 0.045), W8, 0.1); });
+  }
+  BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: function (me, dt) { update(me, dt); if (BC.weather && BC.gameOn && !(BC.cine && BC.cine.on)) snowballs(me, dt, BC.weather.now().lie || 0); },
+    draw: function (R2) { drawAll(R2, false); drawBalls(R2); }, shadow: function (R2) { drawAll(R2, true); } });
+  BC.snowmen = { list: function () { return S; }, balls: BALLS };
 })(window.BC = window.BC || {});
