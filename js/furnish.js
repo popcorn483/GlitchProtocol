@@ -34,7 +34,7 @@
     //  and worktop tops [x, z, top, a, half along local x, half along local z], the screens on them [x, z, y, a, kind], the copiers
     //  [x, z, y, a], and what already stands on a top [centre x, centre z, y, half along its x, half along its z, a]
     var TOPS = BC.TOPS = [], TOPG = new Map(), MONS = BC.MONS = [], COPIERS = BC.COPIERS = [], ONTOP = BC.ONTOP = [];
-    function topAdd(x, z, yt, a, w, d) { var t = [x, z, yt, a, w / 2, d / 2], r = Math.hypot(w, d) / 2; TOPS.push(t);
+    function topAdd(x, z, yt, a, w, d) { var t = [x, z, yt, a, w / 2, d / 2, CURROOM || '', CURKIND || ''], r = Math.hypot(w, d) / 2; TOPS.push(t);
       for (var gx = Math.floor((x - r) / 4); gx <= Math.floor((x + r) / 4); gx++) for (var gz = Math.floor((z - r) / 4); gz <= Math.floor((z + r) / 4); gz++) { var k = gx * 100003 + gz, L = TOPG.get(k); if (!L) TOPG.set(k, L = []); L.push(t); } }
     function topAt(x, z, y) { var L = TOPG.get(Math.floor(x / 4) * 100003 + Math.floor(z / 4)); if (!L) return null;
       for (var i = 0; i < L.length; i++) { var t = L[i]; if (Math.abs(t[2] - y) > 0.03) continue; var dx = x - t[0], dz = z - t[1], ca = Math.cos(t[3]), sa = Math.sin(t[3]);
@@ -317,7 +317,7 @@
       table = AW(table, 'table'); chair = AW(chair, 'chair'); chairAt = AW(chairAt, 'chair'); stool = AW(stool, 'stool'); monitor = AW(monitor, 'monitor'); periodChair = AW(periodChair, 'pchair'); drums = AW(drums, 'drums'); guitar = AW(guitar, 'guitar'); }
     var RMlog = null, seen = [];
     var KITS = /^(prep|store|coldstore|chairstore|hall|deskstore|matstore|gymstore|cleaner|kiln|darkroom|server|grounds|bins|shower|recording|gym|foyer)$/;
-    var CURROOM = null, CHSTYLE = null;   // (v269: the offices' chairs are task chairs on castors)
+    var CURROOM = null, CURKIND = null, CHSTYLE = null;   // (v269: the offices' chairs are task chairs on castors)
     // (v287) Portora House's rooms by its own tags (data/ph_rooms.js) - most of its first floor's east rooms, the bedrooms, the sick
     //  room, the kitchen, the offices, are on no sheet's furniture plan: those (and only those) go through the ordinary layouts
     function phDrawn(lab) { if (lab[2] > 10) return false; var F = BC.PH_FURN && BC.PH_FURN[lab[2] > 6 ? '7.58' : '2.81']; return !!F && F.some(function (it) { return Math.hypot(it[1] - lab[0], it[2] - lab[1]) < 3; }); }
@@ -325,7 +325,7 @@
       if (LAB.some(function (l) { return Math.abs(l[2] - q[2]) < 0.5 && Math.hypot(l[0] - q[0], l[1] - q[1]) < 2; })) return;
       if (phDrawn([q[0], q[1], q[2]])) return; LAB.push([q[0], q[1], q[2], q[3], q[4], q[5] || 0]); });
     LAB.forEach(function (lab) {
-      var name = lab[4] || '', kind = kindOf(name); CURROOM = null; CHSTYLE = null; if (!kind) return; CURROOM = name; CHSTYLE = /^(office|reception)$/.test(kind) ? 'task' : null;
+      var name = lab[4] || '', kind = kindOf(name); CURROOM = null; CURKIND = null; CHSTYLE = null; if (!kind) return; CURROOM = name; CURKIND = kind; CHSTYLE = /^(office|reception)$/.test(kind) ? 'task' : null;
       if (BC.PH_FURN && lab[2] > 2 && lab[0] > -38.5 && lab[0] < 20 && lab[1] > -37 && lab[1] < -3 && phDrawn(lab)) return;   // (Portora House's two upper storeys: furnished from its own sheets, below - v287: a room its sheets draw nothing in is furnished as any other)
       var x = lab[0], z = lab[1], y = lab[2]; if (y > 3 && y < 5) y = 4.15; else if (y < -3) y = -4.15; else y = Math.abs(y) < 0.5 ? 0 : y;
       if (done.some(function (d) { return Math.hypot(d[0] - x, d[1] - z) < 2.5 && Math.abs(d[2] - y) < 0.5; })) return; done.push([x, z, y]);
@@ -429,8 +429,20 @@
       if (kind === 'food' || (/^(class|ict)$/.test(kind) && /home economics (classroom|room)/i.test(schedName(o, y) || name))) kind = 'hekitchen';
       if (/science (resource|prep)/i.test((schedName(o, y) || '') + ' ' + name)) { kind = 'prep'; CHSTYLE = null; }   // (v269: the science department's preparation room, not an office)   // (the food rooms: kitchens, not desks)
       // carpet tiles in the teaching rooms, offices and staff room, so a room reads differently from the corridor's vinyl
-      var CPT = { 'class': '#c99a64', ict: '#8a9fb0', music: '#a7845f', ensemble: '#a7845f', group: '#c99a64', office: '#b5835a', staff: '#c4724f', library: '#8f9a5c', board: '#a35d45' }[kind];   // (warm floors under the painted walls: the room's colour reads on the walls, the floor keeps it homely)
-      if (CPT) FB.add(PRIMS.top, M4.trs(cx, y + 0.008, cz, ang, wX - 0.04, 0.012, wZ - 0.04), hex(CPT), MT.carpet);
+      // (v418) every room its own floor, as a real school is laid: loop-pile carpet tiles in the teaching rooms - charcoal, slate and
+      //  blue-grey, no two neighbours alike - softer carpet in the offices, staff room and library; safety vinyl, its fine fleck
+      //  sealed in, in the labs, workshops, kitchens and art rooms (blue-grey, grey, terracotta, stone); non-slip blue in the toilets and
+      //  changing rooms; large porcelain tiles in the foyer and the dining room. The corridors keep the slab's own sheet vinyl
+      var rh = Math.abs(Math.sin(cx * 12.9898 + cz * 78.233 + y * 3.1) * 43758.5453) % 1;
+      var CTILE = ['#4c535c', '#56606b', '#4a5566', '#5d6168', '#475a64', '#5a5a62'], FIN = {
+        'class': [CTILE[Math.floor(rh * CTILE.length)], MT.carpetT], ict: [['#4e5866', '#4a525e'][Math.floor(rh * 2)], MT.carpetT], group: [CTILE[Math.floor(rh * CTILE.length)], MT.carpetT],
+        music: ['#5a5068', MT.carpetT], ensemble: ['#5a5068', MT.carpetT], recording: ['#3e4148', MT.carpetT],
+        office: [['#5b6067', '#6a6058', '#556070'][Math.floor(rh * 3)], MT.carpet], staff: ['#7a5f4c', MT.carpet], library: ['#5d6b55', MT.carpet], board: ['#5a3f45', MT.carpet], reception: ['#5b6067', MT.carpet], chill: ['#4f6a73', MT.carpet], bedroom: ['#6b5545', MT.carpet],
+        lab: ['#8c9aa6', MT.safety], prep: ['#8c9aa6', MT.safety], workshop: ['#8a8d8c', MT.safety], sysdesign: ['#8a8d8c', MT.safety], tech: ['#8a8d8c', MT.safety],
+        hekitchen: ['#9a5a47', MT.safety], kitchen: ['#9a5a47', MT.safety], food: ['#9a5a47', MT.safety], art: ['#a89f90', MT.safety], kiln: ['#8a8d8c', MT.safety], medical: ['#9fbcb8', MT.safety],
+        accwc: ['#6e8eab', MT.safety], changing: ['#6e8eab', MT.safety], shower: ['#6e8eab', MT.safety], cleaner: ['#8a8d8c', MT.safety],
+        dining: ['#cdc8be', MT.porcelain], foyer: ['#d4d0c8', MT.porcelain] }[kind];
+      if (FIN && FIN[1] != null) FB.add(PRIMS.top, M4.trs(cx, y + 0.008, cz, ang, wX - 0.04, 0.012, wZ - 0.04), hex(FIN[0]), FIN[1]);
       var rmName = schedName(o, y) || name;
       // (v331: the displays go up once every room is furnished - a bookcase or cupboard put against the wall later had stood through a board)
       if (BC.wallDisplays && /^(class|ict|lab|art|food|hekitchen|music|group|workshop|sysdesign)$/.test(kind)) DISPQ.push({ FB: FB, cols: cols, MT: MT, hex: hex, o: o, L: Lr, W: Wd, y: y, at: at, name: rmName + ' ' + name, kind: kind, dways: ctx.dways });
@@ -595,6 +607,7 @@
           if (okR.length < Math.max(1, nB - 1)) continue;
           okR.forEach(function (v) { var c = at(o, uB, v);
             placeDesk(c[0], c[1], y, o.a, BW, BD, BH, LTOP, null, 0); cols.add(c[0], c[1], BW / 2 - 0.05, BD / 2 - 0.05, o.a, y, y + BH, 7); nBench++;
+            [-1, 1].forEach(function (e) { var hq = at(o, uB + 0.14, v + e * 0.43); topAdd(hq[0], hq[1], y + BH, o.a, 0.5, 0.36); });   // (v418: each half behind its sink and gas taps, for what stands on a bench - js/dress.js)
             var sk2 = at(o, uB, v); putM(MD.labSink(), sk2[0], sk2[1], y + BH, Math.atan2(o.f[1], -o.f[0]));   // (the bowl in the middle, its tap at the front edge)
             [-1, 1].forEach(function (e) { var g2 = at(o, uB - BD / 2 + 0.09, v + e * 0.42); putM(MD.gasTap(), g2[0], g2[1], y + BH, Math.atan2(-o.f[1], o.f[0]));
               (BC.PROPS = BC.PROPS || []).push({ k: 'gas', x: g2[0], z: g2[1], y: y + BH, room: rmName });
@@ -977,7 +990,7 @@
         //  with room to work round them; the machines round the walls, each facing into the room on its own yellow-and-black marked
         //  floor zone - pillar drills, a bandsaw, a disc sander, a centre lathe and a laser cutter - and a pegboard of hand tools
         var aF = Math.atan2(-o.f[1], o.f[0]);
-        rows(1.8, 1.2, 1.3, 2.6, 2.6, Lr - 1.6, function (u, v) { var c = at(o, u, v); putM(MD.workbench(1.8, 1.2, 0.86), c[0], c[1], y, aF);
+        rows(1.8, 1.2, 1.3, 2.6, 2.6, Lr - 1.6, function (u, v) { var c = at(o, u, v); putM(MD.workbench(1.8, 1.2, 0.86), c[0], c[1], y, aF); topAdd(c[0], c[1], y + 0.86, aF, 1.2, 0.8);
           cols.add(c[0], c[1], 0.85, 0.55, o.a, y, y + 0.86, 7); });
         var MACH = [['drill', 0.55, 0.45], ['drill', 0.55, 0.45], ['bandsaw', 0.55, 0.65], ['sander', 0.45, 0.5], ['lathe', 0.55, 1.6], ['laser', 1.0, 1.35]], mk = 0;
         function zone(u, v, du, dv) { [[0, dv / 2, du, 0.06], [0, -dv / 2, du, 0.06], [du / 2, 0, 0.06, dv], [-du / 2, 0, 0.06, dv]].forEach(function (q) { var p2 = at(o, u + q[0], v + q[1]); FB.add(PRIMS.top, M4.trs(p2[0], y + 0.004, p2[1], o.a, q[3], 0.004, q[2]), hex('#e8c21a'), MT.paint); }); }

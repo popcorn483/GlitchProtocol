@@ -141,19 +141,20 @@
    "chroma": 0.1
   },
   "plaster": {
-   "cellOf": "render",
+   "repo": "more-5",
+   "asset": "Paint004",
    "mat": 5,
    "size": [
-    1.6,
-    1.6
+    1.2,
+    1.2
    ],
-   "height": 0.0015,
+   "height": 0.004,
    "rough": [
-    0.65,
+    0.55,
     0.95
    ],
-   "ao": 0.3,
-   "mix": 0.4,
+   "ao": 0.4,
+   "mix": 0.85,
    "chroma": 0.0
   },
   "vinyl": {
@@ -323,6 +324,111 @@
    "ao": 0.0,
    "mix": 0.85,
    "chroma": 0.4
+  },
+  "ceilplain": {
+   "repo": "more-5",
+   "asset": "Plaster002",
+   "mat": 23,
+   "size": [
+    2.0,
+    2.0
+   ],
+   "height": 0.003,
+   "rough": [
+    0.7,
+    1.0
+   ],
+   "ao": 0.3,
+   "mix": 0.7,
+   "chroma": 0.0
+  },
+  "fabric": {
+   "repo": "fabric",
+   "asset": "Fabric005",
+   "mat": 31,
+   "size": [
+    0.25,
+    0.25
+   ],
+   "height": 0.002,
+   "rough": [
+    0.8,
+    1.0
+   ],
+   "ao": 0.5,
+   "mix": 0.9,
+   "chroma": 0.0
+  },
+  "lawn": {
+   "repo": "grass",
+   "asset": "Grass004",
+   "mat": 1,
+   "size": [
+    1.6,
+    1.6
+   ],
+   "height": 0.01,
+   "rough": [
+    0.75,
+    1.0
+   ],
+   "ao": 0.6,
+   "mix": 0.8,
+   "chroma": 0.3
+  },
+  "porcelain": {
+   "repo": "tiles",
+   "asset": "Tiles038",
+   "mat": 41,
+   "where": "floor",
+   "size": [
+    1.2,
+    1.2
+   ],
+   "height": 0.004,
+   "rough": [
+    0.25,
+    0.7
+   ],
+   "ao": 0.35,
+   "mix": 0.85,
+   "chroma": 0.0
+  },
+  "safety": {
+   "repo": "terrazzo",
+   "asset": "Terrazzo013",
+   "mat": 42,
+   "where": "floor",
+   "size": [
+    0.42,
+    0.42
+   ],
+   "height": 0.002,
+   "rough": [
+    0.45,
+    0.85
+   ],
+   "ao": 0.3,
+   "mix": 0.65,
+   "chroma": 0.1
+  },
+  "carpettile": {
+   "repo": "carpet",
+   "asset": "Carpet016",
+   "mat": 43,
+   "where": "floor",
+   "size": [
+    0.5,
+    0.5
+   ],
+   "height": 0.004,
+   "rough": [
+    0.85,
+    1.0
+   ],
+   "ao": 0.6,
+   "mix": 1.0,
+   "chroma": 0.0
   }
  }
 }

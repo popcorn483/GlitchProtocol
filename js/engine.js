@@ -135,7 +135,7 @@
   // Materials (procedural textures in the shader):
   // 0 painted/plastic 1 grass 2 asphalt 3 paving 4 brick 5 plaster 6 wood 7 sand 8 water 9 metal
   // 10 glass 11 roof tiles 12 rock 13 foliage 14 bark 15 dark glossy tiles 16 concrete
-  var MAT = { toy: 28, toyMetal: 29, stone: 27, chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 , veneer: 30, fabric: 31, steel: 32, plastic: 33, ceramic: 34, mirror: 35, print: 36, laminate: 37, screen: 38, model: 39, mesh: 40 };   // (v330: 36-38 read a picture from an atlas - js/classroom.js)
+  var MAT = { porcelain: 41, safety: 42, carpetT: 43, toy: 28, toyMetal: 29, stone: 27, chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 , veneer: 30, fabric: 31, steel: 32, plastic: 33, ceramic: 34, mirror: 35, print: 36, laminate: 37, screen: 38, model: 39, mesh: 40 };   // (v330: 36-38 read a picture from an atlas - js/classroom.js)
   // (v215: a builder's vertices kept in growable Float32Arrays, not plain arrays pushed one number at a time - the school's ten million
   //  corners went in four times faster, in half the memory, and go to the graphics card as they are. GA.push still takes any
   //  number of values, for the few places that add their own triangles)
@@ -145,7 +145,7 @@
   GA.prototype.data = function () { return this.a.subarray(0, this.n); };
   Object.defineProperty(GA.prototype, 'length', { get: function () { return this.n; } });
   function gaData(x) { return x && x.a instanceof Float32Array ? x.a.subarray(0, x.n) : x; }
-  var ROTM = { 3: 1, 4: 1, 5: 1, 6: 1, 11: 1, 15: 1, 16: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 1, 23: 1, 30: 1, 31: 1, 32: 1 };   // (the materials whose pattern follows a turned piece)
+  var ROTM = { 3: 1, 4: 1, 5: 1, 6: 1, 11: 1, 15: 1, 16: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 1, 23: 1, 30: 1, 31: 1, 32: 1, 41: 1, 42: 1, 43: 1 };   // (the materials whose pattern follows a turned piece)
   function Builder() { this.p = new GA(); this.n = new GA(); this.c = new GA(1024); this.m = new GA(256); this.count = 0; this.mat = 0; }
   // one vertex: position, normal, colour (r, g, b, emissive), material
   Builder.prototype.v = function (x, y, z, nx, ny, nz, r, g, b, e, m) {
@@ -458,6 +458,7 @@
     '  vec3 n = normalize(vN);',
     '  vec3 base = toLin(vC.rgb * uTint.rgb);',
     '  float vq = floor(vM + 0.5), rq = floor(vq / 64.0 + 0.001), m = vq - rq * 64.0;',
+    '  float mPh = m; if (m > 40.5 && m < 42.5) m = 15.0; else if (m > 42.5 && m < 43.5) m = 21.0;',   // (v418: the floor finishes - large porcelain tiles and safety vinyl are vinyl, carpet tiles carpet, each with its own photograph)
     '  if (rq > 0.5) { float ra = (rq - 1.0) * 0.034906585; gCr = cos(ra); gSr = sin(ra); }',   // (v267: a turned piece's pattern turned with it)
     '  vec3 p = vW;',
     '  vec2 qPr = rotQ(p.xz), qNr = rotQ(n.xz);',
@@ -477,7 +478,7 @@
     //  seam, and easing to the plain colour where a tile shrinks to a few pixels
     '  float phK = -1.0; vec4 phC = vec4(0.0), phP = vec4(0.0), phR = vec4(0.0); vec3 phM = vec3(1.0);',
     '#ifdef PHOTO',
-    '  if (uPhOn > 0.5) phK = phSel(m, n, dot(base, vec3(0.3, 0.59, 0.11)), phC, phP, phR, phM);',
+    '  if (uPhOn > 0.5) phK = phSel(mPh, n, dot(base, vec3(0.3, 0.59, 0.11)), phC, phP, phR, phM);',
     '  if (phK >= 0.0) {',
     '    vec2 tu = (m == 14.0 ? vec2(atan(n.z, n.x) * 0.3183 * phC.z, p.y) : (m == 30.0 && abs(n.y) < 0.6) ? uvW.yx : uv) / phC.zw, gx = dFdx(tu), gy = dFdy(tu);',   // (bark wraps round the trunk, twice; a door's veneer grain runs up it)
     '    if (m == 14.0) { vec2 tw = vec2(atan(-n.z, -n.x) * 0.3183, 0.0), wx = dFdx(tw), wy = dFdy(tw); if (abs(wx.x) < abs(gx.x)) gx.x = wx.x; if (abs(wy.x) < abs(gy.x)) gy.x = wy.x; }',   // (no seam where the angle wraps)
@@ -1595,7 +1596,7 @@
   //  which material, and on which faces, each set dresses, its cell in the atlases, its size, relief, shine and average colour
   // (v361) the half-size set only on a phone short of memory (under 4 GB, where the browser says); other phones take the full set - a
   //  wall close to is as sharp as on a computer
-  function photoTouch() { var dm = navigator.deviceMemory; return !!(window.matchMedia && window.matchMedia('(hover: none)').matches) && typeof dm === 'number' && dm < 4; }
+  function photoTouch() { var dm = navigator.deviceMemory; return !!(window.matchMedia && window.matchMedia('(hover: none)').matches) && (BC.PHOTOS && BC.PHOTOS.content && BC.PHOTOS.content[1] < 0.2 ? !(typeof dm === 'number' && dm >= 8) : typeof dm === 'number' && dm < 4); }   // (v418: with the atlases grown to 4 x 8 cells, a phone takes the half-size set unless it has 8 GB)
   function photoSel(P) {
     var t = photoTouch(), f = function (v) { v = +v; return (Math.round(v * 1e6) / 1e6).toString().indexOf('.') < 0 && !/e/.test(String(v)) ? v.toFixed(1) : String(Math.round(v * 1e6) / 1e6); };
     var W = { floor: ' && n.y > 0.9', wall: ' && abs(n.y) < 0.6', pitched: ' && n.y <= 0.985', dark: ' && lum < 0.1', light: ' && lum >= 0.1', flat: ' && n.y > 0.985' };

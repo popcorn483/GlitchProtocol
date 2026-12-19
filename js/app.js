@@ -273,9 +273,10 @@
     var dt = BC.__stepping ? BC.fixedDt : Math.min(0.05, (now - last) / 1000); last = now; T += dt;
     var frozen = BC.uiBusy && BC.uiBusy(); if (frozen) { keys = {}; stick.x = stick.y = 0; }
     if (plOn() && (frozen || !BC.gameOn)) BC.freePointer();
-    var fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
-    var fz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y;
-    var run = keys.ShiftLeft || document.getElementById('run').classList.contains('on');
+    var PD = !frozen && BC.pad && BC.pad.on ? BC.pad : null;   // (v418: a game controller's left stick - js/gamepad.js)
+    var fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x + (PD ? PD.mx : 0);
+    var fz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y + (PD ? PD.my : 0);
+    var run = keys.ShiftLeft || document.getElementById('run').classList.contains('on') || !!(PD && PD.run);
     BC.moveIn = Math.abs(fx) + Math.abs(fz);   // (v234: js/interact.js - moving gets you up off a seat)
     var sp = me.fly ? (run ? 30 : 12) : (run ? 5.2 : 2.6) * (BC.speedMul || 1) * (BC.speedBoost || 1), sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
     // forward is -z rotated by yaw

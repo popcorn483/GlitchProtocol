@@ -16,7 +16,8 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 SRC = sys.argv[1] if len(sys.argv) > 1 else '/tmp/dl'
 CFG = json.load(open(os.path.join(HERE, 'textures.json')))['sets']
-COLS, ROWS = 4, 4
+COLS = 4
+ROWS = 4 if sum(1 for v in CFG.values() if 'cellOf' not in v) <= 16 else 8   # (v418: past sixteen photographs the atlases grow to 4 x 8 cells)
 
 def load(rep, asset, kind):
     f = glob.glob(os.path.join(SRC, rep, asset, '1K-JPG', '%s_1K-JPG_%s.jpg' % (asset, kind)))

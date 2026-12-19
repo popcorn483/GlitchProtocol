@@ -546,5 +546,303 @@
    0.5,
    1
   ]
+ },
+ "microscope": {
+  "src": "models/src/ph/industrial_microscope_1k.gltf.zip",
+  "kind": "prop",
+  "yaw": 90,
+  "tex": 256,
+  "finish": 0.55,
+  "scale": 1.0,
+  "credit": "\"Industrial Microscope\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/industrial_microscope"
+ },
+ "bunsen": {
+  "src": "models/src/ph/bunsen_burner_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 128,
+  "finish": 0.6,
+  "scale": 1.0,
+  "credit": "\"Bunsen Burner\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/bunsen_burner"
+ },
+ "magnifier": {
+  "src": "models/src/ph/magnifying_glass_01_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 128,
+  "finish": 0.5,
+  "scale": 1.0,
+  "credit": "\"Magnifying Glass 01\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/magnifying_glass_01",
+  "roll": 90
+ },
+ "multimeter": {
+  "src": "models/src/ph/retro_multimeter_1k.gltf.zip",
+  "kind": "prop",
+  "yaw": 90,
+  "tex": 128,
+  "finish": 0.4,
+  "scale": 1.0,
+  "credit": "\"Retro Multimeter\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/retro_multimeter"
+ },
+ "boombox": {
+  "src": "models/src/ph/boombox_1k.gltf.zip",
+  "kind": "prop",
+  "yaw": 90,
+  "tex": 256,
+  "finish": 0.4,
+  "scale": 1.0,
+  "credit": "\"Boombox\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/boombox"
+ },
+ "megaphone": {
+  "src": "models/src/ph/Megaphone_01_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 128,
+  "finish": 0.4,
+  "scale": 1.0,
+  "credit": "\"Megaphone 01\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/Megaphone_01"
+ },
+ "kettle": {
+  "src": "models/src/ph/vintage_electric_kettle_1k.gltf.zip",
+  "kind": "prop",
+  "yaw": 90,
+  "tex": 128,
+  "finish": 0.6,
+  "scale": 1.0,
+  "credit": "\"Vintage Electric Kettle\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/vintage_electric_kettle"
+ },
+ "vice": {
+  "src": "models/src/ph/bench_vice_01_1k.gltf.zip",
+  "kind": "prop",
+  "yaw": 90,
+  "tex": 128,
+  "finish": 0.6,
+  "scale": 1.0,
+  "credit": "\"Bench Vice 01\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/bench_vice_01"
+ },
+ "toolbox": {
+  "src": "models/src/ph/metal_toolbox_1k.gltf.zip",
+  "kind": "prop",
+  "yaw": 90,
+  "tex": 256,
+  "finish": 0.6,
+  "scale": 1.0,
+  "credit": "\"Metal Toolbox\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/metal_toolbox"
+ },
+ "tape": {
+  "src": "models/src/ph/measuring_tape_01_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 64,
+  "finish": 0.4,
+  "scale": 1.0,
+  "credit": "\"Measuring Tape 01\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/measuring_tape_01"
+ },
+ "plane": {
+  "src": "models/src/ph/hand_plane_no4_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 128,
+  "finish": 0.6,
+  "scale": 1.0,
+  "credit": "\"Hand Plane No4\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/hand_plane_no4"
+ },
+ "saw": {
+  "src": "models/src/ph/handsaw_wood_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 128,
+  "finish": 0.5,
+  "scale": 1.0,
+  "credit": "\"Handsaw Wood\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/handsaw_wood",
+  "pitch": 90
+ },
+ "pliers": {
+  "src": "models/src/ph/pliers_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 64,
+  "finish": 0.6,
+  "scale": 1.0,
+  "credit": "\"Pliers\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/pliers",
+  "roll": 90
+ },
+ "drill": {
+  "src": "models/src/ph/Drill_01_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 128,
+  "finish": 0.4,
+  "scale": 1.0,
+  "credit": "\"Drill 01\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/Drill_01"
+ },
+ "hammer": {
+  "src": "models/src/ph/cross_pein_hammer_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 64,
+  "finish": 0.5,
+  "scale": 1.0,
+  "credit": "\"Cross Pein Hammer\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/cross_pein_hammer",
+  "roll": 90
+ },
+ "wcan": {
+  "src": "models/src/ph/watering_can_metal_01_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 128,
+  "finish": 0.6,
+  "scale": 1.0,
+  "credit": "\"Watering Can Metal 01\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/watering_can_metal_01"
+ },
+ "notepads": {
+  "src": "models/src/ph/office_notepads_1k.gltf.zip",
+  "kind": "prop",
+  "keep": [
+   1,
+   2,
+   3,
+   5
+  ],
+  "tex": 128,
+  "finish": 0.1,
+  "scale": 1.0,
+  "credit": "\"Office Notepads\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/office_notepads"
+ },
+ "stationery": {
+  "src": "models/src/ph/stationery_supplies_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 128,
+  "finish": 0.4,
+  "scale": 1.0,
+  "credit": "\"Stationery Supplies\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/stationery_supplies"
+ },
+ "stapler": {
+  "src": "models/src/ph/vintage_stapler_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 128,
+  "finish": 0.6,
+  "scale": 1.0,
+  "credit": "\"Vintage Stapler\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/vintage_stapler"
+ },
+ "clipboard": {
+  "src": "models/src/ph/clipboard_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 128,
+  "finish": 0.3,
+  "scale": 1.0,
+  "credit": "\"Clipboard\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/clipboard"
+ },
+ "football": {
+  "src": "models/src/ph/football_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 128,
+  "finish": 0.3,
+  "scale": 1.0,
+  "credit": "\"Football\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/football"
+ },
+ "duck": {
+  "src": "models/src/ph/rubber_duck_toy_1k.gltf.zip",
+  "kind": "prop",
+  "yaw": 90,
+  "tex": 64,
+  "finish": 0.6,
+  "scale": 1.0,
+  "credit": "\"Rubber Duck Toy\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/rubber_duck_toy"
+ },
+ "cleaner": {
+  "src": "models/src/ph/multi_cleaner_5_litre_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 128,
+  "finish": 0.4,
+  "scale": 1.0,
+  "credit": "\"Multi Cleaner 5 Litre\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/multi_cleaner_5_litre"
+ },
+ "bleach": {
+  "src": "models/src/ph/bleach_bottle_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 64,
+  "finish": 0.4,
+  "scale": 1.0,
+  "credit": "\"Bleach Bottle\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/bleach_bottle"
+ },
+ "box": {
+  "src": "models/src/ph/cardboard_box_01_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 256,
+  "finish": 0.1,
+  "scale": 1.0,
+  "credit": "\"Cardboard Box 01\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/cardboard_box_01"
+ },
+ "spraycans": {
+  "src": "models/src/ph/spray_paint_bottles_1k.gltf.zip",
+  "kind": "prop",
+  "tex": 128,
+  "finish": 0.5,
+  "scale": 1.0,
+  "credit": "\"Spray Paint Bottles\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/spray_paint_bottles"
+ },
+ "pachira": {
+  "src": "models/src/ph/pachira_aquatica_01_1k.gltf.zip",
+  "kind": "prop",
+  "keep": [
+   0,
+   4
+  ],
+  "tex": 256,
+  "finish": 0.2,
+  "scale": 1.0,
+  "credit": "\"Pachira Aquatica 01\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/pachira_aquatica_01"
+ },
+ "calathea": {
+  "src": "models/src/ph/calathea_orbifolia_01_1k.gltf.zip",
+  "kind": "prop",
+  "keep": [
+   1
+  ],
+  "tex": 256,
+  "finish": 0.2,
+  "scale": 1.0,
+  "credit": "\"Calathea Orbifolia 01\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/calathea_orbifolia_01"
+ },
+ "anthurium": {
+  "src": "models/src/ph/anthurium_botany_01_1k.gltf.zip",
+  "kind": "prop",
+  "keep": [
+   3
+  ],
+  "tex": 256,
+  "finish": 0.3,
+  "scale": 1.0,
+  "credit": "\"Anthurium Botany 01\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/anthurium_botany_01"
+ },
+ "shelving": {
+  "src": "models/src/ph/steel_frame_shelves_01_1k.gltf.zip",
+  "kind": "prop",
+  "yaw": 90,
+  "height": 1.9,
+  "tex": 256,
+  "finish": 0.5,
+  "credit": "\"Steel Frame Shelves 01\" by Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/steel_frame_shelves_01"
  }
 }

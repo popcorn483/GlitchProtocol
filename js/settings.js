@@ -112,9 +112,9 @@
       [BC.PROPMODELS || {}, BC.WILD || {}].forEach(function (D) { Object.keys(D).forEach(function (k) { var m = D[k]; if (!m || !m.credit || seen[m.url || m.credit]) return; seen[m.url || m.credit] = 1; rows.push(m); }); });
       rows.sort(function (a, b) { return a.credit < b.credit ? -1 : 1; });
       function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-      return '<h4>3D models</h4><p class="hint">Furniture, fittings and wildlife from free model libraries. Thank you to the creators.</p><div class="cred">' +
+      return '<h4>3D models</h4><p class="hint">Furniture, fittings, equipment, plants and wildlife from free model libraries (Sketchfab, Poly Haven). Thank you to the creators.</p><div class="cred">' +
         (rows.length ? rows.map(function (m) { return '<div>' + (m.url ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.credit) + '</a>' : esc(m.credit)) + '</div>'; }).join('') : '<div>Loading…</div>') + '</div>' +
-        (BC.PHOTOS ? '<h4>Surfaces</h4><p class="hint">Brick, roofs, paving, tarmac, concrete and carpet from photo-scanned textures by ambientCG (CC0).</p><div class="cred">' + Object.keys(BC.PHOTOS.sets).map(function (k) { return '<div>' + esc(BC.PHOTOS.sets[k].src) + '</div>'; }).join('') + '</div>' : '') +
+        (BC.PHOTOS ? '<h4>Surfaces</h4><p class="hint">Brick, stone, roofs, paving, tarmac, lawns, walls, floors - vinyl, porcelain, carpet tiles, timber - and upholstery from photo-scanned textures by ambientCG (CC0).</p><div class="cred">' + Object.keys(BC.PHOTOS.sets).map(function (k) { return '<div>' + esc(BC.PHOTOS.sets[k].src) + '</div>'; }).join('') + '</div>' : '') +
         '<p class="hint">CC BY 4.0: creativecommons.org/licenses/by/4.0 · CC0: no rights reserved.</p>'; }
     var acts = [['mapBtn', 'Open map'], ['gJBtn', 'Journal'], ['fs', 'Full screen'], ['gMenu', 'Main menu']].filter(function (a) { var e = document.getElementById(a[0]); return e && !(a[0] === 'fs' && e.hasAttribute('hidden')); });
     var keys = TOUCH ? [['Move', 'Left stick'], ['Look', 'Drag the right side'], ['Attack · talk · use', 'A'], ['Jump', 'B'], ['Run', '🏃'], ['Drone', '🚁, then ▲ ▼']]
@@ -122,6 +122,7 @@
     return (TOUCH ? '' : '<h4>Mouse</h4>' + seg('Pointer', 'Free: the pointer stays on screen - drag to look round, click to attack, and click any button or menu. Captured: it disappears and the mouse looks round (Alt or Esc brings it back; every menu frees it).',
         [['free', 'Free pointer'], ['capture', 'Captured']], BC.mouseMode ? BC.mouseMode() : 'free', 'mouse')) +
       '<h4>' + (TOUCH ? 'Touch controls' : 'Keyboard') + '</h4><div class="keys">' + keys.map(function (k) { return '<div><span>' + k[0] + '</span><span>' + (TOUCH ? '<kbd>' + k[1] + '</kbd>' : k[1].split(' ').map(function (q) { return '<kbd>' + q + '</kbd>'; }).join('')) + '</span></div>'; }).join('') + '</div>' +
+      (TOUCH ? '' : '<h4>Game controller</h4><p class="hint">Any Xbox, PlayStation or standard USB / Bluetooth pad: press a button to start using it.</p><div class="keys">' + [['Walk · run', 'Left stick · L3'], ['Look · 1st / 3rd person', 'Right stick · R3'], ['Jump', 'A'], ['Talk · use', 'X'], ['Attack', 'RT'], ['Map', 'LT'], ['Weapons', 'LB · RB'], ['Phone', 'Y'], ['Journal', 'View'], ['Settings', 'Menu'], ['Back · close', 'B'], ['Lift · armoury · infected', 'D-pad']].map(function (k) { return '<div><span>' + k[0] + '</span><span>' + k[1].split(' · ').map(function (q) { return '<kbd>' + q + '</kbd>'; }).join(' ') + '</span></div>'; }).join('') + '</div>') +
       (acts.length ? '<h4>Shortcuts</h4><div class="acts">' + acts.map(function (a) { return '<button class="btn" data-act="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' : '');
   }
   function render() {

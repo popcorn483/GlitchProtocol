@@ -436,7 +436,7 @@
     var COL = {
       brick: hex('#4d3f37'), buff: hex('#b9ab92'), stone: hex('#e8e5dd'), phRender: hex('#938c7f'), shRender: hex('#8b8479'),   // (as the buildings are: Portora House and Steele Hall in grey sandstone ashlar - photographs of the front and the east wing, sampled - Steele Hall a shade deeper)
       render: hex('#ece8df'), plaster: hex('#f0efea'),
-      vinyl: hex('#c8cbcc'), timber: hex('#a07b55'), ceiling: hex('#f4f4f2'), roof: hex('#45464a'), frame: hex('#30343a'),
+      vinyl: hex('#b8bcbf'), timber: hex('#a07b55'), ceiling: hex('#f4f4f2'), roof: hex('#45464a'), frame: hex('#30343a'),
       glass: hex('#9fb8c8'), stair: hex('#bdb7ab'), rail: hex('#6f7a80'), slab: hex('#8c8a86')
     };
     // the new build's facing, block by block (elevations 1450/1451 material key; the architects' renders): (1) clay facing brick,
@@ -2545,6 +2545,7 @@
     if (BC.dressing) BC.dressing({ FOREST: FOREST, S: S, info: info, B: DB, G: G, cols: cols, P: P, M4: M4, MT: MT, hex: hex, groundAt: groundAt, clsAt: clsAt, inFoot: inFoot, PRIMS: PRIMS, meshH: function (x, z) { return meshH(x, z); } });   // (meshH: the drawn ground, so paint lies flush on the tarmac laid over it)   // (js/dressing.js: the renders' cars, letters, benches, rooflights)
     info.lifts = LIFTS;
     if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, G: G, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
+    if (BC.dressRooms) try { BC.dressRooms({ S: S, cols: cols }); } catch (e) { if (window.console) console.warn('dress', e); }   // (v418: js/dress.js - the rooms' own things on their benches and desks)
     if (BC.CLS && BC.CLS.upload) try { BC.CLS.upload(R); } catch (e) { if (window.console) console.error('classroom atlases', e); }   // (v330: the touch screens' slides and the displays' prints - js/classroom.js)
     if (BC.realMasks) try { BC.realMasks({ S: S, cols: cols, R: R }); } catch (e) { if (window.console) console.error('realism maps', e); }   // (v263: js/realism.js - the photo-real look's light and shade maps)
     BC.unfightAll([G], { dedupe: true }); [G, G.fine].forEach(function (q) { if (q) q._unf = false; }); BC.unfightAll([B, DB, FB, G]);   // (v257: faces laid flush on one another - a sign on a wall, a panel on a pier - parted, across all three; v325: the glass too, once its doubles are out - a pane flush with a door or a frame shimmered)
