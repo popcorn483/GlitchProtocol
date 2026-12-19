@@ -10,7 +10,7 @@
   function rect(cx, cz, hw, hd, a) { var c = Math.cos(a), s = Math.sin(a); return [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(function (p) { return [cx + p[0] * c + p[1] * s, cz - p[0] * s + p[1] * c]; }); }
   // Portora Castle's outline in world metres, read off the aerial photograph (Dec 2026): the bawn's corners, the house's courtyard wall
   var CASTLE_PTS = { W: [41.91, -625.76], N: [67.67, -629.15], Hn: [66.70, -620.96], Hw: [44.79, -617.43], E: [65.02, -606.7], S: [49.79, -602.94],
-    fW: [41.2, -626.6], fS: [49.2, -602.0], fN: [68.6, -630.3], path: [[-2.53, -615.31], [12.19, -616.54], [40.97, -612.61], [46.0, -612.0]], board: [38.5, -610.0] };
+    fW: [41.2, -626.6], fS: [49.2, -602.0], fN: [68.6, -630.3], path: [[-2.53, -615.31], [12.19, -616.54], [40.97, -612.61], [46.0, -612.0]] };
   var YARD = { x: 146.0, z: 58.0, a: -0.10 };
   var BOAT_YARD_POLY = [[136.81,19.39],[153.6,21.0],[154.0,29.8],[156.85,30.95],[150.37,95.62],[133.35,93.92],[136.1,66.55],[128.63,65.81],[132.03,31.98],[135.51,32.32]];   // (the paved ground round the club's three buildings, as the aerial has it)   // (the boat club's yard frame: x out to the river, the quay's edge at x = 8.1 - see SITES.boat)
   var SITES = {
@@ -180,8 +180,36 @@
           var o2 = off(p, q, 1.45 * sg), dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
           strip([[o2[0][0] + ux * 1.4, o2[0][1] + uz * 1.4], [o2[1][0] - ux * 1.4, o2[1][1] - uz * 1.4]], 1.1, PATHC); } })();
       strip(off(S, W, 2.6), 2.0, PATHC); strip(off(E, S, 2.6), 2.0, PATHC); strip(C.path, 2.2, PATHC);
-      // the heritage board by the path
-      var hb = C.board, hg = ground(hb[0], hb[1]); B.add(P.box(), M4.trs(hb[0], hg + 0.9, hb[1], 0.9, 1.4, 0.8, 0.08, -0.5), hex('#2b4a3a'), MT.paint); B.add(P.box(), M4.trs(hb[0], hg + 0.45, hb[1], 0, 0.08, 0.9, 0.08), hex('#3b3b3b'), MT.metal); cols.add(hb[0], hb[1], 0.7, 0.2, 0.9, hg, hg + 1.3, 1);
+      // the castle's sign where the path leaves the lane (photographs): on the grass to the left of the path as you walk in, two black
+      //  posts holding the navy name panel 'Portora Castle', the white 'State Care Monument' strip under it with the Department for
+      //  Communities' mark, and two small white information boards below, purple-headed; it faces back down the path to the lane
+      (function () { var p0 = C.path[0], p1 = C.path[1], dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz); dx /= L; dz /= L;
+        var ux = -dz, uz = dx, nx = -dx, nz = -dz, c = [p0[0] + dx * 4.5 + dz * 2.7, p0[1] + dz * 4.5 - dx * 2.7], g = ground(c[0], c[1]), ry = Math.atan2(-uz, ux);
+        function pnl(o, dn, w, y0, y1, d, col, mat) { var q = [c[0] + ux * o + nx * dn, c[1] + uz * o + nz * dn]; B.add(P.box(), M4.trs(q[0], g + (y0 + y1) / 2, q[1], ry, w, y1 - y0, d), col, mat); }
+        var NAVY = hex('#1d2a52'), WH = hex('#f4f4f0'), PURP = hex('#5a2d82'), INKG = hex('#8a8d92');
+        [-0.82, 0.82].forEach(function (o) { pnl(o, -0.07, 0.09, -0.1, 2.18, 0.09, hex('#1b1c1e'), MT.metal); });
+        pnl(0, 0, 1.84, 1.6, 2.14, 0.05, NAVY, MT.paint);   // (the name panel)
+        pnl(0, 0, 1.84, 1.4, 1.6, 0.05, WH, MT.paint);   // (the strip)
+        pnl(-0.74, 0.027, 0.16, 1.43, 1.57, 0.004, hex('#2f6db5'), MT.paint);   // (the Department's mark)
+        [-0.41, 0.41].forEach(function (o) { pnl(o, 0, 0.74, 0.78, 1.3, 0.04, WH, MT.paint); pnl(o, 0.022, 0.74, 1.19, 1.3, 0.004, PURP, MT.paint);
+          for (var r = 0; r < 6; r++) pnl(o - 0.04, 0.022, 0.56, 1.11 - r * 0.045, 1.125 - r * 0.045, 0.003, INKG, MT.paint);   // (lines of text)
+          pnl(o + 0.24, 0.022, 0.16, 0.86, 1.0, 0.003, hex('#9aa08a'), MT.paint); });   // (a little picture of the ruin)
+        cols.add(c[0], c[1], 0.95, 0.12, ry, g, g + 2.15, 1);
+        if (ctx.font) { var q = [c[0] + nx * 0.026, c[1] + nz * 0.026], SANS = function (r) { return { res: r, font: 'bold ' + r + 'px "Trebuchet MS", "Segoe UI", Arial, sans-serif' }; };
+          ctx.font('Portora Castle', q, ux, uz, nx, nz, g + 1.79, 0.15, hex('#ffffff'), SANS(48));
+          ctx.font('STATE CARE MONUMENT', [q[0] + ux * 0.1, q[1] + uz * 0.1], ux, uz, nx, nz, g + 1.455, 0.075, NAVY, SANS(30));
+          [-0.41, 0.41].forEach(function (o) { ctx.font(o < 0 ? 'PORTORA CASTLE' : 'VISITING', [c[0] + ux * o + nx * 0.025, c[1] + uz * o + nz * 0.025], ux, uz, nx, nz, g + 1.225, 0.04, WH, SANS(26)); }); }
+      })();
+      // the timber post-and-rail fence along the field side of the path (photographs, the aerial): three rails on posts every 2 m,
+      //  from the lane to near the castle, where the field's own boundary turns away along the bawn
+      (function () { var TIM = hex('#6f604c'), pts = [C.path[0], C.path[1], C.path[2]], o = 1.75;
+        for (var i = 0; i < pts.length - 1; i++) { var a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); dx /= L; dz /= L;
+          var t0 = i === 0 ? 1.5 : 0, t1 = i === pts.length - 2 ? L - 3.0 : L, n = Math.max(1, Math.round((t1 - t0) / 2)), st = (t1 - t0) / n, ry = Math.atan2(-dz, dx);
+          for (var k = 0; k <= n; k++) { var t = t0 + k * st, x = a[0] + dx * t - dz * o, z = a[1] + dz * t + dx * o, g = ground(x, z);
+            B.add(P.box(), M4.trs(x, g + 0.55, z, ry, 0.12, 1.3, 0.12), TIM, MT.wood);
+            if (k < n) { var t2 = t + st / 2, x2 = a[0] + dx * t2 - dz * o, z2 = a[1] + dz * t2 + dx * o, g2 = ground(x2, z2);
+              [0.35, 0.72, 1.08].forEach(function (h) { B.add(P.box(), M4.trs(x2, g2 + h, z2, ry, st + 0.05, 0.1, 0.04), TIM, MT.wood); });
+              cols.add(x2, z2, st / 2, 0.06, ry, g2, g2 + 1.2, 1); } } } })();
     })();
 
     // ---------- Portora Sluice and Lock (Rivers Agency, 1956; new gates 2014): the control structure across the Erne by the castle ----------
@@ -252,18 +280,30 @@
             B.add(PR.topSides, M4.trs(hp[0], hy + 0.2, hp[1], gr, 0.5, 0.4, 0.5), BEAM, MT.metal); });
         });
         // white bollards along both copings, the lock-keeper's hut on the bank by the downstream gates (a white kiosk with its
-        //  lifebuoy), the round white sign on its post at the upstream end
+        //  lifebuoy), the round blue sign on its post at the upstream end
         (function () { var ex = -wz / WLn, ez = wx / WLn; if (ex > 0) { ex = -ex; ez = -ez; }
           [0.0, 6.6].forEach(function (off) { for (var u3 = 3; u3 < WLn - 2; u3 += 9) { var q = [WN[0] + wx / WLn * u3 + ex * off, WN[1] + wz / WLn * u3 + ez * off], qy = Math.max(TD, ground(q[0], q[1]));
             B.add(P.cyl(10, 1, 1, true), M4.trs(q[0], qy + 0.3, q[1], 0, 0.32, 0.6, 0.32), hex('#f4f4f0'), MT.paint); cols.add(q[0], q[1], 0.16, 0.16, 0, qy, qy + 0.6, 7); } });
           var hq = [WS[0] - wx / WLn * 4.0 + ex * 8.8, WS[1] - wz / WLn * 4.0 + ez * 8.8], hy2 = ground(hq[0], hq[1]), hr = Math.atan2(-wz, wx);
           B.add(PR.topSides, M4.trs(hq[0], hy2 + 1.15, hq[1], hr, 1.8, 2.3, 1.6), hex('#f2f2ee'), MT.paint); cols.add(hq[0], hq[1], 0.9, 0.8, hr, hy2, hy2 + 2.3, 1);
-          B.add(PR.topSides, M4.trs(hq[0], hy2 + 2.38, hq[1], hr, 2.0, 0.16, 1.8), hex('#d9dcd8'), MT.concrete);
-          B.add(PR.topSides, M4.trs(hq[0] - ex * 0.81, hy2 + 1.6, hq[1] - ez * 0.81, hr, 1.0, 0.5, 0.03), hex('#38444c'), MT.glass);
-          B.add(P.cyl(14, 1, 1, true), M4.trs(hq[0] - ex * 0.82 + wx / WLn * 0.55, hy2 + 1.2, hq[1] - ez * 0.82 + wz / WLn * 0.55, hr, 0.5, 0.08, 0.5, Math.PI / 2), hex('#d23b2e'), MT.paint);
-          var sq = [WN[0] + wx / WLn * 1.5 + ex * -0.2, WN[1] + wz / WLn * 1.5 + ez * -0.2];
+          // (photographs: its upper half glazed all round in white frames, under a low hipped grey roof; the lifebuoy on its lock face)
+          var kw = [wx / WLn, wz / WLn], KWH = hex('#f2f2ee'), KGL = hex('#3c4a55');
+          function kp(dw, de, y, sx, sy, sz, col, mat) { B.add(PR.topSides, M4.trs(hq[0] + kw[0] * dw + ex * de, hy2 + y, hq[1] + kw[1] * dw + ez * de, hr, sx, sy, sz), col, mat); }
+          [-1, 1].forEach(function (sd) { kp(sd * 0.905, 0, 1.72, 0.02, 0.62, 1.3, KGL, MT.glass); kp(sd * 0.915, 0, 1.72, 0.02, 0.62, 0.06, KWH, MT.paint);
+            kp(0, sd * 0.805, 1.72, 1.5, 0.62, 0.02, KGL, MT.glass); kp(0, sd * 0.815, 1.72, 0.06, 0.62, 0.02, KWH, MT.paint); });
+          kp(0, 0, 2.34, 2.1, 0.08, 1.9, KWH, MT.paint);   // (the eaves)
+          B.add(P.hip(0.5), M4.trs(hq[0], hy2 + 2.38, hq[1], hr, 2.1, 0.55, 1.9), hex('#6b7075'), MT.slate);
+          B.add(P.cyl(14, 1, 1, true), M4.trs(hq[0] - ex * 0.82 + wx / WLn * 0.4, hy2 + 1.05, hq[1] - ez * 0.82 + wz / WLn * 0.4, hr, 0.5, 0.08, 0.5, Math.PI / 2), hex('#d23b2e'), MT.paint);
+          B.add(P.cyl(14, 1, 1, true), M4.trs(hq[0] - ex * 0.83 + wx / WLn * 0.4, hy2 + 1.05, hq[1] - ez * 0.83 + wz / WLn * 0.4, hr, 0.27, 0.08, 0.27, Math.PI / 2), KWH, MT.paint);
+          // the sign on its post at the upstream gates, facing down the chamber: blue, white-rimmed, a white arrow pointing down and to
+          //  the left (photographs)
+          var sq = [WN[0] + wx / WLn * 1.5 + ex * -0.2, WN[1] + wz / WLn * 1.5 + ez * -0.2], sr = Math.atan2(-wz, wx), lz = [Math.sin(sr), Math.cos(sr)], SY = TD + 2.1;
           B.add(PR.topSides, M4.trs(sq[0], TD + 1.0, sq[1], 0, 0.08, 2.0, 0.08), hex('#8d949a'), MT.metal);
-          B.add(P.cyl(16, 1, 1, true), M4.trs(sq[0], TD + 2.1, sq[1], Math.atan2(-wz, wx), 0.9, 0.04, 0.9, Math.PI / 2), hex('#f4f4f0'), MT.paint); })();
+          function sp(dw, dl, y, sx, sy, sz, rx) { B.add(P.box(), M4.trs(sq[0] + kw[0] * dw + lz[0] * dl, y, sq[1] + kw[1] * dw + lz[1] * dl, sr, sx, sy, sz, rx || 0), hex('#ffffff'), MT.paint); }
+          B.add(P.cyl(20, 1, 1, true), M4.trs(sq[0] + kw[0] * 0.06, SY, sq[1] + kw[1] * 0.06, sr, 0.9, 0.03, 0.9, 0, Math.PI / 2), hex('#f4f4f0'), MT.paint);
+          B.add(P.cyl(20, 1, 1, true), M4.trs(sq[0] + kw[0] * 0.08, SY, sq[1] + kw[1] * 0.08, sr, 0.8, 0.03, 0.8, 0, Math.PI / 2), hex('#1f5fae'), MT.paint);
+          sp(0.1, 0.012, SY - 0.012, 0.012, 0.42, 0.085, -Math.PI / 4);   // (the arrow's shaft, up-right to down-left)
+          sp(0.1, 0.05, SY - 0.16, 0.012, 0.08, 0.3); sp(0.1, 0.16, SY - 0.05, 0.012, 0.3, 0.08); })();   // (its head: the corner at the tip)
         for (var u2 = 0.6; u2 < WLn; u2 += 2.0) { var q = [WN[0] + wx / WLn * u2, WN[1] + wz / WLn * u2], o = 0.62; var ox = wz / WLn, oz = -wx / WLn; if (ox < 0) { ox = -ox; oz = -oz; }
           B.add(PR.topSides, M4.trs(q[0] + ox * o, TD + 0.5, q[1] + oz * o, wr, 0.05, 1.0, 0.05), RAIL, MT.metal); }
         var ro = 0.62, rx = wz / WLn, rz = -wx / WLn; if (rx < 0) { rx = -rx; rz = -rz; }
@@ -958,7 +998,13 @@
         var bx0 = -3.6, bz0 = -4.5;
         [-0.95, 0.95].forEach(function (o) { box(F, a, bx0, bz0 + o, 0.12, 0.12, y0, y0 + 2.2, hex('#3a3a3a'), MT.metal, 1); });
         box(F, a, bx0 + 0.04, bz0, 0.06, 2.0, y0 + 0.75, y0 + 2.05, hex('#25292c'), MT.paint, 1);
-        box(F, a, bx0 + 0.08, bz0, 0.03, 1.9, y0 + 1.82, y0 + 1.98, hex('#c9a940'), MT.paint);
+        box(F, a, bx0 + 0.08, bz0, 0.03, 1.9, y0 + 1.82, y0 + 1.98, hex('#e2c12e'), MT.paint);   // (the yellow title band)
+        // (photographs: the panel below it - old photographs of the visit down its left, a green map of the fields on its right)
+        [[0.62, 1.3, 1.72, '#8b7d66'], [0.62, 0.84, 1.26, '#6f7469'], [0.21, 1.3, 1.72, '#7c7f78']].forEach(function (ph) { box(F, a, bx0 + 0.075, bz0 + ph[0], 0.012, 0.38, y0 + ph[1], y0 + ph[2], hex(ph[3]), MT.paint); });
+        box(F, a, bx0 + 0.075, bz0 - 0.45, 0.012, 0.92, y0 + 0.84, y0 + 1.72, hex('#5f8f4e'), MT.paint);   // (the map)
+        [[-0.25, 1.38, 0.3, 0.22], [-0.62, 1.38, 0.3, 0.22], [-0.25, 1.05, 0.3, 0.22], [-0.62, 1.05, 0.3, 0.22]].forEach(function (pc) { box(F, a, bx0 + 0.083, bz0 + pc[0], 0.006, pc[2], y0 + pc[1], y0 + pc[1] + pc[3], hex('#86b86a'), MT.paint); });   // (its pitches)
+        box(F, a, bx0 + 0.083, bz0 - 0.45, 0.006, 0.92, y0 + 1.64, y0 + 1.7, hex('#4f7fb0'), MT.paint);   // (the river along its top)
+        box(F, a, bx0 + 0.083, bz0 + 0.21, 0.006, 0.38, y0 + 0.86, y0 + 1.24, hex('#d8d6ce'), MT.paint);   // (the story)
         if (ctx.letters) { var ux = -Math.sin(a), uz = -Math.cos(a), nx = Math.cos(a), nz = -Math.sin(a), pb = F(bx0 + 0.11, bz0);
           ctx.letters('THE EISENHOWER PLAYING FIELDS', pb, ux, uz, nx, nz, y0 + 1.86, 0.012, hex('#26292c')); }
       })();

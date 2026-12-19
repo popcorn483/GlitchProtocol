@@ -88,7 +88,7 @@
       var gmin = Math.min.apply(null, g), gmax = Math.max.apply(null, g);
       if (gmax < LOUGH + 0.3) return;
       var eav = lv ? 2.8 * lv + 0.4 : (k === 'g' || k === 'G' || A < 28) ? 2.7 : (k === 'r' || k === 'i') ? 6.2 : k === 's' ? 7.4 : k === 'c' ? 9.5 : (k === 'b' || k === 'p') ? 5.0 : (k === 'y' && A > 320) ? 6.6 : 5.5;
-      var y0 = gmin - 0.4, yt = gmax + eav, pal = WALL[k] || WALL.h, wc = hex(pal[Math.floor(hh(bi, 3.1) * pal.length)]);
+      var y0 = gmin - 0.4, yt = gmax + eav, pal = WALL[k] || WALL.h, wc = hex(b.wc || pal[Math.floor(hh(bi, 3.1) * pal.length)]);   // (b.wc: a wall colour set by hand, for a building drawn as several parts)
       var brick = wc[0] > wc[1] * 1.12 && wc[0] < 0.75, wm = brick ? MT.brick : MT.render;
       var pitched = r && A < 650 && 'rsiG'.indexOf(k) < 0, flatTop = yt + (pitched ? 0 : 0.5);
       var dwell = 'htay'.indexOf(k) >= 0 && A < 650, storeys = Math.max(1, Math.round((eav - 0.4) / 2.75));
