@@ -1,11 +1,9 @@
 {
- "version": "v434",
+ "version": "v435",
  "date": "2026-12-20",
  "notes": [
-  "Faster loading: the whole game is now kept on your device after the first visit and played from there, so later loads read nothing from the internet except a quick check for a new version, and it works offline",
-  "The first visit no longer downloads the game twice to keep it offline",
-  "The graphics shaders now compile while the school is being built instead of before it, which helps most on Windows PCs",
-  "Faster collision checks while the school is set out",
-  "Checked the walls on Level B1, 00 and 01 against the architects' plans: they match"
+  "The glazed double doors beside the escape stair by the ICT room are gone - the plans show full-height glazing there.",
+  "Every door on Levels 00 and 01 has now been checked against the door tags and swings on the architects' plans (not just the walls).",
+  "Also fixed: a door in the Plan Store's outside wall that isn't on the plans, the missing door into the Level 01 cloakroom off Classroom 03, the missing door leaf into Manufacture Room 01, and a small gap in the floor at the foot of the main stair."
  ]
 }
