@@ -212,9 +212,19 @@
   var KINDS = [['broad', 11], ['broad', 23], ['oval', 5], ['oval', 19], ['young', 3], ['young', 29], ['spruce', 37], ['spruce', 52], ['pine', 43], ['beech', 61], ['birch', 67]];
 
   // ---- the forest: meshes uploaded once, every tree drawn where it stands ----
+  // (v428) how much tree each level of detail draws: Low and Medium devices (js/app.js, BC.device) - or the picture quality chosen in
+  //  Settings - bring the full-leaf trees in closer (on Low there are none: the leaf-spray version is the nearest, and its mesh is
+  //  never built, so the trees load in about half the time), hand over to the light version and to the distant patches sooner, cast
+  //  shadows from fewer trees and draw the bushes' leaves less far; High is as it was, Ultra a little further
+  var TREEQ = { low: { l0: 0, l1: 0.42, near: 0.6, shr: 20, far: 1150, lod0: false, sh: 0.5 }, medium: { l0: 0.6, l1: 0.72, near: 0.8, shr: 38, far: 1450, lod0: true, sh: 0.72 },
+    high: { l0: 1, l1: 1, near: 1, shr: 0, far: 1730, lod0: true, sh: 1 }, ultra: { l0: 1.2, l1: 1.2, near: 1.15, shr: 0, far: 1730, lod0: true, sh: 1.15 } };
+  function TQ() { var q = BC.perf && BC.perf.quality && BC.perf.quality !== 'auto' ? BC.perf.quality : (BC.device && BC.device.tier) || 'high'; return TREEQ[q] || TREEQ.high; }
+  BC.treeQ = TQ;
   BC.Trees = function (R) {
-    this.R = R; this.meshes = KINDS.map(function (k) { return [0, 1, 2].map(function (l) { var sp = SPECIES[k[0]]; return R.upload(sp.con ? buildCon(sp, k[1], l) : build(sp, k[1], l)); }); });
-    this.list = [];
+    var full = TQ().lod0;
+    this.R = R; this.meshes = KINDS.map(function (k) { var sp = SPECIES[k[0]], L = [];
+      [2, 1, 0].forEach(function (l) { L[l] = (l === 0 && !full) ? L[1] : R.upload(sp.con ? buildCon(sp, k[1], l) : build(sp, k[1], l)); }); return L; });
+    this.lean = !full; this.list = [];
   };
   // kind: 'broad'/'oval' (mature) or 'young'; s: scale on the species height
   // planting beds: shrubs baked into one mesh (a few hundred bushes of leaf cards, varied in size, turn and green)
@@ -311,7 +321,7 @@
   var ID = M4.ident(); ID._n3 = M4.normal3(ID);
   // near: full leaves; to 160 m bigger leaf sprays; beyond, the light version
   // (v234: the draw distance - js/app.js - stretches the shrubs' leafy and light bands and the trees' finer versions)
-  BC.Trees.prototype.setFar = function (m) { this.farM = m; var B = TOUCHT ? [[0, 26 * m], [26 * m, Math.max(120, 120 * m * 1.3)]] : [[0, 45 * m], [45 * m, Math.max(170, 170 * m * 1.3)]];
+  BC.Trees.prototype.setFar = function (m) { this.farM = m; var k = TQ().sh, B = TOUCHT ? [[0, 26 * m * k], [26 * m * k, Math.max(120, 120 * m * 1.3) * Math.max(0.7, k)]] : [[0, 45 * m * k], [45 * m * k, Math.max(170, 170 * m * 1.3) * Math.max(0.7, k)]];
     if (this.shrubInst) this.shrubInst.forEach(function (pair, i) { pair.forEach(function (o) { if (o) o.I.band = B[i]; }); });
     if (this.shrubMeshes) this.shrubMeshes.forEach(function (me, i) { if (me) me.band = B[i]; }); };
   // (v318) the trees near you drawn in batches: each frame every tree in reach is sorted into its species shape and level of detail,
@@ -332,8 +342,9 @@
   BC.Trees.prototype.draw = function (eye, shadow, shadowR) {
     // (v319: on a phone or tablet - the woods along the towpath were too much for one - full leaves only close by, the leaf sprays to 46 m,
     //  the light version to the impostors at about 96 m, and trees' shadows only within 30 m: about half the work there was)
-    var fm = this.farM || 1; this.prep(); var R = this.R, gl = R.gl, M = this.meshes, NEAR = TOUCHT ? 96 * Math.max(0.85, Math.min(1.3, fm)) : 135 * Math.max(1, fm * 0.8); gl.disable(gl.CULL_FACE);
-    var inst = !this.noInst && R.instX && R.drawInst, L0 = (TOUCHT ? 14 : 26) * fm, L1 = (TOUCHT ? 46 : 80) * fm, SHR = TOUCHT ? Math.min(shadowR || 0, 30) : shadowR; if (inst && !this._B) this._B = [];
+    var fm = this.farM || 1, TQq = TQ(); this.prep(); var R = this.R, gl = R.gl, M = this.meshes, NEAR = (TOUCHT ? 96 * Math.max(0.85, Math.min(1.3, fm)) : 135 * Math.max(1, fm * 0.8)) * TQq.near; gl.disable(gl.CULL_FACE);
+    var inst = !this.noInst && R.instX && R.drawInst, L0 = (TOUCHT ? 14 : 26) * fm * TQq.l0, L1 = (TOUCHT ? 46 : 80) * fm * TQq.l1, SHR = TOUCHT ? Math.min(shadowR || 0, 30) : shadowR; if (TQq.shr) SHR = Math.min(SHR || 0, TQq.shr); if (inst && !this._B) this._B = [];
+    if (TQq !== this._tq) { this._tq = TQq; if (this.farM) this.setFar(this.farM); }   // (the bushes' bands follow a change of detail)
     if (this.shrubInst) { for (var si = 0; si < 2; si++) if (!(shadow && si)) this.shrubInst[si].forEach(function (o) { if (o) R.drawInst(o.tpl, o.I); }); }
     else if (this.shrubMeshes) for (var sm = 0; sm < 2; sm++) if (this.shrubMeshes[sm] && !(shadow && sm)) R.draw(this.shrubMeshes[sm], ID);
     for (var c = 0; c < this.far.length; c++) {
@@ -345,7 +356,7 @@
       { for (j = 0; j < C.t.length; j++) { u = C.t[j]; var ux = u.x - eye[0], uz = u.z - eye[2], uy = u.cy - eye[1], ud = Math.sqrt(ux * ux + uz * uz + uy * uy);
           if (!R.inView(u.x, u.cy, u.z, u.r * 1.2)) continue; lod = ud < L0 ? 0 : ud < L1 ? 1 : 2; if (inst) this.batch(u.v, lod, u); else R.draw(M[u.v][lod], u.m, u.tint); } }
     }
-    if (!shadow && this.farAll) { this.farAll.band = [NEAR, 1730]; R.draw(this.farAll, ID); }
+    if (!shadow && this.farAll) { this.farAll.band = [NEAR, TQq.far]; R.draw(this.farAll, ID); }
     if (inst) this.flush(eye);
     gl.enable(gl.CULL_FACE); if (shadow) gl.cullFace(gl.FRONT);
   };

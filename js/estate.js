@@ -932,9 +932,11 @@
         [-X + 5, -X + 15, X - 15, X - 5].forEach(function (x) { ln(x, -Z + 5, x, Z - 5, true); });
         [-Z + 5, Z - 5].forEach(function (z) { ln(-X + 5, z, X - 5, z, true); });
         [-Z, Z].forEach(function (zg) {   // H posts: uprights 5.6 m apart, crossbar at 3 m, padded at the foot
-          [-2.8, 2.8].forEach(function (o) { var c = F(o, zg); B.add(P.cyl(8, 1, 1, true), M4.trs(c[0], y + 6, c[1], 0, 0.12, 12, 0.12), WH, MT.paint);
-            B.add(P.cyl(8, 1, 1, true), M4.trs(c[0], y + 0.9, c[1], 0, 0.42, 1.8, 0.42), hex(k % 2 ? '#c8202f' : '#1d3f8f'), MT.paint); cols.add(c[0], c[1], 0.2, 0.2, 0, y, y + 12, 1); });
-          box(F, a, 0, zg, 5.6, 0.12, y + 2.94, y + 3.06, WH, MT.paint);
+          [-2.8, 2.8].forEach(function (o) { var c = F(o, zg); B.add(P.cyl(20, 1, 1, true), M4.trs(c[0], y + 6, c[1], 0, 0.12, 12, 0.12), WH, MT.paint);   // (v428: round, not faceted)
+            B.add(P.cyl(20, 1, 1, true), M4.trs(c[0], y + 0.9, c[1], 0, 0.42, 1.8, 0.42), hex(k % 2 ? '#c8202f' : '#1d3f8f'), MT.fabric || MT.paint);
+            [0.06, 1.74].forEach(function (h) { B.add(P.cyl(20, 1, 1, true), M4.trs(c[0], y + h, c[1], 0, 0.43, 0.035, 0.43), hex('#f2f2ee'), MT.fabric || MT.paint); });   // (the pad's white piping)
+            cols.add(c[0], c[1], 0.2, 0.2, 0, y, y + 12, 1); });
+          (function () { var c0 = F(0, zg); B.add(P.cyl(20, 1, 1, true), M4.trs(c0[0], y + 3.0, c0[1], a, 0.11, 5.6, 0.11, 0, Math.PI / 2), WH, MT.paint); })();   // (the crossbar, a round tube)
         });
       });
       // the pavilion and its lay-by on Castle Lane (traced from the aerial photograph; see SITES.pavilion)

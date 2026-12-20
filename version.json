@@ -1,9 +1,9 @@
 {
- "version": "v427",
+ "version": "v428",
  "date": "2026-12-20",
  "notes": [
-  "Rowing boats are now properly shaped racing shells, with fine bows and sterns, rounded hulls, a deck, cockpit, keel and fin. They're on the boathouse racks, in the yard, on the trailer and the eight out on the lough",
-  "The picnic tables on the lawns and in the upper courtyard are now detailed timber tables with attached benches, replacing the old blocky ones",
-  "The ambient occlusion is softer, so wall corners no longer get dark streaks, while things still sit firmly on the floor"
+  "Trees are lighter on slower machines. On Low detail the heaviest full-leaf trees aren't built at all, so the trees load about four times faster. Nearby trees use the leaf-spray version, distant ones switch to simple shapes sooner, and fewer trees cast shadows. Medium is in between, and High is as before",
+  "The street lights down the drive are now modern LED columns, with a tapered column, a swept arm and a slim lantern that lights up after dark",
+  "The rugby posts are now round instead of faceted, with white piping on the post pads and a round crossbar"
  ]
 }

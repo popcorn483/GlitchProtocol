@@ -569,21 +569,30 @@
   }
   BC.gymHeld = function (p, pose) { if (!R && BC.replica) R = BC.replica.R; held(p, pose); };   // (the gym's robots - js/play.js - hold their bars too)
   // (v272) lamp columns down the drive, every 30 m on alternate sides - their lanterns lit after dark (js/day.js)
-  var LAMPS = null, LPM = null, LBM = null;
+  var LAMPS = null, LPM = null, LBM = null, LCM = null;
   var LAMPLIT = false;
   function lampsInit() { LAMPS = []; if (!RL) routeInit(); var sd = 1;
     for (var s = 14; s < RLEN - 8; s += 30) { var a = pt(s), b = pt(s + 2), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
       var px = a[0] + dz * 5.4 * sd, pz = a[1] - dx * 5.4 * sd, ax = -dz * sd, az = dx * sd; sd = -sd;
-      if (W.inFoot && W.inFoot(px, pz)) continue; LAMPS.push([px, W.groundAt(px, pz), pz, ax, az, Math.atan2(-az, ax)]); } }
+      if (W.inFoot && W.inFoot(px, pz)) continue; LAMPS.push([px, W.groundAt(px, pz), pz, ax, az, Math.atan2(-az, ax)]); } BC.__lamps = LAMPS; }
   function drawLamps(e, sh) {
     if (!LAMPS) lampsInit(); if (!LAMPLIT && R.setLampLight) LAMPLIT = R.setLampLight(LAMPS.map(function (L) { return [L[0] + L[3], L[1] + 6.05, L[2] + L[4], 6.05]; }));   // (v353: their light pools on the ground at night)
-    if (!LPM) { LPM = R.prim('lp_pole', BC.P.cyl(8)); LBM = R.prim('lp_box', BC.P.box()); }
+    if (!LPM) { LPM = R.prim('lp_pole', BC.P.cyl(8)); LBM = R.prim('lp_box', BC.P.box());
+      // (v428) the column as a modern LED street light: a tapered round column on its root collar, a swept arm, a slim flat lantern
+      var MDl = BC.MODELS; if (MDl && MDl.Prim && MDl.lathe && MDl.tube && MDl.rbox) try { var LP = new MDl.Prim();
+        MDl.lathe(LP, [[0, 0], [0.15, 0], [0.15, 0.06], [0.125, 0.1], [0.115, 0.62], [0.095, 0.68], [0.09, 0.7]], 16);
+        MDl.lathe(LP, [[0.09, 0.7], [0.052, 5.98], [0.04, 6.02], [0, 6.03]], 16);
+        var A0 = [0, 5.96, 0], A1 = [0.06, 6.28, 0], A2 = [0.92, 6.17, 0], prev = A0;
+        for (var ai = 1; ai <= 8; ai++) { var t = ai / 8, it = 1 - t, q = [it * it * A0[0] + 2 * it * t * A1[0] + t * t * A2[0], it * it * A0[1] + 2 * it * t * A1[1] + t * t * A2[1], 0]; MDl.tube(LP, prev, q, 0.036 - 0.008 * t, 10, ai === 8); prev = q; }
+        var HB = MDl.rbox(0.66, 0.075, 0.27, 0.03); for (var hi = 0; hi < HB.p.length; hi++) { var hp = HB.p[hi]; LP.p.push([hp[0] + 1.0, hp[1] + 6.08, hp[2]]); LP.n.push(HB.n[hi]); }
+        LCM = R.prim('lp_column', LP); } catch (eL) { LCM = null; } }
     var nt = R.env.night || 0, on = nt > 0.25 || (BC.day && BC.day.dark && BC.day.dark());
     LAMPS.forEach(function (L) { if (Math.hypot(L[0] - e[0], L[2] - e[2]) > (sh ? 60 : 200) || !R.inView(L[0], L[1] + 3, L[2], 5)) return; var x = L[0], y = L[1], z = L[2];
-      R.draw(LPM, M4.trs(x, y + 0.35, z, 0, 0.3, 0.7, 0.3), [0.17, 0.18, 0.2, 1], 0, 0);
+      if (LCM) R.draw(LCM, M4.trs(x, y, z, L[5]), [0.24, 0.26, 0.28, 1], 0, 0);
+      else { R.draw(LPM, M4.trs(x, y + 0.35, z, 0, 0.3, 0.7, 0.3), [0.17, 0.18, 0.2, 1], 0, 0);
       R.draw(LPM, M4.trs(x, y + 3.2, z, 0, 0.14, 6.1, 0.14), [0.22, 0.24, 0.26, 1], 0, 0);
       R.draw(LBM, M4.trs(x + L[3] * 0.5, y + 6.18, z + L[4] * 0.5, L[5], 1.0, 0.07, 0.08), [0.22, 0.24, 0.26, 1], 0, 0);
-      R.draw(LBM, M4.trs(x + L[3] * 1.0, y + 6.12, z + L[4] * 1.0, L[5], 0.6, 0.12, 0.24), [0.25, 0.27, 0.3, 1], 0, 0);
+      R.draw(LBM, M4.trs(x + L[3] * 1.0, y + 6.12, z + L[4] * 1.0, L[5], 0.6, 0.12, 0.24), [0.25, 0.27, 0.3, 1], 0, 0); }
       if (!sh) R.draw(LBM, M4.trs(x + L[3] * 1.0, y + 6.05, z + L[4] * 1.0, L[5], 0.5, 0.03, 0.19), on ? [1.0, 0.86, 0.62, 1] : [0.78, 0.8, 0.82, 1], on ? 2.4 : 0, 0); });
   }
   function draw(R2, c, t, sh) {
