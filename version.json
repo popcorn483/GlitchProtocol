@@ -1,11 +1,8 @@
 {
- "version": "v424",
+ "version": "v425",
  "date": "2026-12-20",
  "notes": [
-  "More real 3D models (free Poly Haven models, public domain): the clubhouse gets a dartboard, clocks, wall lamps, hose reels, a cooker, plastic chairs, a picnic table, framed shirts, gas bottles, CCTV, air conditioning, crates, a ladder and a sack truck in the lock-up, and a menu A-board by the door",
-  "The boat club gets lifebuoys on the quay, tyre fenders along the pontoon and fuel cans in the launch house; the lock kiosk has a lifebuoy",
-  "In school: real lab stools, office chairs, cookers in food tech, boulders in the rock garden, clocks in the classrooms, pictures in the offices, staff room and foyer, a tool chest in the workshops and brooms in the cleaners' stores",
-  "The workshops now have their machines - pillar drills, bandsaw, sander, lathe and laser cutter - which were never being placed before",
-  "The game now checks your device when it opens (graphics chip, memory, screen, phone or computer) and picks Low, Medium, High or Ultra detail for Auto, then checks the frame rate in the first half minute and steps down if it is struggling. You can still choose the detail yourself in Settings"
+  "The boat club's crew room no longer has rowing machines: it now has a long navy sofa with its back to the river wall under the window, with two coffee tables in front. Rowers sit and chat on it",
+  "The copier by the Staff Room was standing inside the lift shaft. It now stands in the Staff Room lobby, backed against the lift's wall"
  ]
 }

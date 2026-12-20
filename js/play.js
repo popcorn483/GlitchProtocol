@@ -2404,7 +2404,7 @@
     return (QA.c[k] = ok); }
   // (v306) the Boat Club: shut while the malware holds the shore - the clubhouse's two doors locked, the boat shed's roller door down,
   //  nobody about; clearing the Boat Club Shore opens it all and the club comes back to life: the crew carrying the eight down, the
-  //  eight on the lough, rowers on the ergs with their coach, members in the clubroom upstairs
+  //  eight on the lough, rowers in the crew room with their coach, members in the clubroom upstairs
   var CLUB = { made: false, doors: [], cols: [], shutCol: null, open: null, msgT: 0, looks: null, areas: [] };
   function zoneSecured(name) { if (!G || G.malware === 'off') return true; var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : []; var z = Z.filter(function (q) { return q.name === name; })[0]; return !z || !!z.secured; }
   function clubOpen() { return zoneSecured('Boat Club Shore'); }
@@ -2447,10 +2447,10 @@
     var F = clubFrame(H), y0 = H.y + 0.1, fwd = H.a + Math.PI / 2, NM = BC.PUPIL_NAMES || [], nb = (BC.PUPIL_NAMED || 0) + 140;
     function nm(k, alt) { return NM.length ? NM[(nb + k) % NM.length] : alt; }
     function put(k, lx, lz, yy, pose, ry, label, role) { var q = F(lx, lz); if (!vis(q[0], yy, q[1])) return; BC.Char.draw(R, CLUB.looks[k], pose, q[0], yy, q[1], ry); if (!shadow) scn(q[0], yy, q[1], nm(k, label), role); }
-    // (v420) in the crew room: four on the ergs, out of time with each other, the fifth machine free; the coach by the whiteboard
-    //  behind them; someone at the tea point; two on the bench outside the Enniskillen end, by the way in
-    (H.ergs || []).slice(0, 4).forEach(function (q, k) {
-      put(k, q[0] - 0.15, q[1], y0, Object.assign({ t: T + k * 0.7, seed: 520 + k, seat: 0.22 }, BC.Char.exercise('row', T * (0.9 + k * 0.07) + k * 1.3)), fwd, 'Rower', 'Boat Club · on the ergs'); });
+    // (v420) in the crew room: (v425) three on the sofa under the river window, chatting; the coach by the whiteboard behind them;
+    //  someone at the tea point; two on the bench outside the Enniskillen end, by the way in
+    (H.sofa || []).forEach(function (q, k) {
+      put(k, q[0], q[1], y0, { t: T + k * 0.7, seed: 520 + k, sit: true, seat: 0.47, talk: Math.sin(T * 0.7 + k * 2.1) > 0.3 }, fwd + (H.sofaTurn || 0), 'Rower', 'Boat Club · in the crew room'); });
     if (H.coach) put(5, H.coach[0], H.coach[1], y0, { t: T, walk: 0, seed: 525, talk: Math.sin(T * 0.8) > 0 }, H.a + Math.PI, 'Coach', 'Boat Club · coach');
     if (H.tea) put(6, H.tea[0], H.tea[1], y0, { t: T, walk: 0, seed: 526, talk: Math.sin(T * 0.5 + 1) > 0.5 }, H.a + Math.PI, 'Member', 'Boat Club · making the tea');
     (H.bench || []).forEach(function (q, i) { put(7 + i, q[0], q[1], H.y + 0.05, { t: T, seed: 527 + i, sit: true, seat: 0.47, talk: Math.sin(T * 0.9) > 0 === !i }, H.a, 'Member', 'Boat Club · outside the clubhouse'); });

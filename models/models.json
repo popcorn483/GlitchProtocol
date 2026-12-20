@@ -1211,6 +1211,18 @@
   "credit": "\"Fancy Picture Frame 01\" by Rico Cilliers and Rob Tuytel, Poly Haven, CC0",
   "url": "https://polyhaven.com/a/fancy_picture_frame_01"
  },
+ "coffeetable": {
+  "src": "models/src/ph/modern_coffee_table_01_1k.gltf.zip",
+  "kind": "prop",
+  "yaw": 90,
+  "height": 0.39,
+  "tex": 256,
+  "maxtri": 3000,
+  "opaque": true,
+  "finish": 0.4,
+  "credit": "\"Modern Coffee Table 01\" by Amin, Poly Haven, CC0",
+  "url": "https://polyhaven.com/a/modern_coffee_table_01"
+ },
  "boulder": {
   "src": "models/src/ph/boulder_01_1k.gltf.zip",
   "kind": "prop",

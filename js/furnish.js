@@ -1614,7 +1614,9 @@
         stats.items += 3; });
     })();
     // single pieces where the owner asked for them: [x, z, y, what]
-    [[-45.04, -33.86, 4.15, 'copier']].forEach(function (q) {
+    // (v425: the copier stands in the Staff Room lobby, its back to the lift shaft's wall - the point was 1.4 m further south, inside
+    //  the lift shaft itself, where the nearest wall it backed onto was the shaft's far wall)
+    [[-45.04, -35.3, 4.15, 'copier']].forEach(function (q) {
       var x = q[0], z = q[1], y = q[2], best = null;   // (backed against the nearest wall)
       [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (v) { for (var t = 0.1; t < 3; t += 0.05) if (solid(x + v[0] * t, z + v[1] * t, y, false)) { if (!best || t < best.t) best = { t: t, v: v }; break; } });
       var v = best ? best.v : [0, -1], d = best ? Math.max(0, best.t - 0.36) : 0, cx = x + v[0] * d, cz = z + v[1] * d, a = Math.atan2(v[0], v[1]);

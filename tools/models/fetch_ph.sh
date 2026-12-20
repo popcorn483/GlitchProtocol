@@ -76,6 +76,7 @@ food-and-kitchen wooden_cutting_board
 decor-and-art wall_clock
 decor-and-art hanging_picture_frame_02
 decor-and-art fancy_picture_frame_01
+furniture modern_coffee_table_01
 nature-5 potted_plant_01
 nature-5 rock_moss_set_01
 nature-5 rock_07

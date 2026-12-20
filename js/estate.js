@@ -704,16 +704,23 @@
         putM(MD.shower(), L - 0.3, 6.15, Y0, yaw('E')); pb(L - 0.75, L - 0.32, 5.9, 6.45, Y0 + 0.45, Y0 + 0.5, hex('#e8e8e4'), MT.plastic);
         pb(10.85, 10.88, 5.85, 6.7, Y0 + 2.0, Y0 + 2.03, hex('#c9ccd0'), MT.steel); pb(10.86, 10.87, 5.9, 6.6, Y0 + 0.2, Y0 + 2.0, hex('#c7d7de', 0.0), MT.fabric);
         pb(9.3, 10.0, 5.84, 6.22, Y0 + 0.42, Y0 + 0.47, hex('#b88a56'), MT.wood, 7);
-        // the crew room: five rowing machines facing the river window, the tea point along its far wall, the coaches' whiteboard
-        var ERG = [1.95, 2.85, 3.75, 4.65, 5.55].map(function (X) { return [X, 9.85]; });
-        ERG.forEach(function (E) { var q = lxz(E[0], E[1]), ex = q[0], ez = q[1];
-          box(F, a, ex, ez, 2.4, 0.12, Y0 + 0.08, Y0 + 0.14, hex('#2a2d31'), MT.metal);
-          box(F, a, ex + 1.05, ez, 0.42, 0.44, Y0 + 0.02, Y0 + 0.52, hex('#1b1c1e'), MT.plastic);
-          box(F, a, ex + 1.18, ez, 0.06, 0.06, Y0 + 0.52, Y0 + 0.95, hex('#3a3f44'), MT.metal); box(F, a, ex + 1.2, ez, 0.04, 0.22, Y0 + 0.9, Y0 + 1.06, hex('#0f2236'), MT.glass);
-          box(F, a, ex + 0.7, ez, 0.24, 0.32, Y0 + 0.18, Y0 + 0.22, hex('#2a2d31'), MT.metal);
-          box(F, a, ex - 0.2, ez, 0.3, 0.26, Y0 + 0.16, Y0 + 0.22, hex('#111214'), MT.plastic);
-          box(F, a, ex - 1.15, ez, 0.08, 0.3, Y0 + 0.02, Y0 + 0.16, hex('#2a2d31'), MT.metal);
-          var c2 = F(ex, ez); cols.add(c2[0], c2[1], 1.25, 0.25, a, Y0, Y0 + 0.5, 7); });
+        // the crew room: (v425) a lounge - no rowing machines in the clubhouse itself - a long upholstered sofa in the club's navy, its back
+        //  against the river wall under the window (the sill is at 0.85 m, the sofa's back 0.82), two coffee tables in front of it (Poly
+        //  Haven, CC0); the tea point along its far wall, the coaches' whiteboard
+        var SOFA = { X: 3.9, Y: 11.2 - 0.44, W: 2.7, d: -1 }, SFC = hex('#24324a'), SFM = MT.fabric || MT.paint, sAng = yaw('E');   // (d: the way it faces, -Y into the room)
+        (function () { var c = at(SOFA.X, SOFA.Y), bk = at(SOFA.X, SOFA.Y - SOFA.d * 0.32), W = SOFA.W;
+          B.add(MD.rbox(W, 0.3, 0.85, 0.06, 2), M4.trs(c[0], Y0 + 0.1, c[1], sAng, 1, 1, 1), SFC, SFM);
+          B.add(MD.rbox(W - 0.1, 0.42, 0.22, 0.08, 2), M4.trs(bk[0], Y0 + 0.4, bk[1], sAng, 1, 1, 1), SFC, SFM);
+          var nCu = Math.max(1, Math.round((W - 0.4) / 0.6)), cw2 = (W - 0.42) / nCu;
+          for (var cu = 0; cu < nCu; cu++) { var cq = at(SOFA.X - (W - 0.42) / 2 + (cu + 0.5) * cw2, SOFA.Y + SOFA.d * 0.06); B.add(MD.rbox(cw2 - 0.02, 0.12, 0.62, 0.05, 2), M4.trs(cq[0], Y0 + 0.38, cq[1], sAng, 1, 1, 1), SFC, SFM); }
+          [-1, 1].forEach(function (e) { var q = at(SOFA.X + e * (W / 2 - 0.1), SOFA.Y); B.add(MD.rbox(0.2, 0.28, 0.85, 0.07, 2), M4.trs(q[0], Y0 + 0.35, q[1], sAng, 1, 1, 1), SFC, SFM); });
+          [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { var q = at(SOFA.X + e[0] * (W / 2 - 0.08), SOFA.Y + e[1] * 0.36); B.add(P.cyl(8, 1, 1, true), M4.trs(q[0], Y0 + 0.05, q[1], 0, 0.05, 0.1, 0.05), hex('#2a2018'), MT.wood); });
+          solidAt(SOFA.X, SOFA.Y, W - 0.1, 0.8, 0.6); })();
+        var CTY = SOFA.Y + SOFA.d * (0.425 + 0.4 + 0.3);   // (the coffee tables 0.4 m in front of the seat)
+        [3.25, 4.55].forEach(function (X) { if (BC.PROPSYS && BC.PROPSYS.has('coffeetable')) { var q = at(X, CTY); BC.PROPSYS.put('coffeetable', q[0], Y0, q[1], yaw('E'), 1); }
+          else { pb(X - 0.6, X + 0.6, CTY - 0.3, CTY + 0.3, Y0 + 0.36, Y0 + 0.39, hex('#a77b52'), MT.wood); pb(X - 0.55, X + 0.55, CTY - 0.25, CTY + 0.25, Y0, Y0 + 0.36, hex('#6b4a2e'), MT.wood); }
+          solidAt(X, CTY, 1.2, 0.6, 0.39); });
+        var SEATS = [[3.05, SOFA.Y - SOFA.d * 0.02], [3.9, SOFA.Y - SOFA.d * 0.02], [4.75, SOFA.Y - SOFA.d * 0.02]];
         pb(6.65, 7.27, 8.89, 11.15, Y0, Y0 + 0.88, hex('#e9e4da'), MT.paint, 7); pb(6.62, 7.27, 8.86, 11.18, Y0 + 0.88, Y0 + 0.92, hex('#4a4e53'), MT.tile);
         putM(MD.kitchenSink(), 6.95, 10.1, Y0 + 0.92, yaw('E'));
         pb(6.95, 7.27, 8.89, 11.15, Y0 + 1.45, Y0 + 2.1, hex('#e9e4da'), MT.paint);   // (the wall cupboards)
@@ -740,7 +747,7 @@
         pb(1.3, 2.3, 5.9, 6.85, Y0 + 0.012, Y0 + 0.02, hex('#2b2d30'), MT.carpet);
         // where people are: the rowers' seats, the coach, the tea point, the bench outside - and the doors (js/play.js)
         BC.BOAT_CLUBHOUSE = { x: S.x, z: S.z, a: a, y: y, hw: D / 2, hl: L / 2, fl: 0,
-          ergs: ERG.map(function (E) { return lxz(E[0], E[1]); }), coach: lxz(1.75, 8.25), tea: lxz(6.3, 10.1), bench: [lxz(-0.37, 2.0), lxz(-0.37, 3.3)],
+          sofa: SEATS.map(function (E) { return lxz(E[0], E[1]); }), sofaTurn: SOFA.d < 0 ? Math.PI : 0, coach: lxz(1.75, 8.25), tea: lxz(6.3, 10.1), bench: [lxz(-0.37, 2.0), lxz(-0.37, 3.3)],
           doors: [{ at: at(1.21, 6.365), len: 1.0, a: a, glass: true }],
           inner: [{ at: at(3.95, 7.465), len: 1.84, a: a - Math.PI / 2, pair: true }, { at: at(7.105, 7.465), len: 0.75, a: a - Math.PI / 2, store: 'Boat Club Store' },
             { at: at(8.465, 7.465), len: 1.0, a: a - Math.PI / 2, locked: true }, { at: at(9.18, 6.335), len: 0.95, a: a },
