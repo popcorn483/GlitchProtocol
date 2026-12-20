@@ -96,7 +96,7 @@
   function pane() {
     var R = BC.replica && BC.replica.R, look = R ? R.style : 9, far = BC.farKey ? BC.farKey() : 'auto';
     if (TAB === 'gfx') return '<h4>Performance</h4>' +
-      seg('Picture quality', 'Auto is set for this device' + (BC.device && BC.device.tier ? ' (' + BC.device.tier[0].toUpperCase() + BC.device.tier.slice(1) + ')' : '') + ' and eases off a little when the frame rate drops. High and Ultra add soft contact shadow in corners and under things, and beams of sunlight.', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], S.q, 'q') +
+      seg('Picture quality', 'Auto is set for this device' + (BC.device && BC.device.tier ? ' (' + BC.device.tier[0].toUpperCase() + BC.device.tier.slice(1) + ')' : '') + ' and eases off a little when the frame rate drops. Ultra adds soft contact shadow in corners and under things, and the sun\'s glare.', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], S.q, 'q') +
       seg('Frame-rate limit', 'A limit keeps motion steady and the device cooler.', [[30, '30'], [45, '45'], [60, '60'], [0, 'Off']], S.cap, 'cap') +
       seg('Draw distance', 'How far away grass, furniture and fine detail appear.', [['auto', 'Auto'], ['near', 'Near'], ['standard', 'Standard'], ['far', 'Far'], ['max', 'Max']], far, 'far') +
       sw('Frame-rate counter', 'Shown in the bottom-left corner.', 'data-fps', S.fps);

@@ -1143,7 +1143,7 @@
   //  under desks and cars, round a chair's legs, where a wall meets the ground: the soft shade that sets things down where they stand
   var AOFN = ['float lz(vec2 uv){ float z = texture2D(uD, uv).r * 2.0 - 1.0; return 2.0 * uPr.z * uPr.w / (uPr.w + uPr.z - z * (uPr.w - uPr.z)); }',
     'vec3 vp(vec2 uv, float z){ vec2 nd = uv * 2.0 - 1.0; return vec3(nd.x * z / uPr.x, nd.y * z / uPr.y, -z); }'].join('\n');
-  var FSAO = HP + ['varying vec2 vU; uniform sampler2D uD; uniform vec2 uPx; uniform vec4 uPr; uniform vec3 uK[12]; uniform float uN; uniform float uRad; uniform float uStr;', AOFN,
+  var FSAO = HP + ['varying vec2 vU; uniform sampler2D uD; uniform vec2 uPx; uniform vec4 uPr; uniform vec3 uK[12]; uniform float uRad; uniform float uStr;', AOFN,
     'void main(){',
     '  if (texture2D(uD, vU).r >= 0.99999) { gl_FragColor = vec4(1.0); return; }',
     '  float z = lz(vU); vec3 p = vp(vU, z);',
@@ -1154,12 +1154,12 @@
     '  float a = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;',
     '  vec3 rv = vec3(cos(a), sin(a), 0.37); vec3 t = normalize(rv - n * dot(rv, n)), b = cross(n, t);',
     '  float R = uRad * (1.0 + z * 0.012), occ = 0.0;',   // (a little wider far off, where a pixel covers more)
-    '  for (int i = 0; i < 12; i++) { if (float(i) >= uN) break;',
+    '  for (int i = 0; i < AON; i++) {',   // (v429: a fixed count - no early way out of the loop, which some Windows drivers took an age to compile)
     '    vec3 k = uK[i]; vec3 sp = p + (t * k.x + b * k.y + n * k.z) * R;',
     '    vec2 su = vec2(sp.x * uPr.x / -sp.z, sp.y * uPr.y / -sp.z) * 0.5 + 0.5;',
     '    float sz = lz(su), dz = -sp.z - sz;',
     '    float rc = smoothstep(0.0, 1.0, R / max(abs(z - sz), 0.001)); occ += step(0.03 + z * 0.004, dz) * rc * rc; }',   // (squared: no dark halo on a wall behind a pillar or a door frame)
-    '  float ao = 1.0 - uStr * occ / uN * smoothstep(0.08, 0.3, abs(dot(n, normalize(-p))));',   // (not on a surface seen edge-on, where the depth steps)
+    '  float ao = 1.0 - uStr * occ / float(AON) * smoothstep(0.08, 0.3, abs(dot(n, normalize(-p))));',   // (not on a surface seen edge-on, where the depth steps)
     '  ao = mix(ao, 1.0, smoothstep(45.0, 110.0, z));',   // (fading out into the distance)
     '  gl_FragColor = vec4(vec3(clamp(ao, 0.0, 1.0)), 1.0); }'].join('\n');
   var FSAOB = HP + ['varying vec2 vU; uniform sampler2D uT; uniform sampler2D uD; uniform vec2 uDir; uniform vec4 uPr;', AOFN,
@@ -1285,8 +1285,7 @@
       this.pComp = compile(gl, VSQ, FSC, ['aQ'], ['uT', 'uB', 'uPx', 'uBloom', 'uVig', 'uSat', 'uTime', 'uInk', 'uCine', 'uReal', 'uAO', 'uAOOn', 'uSh', 'uShC']);
       try {   // (v426: the ambient occlusion - only where the browser gives depth as a texture)
         this.dtX = gl.getExtension('WEBGL_depth_texture') || gl.getExtension('WEBKIT_WEBGL_depth_texture') || gl.getExtension('MOZ_WEBGL_depth_texture');
-        if (this.dtX) { this.pAO = compile(gl, VSQ, FSAO, ['aQ'], ['uD', 'uPx', 'uPr', 'uK', 'uN', 'uRad', 'uStr']); this.pAOB = compile(gl, VSQ, FSAOB, ['aQ'], ['uT', 'uD', 'uDir', 'uPr']); }
-        if (this.dtX) try { this.pShM = compile(gl, VSQ, FSSHM, ['aQ'], ['uT', 'uD', 'uSP', 'uAsp']); this.pShB = compile(gl, VSQ, FSSHB, ['aQ'], ['uT', 'uSP', 'uLen']); } catch (eS) { this.pShM = this.pShB = null; }
+        // (v429: the ambient occlusion's programs are made only when it is first switched on - see aoPrep - not at start-up for everyone)
       } catch (eA) { this.pAO = this.pAOB = null; if (window.console) console.warn('ambient occlusion off', eA); }
       this.postOn = true;
     } catch (e) { this.postOn = false; }
@@ -1483,12 +1482,20 @@
     return true;
   };
   Renderer.prototype.endShadow = function () { var gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.cullFace(gl.BACK); this.pass = 'main'; };
+  // (v429) the ambient occlusion's and light shafts' programs, made the first time they are wanted (Ultra only) - with the point
+  //  count fixed in the program (8 or 12) - and if anything about them fails, they stay off for the visit
+  Renderer.prototype.aoPrep = function () { var gl = this.gl, n = this.ssaoN >= 12 ? 12 : 8;
+    if (this.aoFail || !this.dtX) return false; if (this.pAO && this.pAON === n) return true;
+    try { this.pAO = compile(gl, VSQ, FSAO.replace(HP, HP + '#define AON ' + n + '\n'), ['aQ'], ['uD', 'uPx', 'uPr', 'uK', 'uRad', 'uStr']); this.pAON = n;
+      if (!this.pAOB) this.pAOB = compile(gl, VSQ, FSAOB, ['aQ'], ['uT', 'uD', 'uDir', 'uPr']);
+      if (!this.pShM) try { this.pShM = compile(gl, VSQ, FSSHM, ['aQ'], ['uT', 'uD', 'uSP', 'uAsp']); this.pShB = compile(gl, VSQ, FSSHB, ['aQ'], ['uT', 'uSP', 'uLen']); } catch (eS) { this.pShM = this.pShB = null; }
+      return true; } catch (eA) { this.pAO = this.pAOB = null; this.aoFail = true; if (window.console) console.warn('ambient occlusion off', eA); return false; } };
   Renderer.prototype.begin = function (cam, t) {
     var gl = this.gl, e = this.env; this.resize();
     var W = this.canvas.width, H = this.canvas.height;
     this.posting = false;
     if (this.postOn) {
-      var wAO = !!(this.ssao && this.dtX && this.pAO && !this.aoFail && !this.jitter);   // (v426: the ambient occlusion wants the scene's depth as a texture - drawn into one, not the multisampled canvas)
+      var wAO = !!(this.ssao && this.dtX && !this.aoFail && !this.jitter && this.aoPrep());   // (v426: the ambient occlusion wants the scene's depth as a texture - drawn into one, not the multisampled canvas)
       if (!this.scene || this.scene.w !== W || this.scene.h !== H || !!this.scene.ao !== wAO) {
         freeTarget(gl, this.scene); freeTarget(gl, this.bA); freeTarget(gl, this.bB); freeTarget(gl, this.aoA); freeTarget(gl, this.aoB); this.aoA = this.aoB = null;
         this.scene = wAO ? makeTarget(gl, W, H, true, this.dtX) : this.msaa ? makeCopy(gl, W, H) : makeTarget(gl, W, H, true);
@@ -1822,7 +1829,7 @@
       gl.bindFramebuffer(gl.FRAMEBUFFER, AA.fb); gl.viewport(0, 0, AA.w, AA.h); this.use(this.pAO);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.dtex); gl.uniform1i(this.pAO.u.uD, 0);
       gl.uniform2f(this.pAO.u.uPx, 1 / AA.w, 1 / AA.h); gl.uniform4fv(this.pAO.u.uPr, Pr); gl.uniform3fv(this.pAO.u.uK, this._aoK);
-      gl.uniform1f(this.pAO.u.uN, this.ssaoN || 8); gl.uniform1f(this.pAO.u.uRad, 0.5); gl.uniform1f(this.pAO.u.uStr, 1.0); this.quad(this.pAO);
+      gl.uniform1f(this.pAO.u.uRad, 0.5); gl.uniform1f(this.pAO.u.uStr, 1.0); this.quad(this.pAO);
       this.use(this.pAOB); gl.uniform1i(this.pAOB.u.uT, 0); gl.uniform1i(this.pAOB.u.uD, 1); gl.uniform4fv(this.pAOB.u.uPr, Pr);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.dtex); gl.activeTexture(gl.TEXTURE0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, AB.fb); gl.bindTexture(gl.TEXTURE_2D, AA.tex); gl.uniform2f(this.pAOB.u.uDir, 1 / AA.w, 0); this.quad(this.pAOB);

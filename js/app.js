@@ -263,7 +263,10 @@
   }
 
   // ---------- loop ----------
-  function frame(now) {
+  // (v429) a frame that throws an error no longer stops the game dead: the next frame is still asked for, and the error is noted
+  var FERR = 0;
+  function frame(now) { try { frame0(now); } catch (e) { if (FERR++ < 3 && window.console) console.error('frame', e); if (!BC.__stepping && !BC.stepMode) requestAnimationFrame(frame); } }
+  function frame0(now) {
     if (BC.stepMode && !BC.__stepping) return;   // (the film renderer steps the frames itself, one at a time: tools/film/render.py)
     SEE_T = 0;
     if (BC.__noRender) { requestAnimationFrame(frame); return; }   // (the checks switch the world's drawing off while they test the panels)
@@ -550,7 +553,7 @@
     if (TOUCHA) { sc = Math.min(sc, 2); why.push('a phone or tablet'); }
     var t = TIERS[Math.max(0, sc - 1)], key = gpu + '|' + (screen.width || 0) + 'x' + (screen.height || 0), saved = null;
     try { saved = JSON.parse(localStorage.getItem('bc.dev') || 'null'); } catch (e) { saved = null; }
-    var first = !saved || saved.key !== key; if (!first && TIERP[saved.tier]) t = saved.tier;
+    var first = !saved || saved.key !== key; if (!first && TIERP[saved.tier]) t = TIERS.indexOf(saved.tier) > TIERS.indexOf(t) ? t : saved.tier;   // (v429: a step it climbed before isn't kept - only ever the guess or below)
     var qt = /[?&]tier=(low|medium|high|ultra)\b/.exec(location.search); if (qt) { t = qt[1]; first = false; why.push('set in the address'); }   // (for testing: ?tier=high)
     var top = !first && saved && saved.max >= 0 && saved.max <= 3 ? saved.max : 3;   // (the highest it has kept up at: once it has had to come down a step, it never climbs back past it)
     BC.device = { tier: t, guess: TIERS[Math.max(0, sc - 1)], gpu: gpu, mem: mem, cores: cores, why: why, key: key, first: first, max: top, checked: !first && !!(saved && saved.checked) };
@@ -560,7 +563,7 @@
   var AOQ = /[?&]ao=([01])\b/.exec(location.search);   // (v426: ?ao=0 or ?ao=1 to test)
   function aoSet(on, n) { R.ssao = AOQ ? AOQ[1] === '1' : on; R.ssaoN = n || 8; }
   function tierApply(t) { var P = TIERP[t] || TIERP.medium, mt = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048;
-    aoSet(t === 'high' || t === 'ultra', t === 'ultra' ? 12 : 8);   // (v426: the ambient occlusion on the High and Ultra detail)
+    aoSet(t === 'ultra', 8);   // (v426: the ambient occlusion; v429: on Ultra only - on High it cost too much frame rate)
     R.dprMax = P[3]; PIX0 = Math.min(P[0], devPix(P[3])); R.maxPix = PIX0; R.pcf = P[2]; R.setShadowSize(Math.min(P[1], mt)); slowN = fastN = 0; downs = 0;
     if (!farChosen() && AUTOFAR !== P[4]) { AUTOFAR = P[4]; applyFar(); } }
   BC.deviceTier = function () { return BC.device.tier; };
@@ -570,7 +573,7 @@
     if (DCK.done || BC.perf.quality !== 'auto' || BC.stepMode || BC.cineQ || (BC.uiBusy && BC.uiBusy()) || !BC.gameOn) return;
     DCK.t += raw; if (DCK.t < 8) return; DCK.n++; DCK.sum += raw; if (DCK.t < 38) return;
     DCK.done = true; var fps = DCK.n / Math.max(0.01, DCK.sum), i = TIERS.indexOf(BC.device.tier), j = i;
-    if (fps < 24 && i > 0) { j = i - 1; BC.device.max = j; } else if (fps > 57 && !TOUCHA && i < 3 && i < TIERS.indexOf(BC.device.guess) + 1 && i < BC.device.max && !BC.perf.cap) j = i + 1;
+    if (fps < 30 && i > 0) { j = i - 1; BC.device.max = j; }   // (v429: it only ever steps down now - climbing a step on a good first half-minute could land a machine on more than it could hold)
     BC.device.fps = Math.round(fps); BC.device.checked = true;
     if (j !== i) { BC.device.tier = TIERS[j]; tierApply(TIERS[j]); if (BC.game && BC.game.toast) BC.game.toast('🖥️ <b>Detail set to ' + TIERS[j][0].toUpperCase() + TIERS[j].slice(1) + '</b><small>' + (j < i ? 'Your device was working hard, so the detail has come down a step.' : 'Your device has power to spare, so the detail has gone up a step.') + ' Change it in ⚙️ Settings.</small>', 5200); }
     devSave(); }
@@ -578,12 +581,13 @@
     var QP = { low: [0.6e6, 1024, 0, 1.5], medium: [1.2e6, 2048, 1, 2], high: [2.4e6, 2048, 1, 2], ultra: [6.0e6, 4096, 1, 3] }, mt = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048;
     if (!QP[q]) q = 'auto'; BC.perf.quality = q; slowN = fastN = 0; downs = 0;
     if (q === 'auto') { tierApply(BC.device.tier); }
-    else { if (AUTOFAR && !farChosen()) { AUTOFAR = null; applyFar(); } aoSet(q === 'high' || q === 'ultra', q === 'ultra' ? 12 : 8); var P = QP[q]; R.dprMax = P[3]; PIX0 = Math.min(P[0], devPix(P[3])); R.maxPix = PIX0; R.pcf = P[2]; R.setShadowSize(Math.min(P[1], mt)); }
+    else { if (AUTOFAR && !farChosen()) { AUTOFAR = null; applyFar(); } aoSet(q === 'ultra', 8); var P = QP[q]; R.dprMax = P[3]; PIX0 = Math.min(P[0], devPix(P[3])); R.maxPix = PIX0; R.pcf = P[2]; R.setShadowSize(Math.min(P[1], mt)); }
     R._sz = null; };
   function start() {
     R.scale = Math.min(1, 2 / Math.min(devicePixelRatio || 1, 2)); R.setShadowSize(Math.min(2048, R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048));
     R.dprMax = 2; R.maxPix = PIX0 = Math.min(2100000, devPix(2));
     try { tierApply(deviceTier()); } catch (e) { if (window.console) console.error('device', e); }   // (v424: the detail for this device)
+    if (!BC.device) BC.device = { tier: 'medium', guess: 'medium', gpu: '', why: [], key: '', first: false, max: 3, checked: true };   // (v429: never left without one)
     if (BC.device.first) setTimeout(function () { var t = BC.device.tier; if (BC.game && BC.game.toast && BC.perf.quality === 'auto') BC.game.toast('🖥️ <b>Detail set to ' + t[0].toUpperCase() + t.slice(1) + ' for this device</b><small>Checked from its graphics, memory and screen - it will fine-tune itself as you play. Change it any time in ⚙️ Settings.</small>', 5600); }, 9000);
     R.env.fogR = R.styleFog ? R.styleFog.slice() : [420, 2300];   // (a clear day: the lough and the hills beyond in view; the art style may set a bluer haze)
     var tb0 = performance.now(); W = BC.buildSchool(R); BC.loadTimes = { build: Math.round(performance.now() - tb0), at: Math.round(performance.now()) };   // (v215: how long the school took to build, for checking load speed)
@@ -597,5 +601,10 @@
     requestAnimationFrame(frame);
   }
   if (window.BC_LOAD) BC_LOAD.build();   // (v314: the loading screen's last step, shown before the build holds everything up)
-  setTimeout(start, 60);
+  // (v429) if anything goes wrong while the school is built, say so on the loading screen - with a way back in at lower detail -
+  //  rather than leaving it sitting there as if frozen
+  setTimeout(function () { try { start(); } catch (e) {
+    if (window.console) console.error('start', e);
+    var L = document.getElementById('load'); if (L) { var d = document.createElement('div'); d.style.cssText = 'position:absolute;left:50%;bottom:12%;transform:translateX(-50%);max-width:86%;padding:12px 16px;border-radius:10px;background:rgba(20,24,32,.92);color:#fff;font:14px/1.45 system-ui,sans-serif;text-align:center;z-index:99';
+      d.innerHTML = 'Sorry - the game hit a problem while loading.<br><small style="opacity:.75">' + String(e && e.message || e).replace(/[<>&]/g, '') + '</small><br><a href="?tier=low" style="color:#9fd3ff">Try again at Low detail</a>'; L.appendChild(d); } } }, 60);
 })(window.BC = window.BC || {});

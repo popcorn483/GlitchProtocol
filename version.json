@@ -1,9 +1,8 @@
 {
- "version": "v428",
+ "version": "v429",
  "date": "2026-12-20",
  "notes": [
-  "Trees are lighter on slower machines. On Low detail the heaviest full-leaf trees aren't built at all, so the trees load about four times faster. Nearby trees use the leaf-spray version, distant ones switch to simple shapes sooner, and fewer trees cast shadows. Medium is in between, and High is as before",
-  "The street lights down the drive are now modern LED columns, with a tapered column, a swept arm and a slim lantern that lights up after dark",
-  "The rugby posts are now round instead of faceted, with white piping on the post pads and a round crossbar"
+  "Fix for freezing at the loading screen and big frame-rate drops. The new lighting effects (ambient occlusion and sun glare) are now built only when used, and only on Ultra detail (they were also on High). Auto detail only ever steps down now, never up, and drops a step below 30 fps",
+  "If anything goes wrong while loading, the loading screen says so with a link to try again at Low detail, instead of looking frozen. An error in one frame no longer stops the game"
  ]
 }
