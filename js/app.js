@@ -19,6 +19,11 @@
   var stamp = 0;
   function nearAll(x, z, r) {
     var C = W.cols, out = [], s = ++stamp;
+    var ga = Math.floor((x - r) / C.S), gb = Math.floor((z - r) / C.S);
+    if (ga === Math.floor((x + r) / C.S) && gb === Math.floor((z + r) / C.S) && C.grid.get) {   // (v434: one cell - nothing to count twice, no marks)
+      var a1 = C.grid.get((ga + 32768) * 65536 + gb + 32768); if (!a1) return out; var gon = BC.gameOn;
+      for (var i1 = 0; i1 < a1.length; i1++) { var c1 = a1[i1]; if ((c1.game && !gon) || c1.off) continue; out.push(c1); }
+      return out; }
     for (var gx = Math.floor((x - r) / C.S); gx <= Math.floor((x + r) / C.S); gx++)
       for (var gz = Math.floor((z - r) / C.S); gz <= Math.floor((z + r) / C.S); gz++) {
         var a = C.grid.get ? C.grid.get((gx + 32768) * 65536 + gz + 32768) : C.grid[gx + ',' + gz]; if (!a) continue;   // (a Map since v215; a cached older world.js keeps its string keys)

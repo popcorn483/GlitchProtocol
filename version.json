@@ -1,10 +1,11 @@
 {
- "version": "v433",
+ "version": "v434",
  "date": "2026-12-20",
  "notes": [
-  "Checked every wall standing with the outside on both sides against the architects' Level B1, 00 and 01 plans",
-  "Removed the brick and windows built across the recess at the east stair on both floors: the stair's outside door opens to the grounds again",
-  "The first floor's wall over the west entrance porch no longer runs down into the porch",
-  "A pane by Steele Hall that ran down to the ground now stays on its own floor"
+  "Faster loading: the whole game is now kept on your device after the first visit and played from there, so later loads read nothing from the internet except a quick check for a new version, and it works offline",
+  "The first visit no longer downloads the game twice to keep it offline",
+  "The graphics shaders now compile while the school is being built instead of before it, which helps most on Windows PCs",
+  "Faster collision checks while the school is set out",
+  "Checked the walls on Level B1, 00 and 01 against the architects' plans: they match"
  ]
 }

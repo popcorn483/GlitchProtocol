@@ -1,8 +1,13 @@
-/* Byte City: The Glitch Protocol - service worker: the installed app works offline, and an update is picked up on the next load.
-   Network first for the game's own files (the browser's cache answers quickly when nothing has changed), the stored copy when
-   offline; the film is left to the network (a <video> asks for byte ranges a stored whole file cannot answer). A new version takes
-   over at once - the next load runs it whole, never half old and half new. */
-var VERSION = 'glitch-v433';
+/* Byte City: The Glitch Protocol - service worker: the whole game is kept on the device and played from there, and an update is
+   picked up on the next load.
+   (v434) Stored copy first: every file of this version is put in the device's store when the version installs (files.json lists
+   them, each with its hash), so a load reads nothing over the network but the version check - the game starts as fast offline as
+   on. The browser's own copy of a file the page has just downloaded is used for the store when its hash says it is this version's,
+   so a first visit does not fetch the game twice. A file not in the store (a new one, an odd request) comes from the network and
+   is kept. The film is left to the network (a <video> asks for byte ranges a stored whole file cannot answer); version.json,
+   files.json and this file always come from the network, so a new version is seen at once. A new version is stored whole in the
+   background, then takes over: the next load runs it whole, never half old and half new. */
+var VERSION = 'glitch-v434';
 var CACHE = VERSION;
 var CORE = ['./', 'index.html', 'manifest.webmanifest', 'js/gate.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'version.json']
   .map(function (p) { return new URL(p, self.location).toString(); });
@@ -10,13 +15,18 @@ var CORE = ['./', 'index.html', 'manifest.webmanifest', 'js/gate.js', 'icons/ico
 //  publish by tools/mkfiles.py, with a hash of each) - and a file whose hash has not changed since the last version is copied across
 //  from that version's store rather than downloaded again. The film stays on the network.
 function abs(p) { return new URL(p, self.location).toString(); }
+function hex(buf) { var a = new Uint8Array(buf), o = ''; for (var i = 0; i < a.length; i++) o += (a[i] < 16 ? '0' : '') + a[i].toString(16); return o; }
 function fillAll(c) {
   return fetch(abs('files.json?t=' + Date.now()), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (nw) {
     return caches.keys().then(function (keys) { var old = keys.filter(function (k) { return k !== CACHE && /^glitch-v\d+$/.test(k); }).sort(function (a, b) { return +a.slice(8) - +b.slice(8); }).pop(); return old ? caches.open(old) : null; })
       .then(function (oc) { return (oc ? oc.match(abs('files.json')).then(function (r) { return r ? r.json() : null; }).catch(function () { return null; }) : Promise.resolve(null)).then(function (of) {
         var oh = {}; if (of && of.files) of.files.forEach(function (f) { oh[f[0]] = f[2]; });
         var list = nw.files.filter(function (f) { return !/\.(mp4|webm)$/i.test(f[0]) && !/^install\//.test(f[0]); }), i = 0;
-        function get(f) { return fetch(abs(f[0]) + '?v=' + f[2], { cache: 'no-cache' }).then(function (r) { if (r && r.ok) return c.put(abs(f[0]), r); }).catch(function () { }); }
+        function get(f) {   // (the browser's cached copy when its hash is this version's - else the network's)
+          function take(mode) { return fetch(abs(f[0]), { cache: mode }).then(function (r) { if (!r || !r.ok) throw new Error('fetch');
+            return r.arrayBuffer().then(function (b) { return crypto.subtle.digest('SHA-1', b).then(function (h) { if (hex(h).slice(0, 16) !== f[2]) throw new Error('stale');
+              return c.put(abs(f[0]), new Response(b, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream' } })); }); }); }); }
+          return take('default').catch(function () { return take('reload'); }).catch(function () { }); }
         function one(f) { if (oc && oh[f[0]] === f[2]) return oc.match(abs(f[0])).then(function (r) { return r ? c.put(abs(f[0]), r) : get(f); }).catch(function () { return get(f); }); return get(f); }
         function worker() { if (i >= list.length) return Promise.resolve(); var f = list[i++]; return one(f).then(worker); }
         return Promise.all([worker(), worker(), worker(), worker()]); }); })
@@ -30,15 +40,16 @@ self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) { return Promise.all(keys.map(function (k) { if (k !== CACHE) return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('message', function (e) { var d = e.data || {}; if (d.type === 'VERSION' && e.source) e.source.postMessage({ type: 'VERSION', version: VERSION }); });
+var LIVE = /\/(version\.json|files\.json|sw\.js)$/;
 self.addEventListener('fetch', function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (req.headers.has('range') || /\.(mp4|webm)$/i.test(url.pathname)) return;
-  e.respondWith(fetch(req, { cache: 'no-cache' }).then(function (res) {
-    if (res && res.status === 200 && res.type === 'basic') { var c = res.clone(); caches.open(CACHE).then(function (ch) { ch.put(req, c); }); }
-    return res;
-  }).catch(function () {
-    return caches.open(CACHE).then(function (ch) { return ch.match(req).then(function (h0) { return h0 || ch.match(req, { ignoreSearch: true }); }).then(function (hit) {
-      if (hit) return hit; if (req.mode === 'navigate') return ch.match(new URL('index.html', self.location).toString()); return Response.error(); }); });
-  }));
+  if (req.headers.has('range') || /\.(mp4|webm)$/i.test(url.pathname) || LIVE.test(url.pathname)) return;   // (the network's own)
+  e.respondWith(caches.open(CACHE).then(function (ch) {
+    return ch.match(req, { ignoreSearch: true }).then(function (hit) {
+      if (hit) return hit;
+      if (req.mode === 'navigate') return ch.match(abs('index.html')).then(function (h2) { return h2 || fetch(req); });
+      return fetch(req).then(function (res) { if (res && res.status === 200 && res.type === 'basic') ch.put(req, res.clone()); return res; });
+    });
+  }).catch(function () { return fetch(req); }));
 });

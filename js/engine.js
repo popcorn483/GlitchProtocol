@@ -1249,15 +1249,28 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
 
-  function compile(gl, vs, fs, attrs, unis) {
-    function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
-    var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+  // (v434) lazy: the shaders are handed to the graphics driver and the program is linked, but nothing asks whether it worked - asking
+  //  makes the page wait for the compile - until the program is first wanted (Renderer.settle, at the first frame). The driver
+  //  compiles the big shaders while the school is being built, instead of before it; on Windows that was seconds of a blank page
+  function compile(gl, vs, fs, attrs, unis, lazy) {
+    function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }
+    var v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs), pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f);
     gl.bindAttribLocation(pr, 0, attrs[0]);
     gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-    var o = { pr: pr, a: {}, u: {} };
-    attrs.forEach(function (k) { o.a[k] = gl.getAttribLocation(pr, k); });
-    unis.forEach(function (k) { o.u[k] = gl.getUniformLocation(pr, k); });
+    var o = { pr: pr };
+    function fin() {
+      if (o.ready) return o;
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) {
+        var msg = !gl.getShaderParameter(v, gl.COMPILE_STATUS) ? gl.getShaderInfoLog(v) : !gl.getShaderParameter(f, gl.COMPILE_STATUS) ? gl.getShaderInfoLog(f) : gl.getProgramInfoLog(pr);
+        throw new Error(msg || 'shader program failed'); }
+      var a = {}, u = {}; attrs.forEach(function (k) { a[k] = gl.getAttribLocation(pr, k); }); unis.forEach(function (k) { u[k] = gl.getUniformLocation(pr, k); });
+      Object.defineProperty(o, 'a', { value: a, writable: true, configurable: true, enumerable: true });
+      Object.defineProperty(o, 'u', { value: u, writable: true, configurable: true, enumerable: true });
+      o.ready = true; return o; }
+    if (!lazy) return fin();
+    o.fin = fin;
+    Object.defineProperty(o, 'a', { get: function () { return fin().a; }, configurable: true, enumerable: true });
+    Object.defineProperty(o, 'u', { get: function () { return fin().u; }, configurable: true, enumerable: true });
     return o;
   }
 
@@ -1272,17 +1285,17 @@
     var FS = (dd ? DD_ON : '') + (this.phOK ? '#extension GL_EXT_shader_texture_lod : enable\n#define PHOTO 1\n' : '') + (this.gmOK ? '#define GMASK 1\n' : '') + (/[?&]cs=0/.test(location.search) ? '#define NOCS 1\n' : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN.replace("//PHSEL", this.phOK ? photoSel(BC.PHOTOS) : '');   // (v337: the photo surfaces need gradient lookups and two more texture units)
     var MAINU = ['uMist', 'uPCF', 'uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
     MAINU.push('uClk', 'uClkC', 'uAtC', 'uAtCOn', 'uAtA', 'uAtB', 'uAtOn', 'uCloud', 'uWet', 'uRain', 'uGust', 'uGustF', 'uSnow', 'uFrost', 'uCTv', 'uCTf', 'uPit', 'uPitX', 'uPitY', 'uInst', 'uFade', 'uNearF', 'uReal', 'uMk', 'uMk2', 'uMk3', 'uMkR', 'uMkR3', 'uMkOn', 'uDet1', 'uDet2', 'uDet3', 'uPhA', 'uPhD', 'uPhOn', 'uGM', 'uGMB', 'uSunVS', 'uCloudVS', 'uRealVS', 'uDetN'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
-    try { this.main = compile(gl, VS, FS, MA, MAINU); } catch (e) { this.mainFallback = String(e && e.message || e).slice(0, 400); if (window.console) console.warn('main shader: plain version', this.mainFallback); FS = HP + FWU_NO + FSMAIN; this.main = null; }
-    if (!this.main) this.main = compile(gl, VS, FS, MA, MAINU);
-    this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC', 'aI', 'aJ'], ['uLPV', 'uM', 'uTime', 'uMatO', 'uInst', 'uGust']);
+    this.psc = gl.getExtension('KHR_parallel_shader_compile');   // (where the driver offers it, the programs compile side by side)
+    this.main = compile(gl, VS, FS, MA, MAINU, true); this.mainPlain = function () { return compile(gl, VS, HP + FWU_NO + FSMAIN, MA, MAINU); };
+    this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC', 'aI', 'aJ'], ['uLPV', 'uM', 'uTime', 'uMatO', 'uInst', 'uGust'], true);
     // (one mesh drawn many times over - the hedgerows' and the woods' thousands of bushes: Renderer.drawInst)
     this.instX = /[?&]inst=0/.test(location.search) ? null : gl.getExtension('ANGLE_instanced_arrays');
-    this.skyP = compile(gl, VSS, FSS, ['aQ'], ['uInv', 'uCam', 'uSun', 'uSunCol', 'uFog', 'uZenith', 'uTime', 'uCloud', 'uNight', 'uBow', 'uCT']);
+    this.skyP = compile(gl, VSS, FSS, ['aQ'], ['uInv', 'uCam', 'uSun', 'uSunCol', 'uFog', 'uZenith', 'uTime', 'uCloud', 'uNight', 'uBow', 'uCT'], true);
     try {
-      this.pBright = compile(gl, VSQ, FSB, ['aQ'], ['uT', 'uPx', 'uTh']);
-      this.pBlur = compile(gl, VSQ, FSBL, ['aQ'], ['uT', 'uDir']);
-      try { this.pDet = compile(gl, VSQ, FSDET, ['aQ'], ['uWhich']); } catch (eD) { this.pDet = null; }   // (v266: the HD detail maps' painter)
-      this.pComp = compile(gl, VSQ, FSC, ['aQ'], ['uT', 'uB', 'uPx', 'uBloom', 'uVig', 'uSat', 'uTime', 'uInk', 'uCine', 'uReal', 'uAO', 'uAOOn', 'uSh', 'uShC']);
+      this.pBright = compile(gl, VSQ, FSB, ['aQ'], ['uT', 'uPx', 'uTh'], true);
+      this.pBlur = compile(gl, VSQ, FSBL, ['aQ'], ['uT', 'uDir'], true);
+      try { this.pDet = compile(gl, VSQ, FSDET, ['aQ'], ['uWhich'], true); } catch (eD) { this.pDet = null; }   // (v266: the HD detail maps' painter)
+      this.pComp = compile(gl, VSQ, FSC, ['aQ'], ['uT', 'uB', 'uPx', 'uBloom', 'uVig', 'uSat', 'uTime', 'uInk', 'uCine', 'uReal', 'uAO', 'uAOOn', 'uSh', 'uShC'], true);
       try {   // (v426: the ambient occlusion - only where the browser gives depth as a texture)
         this.dtX = gl.getExtension('WEBGL_depth_texture') || gl.getExtension('WEBKIT_WEBGL_depth_texture') || gl.getExtension('MOZ_WEBGL_depth_texture');
         // (v429: the ambient occlusion's programs are made only when it is first switched on - see aoPrep - not at start-up for everyone)
@@ -1290,7 +1303,7 @@
       this.postOn = true;
     } catch (e) { this.postOn = false; }
     try {   // grass blades need texture reads in the vertex shader (almost every device has them)
-      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uHB', 'uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uWide', 'uReal', 'uSc', 'uPx', 'uNear', 'uRadT', 'uPA', 'uPB', 'uCloud', 'uSunV', 'uNightG', 'uFrostG', 'uGustV', 'uCTg', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uMist']);
+      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uHB', 'uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uWide', 'uReal', 'uSc', 'uPx', 'uNear', 'uRadT', 'uPA', 'uPB', 'uCloud', 'uSunV', 'uNightG', 'uFrostG', 'uGustV', 'uCTg', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uMist'], true);
     } catch (e) { this.grassP = null; if (window.console) console.warn('grass field off', e); }
     this.skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -1330,7 +1343,18 @@
     ['toon', 'flat', 'rim', 'ink', 'sat', 'bloom', 'vig'].forEach(function (k) { e[k] = st[k]; }); e.cool = st.cool || 0; this.styleCool = e.cool; e.paint = st.paint || 0; e.real = st.real || 0; e.sky = st.sky.slice(); e.sunCol = st.sunCol.slice(); this.style = st.id;
     if (st.zenith) e.zenith = st.zenith.slice(); if (st.fog) e.fog = st.fog.slice(); this.styleFog = st.haze ? st.haze.slice() : null; if (this.styleFog) e.fogR = this.styleFog.slice();
     try { localStorage.setItem('mbctf-style', String(st.id)); } catch (er) { } return st; };
-  Renderer.prototype.use = function (P) { if (this.cur !== P) { var gl = this.gl; for (var i = 0; i < 6; i++) gl.disableVertexAttribArray(i); gl.useProgram(P.pr); this.cur = P; this.lastMesh = null; } };
+  // (v434) the programs compiled lazily (compile, above) checked once, before the first frame draws: a main shader the device cannot
+  //  take falls back to the plain one, in place; a post-processing, detail or grass program that fails turns that feature off
+  Renderer.prototype.settle = function () {
+    if (this.settled) return; this.settled = true; var self = this;
+    try { this.main.fin(); } catch (e) { this.mainFallback = String(e && e.message || e).slice(0, 400); if (window.console) console.warn('main shader: plain version', this.mainFallback);
+      var pl = this.mainPlain(); this.main.pr = pl.pr; Object.defineProperty(this.main, 'a', { value: pl.a, writable: true, configurable: true }); Object.defineProperty(this.main, 'u', { value: pl.u, writable: true, configurable: true }); this.main.ready = true; }
+    this.depth.fin(); this.skyP.fin();
+    if (this.postOn) try { this.pBright.fin(); this.pBlur.fin(); this.pComp.fin(); } catch (eP) { this.postOn = false; if (window.console) console.warn('post-processing off', eP); }
+    if (this.pDet) try { this.pDet.fin(); } catch (eD) { this.pDet = null; }
+    if (this.grassP && this.grassP.fin) try { this.grassP.fin(); } catch (eG) { self.grassP = null; if (window.console) console.warn('grass field off', eG); }
+  };
+  Renderer.prototype.use = function (P) { if (!this.settled) this.settle(); if (this.cur !== P) { var gl = this.gl; for (var i = 0; i < 6; i++) gl.disableVertexAttribArray(i); gl.useProgram(P.pr); this.cur = P; this.lastMesh = null; } };
   Renderer.prototype.upload = function (b) {
     if (b && b.unfight && !b._unf) b.unfight();
     var gl = this.gl, m = { n: b.count, bufs: [] };
@@ -1462,6 +1486,7 @@
     if (!ok) this.shadowsOn = false;
   };
   Renderer.prototype.beginShadow = function (cx, cy, cz, half, t) {
+    if (!this.settled) this.settle();
     if (!this.shadowsOn) return false;
     if (!this.sTex) this.setShadowSize(this.shadowSize);
     if (!this.shadowsOn) return false;
@@ -1491,6 +1516,7 @@
       if (!this.pShM) try { this.pShM = compile(gl, VSQ, FSSHM, ['aQ'], ['uT', 'uD', 'uSP', 'uAsp']); this.pShB = compile(gl, VSQ, FSSHB, ['aQ'], ['uT', 'uSP', 'uLen']); } catch (eS) { this.pShM = this.pShB = null; }
       return true; } catch (eA) { this.pAO = this.pAOB = null; this.aoFail = true; if (window.console) console.warn('ambient occlusion off', eA); return false; } };
   Renderer.prototype.begin = function (cam, t) {
+    if (!this.settled) this.settle();
     var gl = this.gl, e = this.env; this.resize();
     var W = this.canvas.width, H = this.canvas.height;
     this.posting = false;
