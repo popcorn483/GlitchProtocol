@@ -1884,7 +1884,7 @@
       var trees = 0;   // (the video: five trees, the rest boulders packed close with clipped shrubs between)
       spots.forEach(function (q, i) { var px = q[0], pz = q[1], h = q[2], t = [0, 0, 1, 0, 2, 0, 0, 1][i % 8];
         if (t === 2 && trees >= 5) t = 0; if (t === 2) trees++;
-        if (t === 0) { var sc = 2.3 + (i % 4) * 0.35; B.add(BC.MODELS.rock(i % 7), M4.trs(px, h - sc * 0.06, pz, i * 0.9, sc * 0.6, sc * 0.52, sc * 0.5), ROCK[i % 3], MT.stone);   // (v269: a real boulder - rounded, with fracture faces across it)
+        if (t === 0) { var sc = 2.3 + (i % 4) * 0.35; if (BC.PROPSYS && BC.PROPSYS.has('boulder') && i % 2 === 0) BC.PROPSYS.put('boulder', px, h - sc * 0.08, pz, i * 0.9, sc * 0.75); else B.add(BC.MODELS.rock(i % 7), M4.trs(px, h - sc * 0.06, pz, i * 0.9, sc * 0.6, sc * 0.52, sc * 0.5), ROCK[i % 3], MT.stone);   // (v424: every other one the scanned boulder - Poly Haven)   // (v269: a real boulder - rounded, with fracture faces across it)
           if (i % 3 === 0) B.add(BC.MODELS.rock(7 + i % 5), M4.trs(px + 0.9, h - sc * 0.05, pz - 0.6, i, sc * 0.4, sc * 0.36, sc * 0.35), ROCK[(i + 1) % 3], MT.stone);
           cols.add(px, pz, sc * 0.55, sc * 0.5, i * 0.9, h - 0.3, h + sc * 0.5, 1); }
         else if (t === 1) { RG_SHRUBS.push([px, h, pz, 1.3 + (i % 3) * 0.2]); RG_SHRUBS.push([px + 0.5, h, pz - 0.4, 1.0]); }   // (clipped shrubs, as the planting beds' own)

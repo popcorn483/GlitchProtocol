@@ -16,12 +16,13 @@
     [/Chemistry Classroom/, [['chemset', 1, 'top'], ['bunsen', 3, 'top']]],
     [/Physics Classroom/, [['multimeter', 3, 'top'], ['magnifier', 1, 'top']]],
     [/Science Prep Room/, [['chemset', 1, 'top'], ['bunsen', 2, 'top'], ['microscope', 1, 'top'], ['multimeter', 1, 'top'], ['bleach', 1, 'top']]],
-    [/Technician's Room/, [['multimeter', 1, 'top'], ['toolbox', 1, 'top'], ['pliers', 1, 'top']]],
-    [/Manufacture Room|Systems and Design/, [['vice', 4, 'top'], ['toolbox', 1, 'top'], ['tape', 2, 'top'], ['plane', 2, 'top'], ['saw', 1, 'top'], ['pliers', 2, 'top'], ['drill', 1, 'top'], ['hammer', 2, 'top']]],
+    [/Technician's Room/, [['toolchest', 1, 'floor'], ['multimeter', 1, 'top'], ['toolbox', 1, 'top'], ['pliers', 1, 'top']]],
+    [/Manufacture Room/, [['vice', 4, 'top'], ['toolbox', 1, 'top'], ['tape', 2, 'top'], ['plane', 2, 'top'], ['saw', 1, 'top'], ['pliers', 2, 'top'], ['drill', 1, 'top'], ['hammer', 2, 'top']]],
+    [/Systems and Design/, [['toolchest', 1, 'floor'], ['vice', 4, 'top'], ['toolbox', 1, 'top'], ['tape', 2, 'top'], ['plane', 2, 'top'], ['saw', 1, 'top'], ['pliers', 2, 'top'], ['drill', 1, 'top'], ['hammer', 2, 'top']]],
     [/3D Classroom/, [['hammer', 1, 'top'], ['tape', 1, 'top'], ['spraycans', 1, 'top']]],
     [/2D Classroom|Computer Graphics/, [['spraycans', 1, 'top'], ['anthurium', 1, 'top']]],
-    [/Staff Room/, [['kettle', 2, 'top'], ['pachira', 1, 'floor'], ['anthurium', 1, 'top']]],
-    [/^Kitchen|Home Economics (Classroom|Room|Office)/, [['kettle', 1, 'top']]],
+    [/Staff Room/, [['kettle', 2, 'top'], ['teaset', 1, 'top'], ['thermos', 1, 'top'], ['pachira', 1, 'floor'], ['anthurium', 1, 'top']]],
+    [/^Kitchen|Home Economics (Classroom|Room|Office)/, [['kettle', 1, 'top'], ['jug', 1, 'top'], ['board', 1, 'top']]],
     [/General Office|Reprographics/, [['stapler', 2, 'top'], ['stationery', 2, 'top'], ['notepads', 1, 'top'], ['clipboard', 1, 'top'], ['calathea', 1, 'top'], ['pachira', 1, 'floor']]],
     [/Head of .*Office|Learning Support Office|Interview Room|Boardroom|Medical Room|Cleaners' Office|Home Economics Office/, [['stapler', 1, 'top'], ['stationery', 1, 'top'], ['notepads', 1, 'top'], ['calathea', 1, 'top']]],
     [/Foyer and Display/, [['pachira', 2, 'floor']]],
@@ -29,9 +30,9 @@
     [/PE Office/, [['megaphone', 1, 'top'], ['clipboard', 1, 'top'], ['football', 1, 'top']]],
     [/PE Classroom/, [['clipboard', 1, 'top'], ['football', 1, 'top']]],
     [/Gym Equip|Sports Hall Eq|Equipment Store/, [['football', 2, 'floor']]],
-    [/Cleaners' Store|Cleaning Equipment/, [['cleaner', 2, 'floor'], ['bleach', 2, 'floor'], ['shelving', 1, 'tall']]],
+    [/Cleaners' Store|Cleaning Equipment/, [['broom', 1, 'floor'], ['shelving', 1, 'tall'], ['dustpan', 1, 'floor'], ['cleaner', 2, 'floor'], ['bleach', 2, 'floor']]],   // (v424: the broom first, or the bottles take its wall)
     [/General Store|Desk Store|Set Store|Small Store|^Store|Furn\/ Storage|Learning Support Store|English Resource|History Resource|Geography Resource|Maths Resource|RE Resource|Languages Resource|Home Economics Resource/, [['shelving', 1, 'tall'], ['box', 2, 'floor']]],
-    [/Grounds Maintenance/, [['wcan', 1, 'floor'], ['shelving', 1, 'tall'], ['box', 1, 'floor']]],
+    [/Grounds Maintenance/, [['wcan', 1, 'floor'], ['shelving', 1, 'tall'], ['box', 1, 'floor'], ['ladder', 1, 'floor'], ['broom', 1, 'floor'], ['handtruck', 1, 'floor']]],
     [/Learning Support Classroom|Group Room/, [['calathea', 1, 'top']]],
     [/Chill-Out Room/, [['duck', 1, 'top']]]   // (somebody's mascot)
   ];
@@ -83,7 +84,7 @@
       var b = room[4], y = room[2], s = PS.size(key); if (!s) return 0; var hx = s[0] / 2, hz = s[2] / 2, h = Math.min(1.9, s[1]) + 0.02, put = 0, seed = hash(room[1], room[0]);
       // along each edge of the room's box, inset by the piece's depth: its back to the wall (+x of the model faces into the room)
       var edges = [[b[0], 1, 0], [b[2], -1, 0], [b[1], 0, 1], [b[3], 0, -1]];
-      for (var tries = 0; tries < 40 && put < n; tries++) {
+      for (var tries = 0; tries < 90 && put < n; tries++) {
         var e = edges[Math.floor(hash(seed + tries * 1.7, 3.3) * 4)], f = 0.12 + 0.76 * hash(seed * 3 + tries, 9.1), x, z, nx = e[1], nz = e[2];
         if (nx) { x = e[0] + nx * (hx + 0.06); z = b[1] + (b[3] - b[1]) * f; } else { z = e[0] + nz * (hx + 0.06); x = b[0] + (b[2] - b[0]) * f; }
         var a = Math.atan2(-nz, nx);   // (M4.trs turn a: the model's +x towards (cos a, -sin a) = into the room)
@@ -128,7 +129,35 @@
       if (!room[4]) return; var plan = planOf(room[3]); if (!plan) return;
       plan.forEach(function (it) { if (it[2] !== 'top' && PS.has(it[0])) onFloor(it[0], room, it[1], it[2] === 'tall'); });
     });
-    if (window.console) console.log('dressed rooms', stats.rooms, 'on tops', stats.top, 'on floors', stats.floor);
+    // (v424) on the walls: a clock high up in every room people work in, pictures at eye level in the offices, the staff room and the
+    //  foyer - only on solid wall (no glass, no doorway) the whole width behind it, its back to the wall's face; pictures clear of the
+    //  whiteboards
+    var WB = BC.WBOARDS || [];
+    var WALLPLAN = [[/Store|WC|Toilet|Cupboard|Plant|Riser|Corridor|Stair|Lift|Shower|Changing|Cleaner|Server|Lobby|Void|Duct|Comms|Switch|Bin|Lockers/, null],
+      [/Foyer and Display|Boardroom|Principal/, [['clock', 1, 2.08], ['painting', 2, 1.35]]],   // (old landscapes in gilt frames)
+      [/Head of .*Office|Interview Room|Staff Room|General Office|Bursar/, [['clock', 1, 2.08], ['frame', 1, 1.35], ['painting', 1, 1.35]]],
+      [/Classroom|Laboratory|Library|Office|Dining|Studio|Hall|Suite|Lab|Room/, [['clock', 1, 2.08]]]];
+    function wallPlanOf(nm) { for (var i = 0; i < WALLPLAN.length; i++) if (WALLPLAN[i][0].test(nm)) return WALLPLAN[i][1]; return null; }
+    function solidAt(px, pz, ya, yb) { var L = cols.near(px, pz); for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.dead || c.kind !== 1 || c.y0 > ya || c.y1 < yb) continue; var q = cols.local(c, px, pz); if (Math.abs(q[0]) <= c.hw + 0.005 && Math.abs(q[1]) <= c.hd + 0.005) return true; } return false; }
+    function onWall(key, room, n, hb) {
+      var b = room[4], y = room[2], s = PS.size(key); if (!s) return 0; var hx = s[0] / 2, hz = s[2] / 2, Ya = y + hb, Yb = Ya + s[1], put = 0, seed = hash(room[0] * 1.3 + hb, room[1] * 0.7);
+      var edges = [[b[0], 1, 0], [b[2], -1, 0], [b[1], 0, 1], [b[3], 0, -1]];
+      for (var tries = 0; tries < 30 && put < n; tries++) {
+        var e = edges[Math.floor(hash(seed + tries * 2.3, 5.1) * 4)], f = 0.2 + 0.6 * hash(seed * 5 + tries, 1.9), x, z, nx = e[1], nz = e[2];
+        if (nx) { x = e[0] + nx * 0.5; z = b[1] + (b[3] - b[1]) * f; } else { z = e[0] + nz * 0.5; x = b[0] + (b[2] - b[0]) * f; }
+        var hit = false;   // (in from the room towards the wall, a centimetre at a time, till the back meets its face)
+        for (var k = 0; k < 90; k++) { if (solidAt(x - nx * (hx + 0.008), z - nz * (hx + 0.008), Ya, Yb)) { hit = true; break; } x -= nx * 0.01; z -= nz * 0.01; }
+        if (!hit) continue;
+        var tx = -nz, tz = nx, ok = true;
+        for (var w = -1; w <= 1; w++) if (!solidAt(x - nx * (hx + 0.02) + tx * w * hz, z - nz * (hx + 0.02) + tz * w * hz, Ya, Yb)) ok = false;
+        if (!ok || x < b[0] - 0.4 || x > b[2] + 0.4 || z < b[1] - 0.4 || z > b[3] + 0.4) continue;
+        if (hb < 1.8 && WB.some(function (q) { return Math.abs(q.y - y) < 1 && Math.hypot(q.x - x, q.z - z) < 1.8; })) continue;
+        if (USED.some(function (u) { return Math.abs(u[2] - y) < 0.5 && Math.hypot(x - u[0], z - u[1]) < Math.max(hx, hz) + u[3] + 0.4; })) continue;
+        PS.put(key, x, Ya, z, Math.atan2(-nz, nx), 1); USED.push([x, z, y, Math.max(hx, hz)]); put++; stats.wall = (stats.wall || 0) + 1; }
+      return put; }
+    S.rooms.forEach(function (room) { if (!room[4]) return; var wp = wallPlanOf(room[3] || ''); if (!wp) return;
+      wp.forEach(function (it) { if (PS.has(it[0])) onWall(it[0], room, it[1], it[2]); }); });
+    if (window.console) console.log('dressed rooms', stats.rooms, 'on tops', stats.top, 'on floors', stats.floor, 'on walls', stats.wall || 0);
     BC.__dress = stats;
   };
 })(window.BC = window.BC || {});

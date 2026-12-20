@@ -191,7 +191,9 @@
     function placeChair(x, z, y, a, col) { chpAdd(x, z, y); if (CHSTYLE === 'task') { placeTask(x, z, y, a); return; } if (inPH(x, z, y)) { periodChair(x, z, y, a); return; }
       if (PS && PS.has('chair')) { PS.put('chair', x, y, z, a, 1, 'chair#far'); stats.items += 2; return; }   // (v333: the school chair from Poly Haven near you - js/props.js; this shape, in its blue, further off)
       FB.add(MD.chairShell(), M4.trs(x, y, z, a, 1, 1, 1), col, MT.plastic); FB.add(MD.chairFrame(), M4.trs(x, y, z, a, 1, 1, 1), FRAMEC, MT.metal); stats.items += 2; }
-    function placeStool(x, z, y, h, col) { chpAdd(x, z, y); FB.add(MD.stoolFrame(h), M4.trs(x, y, z, 0, 1, 1, 1), CHROME, MT.metal);
+    function placeStool(x, z, y, h, col) { chpAdd(x, z, y);
+      if (PS && PS.has('labstool')) { PS.put('labstool', x, y, z, (x * 7.3 + z * 3.1) % 6.28, h / 0.88); stats.items += 2; return; }   // (v424: the steel stool from Poly Haven, sized to the bench)
+      FB.add(MD.stoolFrame(h), M4.trs(x, y, z, 0, 1, 1, 1), CHROME, MT.metal);
       FB.add(MD.rbox(0.34, 0.035, 0.34, 0.0165, 1), M4.trs(x, y + h - 0.035, z, 0.4, 1, 1, 1), col || GREYT, MT.plastic); stats.items += 2; }
     function placeMonitor(x, z, y, a, bare) {   // (a: the way its screen faces, M4.trs's sense; y: the desk top)
       MONS.push([x, z, y, a, 'mon']); ONTOP.push([x - 0.035 * Math.cos(a), z + 0.035 * Math.sin(a), y, 0.085, 0.28, a]); if (bare) return;
@@ -206,7 +208,9 @@
     function placeTask(x, z, y, a, col) { if (seatInWall(x, z, y, a) || chpNear(x, z, y, 0.66)) return; chpAdd(x, z, y);
       if (PS && PS.has('taskchair')) { PS.put('taskchair', x, y, z, a, 1, 'taskchair#far'); stats.items += 2; return; }   // (v333: the office chair model near you)
       FB.add(MD.officeSeat(), M4.trs(x, y, z, a, 1, 1, 1), col || hex('#2b2f36'), MT.fabric); FB.add(MD.officeFrame(), M4.trs(x, y, z, a, 1, 1, 1), hex('#1d1f22'), MT.plastic); stats.items += 2; }
-    function placeExec(x, z, y, a) { if (seatInWall(x, z, y, a) || chpNear(x, z, y, 0.66)) return; chpAdd(x, z, y); FB.add(MD.execSeat(), M4.trs(x, y, z, a, 1, 1, 1), hex('#1b1c1f'), MT.fabric); FB.add(MD.officeFrame(), M4.trs(x, y, z, a, 1, 1, 1), hex('#2a2c30'), MT.steel); stats.items += 2; }
+    function placeExec(x, z, y, a) { if (seatInWall(x, z, y, a) || chpNear(x, z, y, 0.66)) return; chpAdd(x, z, y);
+      if (PS && PS.has('taskchair')) { PS.put('taskchair', x, y, z, a, 1, 'taskchair#far'); stats.items += 2; return; }   // (v424: the office chair model for the heads' chairs too)
+      FB.add(MD.execSeat(), M4.trs(x, y, z, a, 1, 1, 1), hex('#1b1c1f'), MT.fabric); FB.add(MD.officeFrame(), M4.trs(x, y, z, a, 1, 1, 1), hex('#2a2c30'), MT.steel); stats.items += 2; }
     var PLT = ['rubber', 'snake', 'palm'], PSTY = ['cyl', 'taper', 'bowl'], POTC = ['#ece8e0', '#2f3236', '#c8663f', '#9aa3a8', '#f2efe6', '#3f5a4c'];
     function plantAt(x, z, y, seed, tx, tz) { seed = Math.abs(Math.round(seed)); var t0 = PLT[seed % 3], rot = seed * 1.37, ca = Math.cos(rot), sa = Math.sin(rot);
       // (v303) its leaves clear of the walls and panes round it: the plant asked for where it fits - moved out from the corner towards
@@ -990,17 +994,38 @@
         //  with room to work round them; the machines round the walls, each facing into the room on its own yellow-and-black marked
         //  floor zone - pillar drills, a bandsaw, a disc sander, a centre lathe and a laser cutter - and a pegboard of hand tools
         var aF = Math.atan2(-o.f[1], o.f[0]);
-        rows(1.8, 1.2, 1.3, 2.6, 2.6, Lr - 1.6, function (u, v) { var c = at(o, u, v); putM(MD.workbench(1.8, 1.2, 0.86), c[0], c[1], y, aF); topAdd(c[0], c[1], y + 0.86, aF, 1.2, 0.8);
-          cols.add(c[0], c[1], 0.85, 0.55, o.a, y, y + 0.86, 7); });
+        // (v424: the machines go down first, clear of the side walls - before, they were set 0.08 m off the wall where the room's own
+        //  0.2 m margin turned every one away, so no workshop had any - then the benches in the middle, leaving a gangway to the machines)
         var MACH = [['drill', 0.55, 0.45], ['drill', 0.55, 0.45], ['bandsaw', 0.55, 0.65], ['sander', 0.45, 0.5], ['lathe', 0.55, 1.6], ['laser', 1.0, 1.35]], mk = 0;
         function zone(u, v, du, dv) { [[0, dv / 2, du, 0.06], [0, -dv / 2, du, 0.06], [du / 2, 0, 0.06, dv], [-du / 2, 0, 0.06, dv]].forEach(function (q) { var p2 = at(o, u + q[0], v + q[1]); FB.add(PRIMS.top, M4.trs(p2[0], y + 0.004, p2[1], o.a, q[3], 0.004, q[2]), hex('#e8c21a'), MT.paint); }); }
-        [-1, 1].forEach(function (sd) { for (var um = 1.3; um < Lr - 0.8 && mk < MACH.length; ) { var m = MACH[mk], dep = m[1], len = m[2], vm = sd * (Wd / 2 - dep / 2 - 0.08);
+        [-1, 1].forEach(function (sd) { for (var um = 1.3; um < Lr - 0.8 && mk < MACH.length; ) { var m = MACH[mk], dep = m[1], len = m[2], vm = sd * (Wd / 2 - dep / 2 - 0.24);
           if (!fits(um + len / 2, vm, dep, len, 0.04)) { um += 0.3; continue; }
           var c = at(o, um + len / 2, vm), F = [-sd * o.s[0], -sd * o.s[1]], fa = Math.atan2(-F[1], F[0]);
           var mod = m[0] === 'drill' ? MD.pillarDrill() : m[0] === 'bandsaw' ? MD.bandsaw() : m[0] === 'sander' ? MD.sander() : m[0] === 'lathe' ? MD.centreLathe() : MD.laser();
-          putM(mod, c[0], c[1], y, fa); cols.add(c[0], c[1], dep / 2, len / 2, o.a, y, y + 1.6, 7); zone(um + len / 2, vm - sd * 0.15, len + 0.3, dep + 0.6);
+          if (m[0] === 'drill' && PS && PS.has('pillardrill')) {   // (v424: the drill press from Poly Haven, on its steel stand)
+            FB.add(MD.rbox(0.5, 0.74, 0.42, 0.01, 1), M4.trs(c[0], y, c[1], fa, 1, 1, 1), hex('#3e5a48'), MT.metal); PS.put('pillardrill', c[0], y + 0.74, c[1], fa, 1); stats.items += 2; }
+          else putM(mod, c[0], c[1], y, fa);
+          cols.add(c[0], c[1], dep / 2, len / 2, o.a, y, y + 1.6, 7); zone(um + len / 2, vm - sd * 0.15, len + 0.3, dep + 0.6);
           um += len + 0.7; mk++; } });
-        var tb = Math.min(3.0, Wd - 2.4); if (tb > 1.2 && fits(Lr - 0.06, 0, tb, 0.08, 0.0)) { var tc = at(o, Lr - 0.03, 0); putM(MD.toolBoard(tb), tc[0], tc[1], y + 1.0, Math.atan2(o.f[1], -o.f[0])); }
+        var Wd0 = Wd; if (mk) Wd = Math.max(4.4, Wd - 3.0);
+        rows(1.8, 1.2, 1.3, 2.6, 2.6, Lr - 1.6, function (u, v) { var c = at(o, u, v); putM(MD.workbench(1.8, 1.2, 0.86), c[0], c[1], y, aF); topAdd(c[0], c[1], y + 0.86, aF, 1.2, 0.8);
+          cols.add(c[0], c[1], 0.85, 0.55, o.a, y, y + 0.86, 7); });
+        Wd = Wd0;
+        // (v424: the pegboard on whichever end wall is solid wall - not the glazed screen between the
+        //  workshops - all along behind them; before, the board was asked to fit inside the room's 0.25 m margin and never did)
+        function wallBehind(u, v, w) { for (var j = -1; j <= 1; j++) { var p = at(o, u, v + j * w / 2), L = cols.near(p[0], p[1]), hit = false;
+            for (var i = 0; i < L.length && !hit; i++) { var c = L[i]; if (c.dead || c.kind !== 1 || c.y0 > y + 0.5 || c.y1 < y + 2.0) continue; var l = cols.local(c, p[0], p[1]); hit = Math.abs(l[0]) <= c.hw + 0.02 && Math.abs(l[1]) <= c.hd + 0.02; }
+            if (!hit) return false; } return true; }
+        var tb = Math.min(3.0, Wd - 2.4);
+        [[Lr, -1], [0, 1]].some(function (E) { var uw = E[0], dn = E[1], uin = uw + dn * 0.03, ufa = Math.atan2(-dn * o.f[1], dn * o.f[0]);
+          if (tb <= 1.2 || !wallBehind(uw - dn * 0.12, 0, tb) || !fits(uw + dn * 0.55, 0, tb, 0.5, 0.0)) return false;
+          var tc = at(o, uin, 0); putM(MD.toolBoard(tb), tc[0], tc[1], y + 1.0, ufa);
+          return true; });
+        // (and a roller tool chest along a side wall after the machines, its drawers to the room)
+        if (PS && PS.has('toolchest')) [1, -1].some(function (sd) { var vm = sd * (Wd / 2 - 0.2 - 0.24), ok = false;
+          for (var um = 1.0; um < Lr - 0.8 && !ok; um += 0.3) if (fits(um + 0.34, vm, 0.4, 0.68, 0.04)) { var tq = at(o, um + 0.34, vm), F = [-sd * o.s[0], -sd * o.s[1]];
+            PS.put('toolchest', tq[0], y + 0.001, tq[1], Math.atan2(-F[1], F[0]), 1); cols.add(tq[0], tq[1], 0.2, 0.34, o.a, y, y + 0.66, 7); stats.items++; ok = true; }
+          return ok; });
       } else if (kind === 'sysdesign') {
         // Systems and Design, as drawn: a sweep of computer desks round a half circle on its west side, two rows of desks in the
         //  middle, and the oval island in the middle of the room (the plans' own positions, in the wing's frame)
@@ -1176,7 +1201,7 @@
         [-1, 1].forEach(function (e) { var vv = e * (Wd / 2 - 0.4), len = Math.min(Lr - 1.2, 6);
           if (fits(Lr / 2, vv, 0.4, len, 0.02)) { var cbq = at(o, Lr / 2, e * (Wd / 2 - 0.23)); putM(MD.changingBench(len), cbq[0], cbq[1], y, Math.atan2(e * o.s[1], -e * o.s[0])); cols.add(cbq[0], cbq[1], 0.2, len / 2, o.a, y, y + 0.45, 7); } });   // (v269: slatted bench on wall frames, coat hooks and a shelf over it)
       } else if (kind === 'kitchen' && Lr * Wd > 40) {   // (v269) the school's kitchen: stainless steel throughout - range cookers under their canopies, upright fridges, sinks, prep tables down the middle
-        for (var k19 = 0; k19 < 4; k19++) if (!alongWall(function (c, fa, F) { putM(MD.range(), c[0] + F[0] * 0.1, c[1] + F[1] * 0.1, y, fa); }, 0.96, 1.16, 2.45, 'b', 1.0, 1.0)) break;   // (v303: its canopy's back to the wall, not through it)
+        for (var k19 = 0; k19 < 4; k19++) if (!alongWall(function (c, fa, F) { if (PS && PS.has('stove')) { PS.put('stove', c[0] + F[0] * 0.1, y, c[1] + F[1] * 0.1, fa, 1); stats.items++; } else putM(MD.range(), c[0] + F[0] * 0.1, c[1] + F[1] * 0.1, y, fa); }, 0.96, 1.16, 2.45, 'b', 1.0, 1.0)) break;   // (v424: the cooker from Poly Haven)   // (v303: its canopy's back to the wall, not through it)
         for (var k20 = 0; k20 < 3; k20++) if (!alongWall(function (c, fa) { putM(MD.fridge(), c[0], c[1], y, fa); }, 0.72, 0.8, 2.03, 's', 1.0, 0.8)) break;
         for (var k21 = 0; k21 < 2; k21++) if (!alongWall(function (c, fa, F, uu, vv) { cabinet(o, uu, vv, 0.64, 0.64, y, 0.9, STEEL, STEEL, 0.2); putM(MD.kitchenSink(), c[0], c[1], y + 0.9, fa); }, 0.66, 0.66, 0.9, 's', 1.0, 0.8)) break;
         rows(1.8, 0.8, 1.4, 2.4, 2.2, Lr - 2.0, function (u, v) { var c = at(o, u, v); putM(MD.steelTable(1.8, 0.8), c[0], c[1], y, Math.atan2(-o.f[1], o.f[0])); cols.add(c[0], c[1], 0.85, 0.35, o.a, y, y + 0.9, 7); });

@@ -8,7 +8,7 @@ Each entry: "src" (a file in models/src), "kind" ("wild": an animal, its colours
 and the head's peck - data/wildlife.js; "prop": a piece of furniture, its texture packed into data/props_atlas.png - data/props.js),
 how to turn it to face +x with +y up ("yaw", "pitch", "roll", degrees, in that order), its size in metres ("length" along x, or
 "height", or "width" along z), "anim"/"t" (a pose from an animation), "float" (a swimmer's waterline, a fraction of its height),
-"maxtri" (vertex-clustered down to it if over - animals only), "wing"/"glide"/"flutter"/"head" (the motion tags), "tex" (a prop's
+"maxtri" (vertex-clustered down to it if over - animals; v424: props too, keeping their texture seams), "wing"/"glide"/"flutter"/"head" (the motion tags), "tex" (a prop's
 texture cell, px - default 256), "finish" (0 matt .. 1 glossy, over 0.5 metal),
 "credit" and "url" (the author and licence as the model's page gives them). "gen": a sign drawn by tools/models/signs.py in place of a file.
 """
@@ -95,6 +95,30 @@ def build_wild(key, c, M):
     return {'credit': c.get('credit', ''), 'url': c.get('url', ''), 'tris': int(len(idx)), 'data': base64.b64encode(blob).decode()}
 
 
+
+def decimate(P, N, UV, C, F, idx, target):
+    """(v424) A prop simplified to about target triangles: its corners clustered on a grid in space (growing till it is small enough),
+    never across a texture seam (the texture co-ordinates clustered with it, at the same scale) or a hard edge (nor across facings)."""
+    if len(idx) <= target: return P, N, UV, C, F, idx
+    e = np.concatenate([idx[:, [0, 1]], idx[:, [1, 2]], idx[:, [2, 0]]]); dp = np.linalg.norm(P[e[:, 0]] - P[e[:, 1]], axis=1); du = np.linalg.norm(UV[e[:, 0]] - UV[e[:, 1]], axis=1)
+    ok = dp > 1e-7; r = float(np.median(du[ok] / dp[ok])) if ok.any() else 0.0
+    ext = float((P.max(0) - P.min(0)).max()) or 1.0; g = ext / 400.0; nb = np.round(N * 1.2).astype(np.int64); base = P.min(0)
+    for it in range(120):
+        q = np.floor((P - base) / g).astype(np.int64); qu = np.floor(UV / max(g * r * 1.5, 1e-7)).astype(np.int64)
+        key = np.concatenate([q, qu, nb, F[:, None].astype(np.int64)], axis=1)
+        _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.reshape(-1); t2 = inv[idx]
+        okt = (t2[:, 0] != t2[:, 1]) & (t2[:, 1] != t2[:, 2]) & (t2[:, 0] != t2[:, 2]); t2 = t2[okt]
+        rot = np.argmin(t2, axis=1); t3 = np.stack([t2[np.arange(len(t2)), (rot + k) % 3] for k in range(3)], axis=1)   # (the same triangle twice, the same way round: once)
+        _, ui = np.unique(t3, axis=0, return_index=True); t2 = t2[np.sort(ui)]
+        if len(t2) <= target or inv.max() + 1 <= target * 0.45: break   # (or few enough corners: a scan's clusters fold over themselves long before the count falls)
+        g *= 1.08
+    n = int(inv.max()) + 1; cnt = np.bincount(inv, minlength=n).astype(np.float64)
+    def avg(A): S = np.zeros((n, A.shape[1])); np.add.at(S, inv, A); return S / np.maximum(cnt[:, None], 1)
+    P2, N2, U2, C2 = avg(P), avg(N), avg(UV), avg(C); N2 /= np.maximum(np.linalg.norm(N2, axis=1, keepdims=True), 1e-9); F2 = np.zeros(n, F.dtype); F2[inv] = F
+    used = np.unique(t2); rm = -np.ones(n, np.int64); rm[used] = np.arange(len(used))
+    print('  simplified %d -> %d triangles' % (len(idx), len(t2)))
+    return P2[used], N2[used], U2[used], C2[used], F2[used], rm[t2]
+
 def build_prop(key, c, M, atlas):
     pos, nrm, idx = placed(M, c)
     # (triangles only, each its own corners, so a texture that wraps can be shifted back into 0..1 triangle by triangle)
@@ -120,6 +144,7 @@ def build_prop(key, c, M, atlas):
     fl = np.where(tex, 1, np.where(PAINT, 2, 0))   # (1: its texture; 2: car paint - glossy; 0: its own colour, satin)
     first, idx2 = weld([P / ext * 8000, Nn * 60, out_uv * 32768, col * 60, fl[:, None] * 1], np.arange(len(T)).reshape(-1, 3))
     P, Nn, out_uv, col, fl = P[first], Nn[first], out_uv[first], col[first], fl[first]
+    if c.get('maxtri'): P, Nn, out_uv, col, fl, idx2 = decimate(P, Nn, out_uv, col, fl, idx2, c['maxtri'])   # (v424: a heavy scan simplified)
     lo, hi = P.min(0), P.max(0); nv = len(P); span = np.maximum(hi - lo, 1e-6)
     V = np.zeros(nv, dtype=[('p', '<u2', 3), ('n', 'i1', 3), ('t', '<u2', 2), ('c', 'u1', 3), ('f', 'u1')])
     V['p'] = np.round((P - lo) / span * 65535); V['n'] = np.round(Nn * 127); V['t'] = np.round(out_uv * 65535); V['c'] = np.round(np.clip(col, 0, 1) * 255); V['f'] = fl

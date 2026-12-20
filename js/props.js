@@ -7,7 +7,7 @@
 (function (BC) {
   'use strict';
   var Q = {}, FAR = {}, FQ = {}, MESH = {}, INST = {}, FINST = {}, R = null, ready = false, atlasOK = false, CELL = 16;
-  var TOUCH = !!(window.matchMedia && window.matchMedia('(hover: none)').matches), NEAR = TOUCH ? 10 : 24, OUTK = { bench: 1, picnic: 1, wheelies: 1, bikerack: 1 }, NEARK = {};
+  var TOUCH = !!(window.matchMedia && window.matchMedia('(hover: none)').matches), NEAR = TOUCH ? 10 : 24, OUTK = { bench: 1, picnic: 1, wheelies: 1, bikerack: 1, picnic2: 1, lifebuoy: 1, tyre: 1, lpg: 1, trashbag: 1, cctv: 1, aircon: 1, utilbox: 1, manhole: 1, walllamp: 1, hosereel: 1, boulder: 1, chalkboard: 1 }, NEARK = {};
   function isOut(k) { return OUTK[k] || /^(car|van|coach)/.test(k); }
   function LVL(o) { return Math.max(0, Math.min(6, Math.floor((o[1] + 4.36) / 4.15))); }   // (v375: an indoor piece's storey - the walls and floors hide it: js/engine.js occHid)   // (outside: seen from further off, and casting shadows)
   // (vehicles come in many colours, each its own mesh: they are sorted into 32 m squares rather than 16 m ones, near and far alike, so a car

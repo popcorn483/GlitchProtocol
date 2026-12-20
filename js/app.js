@@ -395,7 +395,7 @@
     R.finish();
     // keep it smooth: when frames run slow for a second the picture drops to fewer pixels (and smaller shadows), and comes back
     // up when there is time to spare. (dt is capped at 50 ms, so the raw clock is used here)
-    var raw = (now - pnow) / 1000; pnow = now; if (raw > 0 && raw < 1.5) { ftA += (raw - ftA) * 0.05; }   // (v253: up to 1.5 s - a machine managing two frames a second is slow, not paused; a hidden tab pauses for longer)
+    var raw = (now - pnow) / 1000; pnow = now; if (raw > 0 && raw < 1.5) { ftA += (raw - ftA) * 0.05; deviceCheck(raw); }   // (v253: up to 1.5 s - a machine managing two frames a second is slow, not paused; a hidden tab pauses for longer)
     perfT += dt;
     // (it settles: it steps down after two slow checks running, and back up only after five quick ones - and after stepping down
     // twice it stays put - so the picture does not keep changing sharpness, which reads as a judder)
@@ -464,7 +464,7 @@
   BC.farKey = function () { return farChosen() || 'auto'; };   // (the menu's choice: Auto unless one is set)
   BC.setFar = function (k) { if (k === 'auto') { try { localStorage.removeItem('bc.far'); } catch (e) { } }
     else { if (!FARS[k]) return; try { localStorage.setItem('bc.far', k); } catch (e) { } }
-    AUTOFAR = null; applyFar(); DK = Math.min(DK, farChosen() ? 1 : 1.3); DKT = 0; };
+    AUTOFAR = BC.perf.quality === 'auto' && BC.device && TIERP[BC.device.tier] ? TIERP[BC.device.tier][4] : null; applyFar(); DK = Math.min(DK, farChosen() ? 1 : 1.3); DKT = 0; };   // (v424: Auto's draw distance is the device's)
   // (v237) can the camera see this person? The people - pupils, staff, bots - were most of a frame's draws: every one within 60 m
   //  drawn, behind however many walls, each in thirty pieces. Now a line from the eye to their chest is checked against the walls
   //  (and the floors between storeys), a few people a frame, the answer kept for a third of a second: people out of sight are
@@ -525,15 +525,63 @@
   // (v267: budgets in the screen's own pixels - on a phone the CSS size is a third of them, and the picture had been drawn at that
   //  and stretched: blocky. Low/Medium/High/Ultra: [most pixels, shadow map, soft shadows, pixel density at most])
   function devPix(dm) { var d = Math.min(devicePixelRatio || 1, dm); return (screen.width || 1920) * (screen.height || 1080) * d * d; }
+  // (v424) the level of detail for the device the game is opened on. What the browser tells of its graphics chip (its name, where the
+  //  browser gives it), its memory, its processor's cores, its screen and whether it is a phone or a tablet picks Low, Medium, High or
+  //  Ultra for 'Auto': the most pixels drawn, the shadows and the draw distance (the picture still breathes with the frame rate within
+  //  it). Then the first half minute's frame rate checks the guess: a device that can't keep up goes one step down (and one that has
+  //  plenty to spare, on a computer, one step up) - once a visit, remembered for this device (localStorage 'bc.dev')
+  var TIERS = ['low', 'medium', 'high', 'ultra'], TIERP = { low: [0.7e6, 1024, 0, 1.25, 'near'], medium: [1.3e6, 2048, 1, 1.5, 'standard'], high: [2.1e6, 2048, 1, 2, 'standard'], ultra: [3.4e6, 4096, 1, 2, 'far'] };
+  BC.device = { tier: 'medium', gpu: '', why: [] };
+  function deviceTier() {
+    var gl = R.gl, gpu = '', why = []; try { var ex = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String((ex && gl.getParameter(ex.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || ''); } catch (e) { }
+    var g = gpu.toLowerCase(), mem = navigator.deviceMemory || 0, cores = navigator.hardwareConcurrency || 0, mt = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048, sc = 2, m;
+    if (/swiftshader|llvmpipe|softpipe|software|microsoft basic render/.test(g)) { sc = 0; why.push('no graphics chip in use'); }
+    else if (/rtx|radeon rx [67]\d{3}|apple m\d (pro|max|ultra)/.test(g)) { sc = 4; why.push('a powerful graphics card'); }
+    else if (/geforce|quadro|radeon rx|radeon pro|radeon r9|apple m\d/.test(g)) { sc = 3; why.push('a graphics card'); }
+    else if (/iris\(r\) xe|iris xe|arc\(tm\)|intel\(r\) arc/.test(g)) { sc = 3; why.push('newer Intel graphics'); }
+    else if (/intel.*hd graphics [2-5]\d{2,3}\b|intel.*hd graphics( family)?$/.test(g)) { sc = 1; why.push('older Intel graphics'); }
+    else if ((m = /adreno[^0-9]*(\d{3})/.exec(g))) { var an = +m[1]; sc = an >= 730 ? 3 : an >= 640 ? 2 : 1; why.push('a phone graphics chip'); }
+    else if (/mali-g(7\d|6[1-9]|7\d\d)|immortalis/.test(g)) { sc = 2; why.push('a phone graphics chip'); }
+    else if (/mali|powervr|videocore|tegra [2-4]/.test(g)) { sc = 1; why.push('an older phone graphics chip'); }
+    else if (/apple gpu/.test(g)) { sc = TOUCHA ? 2 : 3; why.push('Apple graphics'); }
+    if (mem && mem <= 2) { sc = Math.min(sc, 1); why.push(mem + ' GB of memory'); } else if (mem && mem <= 4 && sc > 2) { sc = 2; why.push(mem + ' GB of memory'); }
+    if (cores && cores <= 2) { sc = Math.min(sc, 1); why.push(cores + ' processor cores'); }
+    if (mt < 4096) { sc = Math.min(sc, 1); why.push('small textures only'); }
+    if (TOUCHA) { sc = Math.min(sc, 2); why.push('a phone or tablet'); }
+    var t = TIERS[Math.max(0, sc - 1)], key = gpu + '|' + (screen.width || 0) + 'x' + (screen.height || 0), saved = null;
+    try { saved = JSON.parse(localStorage.getItem('bc.dev') || 'null'); } catch (e) { saved = null; }
+    var first = !saved || saved.key !== key; if (!first && TIERP[saved.tier]) t = saved.tier;
+    var qt = /[?&]tier=(low|medium|high|ultra)\b/.exec(location.search); if (qt) { t = qt[1]; first = false; why.push('set in the address'); }   // (for testing: ?tier=high)
+    var top = !first && saved && saved.max >= 0 && saved.max <= 3 ? saved.max : 3;   // (the highest it has kept up at: once it has had to come down a step, it never climbs back past it)
+    BC.device = { tier: t, guess: TIERS[Math.max(0, sc - 1)], gpu: gpu, mem: mem, cores: cores, why: why, key: key, first: first, max: top, checked: !first && !!(saved && saved.checked) };
+    devSave();
+    return t; }
+  function devSave() { try { localStorage.setItem('bc.dev', JSON.stringify({ key: BC.device.key, tier: BC.device.tier, max: BC.device.max, checked: !!BC.device.checked })); } catch (e) { } }
+  function tierApply(t) { var P = TIERP[t] || TIERP.medium, mt = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048;
+    R.dprMax = P[3]; PIX0 = Math.min(P[0], devPix(P[3])); R.maxPix = PIX0; R.pcf = P[2]; R.setShadowSize(Math.min(P[1], mt)); slowN = fastN = 0; downs = 0;
+    if (!farChosen() && AUTOFAR !== P[4]) { AUTOFAR = P[4]; applyFar(); } }
+  BC.deviceTier = function () { return BC.device.tier; };
+  // (the check: from 8 s into play to 38 s, the frame rate's average while nothing else - the film, a menu - is on)
+  var DCK = { t: 0, n: 0, sum: 0, done: false };
+  function deviceCheck(raw) {
+    if (DCK.done || BC.perf.quality !== 'auto' || BC.stepMode || BC.cineQ || (BC.uiBusy && BC.uiBusy()) || !BC.gameOn) return;
+    DCK.t += raw; if (DCK.t < 8) return; DCK.n++; DCK.sum += raw; if (DCK.t < 38) return;
+    DCK.done = true; var fps = DCK.n / Math.max(0.01, DCK.sum), i = TIERS.indexOf(BC.device.tier), j = i;
+    if (fps < 24 && i > 0) { j = i - 1; BC.device.max = j; } else if (fps > 57 && !TOUCHA && i < 3 && i < TIERS.indexOf(BC.device.guess) + 1 && i < BC.device.max && !BC.perf.cap) j = i + 1;
+    BC.device.fps = Math.round(fps); BC.device.checked = true;
+    if (j !== i) { BC.device.tier = TIERS[j]; tierApply(TIERS[j]); if (BC.game && BC.game.toast) BC.game.toast('🖥️ <b>Detail set to ' + TIERS[j][0].toUpperCase() + TIERS[j].slice(1) + '</b><small>' + (j < i ? 'Your device was working hard, so the detail has come down a step.' : 'Your device has power to spare, so the detail has gone up a step.') + ' Change it in ⚙️ Settings.</small>', 5200); }
+    devSave(); }
   BC.setQuality = function (q) { if (!R) { BC.perf.quality = q; return; }
     var QP = { low: [0.6e6, 1024, 0, 1.5], medium: [1.2e6, 2048, 1, 2], high: [2.4e6, 2048, 1, 2], ultra: [6.0e6, 4096, 1, 3] }, mt = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048;
     if (!QP[q]) q = 'auto'; BC.perf.quality = q; slowN = fastN = 0; downs = 0;
-    if (q === 'auto') { R.dprMax = 2; PIX0 = Math.min(2100000, devPix(2)); R.maxPix = PIX0; R.pcf = 1; R.setShadowSize(Math.min(2048, mt)); }
-    else { var P = QP[q]; R.dprMax = P[3]; PIX0 = Math.min(P[0], devPix(P[3])); R.maxPix = PIX0; R.pcf = P[2]; R.setShadowSize(Math.min(P[1], mt)); }
+    if (q === 'auto') { tierApply(BC.device.tier); }
+    else { if (AUTOFAR && !farChosen()) { AUTOFAR = null; applyFar(); } var P = QP[q]; R.dprMax = P[3]; PIX0 = Math.min(P[0], devPix(P[3])); R.maxPix = PIX0; R.pcf = P[2]; R.setShadowSize(Math.min(P[1], mt)); }
     R._sz = null; };
   function start() {
     R.scale = Math.min(1, 2 / Math.min(devicePixelRatio || 1, 2)); R.setShadowSize(Math.min(2048, R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048));
     R.dprMax = 2; R.maxPix = PIX0 = Math.min(2100000, devPix(2));
+    try { tierApply(deviceTier()); } catch (e) { if (window.console) console.error('device', e); }   // (v424: the detail for this device)
+    if (BC.device.first) setTimeout(function () { var t = BC.device.tier; if (BC.game && BC.game.toast && BC.perf.quality === 'auto') BC.game.toast('🖥️ <b>Detail set to ' + t[0].toUpperCase() + t.slice(1) + ' for this device</b><small>Checked from its graphics, memory and screen - it will fine-tune itself as you play. Change it any time in ⚙️ Settings.</small>', 5600); }, 9000);
     R.env.fogR = R.styleFog ? R.styleFog.slice() : [420, 2300];   // (a clear day: the lough and the hills beyond in view; the art style may set a bluer haze)
     var tb0 = performance.now(); W = BC.buildSchool(R); BC.loadTimes = { build: Math.round(performance.now() - tb0), at: Math.round(performance.now()) };   // (v215: how long the school took to build, for checking load speed)
     if (!Q('at')) { me.y = Math.max(me.y, W.groundAt(me.x, me.z)); }

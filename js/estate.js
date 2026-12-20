@@ -298,8 +298,9 @@
             kp(0, sd * 0.805, 1.72, 1.5, 0.62, 0.02, KGL, MT.glass); kp(0, sd * 0.815, 1.72, 0.06, 0.62, 0.02, KWH, MT.paint); });
           kp(0, 0, 2.34, 2.1, 0.08, 1.9, KWH, MT.paint);   // (the eaves)
           B.add(P.hip(0.5), M4.trs(hq[0], hy2 + 2.38, hq[1], hr, 2.1, 0.55, 1.9), hex('#6b7075'), MT.slate);
-          B.add(P.cyl(14, 1, 1, true), M4.trs(hq[0] - ex * 0.82 + wx / WLn * 0.4, hy2 + 1.05, hq[1] - ez * 0.82 + wz / WLn * 0.4, hr, 0.5, 0.08, 0.5, Math.PI / 2), hex('#d23b2e'), MT.paint);
-          B.add(P.cyl(14, 1, 1, true), M4.trs(hq[0] - ex * 0.83 + wx / WLn * 0.4, hy2 + 1.05, hq[1] - ez * 0.83 + wz / WLn * 0.4, hr, 0.27, 0.08, 0.27, Math.PI / 2), KWH, MT.paint);
+          if (BC.PROPSYS && BC.PROPSYS.has('lifebuoy')) BC.PROPSYS.put('lifebuoy', hq[0] - ex * 0.87 + wx / WLn * 0.4, hy2 + 0.7, hq[1] - ez * 0.87 + wz / WLn * 0.4, Math.atan2(ez, -ex), 1);   // (v424: the real lifebuoy)
+          else { B.add(P.cyl(14, 1, 1, true), M4.trs(hq[0] - ex * 0.82 + wx / WLn * 0.4, hy2 + 1.05, hq[1] - ez * 0.82 + wz / WLn * 0.4, hr, 0.5, 0.08, 0.5, Math.PI / 2), hex('#d23b2e'), MT.paint);
+          B.add(P.cyl(14, 1, 1, true), M4.trs(hq[0] - ex * 0.83 + wx / WLn * 0.4, hy2 + 1.05, hq[1] - ez * 0.83 + wz / WLn * 0.4, hr, 0.27, 0.08, 0.27, Math.PI / 2), KWH, MT.paint); }
           // the sign on its post at the upstream gates, facing down the chamber: blue, white-rimmed, a white arrow pointing down and to
           //  the left (photographs)
           var sq = [WN[0] + wx / WLn * 1.5 + ex * -0.2, WN[1] + wz / WLn * 1.5 + ez * -0.2], sr = Math.atan2(-wz, wx), lz = [Math.sin(sr), Math.cos(sr)], SY = TD + 2.1;
@@ -722,6 +723,7 @@
         pb(1.36, 1.38, 7.7, 9.2, Y0 + 0.95, Y0 + 2.0, hex('#f8f8f6'), MT.paint);   // the coaches' whiteboard: today's session in blue and red
         pb(1.38, 1.385, 7.8, 9.1, Y0 + 1.7, Y0 + 1.74, hex('#2d5f9a'), MT.paint); pb(1.38, 1.385, 7.8, 8.6, Y0 + 1.55, Y0 + 1.58, hex('#c8202f'), MT.paint); pb(1.38, 1.385, 7.8, 8.9, Y0 + 1.42, Y0 + 1.45, hex('#2d5f9a'), MT.paint);
         pb(1.6, 2.85, 7.55, 7.57, Y0 + 1.1, Y0 + 1.95, hex('#7a5a3a'), MT.paint);   // the noticeboard: crews, the regatta calendar
+        if (BC.PROPSYS && BC.PROPSYS.has('clock')) { var clq = at(4.3, 7.545); BC.PROPSYS.put('clock', clq[0], Y0 + 1.95, clq[1], yaw('N'), 1); }   // (v424: the crew room's clock)
         [[1.7, 1.25], [2.1, 1.5], [2.45, 1.2], [1.85, 1.65], [2.55, 1.62]].forEach(function (n) { pb(n[0], n[0] + 0.24, 7.57, 7.575, Y0 + n[1], Y0 + n[1] + 0.3, hex('#f6f4ee'), MT.paint); });
         [5.42, 6.2].forEach(function (hb) { pb(hb - 0.34, hb + 0.34, 7.53, 7.56, Y0 + 1.1, Y0 + 2.05, hex('#3b2416'), MT.wood);   // the honour boards: crews and captains in gold
           for (var ln = 0; ln < 6; ln++) pb(hb - 0.26, hb + 0.26 - (ln % 2) * 0.08, 7.56, 7.565, Y0 + 1.85 - ln * 0.12, Y0 + 1.88 - ln * 0.12, hex('#dcb85e', 0.2), MT.paint); });
@@ -733,7 +735,7 @@
         if (BC.PROPSYS) { var cq2 = at(8.4, 10.9); BC.PROPSYS.put('clipboard', cq2[0], Y0 + 0.75, cq2[1], yaw('S'), 1); var mq2 = at(9.25, 10.85); BC.PROPSYS.put('megaphone', mq2[0], Y0 + 0.75, mq2[1], yaw('S'), 1); }
         [[3.8, 2.0], [L - 3.8, 2.0], [1.5, 1.6], [L - 1.5, 1.6], [3.4, 4.5], [L - 3.4, 4.5], [5.2, 4.2], [L - 5.2, 4.2], [3.0, 6.6], [6.0, 6.6], [8.9, 9.6], [10.4, 6.9]].forEach(function (lq) { pb(lq[0] - 0.3, lq[0] + 0.3, lq[1] - 0.3, lq[1] + 0.3, YC - 0.012, YC - 0.004, LITE, MT.paint); });
         // the entrance lobby: the fire extinguisher on its bracket under its sign, the defibrillator, the mat inside the door
-        var xq = at(1.5, 7.3); B.add(P.cyl(12, 1, 1, true), M4.trs(xq[0], Y0 + 0.75, xq[1], 0, 0.15, 0.55, 0.15), hex('#c8202f'), MT.gloss || MT.paint); pb(1.38, 1.62, 7.39, 7.41, Y0 + 1.15, Y0 + 1.35, hex('#c8202f'), MT.paint);
+        var xq = at(1.5, 7.3); if (BC.PROPSYS && BC.PROPSYS.has('extinguisher')) BC.PROPSYS.put('extinguisher', xq[0], Y0 + 0.42, xq[1], yaw('S'), 1); else B.add(P.cyl(12, 1, 1, true), M4.trs(xq[0], Y0 + 0.75, xq[1], 0, 0.15, 0.55, 0.15), hex('#c8202f'), MT.gloss || MT.paint);   // (v424: the extinguisher model) pb(1.38, 1.62, 7.39, 7.41, Y0 + 1.15, Y0 + 1.35, hex('#c8202f'), MT.paint);
         pb(2.2, 2.6, 7.37, 7.41, Y0 + 1.1, Y0 + 1.55, hex('#2e8b57'), MT.paint); pb(2.3, 2.5, 7.365, 7.37, Y0 + 1.3, Y0 + 1.45, hex('#f4f4f0'), MT.paint);
         pb(1.3, 2.3, 5.9, 6.85, Y0 + 0.012, Y0 + 0.02, hex('#2b2d30'), MT.carpet);
         // where people are: the rowers' seats, the coach, the tea point, the bench outside - and the doors (js/play.js)
@@ -798,7 +800,9 @@
         // along the walls: lifejackets on their pegs, red fuel cans, the workbench and its toolbox, shelving at the land end
         for (var lj = 0; lj < 8; lj++) box(F, a, -1.4 + lj * 0.42, -hl + 0.2, 0.32, 0.12, y + 1.25, y + 1.75, hex('#f06a1a'), MT.fabric || MT.paint);
         box(F, a, 0.07, -hl + 0.14, 3.6, 0.04, y + 1.78, y + 1.82, STL, MT.metal);
-        [[-4.6, -3.7], [-4.2, -3.7], [-3.8, -3.7]].forEach(function (fc) { box(F, a, fc[0], fc[1], 0.32, 0.2, y + 0.1, y + 0.5, hex('#c8202f'), MT.plastic, 7); });
+        var PSj = BC.PROPSYS && BC.PROPSYS.has && BC.PROPSYS.has('jerry');   // (v424: the fuel cans the real model, where it is here)
+        [[-4.6, -3.7], [-4.2, -3.7], [-3.8, -3.7]].forEach(function (fc) { if (PSj) { var jq = F(fc[0], fc[1]); BC.PROPSYS.put('jerry', jq[0], y + 0.1, jq[1], a + Math.PI, 1); cols.add(jq[0], jq[1], 0.1, 0.18, a, y, y + 0.55, 7); } else box(F, a, fc[0], fc[1], 0.32, 0.2, y + 0.1, y + 0.5, hex('#c8202f'), MT.plastic, 7); });
+        if (BC.PROPSYS && BC.PROPSYS.has('crate')) [[-4.5, -2.9, 0], [-4.5, -2.9, 0.27]].forEach(function (c4) { var q = F(c4[0], c4[1]); BC.PROPSYS.put(c4[2] ? 'crate3' : 'crate', q[0], y + 0.1 + c4[2], q[1], a, 1); });
         box(F, a, -hw + 0.5, 1.9, 0.7, 2.0, y + 0.85, y + 0.9, hex('#a77b52'), MT.wood, 7); [-0.75, 0.75].forEach(function (e) { box(F, a, -hw + 0.5, 1.9 + e * 0.95, 0.6, 0.06, y + 0.1, y + 0.85, STL, MT.metal); });
         if (BC.PROPSYS) { var tq = F(-hw + 0.5, 2.3); BC.PROPSYS.put('toolbox', tq[0], y + 0.9, tq[1], a + Math.PI / 2, 1); var sq = F(-hw + 0.45, -2.0); BC.PROPSYS.put('shelving', sq[0], y + 0.1, sq[1], a + Math.PI / 2, 1); cols.add(sq[0], sq[1], 0.3, 0.6, a, y, y + 1.9, 7); }
         // the slipway: a concrete apron out to the quay's edge, then the slip down into the river, between stone walls flaring out from the
@@ -877,6 +881,9 @@
       for (var p = 0; p < 10; p++) { var pq = Fy(10.95, -25 + p * 6); B.add(P.cyl(8, 1, 1, true), M4.trs(pq[0], LW + 0.3, pq[1], 0, 0.24, 3.0, 0.24), hex('#4d5257'), MT.metal); }
       for (var g = 0; g < 6; g++) box(Fy, A, 9.45, -3 + g * 1.0, 2.2, 1.02, LW - 0.2, y0 - g * (y0 - LW - 0.3) / 6, hex('#8a6a4a'), MT.wood, 3);   // the gangway down onto it
       box(Fy, A, 10.1, 33.75, 4.0, 4.5, LW - 0.3, LW + 0.3, hex('#2f6f9f'), MT.paint, 3);   // the blue landing stage
+      // (v424) lifebuoys on their posts at the quay's edge, old tyres hung along the pontoon's outer side as fenders (Poly Haven, CC0)
+      if (BC.PROPSYS && BC.PROPSYS.has('lifebuoy')) [-20, 2, 24].forEach(function (z) { box(Fy, A, 7.7, z, 0.1, 0.1, y0, y0 + 1.45, hex('#3a3f44'), MT.metal, 1); var q = Fy(7.8, z); BC.PROPSYS.put('lifebuoy', q[0], y0 + 0.6, q[1], A, 1); });
+      if (BC.PROPSYS && BC.PROPSYS.has('tyre')) for (var ty = 0; ty < 9; ty++) { var tq = Fy(10.9, -22 + ty * 6); BC.PROPSYS.put('tyre', tq[0], LW - 0.25, tq[1], A, 1); }
       // boats on their racks on the hard standing between the clubhouse and the shed: long, slim shells, two tiers
       for (var r = 0; r < 6; r++) { var by = y0 + 0.8 + Math.floor(r / 3) * 0.55; box(Fy, A, 3.0 + (r % 3) * 1.4, 0, 0.45, 12.5, by, by + 0.28, [hex('#f0efe9'), hex('#e3c542'), hex('#2d5f9a')][r % 3], MT.paint); }
       [-6, 6].forEach(function (o) { box(Fy, A, 4.4, o, 4.6, 0.08, y0 + 0.75, y0 + 0.8, hex('#5a5f66'), MT.metal); box(Fy, A, 4.4, o, 0.08, 0.08, y0, y0 + 1.6, hex('#5a5f66'), MT.metal, 1); });
@@ -979,7 +986,8 @@
           function solidAt(X, Yp, wX, wY, h, kind) { var q = at(X, Yp); cols.add(q[0], q[1], wY / 2, wX / 2, a, Y0, Y0 + h, kind || 7); }
           function lamp(X0, X1, Ya, Yb) { pb(X0, X1, Ya, Yb, YC - 0.012, YC - 0.004, LITE, MT.paint); }
           function cyl(X, Yp, h0, h1, r, col, mat, seg) { var q = at(X, Yp); B.add(P.cyl(seg || 12, 1, 1, true), M4.trs(q[0], (h0 + h1) / 2, q[1], 0, r * 2, h1 - h0, r * 2), col, mat); }
-          function chair(X, Yp, dir, col) {   // a plain stacking chair, its back away from the way it faces
+          function chair(X, Yp, dir, col) {   // a plain stacking chair, its back away from the way it faces (v424: the white plastic one, where its model is here)
+            if (HAS('monobloc')) { var mq = at(X, Yp); PS.put('monobloc', mq[0], Y0, mq[1], yaw(dir), 1); solidAt(X, Yp, 0.5, 0.5, 0.45); return; }
             var o = dir === '+Y' ? [0, -0.2] : dir === '-Y' ? [0, 0.2] : dir === '+X' ? [-0.2, 0] : [0.2, 0];
             pb(X - 0.22, X + 0.22, Yp - 0.22, Yp + 0.22, Y0 + 0.44, Y0 + 0.48, col, MT.plastic, 7);
             pb(X + o[0] - (o[0] ? 0.02 : 0.22), X + o[0] + (o[0] ? 0.02 : 0.22), Yp + o[1] - (o[1] ? 0.02 : 0.22), Yp + o[1] + (o[1] ? 0.02 : 0.22), Y0 + 0.48, Y0 + 0.9, col, MT.plastic);
@@ -1040,7 +1048,8 @@
 
           // ---- outside: lights, canopies over the doors to the pitch, the boot-wash troughs, boot scrapers, outside taps and hose reels,
           //  the paved terrace in front of the clubroom, picnic tables by the gable, the defibrillator in the porch ----
-          function bulk(X, Yp, h) { var q = at(X, Yp); B.add(P.cyl(16, 1, 1, true), M4.trs(q[0], y + h, q[1], a + Math.PI / 2, 0.24, 0.07, 0.24, 0, Math.PI / 2), hex('#1a1b1d'), MT.metal); }
+          var PS = BC.PROPSYS, HAS = function (k) { return !!(PS && PS.has && PS.has(k)); };   // (v424: the real models where they are here - js/props.js)
+          function bulk(X, Yp, h) { if (HAS('walllamp')) { var wq = at(X, -0.05); PS.put('walllamp', wq[0], y + h - 0.15, wq[1], yaw('-Y'), 1); return; } var q = at(X, Yp); B.add(P.cyl(16, 1, 1, true), M4.trs(q[0], y + h, q[1], a + Math.PI / 2, 0.24, 0.07, 0.24, 0, Math.PI / 2), hex('#1a1b1d'), MT.metal); }
           function canopy(Xd, w) { pb(Xd - w / 2, Xd + w / 2, -1.15, 0.0, y + 2.3, y + 2.38, NAV, MT.metal, 4);
             [-1, 1].forEach(function (e) { var p0 = at(Xd + e * (w / 2 - 0.1), 0.0), p1 = at(Xd + e * (w / 2 - 0.1), -0.9); beam([p0[0], y + 1.75, p0[1]], [p1[0], y + 2.3, p1[1]], 0.04, NAVD, MT.metal); }); bulk(Xd, -0.04, 2.2); }
           function scraper(X, Yp) {   // a boot scraper: a steel tray, brushes on both sides and under, and a scraping blade
@@ -1050,6 +1059,7 @@
           function tap(X, h) {   // an outside tap on its backplate, a hose reel on the wall beside it
             pb(X - 0.07, X + 0.07, -0.02, 0.0, y + h - 0.08, y + h + 0.08, TR, MT.steel); pb(X - 0.015, X + 0.015, -0.1, -0.02, y + h - 0.01, y + h + 0.02, hex('#b48a3c'), MT.metal);
             pb(X - 0.02, X + 0.02, -0.11, -0.08, y + h - 0.06, y + h, hex('#b48a3c'), MT.metal); pb(X - 0.04, X + 0.04, -0.06, -0.02, y + h + 0.04, y + h + 0.07, RED, MT.plastic);
+            if (HAS('hosereel')) { var hr = at(X + 0.55, -0.115); PS.put('hosereel', hr[0], y + h - 0.2, hr[1], yaw('-Y'), 1); return; }
             var rq = at(X + 0.55, -0.12); B.add(P.cyl(16, 1, 1, true), M4.trs(rq[0], y + h + 0.1, rq[1], a, 0.5, 0.18, 0.5, Math.PI / 2), hex('#2f7d3c'), MT.plastic);
             B.add(P.cyl(16, 1, 1, true), M4.trs(rq[0], y + h + 0.1, rq[1], a, 0.3, 0.19, 0.3, Math.PI / 2), hex('#2a2c30'), MT.plastic); }
           bulk(2.0, -0.04, 2.05); bulk(6.8, -0.04, 2.05); canopy(4.4, 2.6); canopy(9.8, 1.8); scraper(2.9, -0.7); scraper(10.75, -0.7); tap(11.2, 0.75);
@@ -1066,7 +1076,10 @@
             scraper(sx(m, 4.55), -0.75); tap(sx(m, m ? 5.55 : 5.0), 0.75); });
           pb(0.0, 8.0, -1.9, -0.02, GB, GB + 0.05, hex('#b3ad9f'), MT.paving);   // (the terrace: paving slabs along the clubroom's front)
           for (var ps = 0; ps < 8; ps++) pb(ps * 1.0 + 0.49, ps * 1.0 + 0.51, -1.9, -0.02, GB + 0.05, GB + 0.052, hex('#8f897c'), MT.concrete);
-          if (BC.PROPSYS) { [[-2.4, 1.2], [-2.4, 3.0]].forEach(function (pt) { var q = at(pt[0], pt[1]); BC.PROPSYS.put('picnic', q[0], ground(q[0], q[1]), q[1], a, 1); }); var bnq = at(0.6, 7.0); BC.PROPSYS.put('bin', bnq[0], Y0, bnq[1], a, 1); }
+          if (HAS('chalkboard')) { var abq = at(-0.9, 8.6); PS.put('chalkboard', abq[0], ground(abq[0], abq[1]), abq[1], yaw('-X'), 1); solidAt(-0.9, 8.6, 0.6, 0.6, 1.0); }   // (v424: the A-board out by the porch)
+          if (HAS('picnic2')) { var pq2 = at(-2.3, 2.2); PS.put('picnic2', pq2[0], ground(pq2[0], pq2[1]), pq2[1], a, 1); solidAt(-2.3, 2.2, 1.6, 2.6, 0.75); }
+          else if (BC.PROPSYS) [[-2.4, 1.2], [-2.4, 3.0]].forEach(function (pt) { var q = at(pt[0], pt[1]); BC.PROPSYS.put('picnic', q[0], ground(q[0], q[1]), q[1], a, 1); });
+          if (BC.PROPSYS) { var bnq = at(0.6, 7.0); BC.PROPSYS.put('bin', bnq[0], Y0, bnq[1], a, 1); }
           pb(1.0, 1.45, 6.49, 6.58, Y0 + 1.0, Y0 + 1.55, hex('#2e8b57'), MT.paint); pb(1.1, 1.35, 6.58, 6.59, Y0 + 1.25, Y0 + 1.42, hex('#f4f4f0'), MT.paint);   // (the public defibrillator's cabinet)
           pb(-0.1, -0.02, 5.6, 5.95, y + 2.1, y + 2.45, hex('#f2f2ef'), MT.plastic); pb(-0.12, -0.1, 5.7, 5.85, y + 2.2, y + 2.35, hex('#c8202f', 0.6), MT.plastic);   // (the alarm on the gable)
 
@@ -1162,7 +1175,8 @@
           //  a dishwasher, the urn, the cups and the plates for the match teas, shelves ----
           putM(MD.fridge(), 5.675, 6.9, Y0, yaw('+X')); solidAt(5.675, 6.9, 0.8, 0.7, 1.95);
           pb(5.275, 5.925, 7.25, 7.75, Y0, Y0 + 0.9, STEEL, MT.steel, 7);
-          putM(MD.range(), 5.675, 8.2, Y0, yaw('+X')); solidAt(5.675, 8.2, 0.8, 0.9, 0.95);
+          if (HAS('stove')) { var stq = at(5.605, 8.2); PS.put('stove', stq[0], Y0, stq[1], yaw('+X'), 1); pb(5.275, 5.925, 7.75, 7.94, Y0, Y0 + 0.9, STEEL, MT.steel, 7); pb(5.275, 5.925, 8.46, 8.65, Y0, Y0 + 0.9, STEEL, MT.steel, 7); } else putM(MD.range(), 5.675, 8.2, Y0, yaw('+X'));
+          solidAt(5.675, 8.2, 0.8, 0.9, 0.95);
           pb(5.275, 5.95, 7.7, 8.7, Y0 + 1.85, Y0 + 2.25, STEEL, MT.steel); pb(5.3, 5.93, 7.75, 8.65, Y0 + 1.83, Y0 + 1.85, hex('#5b6066'), MT.steel);   // (the extractor hood)
           pb(5.275, 5.925, 8.65, 10.34, Y0, Y0 + 0.9, STEEL, MT.steel, 7); putM(MD.kitchenSink(), 5.6, 9.6, Y0 + 0.9, yaw('+X'));
           pb(5.4, 5.85, 9.95, 10.3, Y0 + 0.9, Y0 + 1.17, hex('#d9dbdc'), MT.plastic);   // (the microwave)
@@ -1203,7 +1217,7 @@
             B.add(P.cyl(12, 0.6, 1, true), M4.trs(q[0], Y0 + t[1] + 0.08 + t[2] / 2, q[1], 0, 0.12, t[2], 0.12), hex('#d9b24a'), MT.gloss || MT.metal); });
           pb(2.26, 2.28, 6.6, 8.3, Y0 + 1.0, Y0 + 2.0, hex('#3b2416'), MT.wood);
           for (var hl2 = 0; hl2 < 7; hl2++) pb(2.28, 2.285, 6.75, 8.15 - (hl2 % 2) * 0.2, Y0 + 1.8 - hl2 * 0.11, Y0 + 1.83 - hl2 * 0.11, hex('#dcb85e', 0.2), MT.paint);
-          var xq = at(3.9, 11.55); B.add(P.cyl(12, 1, 1, true), M4.trs(xq[0], Y0 + 0.75, xq[1], 0, 0.15, 0.55, 0.15), hex('#c8202f'), MT.gloss || MT.paint);
+          var xq = at(3.9, 11.58); if (HAS('extinguisher')) PS.put('extinguisher', xq[0], Y0 + 0.42, xq[1], yaw('-Y'), 1); else B.add(P.cyl(12, 1, 1, true), M4.trs(xq[0], Y0 + 0.75, xq[1], 0, 0.15, 0.55, 0.15), hex('#c8202f'), MT.gloss || MT.paint);
           pb(4.3, 4.7, 11.66, 11.7, Y0 + 1.1, Y0 + 1.55, hex('#2e8b57'), MT.paint); pb(4.4, 4.6, 11.655, 11.66, Y0 + 1.3, Y0 + 1.45, hex('#f4f4f0'), MT.paint);
           pb(2.29, 3.3, 9.3, 10.5, Y0 + 0.012, Y0 + 0.02, hex('#2b2d30'), MT.carpet);
           lamp(3.5, 4.1, 9.0, 9.6); lamp(3.5, 4.1, 10.8, 11.4);
@@ -1260,6 +1274,48 @@
           [[LX0 + 1.9, 3.3], [LX0 + 4.1, 5.7]].forEach(function (l) { pb(l[0] - 0.3, l[0] + 0.3, l[1] - 0.3, l[1] + 0.3, LWP - 0.062, LWP - 0.054, LITE, MT.paint); });
           pb(LX0, LX1 - 0.3, LY0 + 0.3, LY1 - 0.3, LWP - 0.05, LWP - 0.01, hex('#d9d7d0'), MT.ceilPlain, 4);   // (its ceiling under the roof)
 
+          // ---- (v424) real models (Poly Haven, CC0): the dartboard and its oche in the clubroom; a clock in each room; the team photos
+          //  down the corridor; the kitchen's jug, flask, chopping board and tea set; in the lock-up, the crates, the sack truck, the
+          //  ladder, the brush and pan, fluorescent battens; outside, the gas bottles, bin bags, the security cameras, the air
+          //  conditioning on the lane side, an electricity cabinet, the water main's cover ----
+          if (PS) {
+            function wallP(k, X, Yp, h, dir) { if (!HAS(k)) return; var q = at(X, Yp); PS.put(k, q[0], h, q[1], yaw(dir), 1); }
+            wallP('dartboard', 4.6, 6.279, Y0 + 1.5, '-Y'); pb(4.25, 4.95, 3.95, 3.99, Y0 + 0.012, Y0 + 0.018, hex('#e8e4d8'), MT.paint);   // (the oche, 2.37 m out)
+            pb(4.2, 5.0, 6.3, 6.34, Y0 + 1.28, Y0 + 2.17, hex('#1d1f22'), MT.paint);   // (the board's dark surround, centred on the bull at 1.73 m)
+            wallP('clock', 7.9, 3.25, Y0 + 2.04, '-X');                                         // the clubroom's clock, over the television
+            // (a framed shirt: a dark box frame, a white mount and the shirt pinned out on it, sleeves and collar - the home navy with red
+            //  hoops, or the visitors' green and white; d: -1 on a wall facing -Y whose face is at Yf, +1 facing +Y)
+            function fShirt(X, Yf, d, hc, away) { var SHc = hex(away ? '#1d6b3a' : '#16213d'), HPc = hex(away ? '#f2f2ee' : '#c8202f'), FABc = MT.fabric || MT.paint;
+              function dy(a, b) { return d < 0 ? [Yf - b, Yf - a] : [Yf + a, Yf + b]; }
+              var q = dy(0, 0.035); pb(X - 0.31, X + 0.31, q[0], q[1], hc - 0.39, hc + 0.39, hex('#24201c'), MT.wood);
+              q = dy(0.035, 0.04); pb(X - 0.27, X + 0.27, q[0], q[1], hc - 0.35, hc + 0.35, hex('#f1eee6'), MT.paint);
+              q = dy(0.04, 0.052); pb(X - 0.125, X + 0.125, q[0], q[1], hc - 0.21, hc + 0.13, SHc, FABc); pb(X - 0.225, X - 0.125, q[0], q[1], hc + 0.0, hc + 0.13, SHc, FABc); pb(X + 0.125, X + 0.225, q[0], q[1], hc + 0.0, hc + 0.13, SHc, FABc);
+              q = dy(0.052, 0.055); [-0.12, 0.0].forEach(function (h) { pb(X - 0.126, X + 0.126, q[0], q[1], hc + h - 0.035, hc + h + 0.035, HPc, FABc); });
+              pb(X - 0.05, X + 0.05, q[0], q[1], hc + 0.1, hc + 0.135, hex('#f2f2ee'), FABc); }   // (the collar)
+            [0, 1].forEach(function (m) { wallP('clock', sx(m, 4.2), 6.115, Y0 + 2.2, '-Y'); fShirt(sx(m, 5.55), 6.14, -1, Y0 + 1.6, m === 1); });   // the changing rooms': over the door, and a framed shirt
+            wallP('clock', 21.675, 8.0, Y0 + 2.0, '-X'); wallP('clock', 6.6, 10.315, Y0 + 1.95, '-Y'); wallP('clock', 9.7, 10.315, Y0 + 1.95, '-Y');   // the staff room's, the kitchen's, the office's
+            [6.4, 18.0, 27.2].forEach(function (X) { fShirt(X, 10.46, 1, Y0 + 1.6, false); }); [9.3, 22.4].forEach(function (X) { wallP('frame', X, 10.475, Y0 + 1.35, '+Y'); });   // the corridor's: framed shirts and pictures
+            if (HAS('jug')) { var jq = at(5.6, 7.5); PS.put('jug', jq[0], Y0 + 0.9, jq[1], yaw('+X'), 1); }
+            if (HAS('thermos')) { var tq2 = at(5.55, 9.0); PS.put('thermos', tq2[0], Y0 + 0.9, tq2[1], yaw('+X'), 1); }
+            if (HAS('board')) { var bq2 = at(5.6, 10.0); PS.put('board', bq2[0], Y0 + 0.9, bq2[1], yaw('+X'), 1); }
+            if (HAS('teaset')) { var tsq = at(7.2, 6.95); PS.put('teaset', tsq[0], Y0 + 0.9, tsq[1], yaw('+Y'), 1); }
+            // the lock-up
+            if (HAS('crate')) [[IX0 + 0.4, IY1 - 1.6, 0], [IX0 + 0.4, IY1 - 1.6, 0.27], [IX0 + 0.9, IY1 - 1.6, 0], [IX0 + 0.4, IY1 - 2.1, 0]].forEach(function (c4) { var q = at(c4[0], c4[1]); PS.put(c4[2] ? 'crate3' : 'crate', q[0], Y0 + c4[2], q[1], yaw('+Y'), 1); });
+            solidAt(IX0 + 0.65, IY1 - 1.85, 0.8, 0.9, 0.55);
+            if (HAS('handtruck')) { var hq3 = at(IX0 + 4.9, IY1 - 0.3); PS.put('handtruck', hq3[0], Y0, hq3[1], yaw('-Y'), 1); solidAt(IX0 + 4.9, IY1 - 0.3, 0.6, 0.5, 1.2); }
+            if (HAS('ladder')) { var lq3 = at(IX0 + 0.12, IY0 + 3.2); PS.put('ladder', lq3[0], Y0, lq3[1], yaw('+X'), 1); }
+            if (HAS('broom')) { var brq = at(IX0 + 0.1, IY0 + 4.2); PS.put('broom', brq[0], Y0, brq[1], yaw('+X'), 1); }
+            if (HAS('dustpan')) { var dpq = at(IX0 + 0.25, IY0 + 4.6); PS.put('dustpan', dpq[0], Y0, dpq[1], yaw('+X'), 1); }
+            if (HAS('fluoro')) [LX0 + 1.9, LX0 + 4.1].forEach(function (X) { var q = at(X, 4.5); PS.put('fluoro', q[0], LWP - 0.1, q[1], yaw('+Y'), 1); });
+            // outside
+            if (HAS('lpg')) [LX0 + 2.6, LX0 + 3.05].forEach(function (X) { var q = at(X, LY1 + 0.35); PS.put('lpg', q[0], ground(q[0], q[1]), q[1], yaw('+Y'), 1); });
+            pb(LX0 + 2.3, LX0 + 3.35, LY1 + 0.05, LY1 + 0.65, GB, GB + 0.05, hex('#9d988d'), MT.concrete); solidAt(LX0 + 2.82, LY1 + 0.35, 1.0, 0.55, 0.65);   // (the gas bottles, on their plinth)
+            if (HAS('trashbag')) [[LX0 + 5.4, LY1 + 0.6], [LX0 + 5.75, LY1 + 0.9]].forEach(function (t4) { var q = at(t4[0], t4[1]); PS.put('trashbag', q[0], ground(q[0], q[1]), q[1], a + t4[0], 1); });
+            if (HAS('cctv')) [[0.35, -0.2, '-Y'], [L - 0.35, -0.2, '-Y'], [LX1 + 0.2, 7.8, '+X']].forEach(function (c5) { var q = at(c5[0], c5[1]); PS.put('cctv', q[0], y + 2.25, q[1], yaw(c5[2]), 1); });
+            if (HAS('aircon')) { var acq = at(9.5, D + 0.16); PS.put('aircon', acq[0], y + 0.35, acq[1], yaw('+Y'), 1); pb(8.7, 10.3, D, D + 0.3, y + 0.3, y + 0.35, hex('#5a5f66'), MT.steel); solidAt(9.5, D + 0.16, 1.6, 0.34, 1.15); }
+            if (HAS('utilbox')) { var ubq = at(13.4, D + 0.19); PS.put('utilbox', ubq[0], ground(ubq[0], ubq[1]), ubq[1], yaw('+Y'), 1); solidAt(13.4, D + 0.19, 0.5, 0.4, 1.0); }
+            if (HAS('manhole')) [[-6.0, 10.5], [16.0, -2.6]].forEach(function (mh) { var q = at(mh[0], mh[1]); PS.put('manhole', q[0], ground(q[0], q[1]) - 0.055, q[1], a, 1); });
+          }
           // the doors, for js/play.js: the outside doors (shut till the Rugby Pitches are cleared), the lock-up's roller door (down
           //  till then too), and the doors inside - the kitchen's, the office's, the staff room's and the lock-up's side door locked
           BC.PAVILION = { y: Y0, x: CH.x, z: CH.z, a: a,
