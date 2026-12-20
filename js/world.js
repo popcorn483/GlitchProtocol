@@ -792,7 +792,9 @@
           // (over an open undercroft the upper storey's outside walls stop at its floor: the Level 00 sheet leaves the ground under
           //  the Computer Graphics room open - the covered way north of the link, where its doors 0004-0006 come out)
           var wc = W((w[0] + w[2]) / 2, (w[1] + w[3]) / 2), uc = [wc[0] * Math.cos(-0.3141592653589793) - wc[1] * Math.sin(-0.3141592653589793), wc[0] * Math.sin(-0.3141592653589793) + wc[1] * Math.cos(-0.3141592653589793)];
-          if (y > 2 && uc[0] > -33.3 && uc[0] < -18.8 && uc[1] > -130.0 && uc[1] < -121.2) return true;   // (its north side too: the sheet draws only the slab edge over it, on columns - open to the north)
+          if (y > 2 && uc[0] > -33.3 && uc[0] < -18.8 && uc[1] > -130.0 && uc[1] < -121.2) return true;
+          // (v433: and the first floor's edge over the west entrance's porch - the Level 00 sheet has the porch open to its door)
+          if (y > 2 && part.id === 'nb0' && wc[0] > 7.2 && wc[0] < 11.9 && wc[1] > -63.0 && wc[1] < -62.1) return true;   // (its north side too: the sheet draws only the slab edge over it, on columns - open to the north)
           // (and Level 00 over the lower courtyard: the undercroft walkway, the overhang along the wing's B1 rooms, the deck)
           if (Math.abs(y) < 0.5 && polyDist(wc[0], wc[1], CY_LOW) < 0.35) return true;   // (on its edge too: the Chemistry Classroom's south wall over the foot of the steps)
           for (var s = 0; s <= 4; s++) { var u = s / 4, c = W(al ? w[0] + (w[2] - w[0]) * u : (w[0] + w[2]) / 2, al ? (w[1] + w[3]) / 2 : w[1] + (w[3] - w[1]) * u);

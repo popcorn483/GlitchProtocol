@@ -1,8 +1,10 @@
 {
- "version": "v432",
+ "version": "v433",
  "date": "2026-12-20",
  "notes": [
-  "The brick wall with windows that stood out on the grass by the Technology rooms is gone: the court under the first-floor overhang is now open to the grounds, as it is at school",
-  "The corner pier of the Technology block at the court is solid to the face line"
+  "Checked every wall standing with the outside on both sides against the architects' Level B1, 00 and 01 plans",
+  "Removed the brick and windows built across the recess at the east stair on both floors: the stair's outside door opens to the grounds again",
+  "The first floor's wall over the west entrance porch no longer runs down into the porch",
+  "A pane by Steele Hall that ran down to the ground now stays on its own floor"
  ]
 }
