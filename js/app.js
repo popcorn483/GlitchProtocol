@@ -557,7 +557,10 @@
     devSave();
     return t; }
   function devSave() { try { localStorage.setItem('bc.dev', JSON.stringify({ key: BC.device.key, tier: BC.device.tier, max: BC.device.max, checked: !!BC.device.checked })); } catch (e) { } }
+  var AOQ = /[?&]ao=([01])\b/.exec(location.search);   // (v426: ?ao=0 or ?ao=1 to test)
+  function aoSet(on, n) { R.ssao = AOQ ? AOQ[1] === '1' : on; R.ssaoN = n || 8; }
   function tierApply(t) { var P = TIERP[t] || TIERP.medium, mt = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048;
+    aoSet(t === 'high' || t === 'ultra', t === 'ultra' ? 12 : 8);   // (v426: the ambient occlusion on the High and Ultra detail)
     R.dprMax = P[3]; PIX0 = Math.min(P[0], devPix(P[3])); R.maxPix = PIX0; R.pcf = P[2]; R.setShadowSize(Math.min(P[1], mt)); slowN = fastN = 0; downs = 0;
     if (!farChosen() && AUTOFAR !== P[4]) { AUTOFAR = P[4]; applyFar(); } }
   BC.deviceTier = function () { return BC.device.tier; };
@@ -575,7 +578,7 @@
     var QP = { low: [0.6e6, 1024, 0, 1.5], medium: [1.2e6, 2048, 1, 2], high: [2.4e6, 2048, 1, 2], ultra: [6.0e6, 4096, 1, 3] }, mt = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048;
     if (!QP[q]) q = 'auto'; BC.perf.quality = q; slowN = fastN = 0; downs = 0;
     if (q === 'auto') { tierApply(BC.device.tier); }
-    else { if (AUTOFAR && !farChosen()) { AUTOFAR = null; applyFar(); } var P = QP[q]; R.dprMax = P[3]; PIX0 = Math.min(P[0], devPix(P[3])); R.maxPix = PIX0; R.pcf = P[2]; R.setShadowSize(Math.min(P[1], mt)); }
+    else { if (AUTOFAR && !farChosen()) { AUTOFAR = null; applyFar(); } aoSet(q === 'high' || q === 'ultra', q === 'ultra' ? 12 : 8); var P = QP[q]; R.dprMax = P[3]; PIX0 = Math.min(P[0], devPix(P[3])); R.maxPix = PIX0; R.pcf = P[2]; R.setShadowSize(Math.min(P[1], mt)); }
     R._sz = null; };
   function start() {
     R.scale = Math.min(1, 2 / Math.min(devicePixelRatio || 1, 2)); R.setShadowSize(Math.min(2048, R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048));

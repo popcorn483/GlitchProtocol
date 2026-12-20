@@ -77,6 +77,9 @@ decor-and-art wall_clock
 decor-and-art hanging_picture_frame_02
 decor-and-art fancy_picture_frame_01
 furniture modern_coffee_table_01
+furniture modular_street_seating
+furniture modern_arm_chair_01
+lighting desk_lamp_arm_01
 nature-5 potted_plant_01
 nature-5 rock_moss_set_01
 nature-5 rock_07

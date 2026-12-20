@@ -423,6 +423,10 @@
     //  2.4 m by 1.8 m - the same grid the ceiling draws them in), each a soft downlight: the light falls off with distance, lands square
     //  on what faces it and leaves what faces away (a wall's other side) unlit
     'float gCr = 1.0; float gSr = 0.0; vec2 rotQ(vec2 v){ return vec2(v.x*gCr - v.y*gSr, v.x*gSr + v.y*gCr); }',
+    // (v426) after dark, which rooms' lights are on: the odd one the cleaners are in (a 9 m cell, by its hash) - and, as the school's
+    //  movement sensors do, every room on your floor round you (the cells whose middles are within 16 m, dimming off by 24 m)
+    'float rmOn(vec2 q, float py){ vec2 c = floor(q / 9.0); float st = floor(py / 4.15); float on = step(0.72, h21(c + st * 7.3));',
+    '  float nr = step(abs(floor((uCam.y + 0.1) / 4.15) - st), 0.5) * (1.0 - smoothstep(16.0, 24.0, length((c + 0.5) * 9.0 - rotQ(uCam.xz)))); return max(on, nr); }',
     'float ledAt(vec3 p, vec3 n, float yc){ float s = 0.0; vec2 c0 = floor((p.xz - vec2(0.3, 0.6)) / vec2(2.4, 1.8) + 0.5);',
     '  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec2 c = (c0 + vec2(float(i), float(j))) * vec2(2.4, 1.8) + vec2(0.3, 0.6);',
     '    vec3 L = vec3(c.x - p.x, yc - p.y, c.y - p.z); float d2 = dot(L, L) + 0.0001; vec3 Ln = L * inversesqrt(d2);',
@@ -670,7 +674,7 @@
     '    base *= (0.94 + 0.05*n2(p.xz*14.0)*(1.0-lodF)) * mix(0.86, 1.0, bar);',
     '    vec2 pm = mod(tid, vec2(4.0, 3.0)); float led = (pm.x < 0.5 && pm.y < 1.5) ? 1.0 : 0.0;',
     '    led *= smoothstep(0.03, 0.07, f.x) * smoothstep(0.97, 0.93, f.x) * smoothstep(0.03, 0.07, f.y) * smoothstep(0.97, 0.93, f.y);',
-    '    float rOn = mix(1.0, max(step(0.72, h21(floor(qPr / 9.0) + floor(p.y / 4.15) * 7.3)), 0.03), uNight);',   // (v362: after dark only the odd room still lit - the cleaners - the rest dark)
+    '    float rOn = mix(1.0, max(rmOn(qPr, p.y - 0.5), 0.03), uNight);',   // (v362: after dark only the odd room still lit - the cleaners - the rest dark; v426: and the rooms round you, as sensors light them)
     '    emis += led * vec3(0.95, 0.97, 1.0) * 0.85 * rOn; spec = 0.02; shin = 6.0;',
     '  } else if (m == 21.0) {', // carpet tiles: fibre texture, tile-to-tile pile direction, no shine
     '    vec2 t = uv / 0.8; vec2 tid = floor(t); float dir = mod(tid.x + tid.y, 2.0);',
@@ -847,7 +851,7 @@
     '      if (inA < 0.5 && n.y > 0.6 && (m == 1.0 || m == 2.0 || m == 3.0 || m == 7.0 || m == 24.0)) cAO *= 1.0 - 0.36 * smoothstep(0.02, 0.5, texture2D(uMk2, mq).a); }',
     '    cAO = mix(1.0, cAO, uReal); inA *= uReal; inR *= uReal;',
     '    vec3 inAmb = vec3(0.2, 0.198, 0.19) * (0.6 + 0.4 * (n.y * 0.5 + 0.5)) * (1.0 + 0.6 * smoothstep(-0.5, -0.95, n.y)) * ao;',
-    '    inAmb *= mix(1.0, max(step(0.72, h21(floor(qPr / 9.0) + floor((p.y + 0.25) / 4.15) * 7.3)), 0.12), uNight);',   // (v362: after dark, rooms whose lights are off are dark too)   // (v342: a ceiling takes the light thrown back off the floor, desks and walls - pale, not dark grey)
+    '    inAmb *= mix(1.0, max(rmOn(qPr, p.y + (n.y < -0.6 ? -0.5 : 0.25)), 0.12), uNight);',   // (v362: after dark, rooms whose lights are off are dark too)   // (v342: a ceiling takes the light thrown back off the floor, desks and walls - pale, not dark grey)
     '    amb = mix(amb, inAmb, inA * (m == 10.0 ? 0.0 : 1.0)) * cAO;',
     '    if (inA > 0.01 && m != 10.0) { vec2 wq = (p.xz + n.xz * 0.2 - uMkR3.xy) * uMkR3.zw; float wdl = texture2D(uMk3, wq).a;',
     '      vec2 gw = vec2(texture2D(uMk3, wq + vec2(uMkR3.z, 0.0)).a - texture2D(uMk3, wq - vec2(uMkR3.z, 0.0)).a, texture2D(uMk3, wq + vec2(0.0, uMkR3.w)).a - texture2D(uMk3, wq - vec2(0.0, uMkR3.w)).a);',
@@ -883,7 +887,7 @@
     '  amb *= 1.0 + 0.35*ct;',   // (cartoon: soft-edged light and shade bands)
     '  vec3 col = base*(amb*(1.0 + 0.55*uToon) + uSunCol*lit) + uSunCol*sp*(1.0 - 0.45*uToon);',
     '  col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(0.78, 0.88, 1.18), uNight * 0.7 * uReal * (1.0 - inA));',   // (v368) night outdoors: moonlight and starlight leave the eye little colour - greys and blues; the rooms' own lights, lamps and windows keep theirs (added below)
-    '  if (inR > 0.0 && m != 10.0) col += base * vec3(1.0, 0.975, 0.93) * ledL * 1.85 * inR * cAO * ao * mix(1.0, max(step(0.72, h21(floor(qPr / 9.0) + floor((p.y + 0.25) / 4.15) * 7.3)), 0.03), uNight);',
+    '  if (inR > 0.0 && m != 10.0) col += base * vec3(1.0, 0.975, 0.93) * ledL * 1.85 * inR * cAO * ao * mix(1.0, max(rmOn(qPr, p.y + (n.y < -0.6 ? -0.5 : 0.25)), 0.03), uNight);',
     '  if (inA > inR && m != 10.0) col += base * vec3(1.0, 0.965, 0.9) * (inA - inR) * (0.26 + 0.3 * max(n.y, 0.0)) * cAO * ao;',   // (Portora House and the rooms off the LED grid: their own lights, an even overhead light)
     '  col += tl * base * uSunCol * (pow(max(dot(-v, uSun), 0.0), 3.0) * 0.7 + 0.12) * (0.35 + 0.65*sh);',
     '  if (refl > 0.0) { vec3 r = reflect(-v, inF > 0.5 ? vec3(0.0, 1.0, 0.0) : n);',
@@ -1133,7 +1137,46 @@
     ' c += (texture2D(uT, vU + uDir*1.384).rgb + texture2D(uT, vU - uDir*1.384).rgb)*0.316;',
     ' c += (texture2D(uT, vU + uDir*3.230).rgb + texture2D(uT, vU - uDir*3.230).rgb)*0.070;',
     ' gl_FragColor = vec4(c, 1.0); }'].join('\n');
-  var FSC = HP + ['varying vec2 vU; uniform sampler2D uT; uniform sampler2D uB; uniform vec2 uPx; uniform float uBloom; uniform float uVig; uniform float uSat; uniform float uTime; uniform float uInk; uniform float uCine; uniform float uReal;',
+  // (v426) screen-space ambient occlusion, as games have it: from the scene's depth, at half size - how much of the hemisphere over
+  //  each point the things round it hide (12 points at most, in a hemisphere 0.7 m across, turned at random pixel to pixel), then a
+  //  blur that keeps to one surface (it stops where the depth jumps); the composite darkens the picture by it. The corners of rooms,
+  //  under desks and cars, round a chair's legs, where a wall meets the ground: the soft shade that sets things down where they stand
+  var AOFN = ['float lz(vec2 uv){ float z = texture2D(uD, uv).r * 2.0 - 1.0; return 2.0 * uPr.z * uPr.w / (uPr.w + uPr.z - z * (uPr.w - uPr.z)); }',
+    'vec3 vp(vec2 uv, float z){ vec2 nd = uv * 2.0 - 1.0; return vec3(nd.x * z / uPr.x, nd.y * z / uPr.y, -z); }'].join('\n');
+  var FSAO = HP + ['varying vec2 vU; uniform sampler2D uD; uniform vec2 uPx; uniform vec4 uPr; uniform vec3 uK[12]; uniform float uN; uniform float uRad; uniform float uStr;', AOFN,
+    'void main(){',
+    '  if (texture2D(uD, vU).r >= 0.99999) { gl_FragColor = vec4(1.0); return; }',
+    '  float z = lz(vU); vec3 p = vp(vU, z);',
+    '  vec2 dx = vec2(uPx.x, 0.0), dy = vec2(0.0, uPx.y);',
+    '  vec3 pr = vp(vU + dx, lz(vU + dx)), pl = vp(vU - dx, lz(vU - dx)), pu = vp(vU + dy, lz(vU + dy)), pd = vp(vU - dy, lz(vU - dy));',
+    '  vec3 ex = abs(pr.z - p.z) < abs(p.z - pl.z) ? pr - p : p - pl, ey = abs(pu.z - p.z) < abs(p.z - pd.z) ? pu - p : p - pd;',
+    '  vec3 n = normalize(cross(ex, ey)); if (dot(n, p) > 0.0) n = -n;',
+    '  float a = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;',
+    '  vec3 rv = vec3(cos(a), sin(a), 0.37); vec3 t = normalize(rv - n * dot(rv, n)), b = cross(n, t);',
+    '  float R = uRad * (1.0 + z * 0.012), occ = 0.0;',   // (a little wider far off, where a pixel covers more)
+    '  for (int i = 0; i < 12; i++) { if (float(i) >= uN) break;',
+    '    vec3 k = uK[i]; vec3 sp = p + (t * k.x + b * k.y + n * k.z) * R;',
+    '    vec2 su = vec2(sp.x * uPr.x / -sp.z, sp.y * uPr.y / -sp.z) * 0.5 + 0.5;',
+    '    float sz = lz(su), dz = -sp.z - sz;',
+    '    occ += step(0.03 + z * 0.004, dz) * smoothstep(0.0, 1.0, R / max(abs(z - sz), 0.001)); }',
+    '  float ao = 1.0 - uStr * occ / uN * smoothstep(0.08, 0.3, abs(dot(n, normalize(-p))));',   // (not on a surface seen edge-on, where the depth steps)
+    '  ao = mix(ao, 1.0, smoothstep(45.0, 110.0, z));',   // (fading out into the distance)
+    '  gl_FragColor = vec4(vec3(clamp(ao, 0.0, 1.0)), 1.0); }'].join('\n');
+  var FSAOB = HP + ['varying vec2 vU; uniform sampler2D uT; uniform sampler2D uD; uniform vec2 uDir; uniform vec4 uPr;', AOFN,
+    'void main(){ float c = lz(vU), sw = 0.0, s = 0.0;',
+    '  for (int i = -3; i <= 3; i++) { vec2 uv = vU + uDir * float(i); float w = (1.0 - abs(float(i)) * 0.18) * (1.0 - smoothstep(0.0, 0.04 * c + 0.06, abs(lz(uv) - c)));',
+    '    s += texture2D(uT, uv).r * w; sw += w; }',
+    '  float v = sw > 0.001 ? s / sw : texture2D(uT, vU).r; gl_FragColor = vec4(vec3(v), 1.0); }'].join('\n');
+  // (v426) light shafts, as games draw them: the open sky round the sun (where the depth says nothing stands in front - so the
+  //  trees, the roofs and the castle cut it into beams), smeared out from the sun across the picture, fading with each step
+  var FSSHM = HP + ['varying vec2 vU; uniform sampler2D uT; uniform sampler2D uD; uniform vec2 uSP; uniform float uAsp;',
+    'void main(){ float sky = step(0.99999, texture2D(uD, vU).r); vec3 c = texture2D(uT, vU).rgb; vec2 q = (vU - uSP) * vec2(uAsp, 1.0);',
+    '  float k = exp(-dot(q, q) * 45.0); gl_FragColor = vec4(c * sky * k * smoothstep(0.7, 0.98, max(c.r, max(c.g, c.b))), 1.0); }'].join('\n');
+  var FSSHB = HP + ['varying vec2 vU; uniform sampler2D uT; uniform vec2 uSP; uniform float uLen;',
+    'void main(){ vec2 d = (vU - uSP) * uLen / 28.0; vec2 uv = vU; vec3 a = vec3(0.0); float w = 1.0, sw = 0.0;',
+    '  for (int i = 0; i < 28; i++) { a += texture2D(uT, uv).rgb * w; sw += w; w *= 0.94; uv -= d; }',
+    '  gl_FragColor = vec4(a / sw, 1.0); }'].join('\n');
+  var FSC = HP + ['varying vec2 vU; uniform sampler2D uT; uniform sampler2D uB; uniform vec2 uPx; uniform float uBloom; uniform float uVig; uniform float uSat; uniform float uTime; uniform float uInk; uniform float uCine; uniform float uReal; uniform sampler2D uAO; uniform float uAOOn; uniform sampler2D uSh; uniform vec3 uShC;',
     'const vec3 LU = vec3(0.299, 0.587, 0.114);',
     'vec3 fxaa(vec2 uv){',
     '  vec3 nw = texture2D(uT, uv + vec2(-1.0,-1.0)*uPx).rgb, ne = texture2D(uT, uv + vec2(1.0,-1.0)*uPx).rgb;',
@@ -1151,7 +1194,8 @@
     'void main(){',
     '  vec3 c = fxaa(vU);',
     '  vec3 b4 = 0.25*(texture2D(uT, vU + vec2(uPx.x, 0.0)).rgb + texture2D(uT, vU - vec2(uPx.x, 0.0)).rgb + texture2D(uT, vU + vec2(0.0, uPx.y)).rgb + texture2D(uT, vU - vec2(0.0, uPx.y)).rgb);',
-    '  c = max(c + (c - b4) * (0.3 - 0.25*uReal), 0.0);',   // (v267: barely any in the Realistic look - sharpening brought the stair-steps on edges back)   // (v192) a light sharpen: the picture is drawn below screen size on most machines and was soft
+    '  c = max(c + (c - b4) * (0.3 - 0.25*uReal), 0.0);',
+    '  if (uAOOn > 1.5) c = vec3(texture2D(uAO, vU).r); else if (uAOOn > 0.0) { float ao = texture2D(uAO, vU).r; float lc = dot(c, LU); c *= mix(1.0, ao, uAOOn * (1.0 - 0.45 * smoothstep(0.75, 1.0, lc))); }',   // (2: the occlusion alone, for checking)   // (v426: the ambient occlusion - a touch less on the brightest, lit parts)   // (v267: barely any in the Realistic look - sharpening brought the stair-steps on edges back)   // (v192) a light sharpen: the picture is drawn below screen size on most machines and was soft
     '  if (uInk > 0.0) {',   // cartoon ink: a soft dark line where the picture changes sharply (object edges, not texture)
     '    float a0 = dot(texture2D(uT, vU + vec2(-1.0,-1.0)*uPx).rgb, LU), a1 = dot(texture2D(uT, vU + vec2(0.0,-1.0)*uPx).rgb, LU), a2 = dot(texture2D(uT, vU + vec2(1.0,-1.0)*uPx).rgb, LU);',
     '    float b0 = dot(texture2D(uT, vU + vec2(-1.0,0.0)*uPx).rgb, LU), b2 = dot(texture2D(uT, vU + vec2(1.0,0.0)*uPx).rgb, LU);',
@@ -1159,6 +1203,7 @@
     '    float gx = (a2 + 2.0*b2 + c2) - (a0 + 2.0*b0 + c0), gy = (c0 + 2.0*c1 + c2) - (a0 + 2.0*a1 + a2);',
     '    c *= 1.0 - uInk * smoothstep(0.3, 0.65, sqrt(gx*gx + gy*gy)); }',
     '  vec3 bl = texture2D(uB, vU).rgb;',
+    '  if (uShC.r + uShC.g + uShC.b > 0.0) c += texture2D(uSh, vU).rgb * uShC;',   // (v426: the light shafts)
     '  c += bl * uBloom;',
     '  vec3 tm = (c*(2.51*c + 0.03))/(c*(2.43*c + 0.59) + 0.14); c = mix(c, tm, 0.28 + 0.12*uReal);',   // (v192) a filmic shoulder: bright walls and sky roll off instead of clipping flat
     '  float l = dot(c, LU); c = mix(vec3(l), c, uSat);',   // saturation
@@ -1172,7 +1217,7 @@
     '  c += (fract(sin(dot(vU*vec2(12.9898,78.233), vec2(1.0))) * 43758.5453) - 0.5) * 0.008;',   // fine dither (stops banding; fixed, so nothing crawls)
     '  gl_FragColor = vec4(c, 1.0);',
     '}'].join('\n');
-  function makeTarget(gl, w, h, depth) {
+  function makeTarget(gl, w, h, depth, dtex) {
     var t = { w: w, h: h, tex: gl.createTexture(), fb: gl.createFramebuffer() };
     gl.bindTexture(gl.TEXTURE_2D, t.tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -1181,14 +1226,21 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.tex, 0);
     // depth for the scene: 24-bit (as the depth-stencil format gives) - with 16 bits, faces a centimetre or two apart (a wall and
     // its lining, a sill and its wall) fought over every pixel a few metres off and the walls shimmered as you moved
-    if (depth) { t.rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, t.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_STENCIL, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, t.rb);
+    if (depth && dtex) {   // (v426: depth as a texture, for the ambient occlusion to read - the depth-and-stencil kind, 24 bits)
+      t.dtex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t.dtex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_STENCIL, w, h, 0, gl.DEPTH_STENCIL, dtex.UNSIGNED_INT_24_8_WEBGL, null);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.TEXTURE_2D, t.dtex, 0);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.TEXTURE_2D, null, 0); gl.deleteTexture(t.dtex); t.dtex = null; } }
+    if (depth && !t.dtex) { t.rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, t.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_STENCIL, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, t.rb);
       if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, null);
         gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, t.rb); } }
     t.ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return t;
   }
-  function freeTarget(gl, t) { if (!t) return; gl.deleteTexture(t.tex); if (t.fb) gl.deleteFramebuffer(t.fb); if (t.rb) gl.deleteRenderbuffer(t.rb); }
+  function freeTarget(gl, t) { if (!t) return; gl.deleteTexture(t.tex); if (t.dtex) gl.deleteTexture(t.dtex); if (t.fb) gl.deleteFramebuffer(t.fb); if (t.rb) gl.deleteRenderbuffer(t.rb); }
   // (the anti-aliased picture: the scene is drawn straight into the canvas's own buffer - multisampled, so every edge is smoothed,
   //  which a texture to draw into cannot be in WebGL 1 - and then copied (the copy resolves the samples) into this texture for the
   //  glow and the grade; RGB, as the canvas has no alpha)
@@ -1230,7 +1282,12 @@
       this.pBright = compile(gl, VSQ, FSB, ['aQ'], ['uT', 'uPx', 'uTh']);
       this.pBlur = compile(gl, VSQ, FSBL, ['aQ'], ['uT', 'uDir']);
       try { this.pDet = compile(gl, VSQ, FSDET, ['aQ'], ['uWhich']); } catch (eD) { this.pDet = null; }   // (v266: the HD detail maps' painter)
-      this.pComp = compile(gl, VSQ, FSC, ['aQ'], ['uT', 'uB', 'uPx', 'uBloom', 'uVig', 'uSat', 'uTime', 'uInk', 'uCine', 'uReal']);
+      this.pComp = compile(gl, VSQ, FSC, ['aQ'], ['uT', 'uB', 'uPx', 'uBloom', 'uVig', 'uSat', 'uTime', 'uInk', 'uCine', 'uReal', 'uAO', 'uAOOn', 'uSh', 'uShC']);
+      try {   // (v426: the ambient occlusion - only where the browser gives depth as a texture)
+        this.dtX = gl.getExtension('WEBGL_depth_texture') || gl.getExtension('WEBKIT_WEBGL_depth_texture') || gl.getExtension('MOZ_WEBGL_depth_texture');
+        if (this.dtX) { this.pAO = compile(gl, VSQ, FSAO, ['aQ'], ['uD', 'uPx', 'uPr', 'uK', 'uN', 'uRad', 'uStr']); this.pAOB = compile(gl, VSQ, FSAOB, ['aQ'], ['uT', 'uD', 'uDir', 'uPr']); }
+        if (this.dtX) try { this.pShM = compile(gl, VSQ, FSSHM, ['aQ'], ['uT', 'uD', 'uSP', 'uAsp']); this.pShB = compile(gl, VSQ, FSSHB, ['aQ'], ['uT', 'uSP', 'uLen']); } catch (eS) { this.pShM = this.pShB = null; }
+      } catch (eA) { this.pAO = this.pAOB = null; if (window.console) console.warn('ambient occlusion off', eA); }
       this.postOn = true;
     } catch (e) { this.postOn = false; }
     try {   // grass blades need texture reads in the vertex shader (almost every device has them)
@@ -1431,9 +1488,14 @@
     var W = this.canvas.width, H = this.canvas.height;
     this.posting = false;
     if (this.postOn) {
-      if (!this.scene || this.scene.w !== W || this.scene.h !== H) {
-        freeTarget(gl, this.scene); freeTarget(gl, this.bA); freeTarget(gl, this.bB);
-        this.scene = this.msaa ? makeCopy(gl, W, H) : makeTarget(gl, W, H, true);
+      var wAO = !!(this.ssao && this.dtX && this.pAO && !this.aoFail && !this.jitter);   // (v426: the ambient occlusion wants the scene's depth as a texture - drawn into one, not the multisampled canvas)
+      if (!this.scene || this.scene.w !== W || this.scene.h !== H || !!this.scene.ao !== wAO) {
+        freeTarget(gl, this.scene); freeTarget(gl, this.bA); freeTarget(gl, this.bB); freeTarget(gl, this.aoA); freeTarget(gl, this.aoB); this.aoA = this.aoB = null;
+        this.scene = wAO ? makeTarget(gl, W, H, true, this.dtX) : this.msaa ? makeCopy(gl, W, H) : makeTarget(gl, W, H, true);
+        if (wAO && (!this.scene.ok || !this.scene.dtex)) { freeTarget(gl, this.scene); this.aoFail = true; wAO = false; this.scene = this.msaa ? makeCopy(gl, W, H) : makeTarget(gl, W, H, true); }
+        freeTarget(gl, this.shA); freeTarget(gl, this.shB); this.shA = this.shB = null;
+        if (wAO) { this.scene.ao = true; this.aoA = makeTarget(gl, Math.max(1, W >> 1), Math.max(1, H >> 1), false); this.aoB = makeTarget(gl, Math.max(1, W >> 1), Math.max(1, H >> 1), false); }
+        if (wAO && this.pShM) { this.shA = makeTarget(gl, Math.max(1, W >> 2), Math.max(1, H >> 2), false); this.shB = makeTarget(gl, Math.max(1, W >> 2), Math.max(1, H >> 2), false); }
         var bw = Math.max(1, W >> 2), bh = Math.max(1, H >> 2);
         this.bA = makeTarget(gl, bw, bh, false); this.bB = makeTarget(gl, bw, bh, false);
         if (!this.scene.ok || !this.bA.ok) this.postOn = false;
@@ -1443,7 +1505,7 @@
     gl.viewport(0, 0, W, H);
     gl.clearColor(e.fog[0], e.fog[1], e.fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     var asp = this.canvas.width / Math.max(1, this.canvas.height);
-    var nr = Math.max(0.15, Math.min(4, (cam.eye[1] - 1) * 0.035)); if (cam.eye[1] > 300) nr = cam.eye[1] * 0.6; this.P = M4.persp(cam.fov || 1.0, asp, nr, Math.max(2600, cam.eye[1] * 1.3)); this.V = M4.lookAt(cam.eye, cam.target, [0, 1, 0]);
+    var nr = Math.max(0.15, Math.min(4, (cam.eye[1] - 1) * 0.035)); if (cam.eye[1] > 300) nr = cam.eye[1] * 0.6; this.P = M4.persp(cam.fov || 1.0, asp, nr, Math.max(2600, cam.eye[1] * 1.3)); this.zNF = [nr, Math.max(2600, cam.eye[1] * 1.3)]; this.V = M4.lookAt(cam.eye, cam.target, [0, 1, 0]);
     if (this.jitter) { this.P[8] += this.jitter[0]; this.P[9] += this.jitter[1]; }   // (a sub-pixel shift of the picture, for the film renderer's averaged frames: tools/film)
     this.PV = M4.mul(this.P, this.V); this.vPlanes = planes(this.PV); this.camEye = cam.eye; this.t = t || 0;
     if (!this.phReq && this.env.real && this.phOK && BC.PHOTOS) this.loadPhotos();   // (v337: the photo surfaces, once, the first frame they are wanted)
@@ -1751,9 +1813,39 @@
       gl.bindFramebuffer(gl.FRAMEBUFFER, Bt.fb); gl.bindTexture(gl.TEXTURE_2D, A.tex); gl.uniform2f(this.pBlur.u.uDir, (1 + k) / A.w, 0); this.quad(this.pBlur);
       gl.bindFramebuffer(gl.FRAMEBUFFER, A.fb); gl.bindTexture(gl.TEXTURE_2D, Bt.tex); gl.uniform2f(this.pBlur.u.uDir, 0, (1 + k) / A.h); this.quad(this.pBlur);
     }
+    // (v426) the ambient occlusion: at half size from the depth, then blurred across and down, keeping to each surface
+    var aoOn = !!(S.ao && S.dtex && this.aoA && this.aoA.ok && this.aoB && this.aoB.ok);
+    if (aoOn) { var Pr = [this.P[0], this.P[5], this.zNF[0], this.zNF[1]], AA = this.aoA, AB = this.aoB;
+      if (!this._aoK) { var K = []; for (var ki = 0; ki < 12; ki++) {   // (the 12 points of the hemisphere: round in a golden-angle spiral, each at its own height and reach; any first 8 cover it evenly)
+          var fa = ki * 2.39996, h = 0.15 + 0.85 * ((ki * 0.381966) % 1), rr = Math.sqrt(1 - h * h), sc = 0.25 + 0.75 * Math.pow((ki * 0.618034 + 0.31) % 1, 1.6);
+          K.push(Math.cos(fa) * rr * sc, Math.sin(fa) * rr * sc, h * sc); } this._aoK = new Float32Array(K); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, AA.fb); gl.viewport(0, 0, AA.w, AA.h); this.use(this.pAO);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.dtex); gl.uniform1i(this.pAO.u.uD, 0);
+      gl.uniform2f(this.pAO.u.uPx, 1 / AA.w, 1 / AA.h); gl.uniform4fv(this.pAO.u.uPr, Pr); gl.uniform3fv(this.pAO.u.uK, this._aoK);
+      gl.uniform1f(this.pAO.u.uN, this.ssaoN || 8); gl.uniform1f(this.pAO.u.uRad, 0.7); gl.uniform1f(this.pAO.u.uStr, 1.5); this.quad(this.pAO);
+      this.use(this.pAOB); gl.uniform1i(this.pAOB.u.uT, 0); gl.uniform1i(this.pAOB.u.uD, 1); gl.uniform4fv(this.pAOB.u.uPr, Pr);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.dtex); gl.activeTexture(gl.TEXTURE0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, AB.fb); gl.bindTexture(gl.TEXTURE_2D, AA.tex); gl.uniform2f(this.pAOB.u.uDir, 1 / AA.w, 0); this.quad(this.pAOB);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, AA.fb); gl.bindTexture(gl.TEXTURE_2D, AB.tex); gl.uniform2f(this.pAOB.u.uDir, 0, 1 / AA.h); this.quad(this.pAOB); }
+    // (v426) the light shafts: where the sun is in the picture, or just off it, by day
+    var shC = [0, 0, 0];
+    if (aoOn && this.shA && this.shA.ok && this.shB && this.shB.ok && this.shafts !== false && (e.night || 0) < 0.5) {
+      var se = this.camEye, sd = e.sun, pm = this.PV, wx = se[0] + sd[0] * 1000, wy = se[1] + sd[1] * 1000, wz = se[2] + sd[2] * 1000;
+      var cw = pm[3] * wx + pm[7] * wy + pm[11] * wz + pm[15];
+      if (cw > 0 && sd[1] > -0.05) { var sx = (pm[0] * wx + pm[4] * wy + pm[8] * wz + pm[12]) / cw * 0.5 + 0.5, sy = (pm[1] * wx + pm[5] * wy + pm[9] * wz + pm[13]) / cw * 0.5 + 0.5;
+        var off = Math.max(0, Math.max(Math.abs(sx - 0.5), Math.abs(sy - 0.5)) - 0.5), kS = Math.max(0, 1 - off * 2.2) * (1 - (e.night || 0) * 2) * Math.min(1, sd[1] * 4 + 0.3) * (this.shaftK || 0.16);
+        if (kS > 0.01) { var SA = this.shA, SB = this.shB;
+          gl.bindFramebuffer(gl.FRAMEBUFFER, SA.fb); gl.viewport(0, 0, SA.w, SA.h); this.use(this.pShM);
+          gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.dtex); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.tex);
+          gl.uniform1i(this.pShM.u.uT, 0); gl.uniform1i(this.pShM.u.uD, 1); gl.uniform2f(this.pShM.u.uSP, sx, sy); gl.uniform1f(this.pShM.u.uAsp, S.w / S.h); this.quad(this.pShM);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, SB.fb); this.use(this.pShB); gl.bindTexture(gl.TEXTURE_2D, SA.tex); gl.uniform1i(this.pShB.u.uT, 0); gl.uniform2f(this.pShB.u.uSP, sx, sy); gl.uniform1f(this.pShB.u.uLen, 0.9); this.quad(this.pShB);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, SA.fb); gl.bindTexture(gl.TEXTURE_2D, SB.tex); gl.uniform1f(this.pShB.u.uLen, 0.35); this.quad(this.pShB);
+          var sc0 = e.sunCol; shC = [sc0[0] * kS, sc0[1] * kS, sc0[2] * kS]; } } }
     // 3. composite to screen: FXAA + bloom + grade + vignette
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     var C = this.pComp; this.use(C);
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, shC[0] + shC[1] + shC[2] > 0 ? this.shA.tex : null); gl.uniform1i(C.u.uSh, 3); gl.uniform3fv(C.u.uShC, shC);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, aoOn ? this.aoA.tex : null); gl.uniform1i(C.u.uAO, 2); gl.uniform1f(C.u.uAOOn, aoOn ? (this.ssaoK || 1.0) : 0);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.tex); gl.uniform1i(C.u.uT, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, A.tex); gl.uniform1i(C.u.uB, 1);
     gl.uniform2f(C.u.uPx, 1 / S.w, 1 / S.h); gl.uniform1f(C.u.uBloom, e.bloom + (e.night || 0) * 0.5); gl.uniform1f(C.u.uVig, e.vig); gl.uniform1f(C.u.uSat, e.sat); gl.uniform1f(C.u.uInk, e.ink || 0); gl.uniform1f(C.u.uCine, e.cine || 0); gl.uniform1f(C.u.uReal, e.real || 0); gl.uniform1f(C.u.uTime, (this.t || 0) % 10);

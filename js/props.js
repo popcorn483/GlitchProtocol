@@ -7,7 +7,7 @@
 (function (BC) {
   'use strict';
   var Q = {}, FAR = {}, FQ = {}, MESH = {}, INST = {}, FINST = {}, R = null, ready = false, atlasOK = false, CELL = 16;
-  var TOUCH = !!(window.matchMedia && window.matchMedia('(hover: none)').matches), NEAR = TOUCH ? 10 : 24, OUTK = { bench: 1, picnic: 1, wheelies: 1, bikerack: 1, picnic2: 1, lifebuoy: 1, tyre: 1, lpg: 1, trashbag: 1, cctv: 1, aircon: 1, utilbox: 1, manhole: 1, walllamp: 1, hosereel: 1, boulder: 1, chalkboard: 1 }, NEARK = {};
+  var TOUCH = !!(window.matchMedia && window.matchMedia('(hover: none)').matches), NEAR = TOUCH ? 10 : 24, OUTK = { bench: 1, picnic: 1, wheelies: 1, bikerack: 1, picnic2: 1, lifebuoy: 1, tyre: 1, lpg: 1, trashbag: 1, cctv: 1, aircon: 1, utilbox: 1, manhole: 1, walllamp: 1, hosereel: 1, boulder: 1, chalkboard: 1, streetbench: 1 }, NEARK = {};
   function isOut(k) { return OUTK[k] || /^(car|van|coach)/.test(k); }
   function LVL(o) { return Math.max(0, Math.min(6, Math.floor((o[1] + 4.36) / 4.15))); }   // (v375: an indoor piece's storey - the walls and floors hide it: js/engine.js occHid)   // (outside: seen from further off, and casting shadows)
   // (vehicles come in many colours, each its own mesh: they are sorted into 32 m squares rather than 16 m ones, near and far alike, so a car
@@ -82,6 +82,21 @@
       EXT.forEach(function (e) { if (n.picnic >= 8) return; for (var t = 0; t < 14; t++) { tries++; var p = along(e, (R0() - 0.5) * 12, 7 + R0() * 9);
         if (BC.clsAt && BC.clsAt(p[0], p[1]) !== 0) continue; if (!clear(p[0], p[1], 1.4)) continue; if (placed.some(function (q) { return Math.hypot(q[0] - p[0], q[1] - p[1]) < 14; })) continue;
         put('picnic', p[0], p[1], Math.atan2(-e.nz, e.nx) + (R0() - 0.5) * 0.5, 1.4, 0.92, 0.92, 0.9); break; } }); }
+    // (v426) the courtyards: timber-and-steel benches round the open paving, each with its back to the nearer wall and facing in,
+    //  well apart, clear of the ways to the doors - and a bin by every other one
+    if (PS.has('streetbench')) [[-6, -104, 18], [-14, -62, 16]].forEach(function (C) {
+      var cand = [], got = [];
+      for (var gx = -C[2]; gx <= C[2]; gx += 1.5) for (var gz = -C[2]; gz <= C[2]; gz += 1.5) { var x = C[0] + gx, z = C[1] + gz, cl = BC.clsAt ? BC.clsAt(x, z) : 6;
+        if (cl === 0 || cl === 3 || !clear(x, z, 1.7)) continue;
+        if (EXT.some(function (e) { return Math.hypot(e.x - x, e.z - z) < 6.5; })) continue;
+        var best = null; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { for (var t = 1; t <= 7; t += 0.5) if (W.inFoot(x + d[0] * t, z + d[1] * t)) { if (!best || t < best.t) best = { t: t, d: d }; break; } });
+        if (!best || best.t < 2.0 || best.t > 4.5) continue;
+        cand.push({ x: x, z: z, d: best.d, s: Math.abs(best.t - 2.6) + Math.hypot(gx, gz) * 0.02 }); }
+      cand.sort(function (a, b) { return a.s - b.s; });
+      cand.forEach(function (c) { if (got.length >= 4 || got.some(function (q) { return Math.hypot(q[0] - c.x, q[1] - c.z) < 9; })) return;
+        var a = Math.atan2(c.d[1], -c.d[0]);   // (its seat to the room: +x away from the wall)
+        put('streetbench', c.x, c.z, a, 1.7, 0.34, 1.23, 0.9); got.push([c.x, c.z]);
+        if (got.length % 2 === 1 && PS.has('bin')) { var bx = c.x + c.d[1] * 1.75, bz = c.z - c.d[0] * 1.75; if (clear(bx, bz, 0.3)) put('bin', bx, bz, a, 0.3, 0.16, 0.16, 0.6, 1); } }); });
     return n; }
   function mulberry(s) { return function () { s = (s + 0x6D2B79F5) >>> 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   BC.hooks = BC.hooks || [];

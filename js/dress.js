@@ -16,16 +16,16 @@
     [/Chemistry Classroom/, [['chemset', 1, 'top'], ['bunsen', 3, 'top']]],
     [/Physics Classroom/, [['multimeter', 3, 'top'], ['magnifier', 1, 'top']]],
     [/Science Prep Room/, [['chemset', 1, 'top'], ['bunsen', 2, 'top'], ['microscope', 1, 'top'], ['multimeter', 1, 'top'], ['bleach', 1, 'top']]],
-    [/Technician's Room/, [['toolchest', 1, 'floor'], ['multimeter', 1, 'top'], ['toolbox', 1, 'top'], ['pliers', 1, 'top']]],
+    [/Technician's Room/, [['toolchest', 1, 'floor'], ['desklamp', 1, 'top'], ['multimeter', 1, 'top'], ['toolbox', 1, 'top'], ['pliers', 1, 'top']]],
     [/Manufacture Room/, [['vice', 4, 'top'], ['toolbox', 1, 'top'], ['tape', 2, 'top'], ['plane', 2, 'top'], ['saw', 1, 'top'], ['pliers', 2, 'top'], ['drill', 1, 'top'], ['hammer', 2, 'top']]],
     [/Systems and Design/, [['toolchest', 1, 'floor'], ['vice', 4, 'top'], ['toolbox', 1, 'top'], ['tape', 2, 'top'], ['plane', 2, 'top'], ['saw', 1, 'top'], ['pliers', 2, 'top'], ['drill', 1, 'top'], ['hammer', 2, 'top']]],
     [/3D Classroom/, [['hammer', 1, 'top'], ['tape', 1, 'top'], ['spraycans', 1, 'top']]],
-    [/2D Classroom|Computer Graphics/, [['spraycans', 1, 'top'], ['anthurium', 1, 'top']]],
-    [/Staff Room/, [['kettle', 2, 'top'], ['teaset', 1, 'top'], ['thermos', 1, 'top'], ['pachira', 1, 'floor'], ['anthurium', 1, 'top']]],
+    [/2D Classroom|Computer Graphics/, [['desklamp', 2, 'top'], ['spraycans', 1, 'top'], ['anthurium', 1, 'top']]],
+    [/Staff Room/, [['kettle', 2, 'top'], ['teaset', 1, 'top'], ['thermos', 1, 'top'], ['armchair', 3, 'floor'], ['pachira', 1, 'floor'], ['anthurium', 1, 'top']]],
     [/^Kitchen|Home Economics (Classroom|Room|Office)/, [['kettle', 1, 'top'], ['jug', 1, 'top'], ['board', 1, 'top']]],
-    [/General Office|Reprographics/, [['stapler', 2, 'top'], ['stationery', 2, 'top'], ['notepads', 1, 'top'], ['clipboard', 1, 'top'], ['calathea', 1, 'top'], ['pachira', 1, 'floor']]],
-    [/Head of .*Office|Learning Support Office|Interview Room|Boardroom|Medical Room|Cleaners' Office|Home Economics Office/, [['stapler', 1, 'top'], ['stationery', 1, 'top'], ['notepads', 1, 'top'], ['calathea', 1, 'top']]],
-    [/Foyer and Display/, [['pachira', 2, 'floor']]],
+    [/General Office|Reprographics/, [['desklamp', 1, 'top'], ['stapler', 2, 'top'], ['stationery', 2, 'top'], ['notepads', 1, 'top'], ['clipboard', 1, 'top'], ['calathea', 1, 'top'], ['pachira', 1, 'floor']]],
+    [/Head of .*Office|Learning Support Office|Interview Room|Boardroom|Medical Room|Cleaners' Office|Home Economics Office/, [['desklamp', 1, 'top'], ['stapler', 1, 'top'], ['stationery', 1, 'top'], ['notepads', 1, 'top'], ['calathea', 1, 'top']]],
+    [/Foyer and Display/, [['armchair', 2, 'floor'], ['pachira', 2, 'floor']]],   // (v426: chairs for visitors)
     [/Music Classroom|Ensemble Practice|Recording Room|Keyboard Room/, [['boombox', 1, 'top']]],
     [/PE Office/, [['megaphone', 1, 'top'], ['clipboard', 1, 'top'], ['football', 1, 'top']]],
     [/PE Classroom/, [['clipboard', 1, 'top'], ['football', 1, 'top']]],
@@ -106,14 +106,14 @@
       if (kind === 'lab') return /iology/.test(n) ? [['microscope', 3], ['magnifier', 1], ['bunsen', 1], ['calathea', 1]] : /hemistry/.test(n) ? [['bunsen', 4], ['magnifier', 1]] :
         /hysics/.test(n) ? [['multimeter', 3], ['magnifier', 1]] : [['microscope', 1], ['bunsen', 2], ['multimeter', 1]];
       if (kind === 'workshop' || kind === 'sysdesign') return [['toolbox', 2], ['tape', 3], ['plane', 3], ['saw', 2], ['pliers', 3], ['drill', 2], ['hammer', 3], ['vice', 1]];
-      if (kind === 'tech') return [['multimeter', 1], ['toolbox', 1], ['pliers', 1]];
+      if (kind === 'tech') return [['desklamp', 1], ['multimeter', 1], ['toolbox', 1], ['pliers', 1]];
       if (kind === 'staff') return [['kettle', 2], ['anthurium', 1]];
       if (kind === 'food' || kind === 'kitchen') return [['kettle', 1]];
-      if (kind === 'art') return [['spraycans', 1], ['anthurium', 1]];
+      if (kind === 'art') return [['desklamp', 2], ['spraycans', 1], ['anthurium', 1]];
       if (kind === 'library') return [['anthurium', 1], ['magnifier', 1]];
       if (kind === 'chill') return [['duck', 1]];
       if (kind === 'office' || kind === 'reception' || kind === 'board' || kind === 'medical') return /pe(office|classroom)|^pe/.test(n) ? [['megaphone', 1], ['clipboard', 1], ['football', 1]] :
-        [['stapler', 1], ['stationery', 1], ['notepads', 1], ['clipboard', 1], ['calathea', 1]];
+        [['desklamp', 1], ['stapler', 1], ['stationery', 1], ['notepads', 1], ['clipboard', 1], ['calathea', 1]];
       if (/music/.test(n)) return [['boombox', 1]];
       if (/peclassroom/.test(n)) return [['clipboard', 1], ['football', 1]];
       return null; }
