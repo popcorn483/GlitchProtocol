@@ -1,8 +1,9 @@
 {
- "version": "v429",
+ "version": "v430",
  "date": "2026-12-20",
  "notes": [
-  "Fix for freezing at the loading screen and big frame-rate drops. The new lighting effects (ambient occlusion and sun glare) are now built only when used, and only on Ultra detail (they were also on High). Auto detail only ever steps down now, never up, and drops a step below 30 fps",
-  "If anything goes wrong while loading, the loading screen says so with a link to try again at Low detail, instead of looking frozen. An error in one frame no longer stops the game"
+  "Toilet signs now go only on a toilet's own door: a single solid door with the school on both sides, not glazed or double doors or doors to the outside",
+  "Clevertouch screens and teacher's desks are only in classrooms now, not technicians' or prep rooms, stores, plant rooms, the dining room or the hubs",
+  "The technology workshops are back to their earlier layout, with benches across the room"
  ]
 }

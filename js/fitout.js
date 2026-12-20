@@ -142,7 +142,7 @@
       var wX = best.r[0] + best.r[1], wZ = best.r[2] + best.r[3];
       var cxl = (best.r[0] - best.r[1]) / 2, czl = (best.r[2] - best.r[3]) / 2, cx = best.x0 + ex[0] * cxl + ez[0] * czl, cz = best.z0 + ex[1] * cxl + ez[1] * czl;
       var RM = { name: name, x: cx, z: cz, y: y, ang: ang, wX: wX, wZ: wZ, ex: ex, ez: ez }; ROOMS.push(RM);
-      var isClass = /class|graphic|annex|ict|english|science|lab|art|music|business|math|tech|drama|geog|hist|i d|s c|studi|computing|digital|room|teach|seminar|language|french|spanish|irish|re |religi|home|food|textile|design|library/.test(nm) && !/staff|office|hod|rec\. rm|resource|meeting|interview|medic|chill|sen|office|bedroom|sick|fitness|common room|group room|hygiene|cloak|prefects|boardroom|seale|recording|practice|ref\. room|int\. room|^room$/.test(nm);   // (the plans' teaching rooms only: no board or teacher's desk in a bedroom, a common room or the boardroom)
+      var isClass = /class|graphic|annex|ict|english|science|lab|art|music|business|math|tech|drama|geog|hist|i d|s c|studi|computing|digital|room|teach|seminar|language|french|spanish|irish|re |religi|home|food|textile|design|library/.test(nm) && !/staff|office|hod|rec\. rm|resource|meeting|interview|medic|chill|sen|office|bedroom|sick|fitness|common room|group room|hygiene|cloak|prefects|boardroom|seale|recording|practice|ref\. room|int\. room|^room$|technician|prep room|store|boiler|switch room|tank room|darkroom|kiln room|reprograph|dining|hub|annex/.test(nm);   // (v429: no board or teacher's desk in a technician's or prep room, a store, the plant rooms, the dining room or the hubs - the touch screens are for the classrooms)   // (the plans' teaching rooms only: no board or teacher's desk in a bedroom, a common room or the boardroom)
       var isOffice = /office|hod|staff|meeting|interview|resource|reprograph|medic|head|deputy|bursar|reception|sen/.test(nm);
       var isArt = /art/.test(nm), isICT = /ict|computing|digital|i d|business|it suite|hub/.test(nm);
       // the front wall: one end of the long axis, the one with less glazing
@@ -489,9 +489,12 @@
       function roomName(x, z, y) { var best = null, bd = 1e9; (S.rooms || []).forEach(function (r) { if (Math.abs(r[2] - y) > 0.5) return; var b = r[4]; if (b && (x < b[0] || x > b[2] || z < b[1] || z > b[3])) return; var d = Math.hypot(r[0] - x, r[1] - z); if (!b && d > 2.5) return; if (d < bd) { bd = d; best = r[3]; } }); return best; }
       var BLUE = hex('#1f5fa8'), WH = hex('#ffffff'), n = 0;
       DOORS.forEach(function (d) { if (d.store) return;
+        if (d.glass || d.pair || d.exit || d.slide || d.len > 1.3) return;   // (v429: a toilet's door is a single solid door - never a glazed or double door, or a way out)
         var nx = Math.sin(d.a), nz = Math.cos(d.a), ux = Math.cos(d.a), uz = -Math.sin(d.a);
         var A = roomName(d.x + nx * 1.0, d.z + nz * 1.0, d.y), Bn = roomName(d.x - nx * 1.0, d.z - nz * 1.0, d.y), wc = /\bWC\b|Toilet|Hygiene|\bHyg\b/i;
         var inA = A && wc.test(A), inB = Bn && wc.test(Bn); if (inA === inB) return;
+        var os = inA ? -1 : 1, ox = d.x + nx * os * 1.2, oz = d.z + nz * os * 1.2;   // (v429: the other side must be indoors - a ceiling over it - not the outdoors past an outside door)
+        if (!cols.near(ox, oz).some(function (c) { if ((c.kind !== 3 && c.kind !== 4) || c.y0 < d.y + 1.8 || c.y0 > d.y + 9) return false; var l = cols.local(c, ox, oz); return Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd; })) return;
         var nm = inA ? A : Bn, side = inA ? -1 : 1, kinds = /acc|^d\.|disab|hygiene|\bhyg\b/i.test(nm) ? ['a'] : /female|ladies|girls|^f\./i.test(nm) ? ['f'] : /male|gents|boys|^m\./i.test(nm) ? ['m'] : ['m', 'f'];
         if (/staff/i.test(nm) && kinds[0] !== 'a') kinds = kinds;   // (staff toilets: the same figure)
         var fx = nx * side, fz = nz * side, off = d.len / 2 + 0.3, pw = 0.26 * kinds.length + 0.04, ph = 0.3;
@@ -504,7 +507,7 @@
           quad(FB, p, ux, uz, Math.max(pw, 0.3), 0.15, d.y + 1.17, BLUE, MT.paint, fx, fz); text(FB, 'WC', [p[0] + fx * 0.001, p[1] + fz * 0.001], ux, uz, fx, fz, d.y + 1.2, 0.019, WH, MT);
           n++; return true; });
       });
-      stats.wcSigns = n;
+      stats.wcSigns = n; BC.FITSTATS = stats; BC.FITSTATS = stats;
     })();
     // the store doors' signs: a white plate with the store's own name (the plans' abbreviations written out) on the corridor face
     function storeName(n) {

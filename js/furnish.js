@@ -994,38 +994,18 @@
         //  with room to work round them; the machines round the walls, each facing into the room on its own yellow-and-black marked
         //  floor zone - pillar drills, a bandsaw, a disc sander, a centre lathe and a laser cutter - and a pegboard of hand tools
         var aF = Math.atan2(-o.f[1], o.f[0]);
-        // (v424: the machines go down first, clear of the side walls - before, they were set 0.08 m off the wall where the room's own
-        //  0.2 m margin turned every one away, so no workshop had any - then the benches in the middle, leaving a gangway to the machines)
+        // (v429: the workshop's layout as it was before v424, as the user asked - benches across the room)
+        rows(1.8, 1.2, 1.3, 2.6, 2.6, Lr - 1.6, function (u, v) { var c = at(o, u, v); putM(MD.workbench(1.8, 1.2, 0.86), c[0], c[1], y, aF); topAdd(c[0], c[1], y + 0.86, aF, 1.2, 0.8);
+          cols.add(c[0], c[1], 0.85, 0.55, o.a, y, y + 0.86, 7); });
         var MACH = [['drill', 0.55, 0.45], ['drill', 0.55, 0.45], ['bandsaw', 0.55, 0.65], ['sander', 0.45, 0.5], ['lathe', 0.55, 1.6], ['laser', 1.0, 1.35]], mk = 0;
         function zone(u, v, du, dv) { [[0, dv / 2, du, 0.06], [0, -dv / 2, du, 0.06], [du / 2, 0, 0.06, dv], [-du / 2, 0, 0.06, dv]].forEach(function (q) { var p2 = at(o, u + q[0], v + q[1]); FB.add(PRIMS.top, M4.trs(p2[0], y + 0.004, p2[1], o.a, q[3], 0.004, q[2]), hex('#e8c21a'), MT.paint); }); }
-        [-1, 1].forEach(function (sd) { for (var um = 1.3; um < Lr - 0.8 && mk < MACH.length; ) { var m = MACH[mk], dep = m[1], len = m[2], vm = sd * (Wd / 2 - dep / 2 - 0.24);
+        [-1, 1].forEach(function (sd) { for (var um = 1.3; um < Lr - 0.8 && mk < MACH.length; ) { var m = MACH[mk], dep = m[1], len = m[2], vm = sd * (Wd / 2 - dep / 2 - 0.08);
           if (!fits(um + len / 2, vm, dep, len, 0.04)) { um += 0.3; continue; }
           var c = at(o, um + len / 2, vm), F = [-sd * o.s[0], -sd * o.s[1]], fa = Math.atan2(-F[1], F[0]);
           var mod = m[0] === 'drill' ? MD.pillarDrill() : m[0] === 'bandsaw' ? MD.bandsaw() : m[0] === 'sander' ? MD.sander() : m[0] === 'lathe' ? MD.centreLathe() : MD.laser();
-          if (m[0] === 'drill' && PS && PS.has('pillardrill')) {   // (v424: the drill press from Poly Haven, on its steel stand)
-            FB.add(MD.rbox(0.5, 0.74, 0.42, 0.01, 1), M4.trs(c[0], y, c[1], fa, 1, 1, 1), hex('#3e5a48'), MT.metal); PS.put('pillardrill', c[0], y + 0.74, c[1], fa, 1); stats.items += 2; }
-          else putM(mod, c[0], c[1], y, fa);
-          cols.add(c[0], c[1], dep / 2, len / 2, o.a, y, y + 1.6, 7); zone(um + len / 2, vm - sd * 0.15, len + 0.3, dep + 0.6);
+          putM(mod, c[0], c[1], y, fa); cols.add(c[0], c[1], dep / 2, len / 2, o.a, y, y + 1.6, 7); zone(um + len / 2, vm - sd * 0.15, len + 0.3, dep + 0.6);
           um += len + 0.7; mk++; } });
-        var Wd0 = Wd; if (mk) Wd = Math.max(4.4, Wd - 3.0);
-        rows(1.8, 1.2, 1.3, 2.6, 2.6, Lr - 1.6, function (u, v) { var c = at(o, u, v); putM(MD.workbench(1.8, 1.2, 0.86), c[0], c[1], y, aF); topAdd(c[0], c[1], y + 0.86, aF, 1.2, 0.8);
-          cols.add(c[0], c[1], 0.85, 0.55, o.a, y, y + 0.86, 7); });
-        Wd = Wd0;
-        // (v424: the pegboard on whichever end wall is solid wall - not the glazed screen between the
-        //  workshops - all along behind them; before, the board was asked to fit inside the room's 0.25 m margin and never did)
-        function wallBehind(u, v, w) { for (var j = -1; j <= 1; j++) { var p = at(o, u, v + j * w / 2), L = cols.near(p[0], p[1]), hit = false;
-            for (var i = 0; i < L.length && !hit; i++) { var c = L[i]; if (c.dead || c.kind !== 1 || c.y0 > y + 0.5 || c.y1 < y + 2.0) continue; var l = cols.local(c, p[0], p[1]); hit = Math.abs(l[0]) <= c.hw + 0.02 && Math.abs(l[1]) <= c.hd + 0.02; }
-            if (!hit) return false; } return true; }
-        var tb = Math.min(3.0, Wd - 2.4);
-        [[Lr, -1], [0, 1]].some(function (E) { var uw = E[0], dn = E[1], uin = uw + dn * 0.03, ufa = Math.atan2(-dn * o.f[1], dn * o.f[0]);
-          if (tb <= 1.2 || !wallBehind(uw - dn * 0.12, 0, tb) || !fits(uw + dn * 0.55, 0, tb, 0.5, 0.0)) return false;
-          var tc = at(o, uin, 0); putM(MD.toolBoard(tb), tc[0], tc[1], y + 1.0, ufa);
-          return true; });
-        // (and a roller tool chest along a side wall after the machines, its drawers to the room)
-        if (PS && PS.has('toolchest')) [1, -1].some(function (sd) { var vm = sd * (Wd / 2 - 0.2 - 0.24), ok = false;
-          for (var um = 1.0; um < Lr - 0.8 && !ok; um += 0.3) if (fits(um + 0.34, vm, 0.4, 0.68, 0.04)) { var tq = at(o, um + 0.34, vm), F = [-sd * o.s[0], -sd * o.s[1]];
-            PS.put('toolchest', tq[0], y + 0.001, tq[1], Math.atan2(-F[1], F[0]), 1); cols.add(tq[0], tq[1], 0.2, 0.34, o.a, y, y + 0.66, 7); stats.items++; ok = true; }
-          return ok; });
+        var tb = Math.min(3.0, Wd - 2.4); if (tb > 1.2 && fits(Lr - 0.06, 0, tb, 0.08, 0.0)) { var tc = at(o, Lr - 0.03, 0); putM(MD.toolBoard(tb), tc[0], tc[1], y + 1.0, Math.atan2(o.f[1], -o.f[0])); }
       } else if (kind === 'sysdesign') {
         // Systems and Design, as drawn: a sweep of computer desks round a half circle on its west side, two rows of desks in the
         //  middle, and the oval island in the middle of the room (the plans' own positions, in the wing's frame)
