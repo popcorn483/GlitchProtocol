@@ -416,6 +416,8 @@
       }
       // a rowing shell: a long, slim hull, upturned (keel up) as they are stored, its riggers off
       function shell(u, v, y, len, beam, col, up) { var c = at(u, v), x = c[0], z = c[1], yy = (y == null ? c[2] + 0.9 : y);
+        (BC.SHELLS = BC.SHELLS || []).push([x, yy, z, 'yard']);
+        var MDs = BC.MODELS; if (MDs && MDs.rowShell) { MDs.place(B, hex, MT, MDs.rowShell(len, beam, 0.3, !!up), x, up ? yy - 0.16 : yy + 0.16, z, ang0, { hull: col }); return; }   // (v427: a real hull's lines)
         B.add(P.sphere(12), M4.trs(x, yy, z, ang0 + Math.PI / 2, beam, 0.32, len), col, MT.paint);
         B.add(P.box(), M4.trs(x, yy + (up ? 0.15 : -0.15), z, ang0 + Math.PI / 2, 0.03, 0.03, len * 0.94), KEEL, MT.metal); }
       // the racks along the far fence: steel uprights with three tiers of arms, a shell on each
@@ -502,7 +504,8 @@
       function boatRacks(F, a, S, y, hw, hl) {
         var STL = hex('#5a5f66'), HULL = [hex('#f0efe9'), hex('#e3c542'), hex('#2d5f9a'), hex('#7a1f2b'), hex('#f0efe9')], SEAT = hex('#2b2b2b');
         function shell(lx, lz, len, by, col, wd) {   // an upturned hull: a full-width middle, narrowing to the bow and stern
-          wd = wd || 0.5; box(F, a, lx, lz, wd, len * 0.5, by, by + 0.26, col, MT.paint);
+          wd = wd || 0.5; var MDs = BC.MODELS; if (MDs && MDs.rowShell) { var sc = F(lx, lz); (BC.SHELLS = BC.SHELLS || []).push([sc[0], by, sc[1], 'shed']); MDs.place(B, hex, MT, MDs.rowShell(len, wd, 0.27, true), sc[0], by, sc[1], a - Math.PI / 2, { hull: col }); return; }   // (v427: a real hull's lines)
+          box(F, a, lx, lz, wd, len * 0.5, by, by + 0.26, col, MT.paint);
           [-1, 1].forEach(function (e) { box(F, a, lx, lz + e * len * 0.34, wd * 0.62, len * 0.18, by + 0.03, by + 0.23, col, MT.paint); box(F, a, lx, lz + e * len * 0.46, wd * 0.28, len * 0.08, by + 0.06, by + 0.18, col, MT.paint); });
           box(F, a, lx, lz, 0.04, len * 0.96, by + 0.26, by + 0.29, SEAT, MT.metal); }   // (the keel strip)
         var TI = [0.55, 1.15, 1.75, 2.35, 2.95], RX = hw - 0.95;

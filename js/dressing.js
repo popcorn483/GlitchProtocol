@@ -180,6 +180,7 @@
     // ---------------- picnic tables in the upper courtyard (Upper Courtyard and Portora House View renders) ----------------
     var TIMB = hex('#c8a37a'), FRM = hex('#3a3c3f'), nt = 0;
     function table(x, z, ry) { var y = gA(x, z);
+      if (PSC && PSC.has('picnic2')) { PSC.put('picnic2', x, y, z, ry, 0.92); cols.add(x, z, 1.4, 1.04, ry, y, y + 0.72, 7); nt++; return; }   // (v427: the timber picnic table from Poly Haven)
       function p(lx, ly, lz, sx, sy, sz, cl, mt) { var q = at(x, z, ry, lx, lz); B.add(P.box(), M4.trs(q[0], y + ly, q[1], ry, sx, sy, sz), cl, mt); }
       p(0, 0.75, 0, 2.2, 0.05, 0.62, TIMB, MT.wood);                                              // top
       [-0.65, 0.65].forEach(function (e) { p(0, 0.45, e, 2.2, 0.04, 0.26, TIMB, MT.wood); });     // benches

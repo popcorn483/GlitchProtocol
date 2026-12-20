@@ -2455,6 +2455,7 @@
     if (H.tea) put(6, H.tea[0], H.tea[1], y0, { t: T, walk: 0, seed: 526, talk: Math.sin(T * 0.5 + 1) > 0.5 }, H.a + Math.PI, 'Member', 'Boat Club · making the tea');
     (H.bench || []).forEach(function (q, i) { put(7 + i, q[0], q[1], H.y + 0.05, { t: T, seed: 527 + i, sit: true, seat: 0.47, talk: Math.sin(T * 0.9) > 0 === !i }, H.a, 'Member', 'Boat Club · outside the clubhouse'); });
   }
+  var RLS = null;
   function riverLife(R, shadow, e, vis) {
     if (!CREW2) { CREW2 = []; for (var i = 0; i < 9; i++) { var r = pupilLook(330 + i); if (!r) { CREW2 = null; return; } r.c1 = '#13294b'; r.c2 = '#c8202f'; r.c3 = '#13294b'; r.pattern = 'none'; r.skirt = false; r.back = 'none'; r.hat = i === 8 ? 'cap' : 'none'; r.scale = i === 8 ? 0.78 : 0.88; CREW2.push(r); }
       RUNK = []; for (var j = 0; j < 6; j++) { var q = pupilLook(420 + j); q.c1 = '#c8202f'; q.c2 = '#ffffff'; q.c3 = '#13294b'; q.pattern = 'none'; q.skirt = false; q.back = 'none'; q.hat = j % 3 === 1 ? 'headphones' : 'none'; RUNK.push(q); } }
@@ -2466,9 +2467,11 @@
       RIVPOS = [c[0], c[1], hd];
       if (Math.hypot(c[0] - e[0], c[1] - e[2]) < 150 && clubOpen() && quietAt(c[0], c[1], 50)) {
         var ph = pp.resting ? 0 : T * 26 / 60 * Math.PI * 2, sw = pp.resting ? 0 : Math.sin(ph), inW = Math.cos(ph) > 0;
-        if (!shadow) { R.draw(R.meshCache.rbox, M4.trs(c[0], y0 + 0.1, c[1], hd + Math.PI / 2, 17.4, 0.32, 0.56), [0.96, 0.96, 0.93], 0);
+        if (!shadow) { var SP8 = BC.MODELS && BC.MODELS.shellPrims ? (RLS = RLS || BC.MODELS.shellPrims(17.4, 0.56, 0.32, false)) : null;   // (v427: the eight's own hull lines)
+          if (SP8) { var m8 = M4.trs(c[0], y0 + 0.26, c[1], hd + Math.PI / 2); R.draw(R.prim('rs8h', SP8.hull), m8, [0.96, 0.96, 0.93], 0); R.draw(R.prim('rs8d', SP8.deck), m8, [0.13, 0.16, 0.29], 0); R.draw(R.prim('rs8c', SP8.cockpit), m8, [0.17, 0.17, 0.19], 0); R.draw(R.prim('rs8k', SP8.keel), m8, [0.78, 0.12, 0.18], 0); }
+          else { R.draw(R.meshCache.rbox, M4.trs(c[0], y0 + 0.1, c[1], hd + Math.PI / 2, 17.4, 0.32, 0.56), [0.96, 0.96, 0.93], 0);
           R.draw(R.meshCache.rbox, M4.trs(c[0], y0 + 0.27, c[1], hd + Math.PI / 2, 17.0, 0.03, 0.5), [0.13, 0.16, 0.29], 0);
-          R.draw(R.meshCache.rbox, M4.trs(c[0], y0 + 0.2, c[1], hd + Math.PI / 2, 17.5, 0.05, 0.58), [0.78, 0.12, 0.18], 0); }
+          R.draw(R.meshCache.rbox, M4.trs(c[0], y0 + 0.2, c[1], hd + Math.PI / 2, 17.5, 0.05, 0.58), [0.78, 0.12, 0.18], 0); } }
         for (var k = 0; k < 9; k++) { var cox = k === 8, a = cox ? -7.4 : 5.6 - k * 1.45, sl = cox ? 0 : -0.22 * sw, x = c[0] + dx * (a + sl), z = c[1] + dz * (a + sl), yy = y0 + 0.08;
           if (!vis(x, yy, z)) continue;
           // (v249: each rower on the sliding seat working the stroke - legs, back and arms - in time with the oars; the cox sat in the stern)

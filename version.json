@@ -1,10 +1,9 @@
 {
- "version": "v426",
+ "version": "v427",
  "date": "2026-12-20",
  "notes": [
-  "Night lighting: rooms no longer go pitch black. As with a school's movement sensors, the lights come on in every room on your floor around you, ceilings included. Elsewhere only the odd room is still lit",
-  "Ambient occlusion on High and Ultra detail: soft shadow in the corners of rooms, under desks, benches and cars, and deep in the trees, so things sit where they stand",
-  "Sunlight glare and light shafts round the sun on High and Ultra",
-  "Timber-and-steel benches round the lower and upper courtyards, with bins; armchairs in the staff room and the foyer; anglepoise lamps on office, technician and art desks"
+  "Rowing boats are now properly shaped racing shells, with fine bows and sterns, rounded hulls, a deck, cockpit, keel and fin. They're on the boathouse racks, in the yard, on the trailer and the eight out on the lough",
+  "The picnic tables on the lawns and in the upper courtyard are now detailed timber tables with attached benches, replacing the old blocky ones",
+  "The ambient occlusion is softer, so wall corners no longer get dark streaks, while things still sit firmly on the floor"
  ]
 }

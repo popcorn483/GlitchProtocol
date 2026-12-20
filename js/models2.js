@@ -577,10 +577,39 @@
       [Pn, '#1f2329', 'plastic'], [Kp, '#c9ccd0', 'steel'], [Ds, '#22d3ee', 'paint', 'glow'], [Hp, '#0b0d10', 'plastic']];
     CN.forEach(function (P, i) { parts.push([P, CANC[i], 'gloss']); });
     return (cache.vend = M(parts)); }
+  // (v427) a racing shell, as rowing clubs have them: a long, slim hull whose plan narrows in a fine curve to a point at the bow and
+  //  stern and whose sections are a full U, the deck flat over it with the cockpit run down its middle (the slides and the seats
+  //  dark), the keel line and the fin under the stern; up: stored keel-up, as they sit on the racks. x along the boat, y up
+  function shellPrims(len, beam, depth, up) { var N = 34, Mn = 12, H = new Prim(), Dk = new Prim(), Ck = new Prim(), Kl = new Prim();
+    function T(v) { return up ? [v[0], -v[1], -v[2]] : v; }
+    function wAt(t) { return beam / 2 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.3)), 0.78); }
+    function dAt(t) { return depth * (0.42 + 0.58 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.6)), 0.55)); }
+    var R = [];
+    for (var i = 0; i <= N; i++) { var t = -1 + 2 * i / N, x = t * len / 2, w = Math.max(0.003, wAt(t)), d = dAt(t), row = [];
+      for (var j = 0; j <= Mn; j++) { var th = Math.PI * j / Mn, c = Math.cos(th), sn = Math.pow(Math.sin(th), 0.8), nz = c / w, ny = -Math.sin(th) / d, nl = Math.hypot(nz, ny) || 1;
+        row.push({ p: [x, -d * sn, w * c], n: [0, ny / nl, nz / nl] }); }
+      R.push({ x: x, w: w, d: d, row: row }); }
+    for (i = 0; i < N; i++) for (var j2 = 0; j2 < Mn; j2++) { var a = R[i].row[j2], b = R[i].row[j2 + 1], c2 = R[i + 1].row[j2 + 1], dd = R[i + 1].row[j2];
+      H.quad(T(a.p), T(b.p), T(c2.p), T(dd.p), T(a.n), T(b.n), T(c2.n), T(dd.n)); }
+    var UP = T([0, 1, 0]);
+    for (i = 0; i < N; i++) { var A = R[i], B2 = R[i + 1], y0 = 0.004;
+      Dk.quad(T([A.x, y0, A.w]), T([B2.x, y0, B2.w]), T([B2.x, y0, -B2.w]), T([A.x, y0, -A.w]), UP);
+      var tm = (A.x + B2.x) / len; if (Math.abs(tm) < 0.3) { var cw = Math.min(A.w, B2.w) * 0.62, y1 = 0.012;
+        Ck.quad(T([A.x, y1, cw]), T([B2.x, y1, cw]), T([B2.x, y1, -cw]), T([A.x, y1, -cw]), UP); } }
+    var DN = T([0, -1, 0]);
+    for (i = 1; i < N - 1; i++) { var kA = R[i], kB = R[i + 1]; Kl.quad(T([kA.x, -kA.d - 0.004, 0.012]), T([kA.x, -kA.d - 0.004, -0.012]), T([kB.x, -kB.d - 0.004, -0.012]), T([kB.x, -kB.d - 0.004, 0.012]), DN); }
+    var fx = -len * 0.36, fd = dAt(-0.72), FS = T([0, 0, 1]), FS2 = T([0, 0, -1]);   // (the fin, a small blade under the stern)
+    Kl.quad(T([fx - 0.06, -fd, 0.002]), T([fx + 0.06, -fd, 0.002]), T([fx + 0.03, -fd - 0.12, 0.002]), T([fx - 0.04, -fd - 0.12, 0.002]), FS2);
+    Kl.quad(T([fx - 0.04, -fd - 0.12, -0.002]), T([fx + 0.03, -fd - 0.12, -0.002]), T([fx + 0.06, -fd, -0.002]), T([fx - 0.06, -fd, -0.002]), FS);
+    return { hull: H, deck: Dk, cockpit: Ck, keel: Kl }; }
+  function rowShell(len, beam, depth, up) { var k = 'shell' + len.toFixed(1) + '_' + beam.toFixed(2) + '_' + depth.toFixed(2) + (up ? 'u' : ''); if (cache[k]) return cache[k];
+    var S = shellPrims(len, beam, depth, up);
+    return (cache[k] = M([[S.hull, '#f0efe9', 'paint', 'hull'], [S.deck, '#e6e1d4', 'paint', 'deck'], [S.cockpit, '#2c2d30', 'plastic'], [S.keel, '#2b2b2b', 'plastic']])); }
   // set a model down: each part in its colour (a role's colour from opts), with its material
   function place(FB, hex, MT, m, x, y, z, a, opts, s) { opts = opts || {}; s = s || 1;
     m.parts.forEach(function (pt) { if (!pt[0].p.length) return; var col = (pt[3] && opts[pt[3]]) || pt[1] || '#888888';
       FB.add(pt[0], BC.M4.trs(x, y, z, a || 0, s, s, s), typeof col === 'string' ? hex(col, pt[3] === 'glow' ? 0.9 : pt[3] === 'head' ? 0.55 : undefined) : col, MT[pt[2]] !== undefined ? MT[pt[2]] : MT.paint); }); }
+  MD.rowShell = rowShell; MD.shellPrims = shellPrims;
   MD.put = put; MD.lathe = lathe; MD.blade = blade; MD.rot = rot; MD.place = place; MD.bx = bx;
   MD.plant = plant; MD.pot = pot; MD.rock = rock; MD.hobTop = hobTop; MD.ovenFront = ovenFront; MD.workbench = workbench; MD.pillarDrill = pillarDrill; MD.bandsaw = bandsaw;
   MD.pcTower = pcTower; MD.laptop = laptop; MD.flatMon = flatMon; MD.partsBox = partsBox; MD.antiStatic = antiStatic; MD.screwKit = screwKit;

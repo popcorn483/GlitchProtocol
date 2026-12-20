@@ -1138,7 +1138,7 @@
     ' c += (texture2D(uT, vU + uDir*3.230).rgb + texture2D(uT, vU - uDir*3.230).rgb)*0.070;',
     ' gl_FragColor = vec4(c, 1.0); }'].join('\n');
   // (v426) screen-space ambient occlusion, as games have it: from the scene's depth, at half size - how much of the hemisphere over
-  //  each point the things round it hide (12 points at most, in a hemisphere 0.7 m across, turned at random pixel to pixel), then a
+  //  each point the things round it hide (12 points at most, in a hemisphere 0.5 m across, turned at random pixel to pixel), then a
   //  blur that keeps to one surface (it stops where the depth jumps); the composite darkens the picture by it. The corners of rooms,
   //  under desks and cars, round a chair's legs, where a wall meets the ground: the soft shade that sets things down where they stand
   var AOFN = ['float lz(vec2 uv){ float z = texture2D(uD, uv).r * 2.0 - 1.0; return 2.0 * uPr.z * uPr.w / (uPr.w + uPr.z - z * (uPr.w - uPr.z)); }',
@@ -1158,7 +1158,7 @@
     '    vec3 k = uK[i]; vec3 sp = p + (t * k.x + b * k.y + n * k.z) * R;',
     '    vec2 su = vec2(sp.x * uPr.x / -sp.z, sp.y * uPr.y / -sp.z) * 0.5 + 0.5;',
     '    float sz = lz(su), dz = -sp.z - sz;',
-    '    occ += step(0.03 + z * 0.004, dz) * smoothstep(0.0, 1.0, R / max(abs(z - sz), 0.001)); }',
+    '    float rc = smoothstep(0.0, 1.0, R / max(abs(z - sz), 0.001)); occ += step(0.03 + z * 0.004, dz) * rc * rc; }',   // (squared: no dark halo on a wall behind a pillar or a door frame)
     '  float ao = 1.0 - uStr * occ / uN * smoothstep(0.08, 0.3, abs(dot(n, normalize(-p))));',   // (not on a surface seen edge-on, where the depth steps)
     '  ao = mix(ao, 1.0, smoothstep(45.0, 110.0, z));',   // (fading out into the distance)
     '  gl_FragColor = vec4(vec3(clamp(ao, 0.0, 1.0)), 1.0); }'].join('\n');
@@ -1822,7 +1822,7 @@
       gl.bindFramebuffer(gl.FRAMEBUFFER, AA.fb); gl.viewport(0, 0, AA.w, AA.h); this.use(this.pAO);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.dtex); gl.uniform1i(this.pAO.u.uD, 0);
       gl.uniform2f(this.pAO.u.uPx, 1 / AA.w, 1 / AA.h); gl.uniform4fv(this.pAO.u.uPr, Pr); gl.uniform3fv(this.pAO.u.uK, this._aoK);
-      gl.uniform1f(this.pAO.u.uN, this.ssaoN || 8); gl.uniform1f(this.pAO.u.uRad, 0.7); gl.uniform1f(this.pAO.u.uStr, 1.5); this.quad(this.pAO);
+      gl.uniform1f(this.pAO.u.uN, this.ssaoN || 8); gl.uniform1f(this.pAO.u.uRad, 0.5); gl.uniform1f(this.pAO.u.uStr, 1.0); this.quad(this.pAO);
       this.use(this.pAOB); gl.uniform1i(this.pAOB.u.uT, 0); gl.uniform1i(this.pAOB.u.uD, 1); gl.uniform4fv(this.pAOB.u.uPr, Pr);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.dtex); gl.activeTexture(gl.TEXTURE0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, AB.fb); gl.bindTexture(gl.TEXTURE_2D, AA.tex); gl.uniform2f(this.pAOB.u.uDir, 1 / AA.w, 0); this.quad(this.pAOB);
@@ -1845,7 +1845,7 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     var C = this.pComp; this.use(C);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, shC[0] + shC[1] + shC[2] > 0 ? this.shA.tex : null); gl.uniform1i(C.u.uSh, 3); gl.uniform3fv(C.u.uShC, shC);
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, aoOn ? this.aoA.tex : null); gl.uniform1i(C.u.uAO, 2); gl.uniform1f(C.u.uAOOn, aoOn ? (this.ssaoK || 1.0) : 0);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, aoOn ? this.aoA.tex : null); gl.uniform1i(C.u.uAO, 2); gl.uniform1f(C.u.uAOOn, aoOn ? (this.ssaoK || 0.85) : 0);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.tex); gl.uniform1i(C.u.uT, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, A.tex); gl.uniform1i(C.u.uB, 1);
     gl.uniform2f(C.u.uPx, 1 / S.w, 1 / S.h); gl.uniform1f(C.u.uBloom, e.bloom + (e.night || 0) * 0.5); gl.uniform1f(C.u.uVig, e.vig); gl.uniform1f(C.u.uSat, e.sat); gl.uniform1f(C.u.uInk, e.ink || 0); gl.uniform1f(C.u.uCine, e.cine || 0); gl.uniform1f(C.u.uReal, e.real || 0); gl.uniform1f(C.u.uTime, (this.t || 0) % 10);

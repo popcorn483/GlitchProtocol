@@ -78,10 +78,12 @@
           if (PS.has('bin') && clear(q[0] + e.ux * sd * 2.25, q[1] + e.uz * sd * 2.25, 0.25)) { var b = along(e, sd * (2.9 + 1.2), 0.45); if (clear(b[0], b[1], 0.25)) put('bin', b[0], b[1], aOut, 0.25, 0.16, 0.16, 0.6, 1); }
           return true; }); } });
     // (picnic tables out on the grass in front of the doors, well apart)
-    if (PS.has('picnic')) { var tries = 0, R0 = mulberry(333);
-      EXT.forEach(function (e) { if (n.picnic >= 8) return; for (var t = 0; t < 14; t++) { tries++; var p = along(e, (R0() - 0.5) * 12, 7 + R0() * 9);
-        if (BC.clsAt && BC.clsAt(p[0], p[1]) !== 0) continue; if (!clear(p[0], p[1], 1.4)) continue; if (placed.some(function (q) { return Math.hypot(q[0] - p[0], q[1] - p[1]) < 14; })) continue;
-        put('picnic', p[0], p[1], Math.atan2(-e.nz, e.nx) + (R0() - 0.5) * 0.5, 1.4, 0.92, 0.92, 0.9); break; } }); }
+    var PK = PS.has('picnic2') ? 'picnic2' : 'picnic', PR2 = PK === 'picnic2' ? 1.9 : 1.4;   // (v427: the timber picnic table with its benches, from Poly Haven, for the old low-poly one)
+    if (PS.has(PK)) { var tries = 0, R0 = mulberry(333);
+      EXT.forEach(function (e) { if ((n.picnic || 0) + (n.picnic2 || 0) >= 8) return; for (var t = 0; t < 14; t++) { tries++; var p = along(e, (R0() - 0.5) * 12, 7 + R0() * 9);
+        if (BC.clsAt && BC.clsAt(p[0], p[1]) !== 0) continue; if (!clear(p[0], p[1], PR2)) continue; if (placed.some(function (q) { return Math.hypot(q[0] - p[0], q[1] - p[1]) < 14; })) continue;
+        if (PK === 'picnic2') put('picnic2', p[0], p[1], Math.atan2(-e.nz, e.nx) + (R0() - 0.5) * 0.5, PR2, 1.52, 1.13, 0.8);
+        else put('picnic', p[0], p[1], Math.atan2(-e.nz, e.nx) + (R0() - 0.5) * 0.5, 1.4, 0.92, 0.92, 0.9); break; } }); }
     // (v426) the courtyards: timber-and-steel benches round the open paving, each with its back to the nearer wall and facing in,
     //  well apart, clear of the ways to the doors - and a bin by every other one
     if (PS.has('streetbench')) [[-6, -104, 18], [-14, -62, 16]].forEach(function (C) {
