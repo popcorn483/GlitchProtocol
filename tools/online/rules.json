@@ -1,0 +1,24 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "glitch": {
+      "players": {
+        ".read": true,
+        "$id": {
+          ".write": "$id.matches(/^[a-z0-9]{16}$/)",
+          ".validate": "newData.hasChildren(['x', 'y', 'z', 'r', 't'])",
+          "x": { ".validate": "newData.isNumber() && newData.val() > -3000 && newData.val() < 3000" },
+          "y": { ".validate": "newData.isNumber() && newData.val() > -60 && newData.val() < 400" },
+          "z": { ".validate": "newData.isNumber() && newData.val() > -3000 && newData.val() < 3000" },
+          "r": { ".validate": "newData.isNumber() && newData.val() > -100 && newData.val() < 100" },
+          "w": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
+          "f": { ".validate": "newData.isNumber() || newData.isBoolean()" },
+          "l": { ".validate": "newData.isString() && newData.val().length <= 120" },
+          "t": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

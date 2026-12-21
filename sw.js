@@ -7,7 +7,7 @@
    is kept. The film is left to the network (a <video> asks for byte ranges a stored whole file cannot answer); version.json,
    files.json and this file always come from the network, so a new version is seen at once. A new version is stored whole in the
    background, then takes over: the next load runs it whole, never half old and half new. */
-var VERSION = 'glitch-v439';
+var VERSION = 'glitch-v440';
 var CACHE = VERSION;
 var CORE = ['./', 'index.html', 'manifest.webmanifest', 'js/gate.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'version.json']
   .map(function (p) { return new URL(p, self.location).toString(); });

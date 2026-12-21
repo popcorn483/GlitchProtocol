@@ -1,10 +1,9 @@
 {
- "version": "v439",
+ "version": "v440",
  "date": "2026-12-21",
  "notes": [
-  "Floor-to-ceiling glass checked against the drawings. The outside stair by the ICT room no longer has a 4 m glass box round its top: it is open, with a glass balustrade, as drawn. Its ground-floor screen is brick with a window again.",
-  "The toilets by the Technology court had a wall of floor-to-ceiling glass (the cubicles on show). They now have a window each and a brick pier, as on the plans.",
-  "A narrow window in the Material Store had been built floor to ceiling; it now matches the one beside it.",
+  "Byte City is now online: everyone playing at the same time is in the same school. Other players appear as their own robots with a name over their head, and the button at the top shows how many people are on.",
+  "Names are made up by the game (like \"Swift Otter 27\"), and there is no chat.",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }
