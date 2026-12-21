@@ -1145,6 +1145,12 @@
             return gAlongX ? (d[0] < g[2] + 1.5 && d[2] > g[0] - 1.5) : (d[1] < g[3] + 1.5 && d[3] > g[1] - 1.5); });
           var gsp = g.filter(function (v) { return Array.isArray(v) && v.length === 4; })[0] || null;   // (v278: from the elevations)
           if (gsp) { hall = false; entr = false; }
+          // (v439) glass into a toilet, a shower, a changing room or the medical room is never glass to the floor, door or no door
+          //  beside it: a window like the rest
+          if (entr && part.kind === 'nb' && (function () { var mx = (g[0] + g[2]) / 2, mz = (g[1] + g[3]) / 2, o = 0.6;
+              var a = gAlongX ? [mx, g[1] - o] : [g[0] - o, mz], b = gAlongX ? [mx, g[3] + o] : [g[2] + o, mz];
+              return (onAnyFloor(a[0], a[1]) && privAt(a[0], a[1], y)) || (onAnyFloor(b[0], b[1]) && privAt(b[0], b[1], y)); })()) {
+            entr = false; }
           var nbw = part.kind === 'nb' && !hall && !entr && (top - y > 2.6 || !!gsp);   // (a classroom window, nbWin)
           var head = part.kind === 'nb' ? (hall ? top - 0.4 : entr ? Math.min(top, y + 3.0) : nbw ? Math.min(top - 0.12, y + 3.75) : Math.min(top, y + 2.75)) : (part.id === 'ph' && y > 12 ? y + 2.07 : Math.max(y + 2.4, top - 0.75)), vert = (g[3] - g[1]) > (g[2] - g[0]);   // tall sash windows in the old houses
           if (gsp) head = Math.min(top, y + gsp[3]);
