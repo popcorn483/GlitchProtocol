@@ -1,9 +1,9 @@
 {
- "version": "v435",
- "date": "2026-12-20",
+ "version": "v436",
+ "date": "2026-12-21",
  "notes": [
-  "The glazed double doors beside the escape stair by the ICT room are gone - the plans show full-height glazing there.",
-  "Every door on Levels 00 and 01 has now been checked against the door tags and swings on the architects' plans (not just the walls).",
-  "Also fixed: a door in the Plan Store's outside wall that isn't on the plans, the missing door into the Level 01 cloakroom off Classroom 03, the missing door leaf into Manufacture Room 01, and a small gap in the floor at the foot of the main stair."
+  "The outside stair by the ICT room (under the art rooms, facing the pitch) now goes where the plans say: from the ground outside up to the Art Terrace.",
+  "It had no way in at the bottom, a barrier across the top, and a door into the 2D Classroom that isn't on the plans. There is now a pair of doors into the stair at ground level, the top landing opens onto the terrace, and the 2D Classroom wall is brick again.",
+  "The terrace now reaches right up to the stair, and two low walls left standing on it have gone."
  ]
 }
