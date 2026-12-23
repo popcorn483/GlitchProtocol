@@ -9,10 +9,10 @@
   'use strict';
   var KEY = 'mbctf-set', TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   var HUD = [['top', 'Buttons along the top (run, view, drone, map, full screen)', TOUCH], ['side', 'Journal and menu buttons on the right', TOUCH],   // (on a computer the keys do these - hidden; on a phone or tablet they stay)
-    ['dir', 'Directions to where you’re going', true],
+    ['dir', 'Directions to where you’re going', true], ['mini', 'The mini map', true],
     ['loc', 'Where you are (department and floor)', true], ['stat', 'Your level, XP and bits', true], ['quest', 'The job you’re on', true], ['cbt', 'Health and the hotbar', true],
     ['tags', 'Name tags over people', true], ['subs', 'Subtitles when people talk', true]];
-  var CSS = { top: '#top > button,#top #mapBtn', side: '#gJBtn,#gMenu', dir: '#gArrow,#gMark', loc: '#wfChip', stat: '#gStat', quest: '#gQuest', cbt: '#gCbt', tags: '#gLabels', subs: '#gSubs' };
+  var CSS = { top: '#top > button,#top #mapBtn', side: '#gJBtn,#gMenu', dir: '#gArrow,#gMark,#gMiniDir,#gMiniWay', mini: '#gMini', loc: '#wfChip', stat: '#gStat,#gMiniLv', quest: '#gQuest', cbt: '#gCbt', tags: '#gLabels', subs: '#gSubs' };
   var S = load(); function load() { var o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; } o = o || {}; o.hud = o.hud || {};
     HUD.forEach(function (h) { if (o.hud[h[0]] === undefined) o.hud[h[0]] = h[2] ? 1 : 0; }); if (o.cap === undefined) o.cap = 0; if (!o.q) o.q = 'auto'; return o; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
@@ -87,9 +87,9 @@
     ctl: '<rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r=".6"/><circle cx="18" cy="13" r=".6"/>',
     cred: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5a3.5 3.5 0 1 0 0 5"/>' };
   var TABS = [['gfx', 'Graphics'], ['disp', 'Display'], ['hud', 'Interface'], ['ctl', 'Controls'], ['cred', 'Credits']];   // (v381: the Audio tab - its voices - is gone)
-  var HUDN = { top: ['Top buttons', 'Run, first person, drone and map along the top.'], side: ['Journal and menu buttons', 'The buttons down the right-hand side.'],
-    dir: ['Directions', 'The arrow and the marker to where you’re going.'], loc: ['Location', 'The room or area you’re in.'], stat: ['Level and XP', 'Your year group, level and progress.'],
-    quest: ['Current job', 'The task you’re working on.'], cbt: ['Health and hotbar', 'Your health and your weapons.'], tags: ['Name tags', 'Names over people and places.'], subs: ['Subtitles', 'Lines on screen when people talk.'] };
+  var HUDN = { top: ['Top buttons', 'Run and the drone.'], side: ['Journal and menu buttons', 'The buttons down the right-hand side.'],
+    dir: ['Directions', 'The way to where you’re going - on the mini map, and the marker over it.'], mini: ['Mini map', 'The map in the top corner that turns as you turn. Tap it for the full map. Off: the directions go back to the top of the screen.'], loc: ['Location', 'The room or area you’re in.'], stat: ['Level', 'Your level and progress to the next, beside the mini map.'],
+    quest: ['Current job', 'The task you’re working on.'], cbt: ['Health', 'Your health and the weapon in your hand. Your weapons are in the phone’s Inventory.'], tags: ['Name tags', 'Names over people and places.'], subs: ['Speech bubbles', 'What people say, in a bubble over their heads.'] };
   function seg(name, sub, opts, cur, fn) { return '<div class="it"><div class="lb"><b>' + name + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><div class="seg" data-seg="' + fn + '">' +
     opts.map(function (o) { return '<button data-v="' + o[0] + '" class="' + (String(o[0]) === String(cur) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'; }
   function sw(name, sub, attr, on) { return '<label class="it"><div class="lb"><b>' + name + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><span class="sw"><input type="checkbox" ' + attr + (on ? ' checked' : '') + '><i></i></span></label>'; }
@@ -122,7 +122,8 @@
     var acts = [['mapBtn', 'Open map'], ['gJBtn', 'Journal'], ['fs', 'Full screen'], ['gMenu', 'Main menu']].filter(function (a) { var e = document.getElementById(a[0]); return e && !(a[0] === 'fs' && e.hasAttribute('hidden')); });
     var keys = TOUCH ? [['Move', 'Left stick'], ['Look', 'Drag the right side'], ['Attack · talk · use', 'A'], ['Jump', 'B'], ['Run', '🏃'], ['Drone', '🚁, then ▲ ▼']]
       : [['Move', 'W A S D'], ['Run', 'Shift'], ['Jump', 'Space'], ['Talk · use', 'E'], ['Attack', 'K Q'], ['Weapons', '1–6 Tab'], ['Armoury', 'B'], ['Drone', 'F'], ['First person', 'V'], ['Map', 'M'], ['Journal', 'J'], ['Phone', 'N'], ['Infected areas', 'I'], ['Settings', 'O'], ['Key hints', 'H']];
-    return (TOUCH ? '' : '<h4>Mouse</h4>' + seg('Pointer', 'Free: the pointer stays on screen - drag to look round, click to attack, and click any button or menu. Captured: it disappears and the mouse looks round (Alt or Esc brings it back; every menu frees it).',
+    var vw = '<h4>Camera</h4>' + seg('View', 'Third person: see your character from behind. First person: look through their eyes.' + (TOUCH ? '' : ' Or press V.'), [['third', '3rd person'], ['first', '1st person']], BC.replica && BC.replica.view && BC.replica.view() ? 'third' : 'first', 'view');   // (v448: moved here from the top of the screen)
+    return vw + (TOUCH ? '' : '<h4>Mouse</h4>' + seg('Pointer', 'Free: the pointer stays on screen - drag to look round, click to attack, and click any button or menu. Captured: it disappears and the mouse looks round (Alt or Esc brings it back; every menu frees it).',
         [['free', 'Free pointer'], ['capture', 'Captured']], BC.mouseMode ? BC.mouseMode() : 'free', 'mouse')) +
       '<h4>' + (TOUCH ? 'Touch controls' : 'Keyboard') + '</h4><div class="keys">' + keys.map(function (k) { return '<div><span>' + k[0] + '</span><span>' + (TOUCH ? '<kbd>' + k[1] + '</kbd>' : k[1].split(' ').map(function (q) { return '<kbd>' + q + '</kbd>'; }).join('')) + '</span></div>'; }).join('') + '</div>' +
       (TOUCH ? '' : '<h4>Game controller</h4><p class="hint">Any Xbox, PlayStation or standard USB / Bluetooth pad: press a button to start using it.</p><div class="keys">' + [['Walk · run', 'Left stick · L3'], ['Look · 1st / 3rd person', 'Right stick · R3'], ['Jump', 'A'], ['Talk · use', 'X'], ['Attack', 'RT'], ['Map', 'LT'], ['Weapons', 'LB · RB'], ['Phone', 'Y'], ['Journal', 'View'], ['Settings', 'Menu'], ['Back · close', 'B'], ['Lift · armoury · infected', 'D-pad']].map(function (k) { return '<div><span>' + k[0] + '</span><span>' + k[1].split(' · ').map(function (q) { return '<kbd>' + q + '</kbd>'; }).join(' ') + '</span></div>'; }).join('') + '</div>') +
@@ -144,6 +145,7 @@
       else if (fn === 'sfx') { setSfx(v); }
       else if (fn === 'mus') { if (BC.Music) BC.Music.on = v === 'on'; }
       else if (fn === 'onl') { if (BC.online) BC.online.set(v === 'on'); }
+      else if (fn === 'view') { if (BC.replica && BC.replica.setView) BC.replica.setView(v === 'third'); }
       else if (fn === 'onn') { if (BC.online) BC.online.setNames(v === 'on'); }
       else if (fn === 'look') { if (R && R.setStyle) R.setStyle(+v); try { localStorage.setItem('mbctf-look', v); } catch (e) { } }
       save(); g.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; }); });

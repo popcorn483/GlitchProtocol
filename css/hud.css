@@ -58,6 +58,7 @@ html body .qz .tm i { background: var(--ui-acc); }
 
 /* ---- health and the hotbar ---- */
 html body #gCbt .who { background: var(--ui-bg) !important; border: 1px solid var(--ui-bd); border-radius: var(--ui-r) !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+html body #hotbar { display: none !important; }   /* (v448: the weapons are in the phone's Inventory - js/messages.js; keys 1-6 and Tab, and the swap button on a phone, still change them) */
 html body #hotbar { background: var(--ui-bg); border: 1px solid var(--ui-bd); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 
 /* ---- name tags ---- */

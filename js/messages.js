@@ -101,15 +101,23 @@
     '#gMsg .sr{padding:8px 12px;background:#0e1520}#gMsg .sr input{width:100%;box-sizing:border-box;font:inherit;color:#fff;background:#1a2636;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:8px 10px}' +
     '#gMsg .ct{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.06)}#gMsg .ct .tx{min-width:0;flex:1}#gMsg .ct .nm{font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gMsg .ct .sb{color:#9fb3c8;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#gMsg .ct .bt{margin-left:auto;flex:none;display:flex;gap:5px;align-items:center}#gMsg .ct button.jb{background:#173f6e;border-color:#39a6ff;padding:5px 7px}#gMsg .ct button.jb.on{background:#6b4f10;border-color:#ffd23f}#gMsg .ct .jd{font-size:15px;padding:0 3px}#gMsg .ct button{flex:none;background:#1d6b4f;border-color:#39c48a;white-space:nowrap;padding:5px 8px;font-size:12px}#gMsg .ct button.tp{background:#4b2f7a;border-color:#a77bf0}#gMsg .ct button.st{background:#6b2a1d;border-color:#e0704f}#gMsg .ct .av{width:28px;height:28px;font-size:15px}#gMsg .ct .so{margin-left:auto;flex:none;color:#ffcf6b;font-size:11.5px;white-space:nowrap}#gMsg .sr{padding:6px 10px}#gMsg .sr input{padding:6px 9px}#gMsg .ct.hl{background:#14263a}' +
+    '#gMsg .inv .ih{padding:10px 12px 4px;font:700 11px system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#7f93a8}' +
+    '#gMsg .iv{display:flex;gap:9px;align-items:center;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.06)}#gMsg .iv .ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:19px;background:#1a2636;box-shadow:inset 0 0 0 1.5px var(--wc)}' +
+    '#gMsg .iv .tx{min-width:0;flex:1}#gMsg .iv .nm{font-weight:700;font-size:13.5px}#gMsg .iv .st{color:#ffd166;font-size:11.5px}#gMsg .iv .sb{color:#9fb3c8;font-size:11.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
+    '#gMsg .iv button{flex:none;background:#1d6b4f;border-color:#39c48a;padding:6px 11px;font-size:12.5px}#gMsg .iv button.buy{background:#4b2f7a;border-color:#a77bf0}#gMsg .iv .eq{flex:none;color:#39ff9e;font-size:12px;font-weight:700}' +
+    '#gMsg .iv.on{background:rgba(57,255,158,.06)}#gMsg .iv.lk .ic{opacity:.6}#gMsg .iv.lk .nm{color:#aab6c4}' +
+    '#gMsg .ig{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;padding:4px 10px 8px}#gMsg .ig div{background:#1a2636;border-radius:10px;padding:7px 8px;display:grid;grid-template-columns:auto 1fr;column-gap:6px;align-items:center}' +
+    '#gMsg .ig span{font-size:18px;grid-row:span 2}#gMsg .ig b{font-size:15px}#gMsg .ig small{color:#9fb3c8;font-size:10.5px;line-height:1.15}' +
     '#gMsg .none{padding:30px 18px;color:#9fb3c8;text-align:center}#gMsgBtn .bd{background:#ff4757;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px}'; document.head.appendChild(s); }
   function threads() { var ms = st(); if (!ms) return []; var by = {}; ms.log.forEach(function (e, i) { var t = by[e.c] || (by[e.c] = { c: e.c, last: null, n: 0, i: 0 }); t.last = e; t.i = i; }); return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.i - a.i; }); }
   function when(t) { var n = now(); var d = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][t[0] % 5]; return (t[0] === n.d ? '' : d + ' ') + (BC.day ? BC.day.hm(t[1]) : ''); }
   function render() {
     if (!EL) return; var ms = st(); if (!ms) return; var n = now(), dm = BC.day && BC.day.mode && BC.day.mode() === 'day';
-    var top = '<div class="hd"><b>' + (open ? '<button data-bk>‹</button> ' + '<span class="' + (isCad(open) ? 'cadn' : '') + '" style="' + (isCad(open) ? 'color:#39ff9e' : '') + '">' + esc(cicon(open) + ' ' + cname(open)) + '</span>' : tab === 'con' ? '👥 Contacts' : '📱 Messages') + '</b><button data-x>Close</button></div>';
+    var top = '<div class="hd"><b>' + (open ? '<button data-bk>‹</button> ' + '<span class="' + (isCad(open) ? 'cadn' : '') + '" style="' + (isCad(open) ? 'color:#39ff9e' : '') + '">' + esc(cicon(open) + ' ' + cname(open)) + '</span>' : tab === 'con' ? '👥 Contacts' : tab === 'inv' ? '🎒 Inventory' : '📱 Messages') + '</b><button data-x>Close</button></div>';
     var ck = '<div class="ck"><span>🕘 ' + esc(n.day + ' ' + n.hm + ' · ' + n.seg) + '</span>' + (dm || n.m >= 1110 || n.m < 400 ? '' : '<button data-w="1170">🌆 Wait till evening</button>') + (n.m >= 400 && n.m < 495 ? '' : '<button data-w="495">🌅 Wait till morning</button>') + '</div>';
-    var body = '', tabs = open ? '' : '<div class="tb"><button data-t="msg"' + (tab === 'msg' ? ' class="on"' : '') + '>💬 Messages' + (ms.log.some(function (e) { return !e.me && !e.seen; }) ? ' •' : '') + '</button><button data-t="con"' + (tab === 'con' ? ' class="on"' : '') + '>👥 Contacts</button></div>';
+    var body = '', tabs = open ? '' : '<div class="tb"><button data-t="msg"' + (tab === 'msg' ? ' class="on"' : '') + '>💬 Messages' + (ms.log.some(function (e) { return !e.me && !e.seen; }) ? ' •' : '') + '</button><button data-t="con"' + (tab === 'con' ? ' class="on"' : '') + '>👥 Contacts</button><button data-t="inv"' + (tab === 'inv' ? ' class="on"' : '') + '>🎒 Inventory</button></div>';
     if (!open && tab === 'con') body = contacts();
+    else if (!open && tab === 'inv') body = inventory();
     else if (!open) { var TH = threads();
       body = '<div class="ls">' + (TH.length ? TH.map(function (t) { var un = ms.log.filter(function (e, i) { return e.c === t.c && !e.me && !e.seen; }).length, cad = isCad(t.c);
         return '<div class="th" data-c="' + esc(t.c) + '"><div class="av' + (cad ? ' cad' : '') + '">' + cicon(t.c) + '</div><div style="min-width:0"><div class="nm' + (cad ? ' cad' : '') + '">' + esc(cname(t.c)) + '</div><div class="pv">' + (t.last.me ? 'You: ' : '') + esc(txt(t.last.x).replace(/\n/g, ' ')) + '</div></div><div class="tm">' + when(t.last.t) + (un ? '<br><span class="un">' + un + '</span>' : '') + '</div></div>'; }).join('')
@@ -120,7 +128,7 @@
       var last = L.filter(function (e) { return !e.me; }).pop(); if (last && last.o && last.a === undefined) body += '<div class="rp">' + last.o.map(function (o, i) { return '<button data-o="' + i + '">' + esc(o) + '</button>'; }).join('') + '</div>';
     }
     ms.unread = ms.log.filter(function (e) { return !e.me && !e.seen; }).length; badge();
-    EL.firstChild.innerHTML = top + (!open && tab === 'con' ? '' : ck) + tabs + body;
+    EL.firstChild.innerHTML = top + (!open && (tab === 'con' || tab === 'inv') ? '' : ck) + tabs + body;
     var cv = EL.querySelector('.cv'); if (cv) cv.scrollTop = cv.scrollHeight;
     EL.querySelector('[data-x]').onclick = close; var bk = EL.querySelector('[data-bk]'); if (bk) bk.onclick = function () { open = null; render(); };
     EL.querySelectorAll('.th').forEach(function (d) { d.onclick = function () { open = d.getAttribute('data-c'); render(); }; });
@@ -132,6 +140,8 @@
     EL.querySelectorAll('[data-tp]').forEach(function (b) { b.onclick = function () { if (BC.game.teleport && BC.game.teleport(b.getAttribute('data-tp'))) close(); }; });   // (v380: teleport to them)
     var sq = EL.querySelector('.sr input'); if (sq) { sq.oninput = function () { var v = sq.value.trim().toLowerCase(); EL.querySelectorAll('.ct').forEach(function (r) { r.style.display = !v || r.getAttribute('data-s').indexOf(v) >= 0 ? '' : 'none'; }); };
       sq.onkeydown = function (e) { e.stopPropagation(); }; }
+    EL.querySelectorAll('[data-eq]').forEach(function (b) { b.onclick = function () { if (BC.Combat && BC.Combat.equip) BC.Combat.equip(b.getAttribute('data-eq')); render(); }; });   // (v448: the Inventory)
+    EL.querySelectorAll('[data-arm]').forEach(function (b) { b.onclick = function () { close(); setTimeout(function () { if (BC.Combat && BC.Combat.armoury) BC.Combat.armoury(); }, 60); }; });
     EL.querySelectorAll('[data-w]').forEach(function (b) { b.onclick = function () { var w = +b.getAttribute('data-w'); close(); if (BC.day) BC.day.waitTo(w, w > 900 ? 'You wait for the evening' : 'You sleep till morning'); }; });
     if (open) { var L2 = ms.log.filter(function (e) { return e.c === open && !e.me; }), lst = L2[L2.length - 1]; EL.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { answer(lst, +b.getAttribute('data-o')); }; }); }
   }
@@ -152,13 +162,21 @@
         '<div class="tx"><div class="nm">' + esc(n.name) + '</div><div class="sb">' + esc(n.role || '') + '</div></div>' +
         (BC.game.staffOnly && BC.game.staffOnly(n) ? '<div class="bt">' + jh + '<span class="so" title="A staff area - out of bounds to pupils">🔒 Staff only</span></div>' : '<div class="bt">' + jh + '<button data-f="' + esc(n.id) + '"' + (on ? ' class="st"' : '') + '>' + (on ? '✋ Stop' : '🧭 Guide') + '</button>' + (BC.game.teleport ? '<button class="tp" data-tp="' + esc(n.id) + '">✨ Teleport</button>' : '') + '</div>') + '</div>'; }).join('') + '</div>';
   }
+  // (v448) the Inventory, moved off the screen into the phone: your weapons - tap one to have it in your hand; the ones still to buy
+  //  are in the Armoury - and what you are carrying: bits, data packets, the malware you've deleted, the bots you've debugged
+  function inventory() { var W = BC.Combat && BC.Combat.weapons ? BC.Combat.weapons() : [], g = G() || {}, B = BC.game && BC.game.inv ? BC.game.inv() : {};
+    var wh = W.map(function (w) { return '<div class="iv' + (w.on ? ' on' : '') + (w.own ? '' : ' lk') + '" style="--wc:' + w.col + '"><div class="ic">' + (w.own ? w.icon : '🔒') + '</div><div class="tx"><div class="nm">' + esc(w.name) + (w.lv > 1 ? ' <span class="st">★' + w.lv + '</span>' : '') + '</div><div class="sb">' +
+        (w.own ? esc(w.learn) : '🪙 ' + w.cost + ' bits at the Armoury') + '</div></div>' + (w.on ? '<span class="eq">✓ In hand</span>' : w.own ? '<button data-eq="' + w.id + '">Use</button>' : '<button class="buy" data-arm>Armoury</button>') + '</div>'; }).join('');
+    var items = [['🪙', 'Bits', g.bits || 0], ['🔷', 'Data packets', B.packets || 0], ['🦠', 'Malware deleted', g.kills || 0], ['🤖', 'Bots debugged', g.botN || 0], ['🔎', 'Threat files read', B.files || 0]];
+    return '<div class="ls inv"><div class="ih">Weapons</div>' + wh + '<div class="ih">Carrying</div><div class="ig">' + items.map(function (it) { return '<div><span>' + it[0] + '</span><b>' + it[2] + '</b><small>' + it[1] + '</small></div>'; }).join('') + '</div>' +
+      '<div class="rp"><button data-arm>🛠️ Armoury &amp; Malware-dex</button></div></div>'; }
   function show() { css(); if (!EL) { EL = document.createElement('div'); EL.id = 'gMsg'; EL.hidden = true; EL.innerHTML = '<div class="ph"></div>'; document.body.appendChild(EL); EL.addEventListener('click', function (e) { if (e.target === EL) close(); }); }
     if (!st()) return; render(); EL.hidden = false; if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
     if (!busyOn && BC.game && BC.game.busy) { BC.game.busy(1); busyOn = true; } }
   function close() { if (EL) EL.hidden = true; open = null; if (busyOn && BC.game && BC.game.busy) { BC.game.busy(-1); busyOn = false; } }
   function badge() { if (!BTN) return; var ms = st(), u = ms ? ms.log.filter(function (e) { return !e.me && !e.seen; }).length : 0; var b = BTN.querySelector('.bd'); if (u) { if (!b) { b = document.createElement('span'); b.className = 'bd'; BTN.appendChild(b); } b.textContent = u; } else if (b) b.remove(); }
   function addBtn() { var col = document.getElementById('gBtns'); if (!col) return false; if (document.getElementById('gMsgBtn')) { BTN = document.getElementById('gMsgBtn'); return true; } css();
-    BTN = document.createElement('button'); BTN.id = 'gMsgBtn'; BTN.textContent = '📱 Phone'; BTN.title = 'Phone - messages and contacts (N)'; BTN.onclick = function () { show(); };
+    BTN = document.createElement('button'); BTN.id = 'gMsgBtn'; BTN.textContent = '📱 Phone'; BTN.title = 'Phone - messages, contacts and your inventory (N)'; BTN.onclick = function () { show(); };
     var set = document.getElementById('gSetBtn'); if (set && set.nextSibling) col.insertBefore(BTN, set.nextSibling); else col.appendChild(BTN); badge(); return true; }
   window.addEventListener('keydown', function (e) { var tg = e.target && e.target.tagName; if (/INPUT|TEXTAREA|SELECT/.test(tg || '')) return; if (e.code === 'KeyN' && !e.repeat && BC.gameOn && G()) { if (EL && !EL.hidden) close(); else if (!(BC.uiBusy && BC.uiBusy())) show(); } });
 

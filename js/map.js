@@ -279,6 +279,37 @@
     window.addEventListener('keydown', function (e) { if (e.code === 'KeyM' && !/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { if (BC.mapOpen) close(); else open(); } if (e.code === 'Escape' && BC.mapOpen) close(); });
     window.addEventListener('resize', function () { if (BC.mapOpen) draw(); });
   }
-  BC.map = { open: open, close: close, places: function () { if (!places.length) build(); return places; }, go: function (i) { if (!places.length) build(); go(places[i]); } };
+  // (v448) the mini map's pictures (js/minimap.js), each drawn once and kept: the grounds - grass, the river and the lough, the roads,
+  //  the pitches, the boat club, the castle, the buildings' footprints - and each storey's own plan in its departments' colours, with
+  //  its walls and glass, as on this map
+  var MB = {};
+  function miniEstate() { if (MB.est) return MB.est; if (!places.length) build(); if (!Rp || !Rp.W || !S) return null;
+    var Wm = Rp.W, bb = [-330, -665, 235, 300], k = 2, Wd = Math.round((bb[2] - bb[0]) * k), Hd = Math.round((bb[3] - bb[1]) * k), cv = document.createElement('canvas'); cv.width = Wd; cv.height = Hd;
+    var g = cv.getContext('2d'); function P(x, z) { return [(x - bb[0]) * k, (z - bb[1]) * k]; }
+    g.fillStyle = '#3f7a46'; g.fillRect(0, 0, Wd, Hd);
+    if (Wm.waterDist) { var WI = waterImg(Wm), a0 = P(WI.x0, WI.z0); g.imageSmoothingEnabled = true; g.drawImage(WI.cv, a0[0], a0[1], WI.w * WI.s * k, WI.h * WI.s * k); }
+    function line(pts, col, w) { if (!pts) return; g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath(); pts.forEach(function (p, i) { var q = P(p[0], p[1]); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.stroke(); }
+    var SI = BC.SITE || {}; line(SI.a46, '#cfd3d8', 7 * k); line(SI.castleLane, '#cfd3d8', 5 * k); line(SI.gateDrive, '#e4dcc8', 5 * k);
+    function poly(R, fill, stroke) { g.beginPath(); R.forEach(function (p, i) { var q = P(p[0], p[1]); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1.5; g.stroke(); } }
+    function rect(cx, cz, hw, hd, an) { var c = Math.cos(an), sn = Math.sin(an); return [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(function (p) { return [cx + p[0] * c + p[1] * sn, cz - p[0] * sn + p[1] * c]; }); }
+    var ES = BC.ESTATE_SITES || {};
+    (ES.pitches || []).forEach(function (p) { poly(rect(p.x, p.z, p.s[0], p.s[1], p.a), '#5aa64f', '#e8f5e0'); poly(rect(p.x, p.z, p.X, p.Z, p.a), null, '#ffffff'); });
+    (ES.boat || []).forEach(function (bt) { poly(rect(bt.x, bt.z, bt.w / 2, bt.l / 2, bt.a), '#2f5d3a', '#d7c27a'); });
+    if (ES.castle) poly(rect(ES.castle.x, ES.castle.z, 11, 13, ES.castle.a || 0), '#9a948a', '#fff');
+    (S.parts || []).forEach(function (part) { (part.levels || []).forEach(function (L) { if (Math.abs(L.y) > 0.3 && !(part.kind !== 'nb' && L === part.levels[0])) return;
+      (L.floor || []).forEach(function (r) { poly([Wp(part, r[0], r[1]), Wp(part, r[2], r[1]), Wp(part, r[2], r[3]), Wp(part, r[0], r[3])], part.kind === 'nb' ? '#55657a' : '#c9a990', null); }); }); });
+    return (MB.est = { cv: cv, x0: bb[0], z0: bb[1], k: k }); }
+  function miniStorey(y) { var i = -1, bd = 1.6; for (var n = 0; n < 4; n++) STOREYS[n][0].forEach(function (sy) { var d = Math.abs(y - sy); if (d < bd) { bd = d; i = n; } }); if (i < 0) return null;
+    var key = 'st' + i; if (MB[key] !== undefined) return MB[key]; if (!places.length) build(); var ZG = BC.ZG; if (!ZG || !S) return null;
+    var bb = [-100, -160, 70, 10], k = 4, Wd = (bb[2] - bb[0]) * k, Hd = (bb[3] - bb[1]) * k, cv = document.createElement('canvas'); cv.width = Wd; cv.height = Hd;
+    var g = cv.getContext('2d'); function P(x, z) { return [(x - bb[0]) * k, (z - bb[1]) * k]; }
+    var sy = STOREYS[i][0], Ls = ZG.lv.filter(function (L) { return sy.some(function (q) { return Math.abs(L.y - q) < 0.1; }); }), sel = SEL; SEL = null;
+    function shape(list) { g.beginPath(); list.forEach(function (q) { var a = P(q[0][0], q[0][1]); g.moveTo(a[0], a[1]); for (var n = 1; n < 4; n++) { var b = P(q[n][0], q[n][1]); g.lineTo(b[0], b[1]); } g.closePath(); }); }
+    try { Ls.forEach(function (L) { var PL = planOf(L.y), img = colourImg(L);
+        g.save(); shape(PL.floor); g.fillStyle = '#85929f'; g.fill(); g.clip(); if (img) { g.imageSmoothingEnabled = true; var o0 = P(img.O.X0, img.O.Z0); g.drawImage(img.cv, o0[0], o0[1], img.O.W / img.O.F * k, img.O.H / img.O.F * k); } g.restore();
+        g.fillStyle = 'rgba(12,18,26,.95)'; shape(PL.walls); g.fill(); g.fillStyle = 'rgba(150,205,235,.9)'; shape(PL.glass); g.fill(); }); }
+    finally { SEL = sel; }
+    return (MB[key] = Ls.length ? { cv: cv, x0: bb[0], z0: bb[1], k: k } : null); }
+  BC.map = { mini: { estate: miniEstate, storey: miniStorey }, open: open, close: close, places: function () { if (!places.length) build(); return places; }, go: function (i) { if (!places.length) build(); go(places[i]); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })(window.BC = window.BC || {});

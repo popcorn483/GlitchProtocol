@@ -389,22 +389,27 @@
   function teacher(id) { var L = BC.game && BC.game.npcList ? BC.game.npcList() : []; for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return null; }
   function tname(id) { var n = teacher(id); if (n) return n.name; var S = BC.Story && BC.Story.NPCS; if (S) for (var i = 0; i < S.length; i++) if (S[i].id === id) return S[i].name; return 'the teacher'; }
   function fill(s, R) { return s.replace(/\{T:(\w+)\}/g, function (m, id) { return tname(id); }).replace(/\{(\w+)\}/g, function (m, k) { return R[k] !== undefined ? R[k] : m; }); }
+  // (v448) what people say: a small bubble over the speaker's head, not a box across the screen - one line at a time, following them
+  //  as they move and as you turn, smaller with distance, and gone while they are off screen or behind you
   function css() { if (SUBS) return; var st = document.createElement('style');
-    st.textContent = '#gSubs{position:fixed;left:50%;bottom:max(9%,70px);transform:translateX(-50%);z-index:5;width:min(700px,88vw);text-align:center;pointer-events:none;font:500 15px/1.35 system-ui,sans-serif;color:#fff}' +
-      '#gSubs div{display:inline-block;max-width:100%;background:rgba(8,12,20,.74);padding:6px 13px;border-radius:10px;margin-top:5px;text-shadow:0 1px 2px #000;transition:opacity .35s}' +
-      '#gSubs div.old{opacity:.5;font-size:13px}#gSubs b{font-weight:700;margin-right:7px}#gSubs i{font-style:normal;opacity:.62;font-size:11px;margin-right:7px}' +
-      '@media (max-width:540px),(max-height:540px){#gSubs{font-size:12.5px;width:min(560px,62vw);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 60px)}#gSubs div.old{display:none}}';
+    st.textContent = '#gSubs{position:fixed;left:0;top:0;width:0;height:0;z-index:5;pointer-events:none}' +
+      '#gSubs .say{position:fixed;left:0;top:0;transform-origin:50% 100%;width:max-content;max-width:min(230px,44vw);padding:5px 10px 6px;border-radius:12px;background:rgba(14,20,30,.8);color:#fff;font:500 13px/1.3 system-ui,sans-serif;text-align:left;box-shadow:0 2px 8px rgba(0,0,0,.28);transition:opacity .25s;will-change:transform}' +
+      '#gSubs .say::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(14,20,30,.8)}' +
+      '#gSubs .say b{display:block;font:700 10.5px/1.2 system-ui,sans-serif;margin-bottom:1px}#gSubs .say b i{font-style:normal;font-weight:500;opacity:.65;margin-left:5px;color:#fff}' +
+      '#gSubs .say.off{opacity:0}' +
+      '@media (max-width:540px),(max-height:540px){#gSubs .say{font-size:11.5px;max-width:min(180px,40vw);padding:4px 8px 5px;border-radius:10px}#gSubs .say b{font-size:9.5px}}';
     document.head.appendChild(st); SUBS = document.createElement('div'); SUBS.id = 'gSubs'; document.body.appendChild(SUBS); }
-  var COLS = ['#7fd1ff', '#ffd36e', '#9dff9a', '#ff9fc2', '#c8a2ff', '#ffb37a'];
-  function showSub(who, text, prev) { css(); var h = '';
-    if (prev) h += '<div class="old"><b style="color:' + prev.col + '">' + esc(prev.name) + '</b>' + esc(prev.text) + '</div><br>';
-    h += '<div><b style="color:' + who.col + '">' + esc(who.name) + '</b>' + (who.tag ? '<i>' + esc(who.tag) + '</i>' : '') + esc(text) + '</div>'; SUBS.innerHTML = h; SUBS.hidden = false; placeSubs(true); }
-  // (above whatever sits at the foot of the screen in the middle - the health bar and hotbar, the "press E" prompt - never under them)
-  var plT = -9; function placeSubs(force) { if (!SUBS || SUBS.hidden || (!force && T - plT < 0.25)) return; plT = T; var bt = 0, ih = innerHeight, iw = innerWidth;
-    ['gCbt', 'gPrompt', 'gArrow'].forEach(function (id) { var e = document.getElementById(id); if (!e || e.hidden) return; var r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.top < ih * 0.4) return;
-      if (r.left < iw / 2 + 280 && r.right > iw / 2 - 280) bt = Math.max(bt, ih - r.top + 8); });
-    var v = bt ? bt + 'px' : ''; if (SUBS.style.bottom !== v) SUBS.style.bottom = v; }
-  function hideSub() { if (SUBS) { SUBS.hidden = true; SUBS.innerHTML = ''; } }
+  var COLS = ['#7fd1ff', '#ffd36e', '#9dff9a', '#ff9fc2', '#c8a2ff', '#ffb37a'], SAY = null, SAYW = null;
+  function showSub(who, text) { css(); if (!SAY) { SAY = document.createElement('div'); SAY.className = 'say off'; SUBS.appendChild(SAY); }
+    SAY.innerHTML = '<b style="color:' + who.col + '">' + esc(who.name) + (who.tag ? '<i>' + esc(who.tag) + '</i>' : '') + '</b>' + esc(text); SAYW = who; SUBS.hidden = false; placeSay(); }
+  function placeSay() { if (!SAY || !SAYW || !SUBS || SUBS.hidden) return; var w = SAYW, q = w.p || w.n, R = BC.replica && BC.replica.R, me = BC.replica && BC.replica.me;
+    if (!q || !R || !R.project || !me) { SAY.classList.add('off'); return; }
+    var hy = w.teacher ? 2.5 : q.sit ? 1.85 : 2.2, p = R.project(q.x, q.y + hy, q.z), d = Math.hypot(q.x - me.x, q.z - me.z);
+    var fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), ahead = (q.x - me.x) * fx + (q.z - me.z) * fz > -1.5;
+    if (!p || !ahead || p[0] < 20 || p[0] > innerWidth - 20 || p[1] < 40 || p[1] > innerHeight) { SAY.classList.add('off'); return; }
+    var k = Math.max(0.72, Math.min(1, 1.12 - d / 22)), x = Math.round(p[0]), y = Math.round(p[1]);
+    SAY.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-100%) scale(' + k.toFixed(2) + ')'; SAY.classList.remove('off'); }
+  function hideSub() { if (SUBS) { SUBS.hidden = true; } if (SAY) SAY.classList.add('off'); SAYW = null; }
   function busy() { return !BC.gameOn || (BC.uiBusy && BC.uiBusy()) || (BC.game && BC.game.busyNow && BC.game.busyNow()) || (BC.IX && BC.IX.isOpen && BC.IX.isOpen()) || (BC.cine && BC.cine.on); }
   function spk(p, k) { var inf = BC.lifeInfo(p); return { p: p, name: BC.lifeName(p), first: inf.first, tag: inf.short, col: COLS[(hashOf(p) + k) % COLS.length], fem: inf.fem }; }
   function pickConv(tags, yr) { var ch = chapter(), ok = C.filter(function (c) { if (c.ch && (ch < c.ch[0] || ch > c.ch[1])) return false; if (c.yr && (yr < c.yr[0] || yr > c.yr[1])) return false;
@@ -421,15 +426,15 @@
     CV = { kind: kind, a: a, b: b, tch: tch, who: who, lines: lines.map(function (l) { return [l[0], fill(l[1], R)]; }), i: -1, tNext: T + 0.2, on: true, prev: null };
     a.conv = CV; if (b) b.conv = CV; }
   function finish(gap) { if (!CV) return; if (CV.a) CV.a._cvT = T; if (CV.b) CV.b._cvT = T; if (CV.a && CV.a.conv === CV) CV.a.conv = null; if (CV.b && CV.b.conv === CV) CV.b.conv = null; CV = null; hideSub(); if (BC.Babble && BC.Babble.stop) BC.Babble.stop();
-    NEXTC = T + (gap === undefined ? 4 + Math.random() * 6 : gap); }
+    NEXTC = T + (gap === undefined ? 14 + Math.random() * 14 : gap); }   // (v448: fewer conversations - a quiet spell between them)
   function centre() { var L = [CV.a]; if (CV.b) L.push(CV.b); if (CV.tch) L.push(CV.tch); var x = 0, y = 1e9, z = 0; L.forEach(function (q) { x += q.x; z += q.z; y = Math.min(y, q.y); }); return [x / L.length, y, z / L.length]; }
   function run(me) {
     var c = centre(), d = Math.hypot(c[0] - me.x, c[2] - me.z);
     if (busy() || d > 17 || Math.abs(c[1] - me.y) > 2.6) { finish(3); return; }
     if (CV.state === 'meet') { var dm = Math.hypot(CV.b.x - CV.a.x, CV.b.z - CV.a.z); if (dm < 1.25) { CV.b.conv = CV; CV.b.tgt = null; CV.state = null; CV.tNext = T + 0.5; } else if (T > CV.tMeet || !CV.b.tgt) { finish(2); } return; }
-    placeSubs(); if (T < CV.tNext) return; CV.i++; if (CV.i >= CV.lines.length) { finish(); return; }
+    placeSay(); if (T < CV.tNext) return; CV.i++; if (CV.i >= CV.lines.length) { finish(); return; }
     var L = CV.lines[CV.i], w = CV.who[L[0]] || CV.who.a, text = L[1], dur = Math.max(2.1, Math.min(7, 1.3 + text.length * 0.058)), lt = BC.life && BC.life.now ? BC.life.now() : T;
-    if (w.p) w.p.say = lt + dur - 0.3; showSub(w, text, CV.prev); CV.prev = { name: w.name, col: w.col, text: text }; CV.tNext = T + dur + 0.25;
+    if (w.p) w.p.say = lt + dur - 0.3; showSub(w, text); CV.prev = { name: w.name, col: w.col, text: text }; CV.tNext = T + dur + 0.25;
     if (BC.Babble && BC.Babble.speak) { var src = w.p || w.n, ds = src ? Math.hypot(src.x - me.x, src.z - me.z) : d;
       try { var est = BC.Babble.speak(text, w.teacher ? { id: w.n.id, name: w.n.name, role: w.n.role, gain: Math.max(0.2, Math.min(0.9, 1.05 - ds / 13)) } : { id: w.name, name: w.name, kind: 'pupil', fem: w.fem, gain: Math.max(0.15, Math.min(0.8, 1 - ds / 13)) });
         if (est > dur) { CV.tNext = T + est + 0.3; if (w.p) w.p.say = lt + est; } } catch (e) {} } }   // (v280: a line spoken out loud is let finish before the next)

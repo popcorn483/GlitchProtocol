@@ -601,7 +601,7 @@
     setFly(me.fly);
     if (!window.BC_LOAD) document.getElementById('load').style.display = 'none';   // (v441: otherwise the loading screen fades out once the first picture is ready)
     applyFar();
-    BC.replica = { drone: DR, me: me, W: W, R: R, floorUnder: floorUnder, pushOut: pushOut, setFly: setFly, setView: setView, nearAll: nearAll, keys: function () { return keys; }, camRoom: camRoom, camStep: function (r, dt) { return camStep(r, dt); }, camReset: function (d) { camD = d; camClear = 0; } };
+    BC.replica = { drone: DR, me: me, W: W, R: R, floorUnder: floorUnder, pushOut: pushOut, setFly: setFly, setView: setView, view: function () { return TP; }, nearAll: nearAll, keys: function () { return keys; }, camRoom: camRoom, camStep: function (r, dt) { return camStep(r, dt); }, camReset: function (d) { camD = d; camClear = 0; } };
     hook('ready', BC.replica);
     if (BC.Char && !R.meshCache.sph) BC.Char.init(R);
     var vb = document.getElementById('view'); if (vb) vb.addEventListener('click', function () { setView(!TP); }); setView(TP);

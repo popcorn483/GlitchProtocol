@@ -1400,6 +1400,7 @@
     openAt: function (x, z, m) { return openAt(x, z, m); },
     spawn: function (type, lvl, x, z) { var e = make(type, lvl, x, z, null); if (type === 'botnet') { e.bots = []; for (var i = 0; i < 5; i++) { var b = make('bot', lvl, x + Math.cos(i) * 3, z + Math.sin(i) * 3, e.zone); b.node = e; b.orb = i; e.bots.push(b); } } return e; },
     armoury: openArmoury, hotbar: renderHotbar,
+    weapons: function () { var g = G() || {}; ensure(); return WEAPONS.map(function (w) { return { id: w.id, name: w.name, icon: w.icon, col: w.col, cost: w.cost, slot: w.slot, learn: w.learn, own: !!(g.weapons && g.weapons[w.id]), on: g.wpn === w.id, lv: g.weapons && g.weapons[w.id] ? wlv(w.id) : 0 }; }); }, equip: function (id) { equip(id); },   // (v448: for the phone's Inventory)
     enemies: function () { return enemies; }, zones: function () { return zones; }, zoneAlive: zoneAlive, zoneMix: zoneMix, zoneBoss: zoneBoss, sug: sugOf, types: TYPES, kinds: KIND, summon: summon,
     famous: function (id) { var F = FAMOUS[id]; return F ? { nm: F[0], yr: F[1], model: F[2], kind: F[3], fact: F[4], say: F[5] } : null; }, famousIds: function () { return Object.keys(FAMOUS); }, infected: function () { return infected(); }, nodes: function () { return zones.map(function (z) { return z.node && { zone: z.name, kind: z.node.kind, icon: z.node.icon, hp: Math.round(z.node.hp), inf: z.node.inf, x: z.node.x, z: z.node.z, attacked: !z.secured && !z.node.inf && zoneAlive(z) > 0 }; }).filter(Boolean); }, TYPES: TYPES, WEAPONS: WEAPONS, atk: atk, maxHp: maxHp
   };

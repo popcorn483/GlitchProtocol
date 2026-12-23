@@ -1,10 +1,13 @@
 {
- "version": "v447",
+ "version": "v448",
  "date": "2026-12-23",
  "notes": [
-  "Every infected area now has a suggested level - the level you should be to take it on, its famous mini boss included. Front Lawns is level 1, rising to level 12 at the 1st XV Pitch and level 15 at Castle Shore, where NotPetya waits.",
-  "It is coloured against your own level, like the levels on malware name tags: green easy, yellow about right, orange tough, red too tough for now - level up in easier areas first.",
-  "You see it as you walk into an area, on the area chip at the top of the screen, on the area you are tracking, on the map and its Infected areas list, in the zones list, in quest hints and in the Malware-dex.",
+  "A mini map in the top-left corner that turns as you turn, like other games: you are the arrow in the middle, N on the rim shows north. Indoors it shows the floor you are on in its departments' colours; outdoors the grounds, with the infected areas and the malware near you. Tap it for the full map.",
+  "Directions are now part of the mini map: a gold marker and a dotted line to where you are going (on the rim when it is further away), and the way in words just under the map.",
+  "Your level is a small bubble on the edge of the mini map, with a ring showing how close you are to the next level.",
+  "Your weapons and what you are carrying are in the phone now - a new Inventory tab. Tap a weapon to use it; the ones still to buy link to the Armoury. On a phone the swap button by A still changes weapon.",
+  "What people say now appears in a small bubble over their head instead of across the screen, and conversations happen less often.",
+  "1st / 3rd person has moved into Settings > Controls > Camera (V still switches it on a computer).",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }
