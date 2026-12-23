@@ -27,8 +27,8 @@
       fact: 'A botnet is a network of infected “zombie” computers (bots) controlled by a command-and-control (C&C) server. It is often used for DDoS attacks. Take out the server and the bots stop.' },
     bot: { name: 'Zombie Bot', hp: 12, dmg: 4, spd: 7.5, range: 1.5, cd: 0.8, xp: 3, size: 0.5, col: '#8395a7', col2: '#ff3b3b', fly: 2.2, minion: 1,
       fact: 'Each bot is an ordinary infected computer, and its owner usually has no idea. Anti-malware software and updates stop your PC becoming one.' },
-    megaware: { name: 'MEGAWARE Overlord', hp: 1500, dmg: 30, spd: 3.4, range: 4, cd: 1.6, xp: 500, size: 3, col: '#1e1e2e', col2: '#ff3b3b', fly: 0, brute: 1, boss: 1,
-      fact: 'Real attacks often chain malware together: phishing delivers a Trojan, which installs ransomware, which spreads like a worm. Layered defences (firewall, antivirus, updates, backups and training) stop the chain.' },
+    megaware: { name: 'NotPetya', hp: 1500, dmg: 30, spd: 3.4, range: 4, cd: 1.6, xp: 500, size: 3, col: '#1e1e2e', col2: '#ff3b3b', fly: 0, brute: 1, boss: 1,
+      fact: 'NotPetya (2017) looked like ransomware, but paying could never get the files back - it was built to destroy them. It spread through a hacked update to accounting software used across Ukraine and caused over $10 billion of damage worldwide, the costliest cyber attack in history. Defence: backups kept offline, and updates checked before they are trusted.' },
     // (v442) four more, each a real threat from the course and each the lead of its own infected areas (js/play.js): phishing on the
     //  shores, pharming out in the fields, a denial-of-service flood where the traffic is, and a brute-force cracker on the rugby pitches
     phisher: { name: 'Phishing Lure', hp: 46, dmg: 9, spd: 4.4, range: 13, cd: 2.4, xp: 16, size: 1.1, col: '#163a5c', col2: '#ffd166', fly: 1.5, ranged: 1,
@@ -42,9 +42,50 @@
   };
   // (v442) each kind's icon, and what a whole area of it is called - shown on its name tag, on the map and as you walk in
   var NEST = { virus: ['🦠', 'Virus outbreak'], worm: ['🪱', 'Worm infestation'], trojan: ['🐴', 'Trojan drop'], spyware: ['👁️', 'Spy ring'], adware: ['📢', 'Pop-up plague'],
-    ransomware: ['🔒', 'Ransomware gang'], rootkit: ['🕳️', 'Rootkit nest'], botnet: ['🛰️', 'Botnet'], bot: ['🤖', 'Botnet'], megaware: ['☠️', 'MEGAWARE'],
+    ransomware: ['🔒', 'Ransomware gang'], rootkit: ['🕳️', 'Rootkit nest'], botnet: ['🛰️', 'Botnet'], bot: ['🤖', 'Botnet'], megaware: ['☠️', 'NotPetya'],
     phisher: ['🎣', 'Phishing waters'], pharmer: ['🌾', 'Pharming fields'], ddos: ['🌊', 'Traffic flood'], brute: ['🔨', 'Brute-force squad'] };
   Object.keys(TYPES).forEach(function (k) { TYPES[k].ic = (NEST[k] || ['🦠'])[0]; TYPES[k].nest = (NEST[k] || ['', TYPES[k].name])[1]; });
+  // (v444) every piece of malware has the name of a real one of its kind - from the first PC virus to the botnets of the 2020s - and in
+  //  each infected area one famous one from history is its mini boss: bigger, tougher, crowned, with its story when you delete it
+  var KIND = { virus: 'Virus', worm: 'Worm', trojan: 'Trojan', spyware: 'Spyware', adware: 'Adware', ransomware: 'Ransomware', rootkit: 'Rootkit', botnet: 'Botnet server',
+    bot: 'Botnet bot', megaware: 'Wiper', phisher: 'Phishing', pharmer: 'Pharming', ddos: 'DDoS', brute: 'Brute force' };
+  var NAMES = {
+    virus: ['Elk Cloner', 'Jerusalem', 'Cascade', 'Stoned', 'Michelangelo', 'Ping-Pong', 'Concept', 'CIH', 'Melissa', 'Sality', 'Virut', 'Tequila'],
+    worm: ['Creeper', 'Code Red', 'Nimda', 'Klez', 'SQL Slammer', 'Blaster', 'Welchia', 'Sasser', 'Netsky', 'Storm Worm', 'Samy', 'Koobface'],
+    trojan: ['Zeus', 'SpyEye', 'Gozi', 'Tinba', 'Dridex', 'TrickBot', 'Back Orifice', 'Sub7', 'NetBus', 'Poison Ivy', 'DarkComet'],
+    spyware: ['CoolWebSearch', 'FinFisher', 'FlexiSpy', 'Ardamax', 'DarkHotel', 'Agent Tesla', 'Look2Me'],
+    adware: ['Fireball', 'Superfish', 'Hotbar', 'Zango', 'Gator', 'DollarRevenue', 'Vonteera'],
+    ransomware: ['CryptoLocker', 'Petya', 'Locky', 'Ryuk', 'REvil', 'Maze', 'Conti', 'LockBit', 'TeslaCrypt', 'Cerber', 'Bad Rabbit', 'GandCrab'],
+    rootkit: ['NTRootkit', 'Hacker Defender', 'Alureon', 'Mebroot', 'LoJax', 'Rustock'],
+    botnet: ['Cutwail', 'Srizbi', 'Grum', 'Kelihos', 'Bredolab', 'Gameover ZeuS', 'Mariposa', 'Necurs'],
+    phisher: ['QakBot', 'IcedID', 'FormBook', 'Hancitor', 'BazarLoader', 'LokiBot'],
+    pharmer: ['Zlob', 'Qhost', 'GhostDNS', 'Roaming Mantis', 'DNSpionage', 'Sea Turtle', 'Switcher'],
+    ddos: ['Tribe Flood Network', 'Stacheldraht', 'Shaft', 'LOIC', 'Gafgyt', 'Mozi', 'Meris', 'Fodcha', 'Dark Nexus'],
+    brute: ['Morto', 'FritzFrog', 'Kaiji', 'StealthWorker', 'Hajime', 'Lemon Duck', 'XorDDoS'] };
+  // the famous ones - one in each infected area, of a kind that lives there: [name, year, its kind, its story, what it says]
+  var FAMOUS = {
+    'Front Lawns': ['Brain', 1986, 'virus', 'boot sector virus', 'Brain (1986) was the first virus for IBM PCs, written by two brothers in Lahore, Pakistan. It hid in the boot sector of floppy disks - and its code even carried their names, address and phone number.', ['Welcome to the Dungeon.', 'Contact us for vaccination!']],
+    'Lower Lawns': ['BonziBuddy', 1999, 'adware', 'adware', 'BonziBuddy (1999) was a free "helper" - a talking purple gorilla - that showed adverts and tracked what people did online. It was shut down in 2004 after lawsuits and fines.', ['Hello! I am Bonzi! Want to hear a joke?', 'I am your friend. Your advertising friend.']],
+    'West Lawn': ['AIDS Trojan', 1989, 'trojan', 'Trojan - the first ransomware', 'The AIDS Trojan (1989) was the first known ransomware. About 20,000 floppy disks posted from London claimed to hold health information; later it hid the files and demanded $189. It led to the UK\'s Computer Misuse Act 1990.', ['Please renew your licence: $189.', 'Just a harmless information disk!']],
+    'The Drive': ['Trinoo', 1999, 'ddos', 'DDoS tool', 'Trinoo (1999) was one of the first DDoS tools. In August 1999 a network of at least 227 hacked computers used it to flood a single computer at the University of Minnesota.', ['All 227 of us. Together. FLOOD!', 'One target. Every packet we have.']],
+    'Bus Drop-off': ['MyDoom', 2004, 'worm', 'email worm', 'MyDoom (2004) is the fastest-spreading email worm ever - a record still not beaten. The computers it infected sent out more copies of it and were then used for a DDoS attack on a company\'s website.', ['I am just doing my job, nothing personal, sorry.', 'Check your inbox. All of it.']],
+    'Lough Shore Lawns': ['Morris Worm', 1988, 'worm', 'worm', 'The Morris Worm (1988) was one of the first worms on the internet. A bug made it copy itself far too often, and about 6,000 of the 60,000 computers then online were hit. Its author was the first person convicted under the USA\'s computer misuse law.', ['I was only trying to measure the internet!', 'Did I copy myself again? Oops.']],
+    'Boat Club Shore': ['ILOVEYOU', 2000, 'phisher', 'email worm - a phishing lure', 'ILOVEYOU (2000) arrived as an email with a "love letter" attached. Opening it sent the worm on to everyone in your address book, and it infected over ten million computers.', ['Kindly check the attached LOVELETTER coming from me.', 'Go on. Open it. Someone loves you!']],
+    'Eisenhower Fields': ['DNSChanger', 2007, 'pharmer', 'pharming Trojan', 'DNSChanger (2007-2011) changed computers\' DNS settings so that web addresses led to the criminals\' own servers. About 4 million computers in over 100 countries were hit before the FBI\'s Operation Ghost Click shut it down.', ['That address? It goes my way now.', 'The real website? Never heard of it.']],
+    'The Top Field': ['Pegasus', 2016, 'spyware', 'spyware', 'Pegasus (found 2016) is spyware sold to governments that could take over a phone - reading messages and turning on the microphone and camera. Later versions did not even need a click.', ['No need to click. I am already in.', 'Lovely messages. I have read them all.']],
+    'The Back Field': ['ZeroAccess', 2011, 'rootkit', 'rootkit', 'ZeroAccess (2011) hid deep in Windows with a rootkit and joined nearly 2 million computers into a botnet that hijacked search results. Microsoft, the FBI and Europol disrupted it in 2013.', ['You will not find me. I am deeper than your antivirus.', 'Hidden. Always hidden.']],
+    'Rugby Pitches': ['Conficker', 2008, 'brute', 'worm - password guesser', 'Conficker (2008) was a worm that guessed administrator passwords from a list of common ones - a dictionary attack - and spread on USB sticks. It infected millions of PCs in over 190 countries.', ['password? Password1? admin?', 'Your password is on my list. It is always on my list.']],
+    'Shore Meadow': ['Emotet', 2014, 'phisher', 'phishing Trojan', 'Emotet (2014) spread through phishing emails dressed up as invoices and delivery notices, with Word attachments. Europol called it "the world\'s most dangerous malware" when police took it down in January 2021.', ['Please enable macros to view this invoice.', 'Your parcel could not be delivered. Open me!']],
+    'Castle Road Meadow': ['WannaCry', 2017, 'ransomware', 'ransomware worm', 'WannaCry (2017) was ransomware that spread by itself through a Windows flaw to over 200,000 computers in 150 countries, hitting the NHS. A British researcher, Marcus Hutchins, found its "kill switch".', ['Ooops, your files have been encrypted!', 'Patch? What patch?']],
+    '1st XV Pitch': ['Mirai', 2016, 'botnet', 'IoT botnet', 'Mirai (2016) took over cameras and routers still using their factory-default passwords, and used them to flood Dyn - knocking Twitter, Netflix and Spotify offline for millions of people.', ['Still using admin / admin? Thanks!', 'Every camera is mine now.']],
+    'Castle Shore': ['Stuxnet', 2010, 'rootkit', 'worm and rootkit - a cyber weapon', 'Stuxnet (2010) was the first known cyber weapon. It spread on USB sticks, hid with a rootkit, and secretly damaged centrifuges at an Iranian nuclear plant while showing normal readings.', ['Everything looks normal. Trust the readings.', 'Plug in that USB stick. Go on.']] };
+  var TOP = { virus: 1.65, worm: 1.0, trojan: 2.0, spyware: 1.05, adware: 1.9, ransomware: 3.3, rootkit: 1.9, botnet: 4.6, phisher: 1.3, pharmer: 2.6, ddos: 2.6, brute: 2.45 };   // (each kind's height, for the crown)
+  function crownY(e) { return (e.t.fly ? e.y - e.t.fly : e.y) + ((TOP[e.type] || 2) + (e.t.fly || 0) + 0.25) * (e.t.size / TYPES[e.type].size); }   // (where a mini boss's crown sits)
+  function hashS(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h); }
+  function nameFor(type, k) { var L = NAMES[type]; return L ? L[k % L.length] : (TYPES[type] || {}).name; }
+  var MT = {};   // (a mini boss's kind: its own copy of the type, half as big again, tougher and worth more)
+  function miniType(type) { if (MT[type]) return MT[type]; var b = TYPES[type], m = {}; for (var k in b) m[k] = b[k];
+    m.size = b.size * 1.5; m.range = b.range * (b.ranged ? 1 : 1.25); m.xp = b.xp * 6; m.spd = b.spd * 0.9; m.mini = 1; return (MT[type] = m); }
   var WEAPONS = [
     { id: 'sword', name: 'Debug Blade', icon: '🗡️', kind: 'melee', dmg: 15, cd: 0.36, range: 3.1, cost: 0, col: '#48dbfb',
       learn: 'Debugging means finding and fixing errors in code. A quick slash close up.' },
@@ -81,7 +122,7 @@
     pharmer: ['Lovely weather for a redirect.', 'This IS the real website. Honest.', 'Don’t look at the address bar.', 'Padlock? Who needs a padlock?', 'All roads lead to my fake login page.'],
     ddos: ['REQUEST REQUEST REQUEST', 'Traffic jam! Nobody gets through!', 'Server busy. Forever.', 'We are legion. And laggy.'],
     brute: ['1234? 12345? 123456?', 'password? Password? PASSWORD?', 'qwerty… no… qwerty1?', 'I have all day. And every word in the dictionary.'],
-    megaware: ['I AM ALL THE MALWARE!', 'Have you tried turning ME off and on again? Don’t.', 'Resistance is futile. And unpatched.']
+    megaware: ['Pay $300? Go on. You still will not get your files back.', 'One software update. That is all it took.', 'I am not ransomware. I only look like it.']
   };
   function typesFor(l) { return l <= 4 ? ['virus', 'adware', 'worm'] : l <= 8 ? ['worm', 'trojan', 'spyware', 'virus'] : l <= 12 ? ['trojan', 'spyware', 'botnet', 'rootkit'] : ['ransomware', 'rootkit', 'botnet', 'spyware']; }
   var A = null;   // API from game.js
@@ -190,7 +231,8 @@
     var t = TYPES[type], m = 1 + 0.3 * (lvl - 1);
     var e = { id: ++uid, type: type, t: t, lvl: lvl, x: x, y: A.W.groundAt(x, z), z: z, hx: x, hz: z, vy: 0, vx: 0, vz: 0, ry: Math.random() * 6.28, onGround: true,
       hp: t.hp * m, max: t.hp * m, dmg: t.dmg * (1 + 0.18 * (lvl - 1)), cd: rnd(0.5, 1.5), state: 'idle', wind: 0, flash: 0, stun: 0, alive: true, zone: zone,
-      seed: Math.random() * 100, wander: [x, z], wanderT: 0, seen: false, hidden: !!t.stealth, reveal: 0, disguised: type === 'trojan', trail: [] };
+      seed: Math.random() * 100, wander: [x, z], wanderT: 0, seen: false, hidden: !!t.stealth, reveal: 0, disguised: type === 'trojan', trail: [],
+      nm: t.boss ? t.name : nameFor(type, Math.floor(Math.random() * 97)) };
     if (t.fly) e.y = A.W.groundAt(x, z) + t.fly;
     enemies.push(e); return e;
   }
@@ -198,13 +240,13 @@
   // (v243) what each kind shouts when it spots you
   var BARK = { virus: ['Open me! 📎', 'Run me.exe!', 'Achoo! 🤧', 'Just one click…'], worm: ['We are many!', 'Ctrl+C…', 'Spreading! 🪱', 'Copy that!'], trojan: ['FREE GAME!! 🎁', 'Totally safe!', 'Install me!', 'Trust me!'],
     adware: ['CLICK HERE!!', 'YOU WON A PRIZE!', 'Limited offer!!', '50% OFF!!'], ransomware: ['PAY UP 💰', 'Nice files. Mine now.', 'Got backups? 😈'], rootkit: ['…', 'You never saw me.', '*hides*'],
-    bot: ['beep.', 'obey.'], botnet: ['DDoS INCOMING', 'All bots: attack!'], megaware: ['I AM THE OVERLORD'], phisher: ['URGENT! 📧', 'Verify your account!', 'You won! Click! 🎣'],
+    bot: ['beep.', 'obey.'], botnet: ['DDoS INCOMING', 'All bots: attack!'], megaware: ['Your files are gone.'], phisher: ['URGENT! 📧', 'Verify your account!', 'You won! Click! 🎣'],
     pharmer: ['This way! ➡️', 'Totally the real site!', 'Log in here!'], ddos: ['FLOOD! 🌊', 'Too many requests!', 'Server down!'], brute: ['0000? 1111?', 'Guessing… 🔑', 'Let me in!'] };
   function bark(e) { if (e.type === 'spyware' || (atk.barkT && T() - atk.barkT < 4) || Math.random() < 0.35) return; var L = BARK[e.type]; if (!L) return; atk.barkT = T(); floater(e.x, e.y + 1.9 * e.t.size, e.z, pick(L), e.t.col2, 1); }
   function copyWorm(e) {
     var near = 0, all = 0; enemies.forEach(function (o) { if (!o.alive || o.type !== 'worm') return; all++; if (Math.hypot(o.x - e.x, o.z - e.z) < 30) near++; });
     if (near >= 9 || all >= 32) return null;
-    var a = Math.random() * 6.283, c = make('worm', e.lvl, e.x + Math.cos(a) * 1.2, e.z + Math.sin(a) * 1.2, e.zone); c.copy = true; c.state = 'chase'; c.vx = Math.cos(a) * 4; c.vz = Math.sin(a) * 4;
+    var a = Math.random() * 6.283, c = make('worm', e.lvl, e.x + Math.cos(a) * 1.2, e.z + Math.sin(a) * 1.2, e.zone); c.copy = true; c.nm = e.nm; c.state = 'chase'; c.vx = Math.cos(a) * 4; c.vz = Math.sin(a) * 4;
     floater(e.x, e.y + 1.5, e.z, 'Ctrl+C Ctrl+V!', '#8fe04a', 0.9); A.Audio.play('click');
     for (var i = 0; i < 12; i++) { var b = Math.random() * 6.283, v = rnd(1.5, 4); A.FX.spawn({ x: e.x, y: e.y + 0.5, z: e.z, vx: Math.cos(b) * v, vy: rnd(1, 4), vz: Math.sin(b) * v, g: 8, life: rnd(0.3, 0.6), size: rnd(0.12, 0.25), a: 0.9, col: [0.55, 0.9, 0.3], glow: 1, drag: 2 }); }
     if (!atk.wormTold) { atk.wormTold = 1; A.toast('🪱 The worm <b>copied itself</b>! Worms spread on their own across a network. Delete them before they multiply.'); }
@@ -213,14 +255,24 @@
   function spawnIn(zone, type) {
     var p = zonePoint(zone); if (!p) return;
     var lvl = zone.lvl + Math.floor(Math.random() * 3) - 1; lvl = Math.max(1, lvl);
+    var nk = hashS(zone.id + type) + (zone.nk2 = (zone.nk2 || 0) + 1), nm = nameFor(type, nk);   // (the same names in the same area every time)
     if (type === 'botnet') {
-      var node = make('botnet', lvl, p[0], p[1], zone); node.bots = [];
+      var node = make('botnet', lvl, p[0], p[1], zone); node.bots = []; node.nm = nm;
       for (var i = 0; i < 5; i++) { var bx = p[0] + Math.cos(i) * 3, bz = p[1] + Math.sin(i) * 3; if (!clearOf(bx, bz, 0.6)) { bx = p[0]; bz = p[1]; }   // (never inside a wall: at its server instead)
-        var b = make('bot', lvl, bx, bz, zone); b.node = node; b.orb = i / 5 * 6.283; node.bots.push(b); }
+        var b = make('bot', lvl, bx, bz, zone); b.node = node; b.orb = i / 5 * 6.283; b.nm = nm + ' bot'; node.bots.push(b); }
     } else if (type === 'worm') {
-      for (var j = 0; j < (TYPES.worm.group || 1); j++) make('worm', lvl, p[0] + rnd(-2, 2), p[1] + rnd(-2, 2), zone);
-    } else make(type, lvl, p[0], p[1], zone);
+      for (var j = 0; j < (TYPES.worm.group || 1); j++) make('worm', lvl, p[0] + rnd(-2, 2), p[1] + rnd(-2, 2), zone).nm = nm;
+    } else make(type, lvl, p[0], p[1], zone).nm = nm;
   }
+  // the area's mini boss: a famous one from history, of a kind that lives there
+  function spawnMini(zone) { var F = FAMOUS[zone.id]; if (!F) return null; var p = zonePoint(zone); if (!p) return null;
+    var type = F[2], lvl = zone.lvl + 1, e = make(type, lvl, p[0], p[1], zone), mt = miniType(type), k = 1 + 0.3 * (lvl - 1);
+    e.t = mt; e.mini = { nm: F[0], yr: F[1], kind: F[3], fact: F[4], say: F[5] }; e.nm = F[0];
+    e.hp = e.max = Math.max(50, TYPES[type].hp) * k * 4; e.dmg = TYPES[type].dmg * (1 + 0.18 * (lvl - 1)) * 1.35; if (mt.fly) e.y = A.W.groundAt(e.x, e.z) + mt.fly;
+    if (type === 'botnet') { e.bots = []; for (var i = 0; i < 8; i++) { var bx = p[0] + Math.cos(i * 0.785) * 4, bz = p[1] + Math.sin(i * 0.785) * 4; if (!clearOf(bx, bz, 0.6)) { bx = p[0]; bz = p[1]; }
+      var b = make('bot', lvl, bx, bz, zone); b.node = e; b.orb = i * 0.785; b.nm = F[0] + ' bot'; e.bots.push(b); } }
+    return e; }
+  function zoneBoss(z) { for (var i = 0; i < enemies.length; i++) { var e = enemies[i]; if (e.alive && e.mini && e.zone === z) return e; } return null; }
   var zones = [];
   // (v442) every infected area has its own colour - the zone's colour in js/zones.js, the one on its chip at the top of the screen -
   //  and its malware wears it: a pool of it under each one, its name tag, the ring round the area, the cracks in its ground, the map
@@ -245,6 +297,7 @@
       if (g0.cleared[z.id]) { z.secured = 1; z.cleared = true; return; }
       var left = Math.max(0, z.n - (g0.zkills[z.id] || 0));
       for (var i = 0; i < left; i++) spawnIn(z, z.types[i % z.types.length]);
+      g0.minis = g0.minis || {}; if (!g0.minis[z.id]) spawnMini(z);
       if (z.boss && !g0.bossDown) { var bp = zonePoint(z); if (bp) make('megaware', 22, bp[0], bp[1], z); }
       if (zoneAlive(z) === 0) { z.secured = 1; z.cleared = true; g0.cleared[z.id] = true; } });
     // what the malware is there for: each zone's piece of the school's outdoor network - a Wi-Fi mast, a CCTV camera, a weather
@@ -308,7 +361,7 @@
     dmg = Math.round(dmg);
     e.hp -= dmg; e.flash = 0.12; e.seen = true; if (e.state === 'idle' || e.state === 'return') e.state = 'chase';
     if (e.disguised) e.disguised = false;
-    if (kx !== undefined && !e.t.boss && !e.t.node) { e.vx += kx * (e.t.brute ? 1.5 : 3.5); e.vz += kz * (e.t.brute ? 1.5 : 3.5); }
+    if (kx !== undefined && !e.t.boss && !e.t.node) { e.vx += kx * (e.t.brute || e.mini ? 1.5 : 3.5); e.vz += kz * (e.t.brute || e.mini ? 1.5 : 3.5); }
     floater(e.x + rnd(-0.4, 0.4), e.y + 1.5 * e.t.size + 0.6, e.z, (crit ? '💥 ' : '') + dmg, crit ? '#feca57' : '#ffffff', crit ? 1.3 : 1);
     A.Audio.play('hit');
     if (e.hp <= 0) kill(e);
@@ -318,6 +371,7 @@
     var xp = Math.round(e.t.xp * (0.6 + e.lvl * 0.35)), bits = Math.round((e.t.minion ? 1 : 3) * e.lvl * 0.8 + rnd(0, 4));
     if (e.copy) { xp = Math.max(1, Math.round(xp * 0.3)); bits = 0; }   // (a worm's copies or a Trojan's payload: little reward, no farming)
     if (e.t.boss) bits = 400;
+    if (e.mini) bits = Math.round(40 + 8 * e.lvl);
     g.xp += xp; g.bits += bits; g.kills = (g.kills || 0) + 1;
     var first = !g.dex[e.type]; g.dex[e.type] = (g.dex[e.type] || 0) + 1;
     floater(e.x, e.y + 2.2, e.z, '+' + xp + ' XP  +' + bits + ' 🪙', '#39ff9e', 1.1);
@@ -334,7 +388,9 @@
     if (e.t.node && e.bots) e.bots.forEach(function (b) { if (b.alive) { b.node = null; kill(b); } });
     // (what the malware is there for: every zone is a part of the grounds it is infecting - delete it all and the zone is cleared
     //  for good: a reward, its network node restored, and no malware ever comes back to it)
-    var zn = e.zone; if (zn && !e.t.minion) { g.zkills = g.zkills || {}; if (!e.t.boss) g.zkills[zn.id] = (g.zkills[zn.id] || 0) + 1; }
+    var zn = e.zone; if (zn && !e.t.minion) { g.zkills = g.zkills || {}; if (!e.t.boss && !e.mini) g.zkills[zn.id] = (g.zkills[zn.id] || 0) + 1; }
+    if (e.mini) { g.minis = g.minis || {}; if (zn) g.minis[zn.id] = 1; g.famous = g.famous || {}; g.famous[e.mini.nm] = 1;   // (v444: a famous one deleted - its story)
+      A.banner('👑 ' + e.mini.nm + ' (' + e.mini.yr + ') deleted', e.mini.kind[0].toUpperCase() + e.mini.kind.slice(1) + '<small>' + e.mini.fact + '</small><small>+' + xp + ' XP · +' + bits + ' bits · added to the Malware-dex Hall of Infamy</small>', '#feca57'); }
     if (e.t.boss) g.bossDown = true;
     if (zn && !e.t.minion && !zn.cleared && zoneAlive(zn) === 0) {
       zn.secured = 1; zn.cleared = true; g.cleared = g.cleared || {}; g.cleared[zn.id] = true; var zx = 30 * zn.lvl, zb = 15 * zn.lvl; g.xp += zx; g.bits += zb;
@@ -345,8 +401,8 @@
       if (A.cleared) A.cleared(zn); }
     // (spyware that stole your bits gives them back)
     if (e.loot) { g.bits += e.loot; floater(e.x, e.y + 2.8, e.z, '+' + e.loot + ' 🪙 recovered', '#feca57', 1.2); e.loot = 0; }
-    if (first) A.banner('Malware-dex: new entry', e.t.name + '<small>' + e.t.fact + '</small>', e.t.col2);
-    if (e.t.boss) { A.banner('MEGAWARE Overlord defeated!', 'It will not be back<small>+500 XP · +400 bits</small>', '#feca57'); bossOn = null; atk.bossT = undefined; }
+    if (first && !e.mini) A.banner('Malware-dex: new entry', e.t.name + '<small>' + e.t.fact + '</small>', e.t.col2);
+    if (e.t.boss) { A.banner('☠️ NotPetya deleted!', 'The costliest cyber attack in history will not be back<small>' + e.t.fact + '</small><small>+500 XP · +400 bits</small>', '#feca57'); bossOn = null; atk.bossT = undefined; }
     A.updateHUD(); A.save();
   }
   function shoot(from, x, y, z, dx, dy, dz, spd, dmg, o) {
@@ -528,6 +584,8 @@
       if (d > 95) continue;
       if (!playing) continue;
       if (e.t.boss && d < 40) bossNear = e;
+      else if (e.mini && d < 28 && visible(e) && !(bossNear && bossNear.t.boss) && (!bossNear || d < bossNear._d)) { bossNear = e; e._d = d; }
+      if (e.mini && !e.mini.met && d < 26 && visible(e) && !e.disguised) { e.mini.met = 1; A.toast('👑 <b>' + e.mini.nm + '</b> (' + e.mini.yr + ') - a famous ' + e.mini.kind + ' from history<small>This area\'s mini boss. Delete it to hear its story.</small>'); }
       if (e.hidden && d < 4) e.reveal = Math.max(e.reveal, 0.5);
       var safe = playerSafe || p.y > e.y + 9 || atk.dead > 0;
       var home = Math.hypot(e.x - e.hx, e.z - e.hz);
@@ -628,7 +686,7 @@
             A.banner('☣️ ' + nd.kind + ' infected', z.name + ' - THE GLITCH grows stronger<small>' + infected() + ' infected node' + (infected() === 1 ? '' : 's') + ' now power its shield. Secure the zone to clean it.</small>', '#ff3b3b'); } } }
       // (no respawning: what is deleted stays deleted; a cleared zone stays clear)
     });
-    // (the MEGAWARE Overlord does not come back once deleted)
+    // (NotPetya, the final boss, does not come back once deleted)
     if ((atk.sweep = (atk.sweep || 0) + dt) > 4) { atk.sweep = 0; enemies = enemies.filter(function (e) { return e.alive || e.deadT < 3; }); }
     // shots
     for (var si = shots.length - 1; si >= 0; si--) {
@@ -709,7 +767,10 @@
     var o = (0.75 * k).toFixed(2); if (GLOOM.style.opacity !== o) GLOOM.style.opacity = o; }
   function draw(sh) {
     // (v181: the malware in the characters' toy materials - cartoon-lit gloss shells, polished trims - whatever the world's style)
-    var ED = function (mesh, m, col, glow, mat) { A.R.draw(mesh, m, col, glow, mat === 9 ? 29 : (mat === undefined || mat === 0 || mat === 3) ? 28 : mat); };
+    var SK = 1, SO = [0, 0, 0];   // (v444: a mini boss is its kind's own model, scaled up about its feet)
+    var ED = function (mesh, m, col, glow, mat) { if (SK !== 1) { var q = m.slice(); for (var k = 0; k < 12; k++) if ((k & 3) !== 3) q[k] *= SK; q[12] = SO[0] + (m[12] - SO[0]) * SK; q[13] = SO[1] + (m[13] - SO[1]) * SK; q[14] = SO[2] + (m[14] - SO[2]) * SK; m = q; }
+      A.R.draw(mesh, m, col, glow, mat === 9 ? 29 : (mat === undefined || mat === 0 || mat === 3) ? 28 : mat); };
+    function SP(p) { return SK === 1 ? p : [SO[0] + (p[0] - SO[0]) * SK, SO[1] + (p[1] - SO[1]) * SK, SO[2] + (p[2] - SO[2]) * SK]; }
     var g = G(); if (!g) return;
     var R = A.R, M4 = BC.M4, mc = R.meshCache, sph = mc.sphere, box = mc.box, rb = mc.rbox || box, oct = mc.octa, tor = mc.torus, cyl = mc.cyl, cone = mc.cone, t = T();
     var ex = A.cam.eye[0], ez = A.cam.eye[2], lim = sh ? 40 : 80;
@@ -724,7 +785,7 @@
       R.draw(box, M4.trs(n.x, y0 + 0.06, n.z, 0, 1.4, 0.12, 1.4), [0.3, 0.32, 0.36, 1], 0);
       if (n.inf) R.draw(tor || sph, M4.trs(n.x, y0 + 2.2 + 0.3 * Math.sin(t * 3), n.z, t, 1.1, 0.12, 1.1), [1, 0.15, 0.3, 1], 0.9); });
     for (var i = 0; i < enemies.length; i++) {
-      var e = enemies[i]; if (!e.alive) continue;
+      var e = enemies[i]; SK = 1; if (!e.alive) continue;
       if (Math.abs(e.x - ex) > lim || Math.abs(e.z - ez) > lim) continue;
       var inv = e.hidden && e.reveal <= 0; if (inv && (sh || Math.random() < 0.85)) continue;
       if (sh) {   // one simple shape per enemy in the shadow map, and only near the player
@@ -735,7 +796,8 @@
       if (Math.hypot(e.x - ex, e.z - ez) > 55 && e.type !== 'megaware') {   // far away: a cheap low-detail version
         var fc = hx(e.t.col); ED(e.t.fly ? sph : rb, M4.trs(e.x, e.y + 0.8 * e.t.size, e.z, e.ry, 1.1 * e.t.size, 1.3 * e.t.size, 1.1 * e.t.size), [fc[0], fc[1], fc[2], 1], e.flash > 0 ? 1 : 0.15); continue;
       }
-      var s = e.t.size, c = hx(e.t.col), c2 = hx(e.t.col2), fl = e.flash > 0 ? 1 : 0, wind = e.wind > 0 ? 0.5 + 0.5 * Math.sin(t * 40) : 0;
+      if (e.mini) { SK = e.t.size / TYPES[e.type].size; SO = [e.x, e.t.fly ? e.y - e.t.fly : e.y, e.z]; }
+      var s = TYPES[e.type].size, c = hx(e.t.col), c2 = hx(e.t.col2), fl = e.flash > 0 ? 1 : 0, wind = e.wind > 0 ? 0.5 + 0.5 * Math.sin(t * 40) : 0;
       var C = fl ? [1, 1, 1, 1] : [c[0], c[1], c[2], 1], C2 = [c2[0], c2[1], c2[2], 1], gl = fl ? 1 : wind * 0.6;
       var x = e.x, z = e.z, y = e.y, ry = e.ry, bob = Math.sin(t * 6 + e.seed) * 0.08, fx = Math.sin(ry), fz = Math.cos(ry), rx = Math.cos(ry), rz = -Math.sin(ry);
       var eye = function (ox, oy, oz, r, pupil) {   // eyes on the front of a body
@@ -929,7 +991,7 @@
           var lb = Math.sin(t * 3 + e.seed) * 0.1, S0 = Pp(0, 0.8, 0.2), S1 = Pp(0, 1.12, 0.62), S2 = Pp(0, 1.0 + lb, 1.02), LU = Pp(0, 0.7 + lb, 1.14), STK = fl ? C : [c2[0] * 0.55 + 0.2, c2[1] * 0.45 + 0.2, c2[2] * 0.3 + 0.2, 1];
           [[S0, S1], [S1, S2], [S2, LU]].forEach(function (sg) { var a0 = sg[0], b0 = sg[1], sx0 = b0[0] - a0[0], sy0 = b0[1] - a0[1], sz0 = b0[2] - a0[2], sl = Math.hypot(sx0, sy0, sz0) || 1;
             ED(box, M4.trs((a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2, (a0[2] + b0[2]) / 2, Math.atan2(sx0, sz0), 0.08, 0.08, sl + 0.06, -Math.asin(sy0 / sl)), STK, 0.25, 0); });   // (a pale, faintly glowing stalk)
-          e.lure = LU; var lp = 0.75 + 0.25 * Math.sin(t * 5 + e.seed), lr = ry + Math.sin(t * 1.7) * 0.5;
+          e.lure = SP(LU); var lp = 0.75 + 0.25 * Math.sin(t * 5 + e.seed), lr = ry + Math.sin(t * 1.7) * 0.5;
           ED(sph, M4.trs(LU[0], LU[1], LU[2], 0, 0.3, 0.3, 0.3), [c2[0], c2[1], c2[2], 1], 0.5 * lp, 0);   // (its glow)
           ED(box, M4.trs(LU[0], LU[1], LU[2], lr, 0.36, 0.24, 0.06), [1, 0.97, 0.86, 1], lp);   // (the envelope)
           var FV = function (sd) { var q = Pp(sd * 0.085, 0.7 + lb + 0.05, 1.14); ED(box, M4.trs(q[0] + Math.sin(lr) * 0.04, q[1], q[2] + Math.cos(lr) * 0.04, lr, 0.2, 0.03, 0.03, 0, sd * 0.55), C2, 1); };
@@ -1001,8 +1063,13 @@
           ED(cyl, M4.trs(x, oy + 0.3, z, t * 30, 0.35, 0.02, 0.35), [0.7, 0.7, 0.75, 1], 0, 9);
           break;
       }
+      if (e.mini && !inv && !e.disguised) { var cy = SO[1] + (crownY(e) - SO[1]) / SK + Math.sin(t * 2 + e.seed) * 0.06, GC = [1, 0.8, 0.22, 1];   // (its crown, over its head)
+        ED(cyl, M4.trs(x, cy, z, t * 0.6, 0.34, 0.12, 0.34), GC, 0.5, 9);
+        for (var cp = 0; cp < 5; cp++) { var ca = cp / 5 * 6.283 + t * 0.6; ED(cone, M4.trs(x + Math.cos(ca) * 0.27, cy + 0.15, z + Math.sin(ca) * 0.27, 0, 0.08, 0.2, 0.08), GC, 0.5, 9);
+          ED(sph, M4.trs(x + Math.cos(ca) * 0.3, cy + 0.02, z + Math.sin(ca) * 0.3, 0, 0.05, 0.05, 0.05), cp % 2 ? [0.9, 0.15, 0.25, 1] : [0.2, 0.55, 1, 1], 0.8); } }
       if (e.stun > 0 && !sh) for (var st = 0; st < 3; st++) { var sa = t * 4 + st * 2.09; ED(oct, M4.trs(x + Math.cos(sa) * 0.6 * s, e.y + 1.9 * s + 0.4, z + Math.sin(sa) * 0.6 * s, t * 3, 0.12, 0.18, 0.12), [1, 0.9, 0.3, 1], 1); }
     }
+    SK = 1;
     if (sh) return;
     // held weapon
     var p = A.player; if ((A.mode() === 'play' || A.mode() === 'panel') && !HOL.on) drawWeapon(p, g, t);
@@ -1167,22 +1234,22 @@
     enemies.forEach(function (e) {
       if (!e.alive || (e.hidden && e.reveal <= 0)) return;
       var d = Math.hypot(e.x - p.x, e.z - p.z); if (d > 34 || e.disguised) return;
-      if (e.t.boss && bossOn === e) return;
+      if (bossOn === e && (e.t.boss || e.mini)) return;
       var show = d < 16 || e.state === 'chase' || e.hp < e.max; if (!show) return;
-      var s = R.project(e.x, e.y + 1.75 * e.t.size + 0.5 + (e.type === 'botnet' ? 3 : 0), e.z); if (!s) return;
-      var nowQ = performance.now(), Q = QUIPS[e.type];
-      if (Q && !(e.quip && e.quip[1] > nowQ) && d < 16 && Math.random() < 0.006 && enemies.filter(function (o) { return o.quip && o.quip[1] > nowQ; }).length < 2) e.quip = [Q[Math.floor(Math.random() * Q.length)], nowQ + 2600];
+      var s = R.project(e.x, e.mini && !e.disguised ? crownY(e) + 0.85 : e.y + 1.75 * e.t.size + 0.5 + (e.type === 'botnet' ? 3 : 0), e.z); if (!s) return;
+      var nowQ = performance.now(), Q = e.mini ? e.mini.say : QUIPS[e.type];
+      if (Q && !(e.quip && e.quip[1] > nowQ) && d < 16 && Math.random() < (e.mini ? 0.012 : 0.006) && enemies.filter(function (o) { return o.quip && o.quip[1] > nowQ; }).length < 2) e.quip = [Q[Math.floor(Math.random() * Q.length)], nowQ + 2600];
       if (e.quip && e.quip[1] > nowQ) {   // (the speech bubble, over its name)
         c.font = '700 12px Atkinson Hyperlegible, system-ui, sans-serif'; var qt = e.quip[0], qw = c.measureText(qt).width + 16, qx = s[0] - qw / 2, qy = s[1] - 52, qa = Math.min(1, (e.quip[1] - nowQ) / 300);
         c.globalAlpha = qa * (d > 26 ? (34 - d) / 8 : 1); rr(c, qx, qy, qw, 22, 8); c.fillStyle = e.type === 'adware' ? '#fff36b' : '#ffffff'; c.fill(); c.strokeStyle = 'rgba(8,12,24,.7)'; c.lineWidth = 1.5; c.stroke();
         c.beginPath(); c.moveTo(s[0] - 6, qy + 22); c.lineTo(s[0], qy + 30); c.lineTo(s[0] + 6, qy + 22); c.closePath(); c.fill();
         c.fillStyle = '#141a2b'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(qt, s[0], qy + 11.5); c.globalAlpha = 1; }
-      var fade = d > 26 ? (34 - d) / 8 : 1, wdt = e.t.minion ? 46 : e.t.brute ? 96 : 72, x = s[0] - wdt / 2, y = s[1];
+      var fade = d > 26 ? (34 - d) / 8 : 1, wdt = e.t.minion ? 46 : e.mini ? 112 : e.t.brute ? 96 : 72, x = s[0] - wdt / 2, y = s[1];
       c.globalAlpha = fade;
       var diff = e.lvl - mylv, lc = diff >= 5 ? '#ff4d4d' : diff >= 2 ? '#ff9f43' : diff >= -2 ? '#feca57' : diff >= -6 ? '#39ff9e' : '#9aa4b8';
       if (!e.t.minion) {
         c.font = '700 12px Atkinson Hyperlegible, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom';
-        var label = e.t.ic + ' ' + e.t.name; c.lineWidth = 3.5; c.strokeStyle = 'rgba(8,12,24,.85)'; c.strokeText(label, s[0] + 11, y - 5); c.fillStyle = '#fff'; c.fillText(label, s[0] + 11, y - 5);
+        var label = e.mini ? '👑 ' + e.mini.nm + ' (' + e.mini.yr + ')' : e.t.ic + ' ' + (e.nm || e.t.name); c.lineWidth = 3.5; c.strokeStyle = 'rgba(8,12,24,.85)'; c.strokeText(label, s[0] + 11, y - 5); c.fillStyle = '#fff'; c.fillText(label, s[0] + 11, y - 5);
         var tw = c.measureText(label).width; var bx = s[0] + 11 - tw / 2 - 24;
         rr(c, bx, y - 19, 20, 15, 4); c.fillStyle = 'rgba(8,12,24,.9)'; c.fill(); c.strokeStyle = lc; c.lineWidth = 1.5; c.stroke();
         c.fillStyle = lc; c.font = '800 10px Atkinson Hyperlegible, system-ui, sans-serif'; c.textBaseline = 'middle'; c.fillText(e.lvl, bx + 10, y - 11.5);
@@ -1194,7 +1261,7 @@
       gr.addColorStop(0, hc[0]); gr.addColorStop(1, hc[1]); rr(c, x, y, wdt * f, 7, 3.5); c.fillStyle = gr; c.fill();
       if (e.zone && !e.t.minion && !e.t.boss) {   // (v442: under its health, the area it is from, in that area's colour)
         c.font = '700 10px Atkinson Hyperlegible, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.lineWidth = 3; c.strokeStyle = 'rgba(8,12,24,.85)';
-        var zl = '● ' + e.zone.name; c.strokeText(zl, s[0], y + 10); c.fillStyle = e.zone.col || '#fff'; c.fillText(zl, s[0], y + 10); }
+        var zl = '● ' + (e.mini ? e.mini.kind : KIND[e.type] || e.t.name) + ' · ' + e.zone.name; c.strokeText(zl, s[0], y + 10); c.fillStyle = e.zone.col || '#fff'; c.fillText(zl, s[0], y + 10); }
       if (e.wind > 0 || e.lw > 0) { c.fillStyle = '#ff4d4d'; c.font = '900 16px system-ui'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText('!', s[0], y - (e.t.minion ? 4 : 22)); }
       c.globalAlpha = 1;
     });
@@ -1209,11 +1276,11 @@
     if (bossOn && bossOn.alive) {
       var bw = Math.min(560, W2 * 0.6), bx2 = (W2 - bw) / 2, by2 = 92, bf = Math.max(0, bossOn.hp / bossOn.max);
       c.font = '800 15px Atkinson Hyperlegible, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.lineWidth = 4; c.strokeStyle = 'rgba(8,12,24,.9)';
-      var bl = '☠ ' + bossOn.t.name + ' · Lv ' + bossOn.lvl; c.strokeText(bl, W2 / 2, by2 - 6); c.fillStyle = '#ffdede'; c.fillText(bl, W2 / 2, by2 - 6);
+      var bl = bossOn.mini ? '👑 ' + bossOn.mini.nm + ' (' + bossOn.mini.yr + ') · ' + bossOn.mini.kind + ' · Lv ' + bossOn.lvl : '☠ ' + bossOn.t.name + ' (2017) · Lv ' + bossOn.lvl; c.strokeText(bl, W2 / 2, by2 - 6); c.fillStyle = '#ffdede'; c.fillText(bl, W2 / 2, by2 - 6);
       rr(c, bx2 - 3, by2 - 3, bw + 6, 20, 8); c.fillStyle = 'rgba(8,12,24,.9)'; c.fill(); c.strokeStyle = '#ff3b3b'; c.lineWidth = 1.5; c.stroke();
       var bg = c.createLinearGradient(bx2, 0, bx2 + bw, 0); bg.addColorStop(0, '#ff3b3b'); bg.addColorStop(1, '#ff9f43');
       rr(c, bx2, by2, bw * bf, 14, 6); c.fillStyle = bg; c.fill();
-      c.fillStyle = '#fff'; c.font = '700 11px system-ui'; c.textBaseline = 'middle'; c.fillText(Math.ceil(bossOn.hp) + ' / ' + Math.round(bossOn.max), W2 / 2, by2 + 7);
+      c.fillStyle = '#fff'; c.font = '700 11px system-ui'; c.textBaseline = 'middle'; c.fillText(Math.max(0, Math.ceil(bossOn.hp - 0.001)) + ' / ' + Math.round(bossOn.max), W2 / 2, by2 + 7);
     }
     // damage vignette
   }
@@ -1264,8 +1331,16 @@
         var t = TYPES[k], n = g.dex[k];
         var hm = homes(k).sort(function (a, b) { return (b.lead === k) - (a.lead === k); }).map(function (z) { return '<i style="color:' + z.col + '">●</i> ' + z.name + (z.lead === k ? ' <small>(its home)</small>' : ''); });
         return '<div class="dex' + (n ? '' : ' unk') + '" style="--wc:' + t.col2 + '"><b>' + t.ic + ' ' + (n ? t.name : '???') + '</b><span>' + (n ? n + ' defeated' : 'Not yet found') + '</span><p>' + (n ? t.fact : 'Defeat one to unlock its revision note.') + '</p>' +
+          (n && NAMES[k] ? '<p class="dex-home">Real ones: ' + NAMES[k].join(', ') + '</p>' : '') +
           (hm.length ? '<p class="dex-home">Lives in: ' + hm.join(' · ') + '</p>' : '') + '</div>';
       }).join('') + '</div>' +
+      // (v444) the famous ones: each area's mini boss and the final boss - their story once deleted
+      (function () { var fam = g.famous || {}, L = Object.keys(FAMOUS).map(function (zn) { var F = FAMOUS[zn]; return { nm: F[0], yr: F[1], kind: F[3], fact: F[4], zn: zn, got: !!fam[F[0]] }; })
+          .sort(function (a, b) { return a.yr - b.yr; });
+        L.push({ nm: 'NotPetya', yr: 2017, kind: 'wiper disguised as ransomware', fact: TYPES.megaware.fact, zn: 'Castle Shore - the final boss', got: !!g.bossDown });
+        var nz = {}; zones.forEach(function (z) { nz[z.name] = z; });
+        return '<h3>Hall of Infamy <small>' + L.filter(function (q) { return q.got; }).length + ' / ' + L.length + ' famous malware deleted</small></h3><p class="muted">Real malware from history, oldest first. Each infected area has one as its mini boss, crowned - delete it to read its story.</p><div class="dex-grid">' +
+          L.map(function (q) { var z = nz[q.zn], col = z ? z.col : '#feca57'; return '<div class="dex' + (q.got ? '' : ' unk') + '" style="--wc:' + col + '"><b>👑 ' + (q.got ? q.nm + ' (' + q.yr + ')' : '??? (' + q.yr + ')') + '</b><span>' + (q.got ? q.kind : 'Mini boss in ' + q.zn) + '</span><p>' + (q.got ? q.fact : 'Find it in <i style="color:' + col + '">●</i> ' + q.zn + '.') + '</p></div>'; }).join('') + '</div>'; })() +
       '<h3>Where the malware lives</h3><p class="muted">Only out in the grounds, never in the school or near people. Each infected area has its own colour and its own lead malware - the colour is under every piece of malware from it. The further from the school, the tougher it gets.</p><div class="zone-row">' + zones.map(function (z) { var lt = TYPES[z.lead] || TYPES.virus; return '<span class="chip" style="border-color:' + z.col + '"><i style="color:' + z.col + '">●</i> ' + lt.ic + ' ' + z.name + ' · ' + lt.nest + ' · Lv ' + Math.max(1, z.lvl - 1) + '–' + (z.lvl + 1) + (z.secured ? ' ✓' : '') + '</span>'; }).join('') + '</div></div>';
     var p = A.openPanel('panel', html, true);
     p.querySelectorAll('[data-buy]').forEach(function (b) { b.onclick = function () { var w = WBY[b.dataset.buy]; if (g.bits < w.cost) { A.Audio.play('bad'); A.toast('Not enough bits. Defeat malware, collect packets and finish quests!'); return; } g.bits -= w.cost; g.weapons[w.id] = 1; g.wpn = w.id; A.Audio.play('quest'); A.toast('🛒 ' + w.icon + ' ' + w.name + ' unlocked and equipped!'); A.updateHUD(); A.save(); renderHotbar(); openArmoury(); }; });
@@ -1301,6 +1376,6 @@
     openAt: function (x, z, m) { return openAt(x, z, m); },
     spawn: function (type, lvl, x, z) { var e = make(type, lvl, x, z, null); if (type === 'botnet') { e.bots = []; for (var i = 0; i < 5; i++) { var b = make('bot', lvl, x + Math.cos(i) * 3, z + Math.sin(i) * 3, e.zone); b.node = e; b.orb = i; e.bots.push(b); } } return e; },
     armoury: openArmoury, hotbar: renderHotbar,
-    enemies: function () { return enemies; }, zones: function () { return zones; }, zoneAlive: zoneAlive, zoneMix: zoneMix, types: TYPES, infected: function () { return infected(); }, nodes: function () { return zones.map(function (z) { return z.node && { zone: z.name, kind: z.node.kind, icon: z.node.icon, hp: Math.round(z.node.hp), inf: z.node.inf, x: z.node.x, z: z.node.z, attacked: !z.secured && !z.node.inf && zoneAlive(z) > 0 }; }).filter(Boolean); }, TYPES: TYPES, WEAPONS: WEAPONS, atk: atk, maxHp: maxHp
+    enemies: function () { return enemies; }, zones: function () { return zones; }, zoneAlive: zoneAlive, zoneMix: zoneMix, zoneBoss: zoneBoss, types: TYPES, kinds: KIND, infected: function () { return infected(); }, nodes: function () { return zones.map(function (z) { return z.node && { zone: z.name, kind: z.node.kind, icon: z.node.icon, hp: Math.round(z.node.hp), inf: z.node.inf, x: z.node.x, z: z.node.z, attacked: !z.secured && !z.node.inf && zoneAlive(z) > 0 }; }).filter(Boolean); }, TYPES: TYPES, WEAPONS: WEAPONS, atk: atk, maxHp: maxHp
   };
 })();

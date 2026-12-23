@@ -2219,6 +2219,7 @@
   // (v442) walking into an infected area: what holds it, how many of each are left, and what it is attacking - in the area's colour
   function zoneToast(z) { var zz = z.zone, zmx = BC.Combat.zoneMix ? BC.Combat.zoneMix(zz) : [], zlt = BC.Combat.types && BC.Combat.types[zz.lead];
     toast('<span style="color:' + (zz.col || '#ff5a78') + '">●</span> ' + (zlt ? zlt.ic : '🦠') + ' <b>' + esc(z.name) + '</b> · ' + esc(zlt ? zlt.nest : 'Infected area') + '<small>' + zmx.map(function (m) { return m.ic + ' ' + esc(m.name) + ' ×' + m.n; }).join(' · ') +
+      (BC.Combat.zoneBoss && BC.Combat.zoneBoss(zz) ? '<br>👑 Mini boss: <b>' + esc(BC.Combat.zoneBoss(zz).mini.nm) + '</b> (' + BC.Combat.zoneBoss(zz).mini.yr + ')' : '') +
       (zz.node ? '<br>Attacking its ' + zz.node.icon + ' ' + esc(zz.node.kind) + ' · the colour under each one marks it as from here' : '') + '</small>', 4200, 'gzone bad'); }
   // (a zone with everything in it done: a banner and a reward, once. An old save's finished zones are counted quietly the first time)
   function zoneDone(dt) { if (!G || !BC.zones || (ZCHK += dt) < 3) return; ZCHK = 0; var SM = BC.zones.summary(), first = !G.flags.zonesSeen; G.flags.zonesSeen = 1;
