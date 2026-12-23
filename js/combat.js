@@ -266,12 +266,22 @@
     } else make(type, lvl, p[0], p[1], zone).nm = nm;
   }
   // the area's mini boss: a famous one from history, of a kind that lives there
-  function spawnMini(zone) { var F = FAMOUS[zone.id]; if (!F) return null; var p = zonePoint(zone); if (!p) return null;
+  function spawnMini(zone, at) { var F = FAMOUS[zone.id]; if (!F) return null; var p = at || zonePoint(zone); if (!p) return null;
     var type = F[2], lvl = zone.lvl + 1, e = make(type, lvl, p[0], p[1], zone), mt = miniType(type), k = 1 + 0.3 * (lvl - 1);
     e.t = mt; e.mini = { nm: F[0], yr: F[1], kind: F[3], fact: F[4], say: F[5] }; e.nm = F[0];
     e.hp = e.max = Math.max(50, TYPES[type].hp) * k * 4; e.dmg = TYPES[type].dmg * (1 + 0.18 * (lvl - 1)) * 1.35; if (mt.fly) e.y = A.W.groundAt(e.x, e.z) + mt.fly;
     if (type === 'botnet') { e.bots = []; for (var i = 0; i < 8; i++) { var bx = p[0] + Math.cos(i * 0.785) * 4, bz = p[1] + Math.sin(i * 0.785) * 4; if (!clearOf(bx, bz, 0.6)) { bx = p[0]; bz = p[1]; }
       var b = make('bot', lvl, bx, bz, zone); b.node = e; b.orb = i * 0.785; b.nm = F[0] + ' bot'; e.bots.push(b); } }
+    return e; }
+  // (v446) the threat scan at the area's network node: the famous one appears a little way off, coming for you
+  function summon(id) { var z = zones.filter(function (q) { return q.id === id; })[0]; if (!z || !z.awaitBoss || !z.fam || zoneBoss(z)) return null;
+    var p = A.player, n = z.node || { x: z.cx, z: z.cz }, at = null;
+    for (var k = 0; k < 60 && !at; k++) { var a = Math.atan2(z.cx - n.x, z.cz - n.z) + rnd(-1.2, 1.2), r = rnd(7, 11), x = n.x + Math.sin(a) * r, zz = n.z + Math.cos(a) * r;
+      if (openAt(x, zz, 0.6) && Math.hypot(x - z.cx, zz - z.cz) < z.r1 + 6) at = [x, zz]; }
+    var e = spawnMini(z, at || null); if (!e) return null; e.state = 'chase'; e.mini.met = 1;
+    for (var i = 0; i < 60; i++) { var b = Math.random() * 6.283, v = rnd(2, 10); A.FX.spawn({ x: e.x, y: e.y + 1, z: e.z, vx: Math.cos(b) * v, vy: rnd(2, 10), vz: Math.sin(b) * v, g: 10, life: rnd(0.6, 1.3), size: rnd(0.1, 0.25), grow: -0.4, a: 1, col: i % 2 ? hx(z.col) : [1, 0.82, 0.25], glow: 1, drag: 1 }); }
+    A.burst(e.x, e.y + 1, e.z, 60); A.Audio.play('glitch'); A.shake(0.4);
+    A.banner('👑 ' + e.mini.nm + ' (' + e.mini.yr + ') appears!', 'The threat scan has drawn it out - a famous ' + e.mini.kind + '<small>Delete it to clear ' + z.name + ' for good.</small>', '#ff3b3b');
     return e; }
   function zoneBoss(z) { for (var i = 0; i < enemies.length; i++) { var e = enemies[i]; if (e.alive && e.mini && e.zone === z) return e; } return null; }
   var zones = [];
@@ -298,9 +308,9 @@
       if (g0.cleared[z.id]) { z.secured = 1; z.cleared = true; return; }
       var left = Math.max(0, z.n - (g0.zkills[z.id] || 0));
       for (var i = 0; i < left; i++) spawnIn(z, z.types[i % z.types.length]);
-      g0.minis = g0.minis || {}; if (!g0.minis[z.id]) spawnMini(z);
+      g0.minis = g0.minis || {}; z.fam = FAMOUS[z.id] && !g0.minis[z.id] ? FAMOUS[z.id] : null;   // (v446: its famous one comes later - see summon)
       if (z.boss && !g0.bossDown) { var bp = zonePoint(z); if (bp) make('megaware', 22, bp[0], bp[1], z); }
-      if (zoneAlive(z) === 0) { z.secured = 1; z.cleared = true; g0.cleared[z.id] = true; } });
+      if (zoneAlive(z) === 0) { if (z.fam) z.awaitBoss = true; else { z.secured = 1; z.cleared = true; g0.cleared[z.id] = true; } } });
     // what the malware is there for: each zone's piece of the school's outdoor network - a Wi-Fi mast, a CCTV camera, a weather
     //  station... - that it is attacking. While malware is loose in the zone the node's integrity drains; at nothing it is infected,
     //  and every infected node feeds THE GLITCH (more of its shield to break in the final battle). Clear the zone to restore it.
@@ -393,7 +403,12 @@
     if (e.mini) { g.minis = g.minis || {}; if (zn) g.minis[zn.id] = 1; g.famous = g.famous || {}; g.famous[e.mini.nm] = 1;   // (v444: a famous one deleted - its story)
       A.banner('👑 ' + e.mini.nm + ' (' + e.mini.yr + ') deleted', e.mini.kind[0].toUpperCase() + e.mini.kind.slice(1) + '<small>' + e.mini.fact + '</small><small>+' + xp + ' XP · +' + bits + ' bits · added to the Malware-dex Hall of Infamy</small>', '#feca57'); }
     if (e.t.boss) g.bossDown = true;
-    if (zn && !e.t.minion && !zn.cleared && zoneAlive(zn) === 0) {
+    if (zn && !e.t.minion && !zn.cleared && zoneAlive(zn) === 0 && zn.fam && !e.mini && !(g.minis && g.minis[zn.id])) {
+      // (v446) its ordinary malware is gone, but not what controls it: a threat file on it is somewhere in the school - read it, come
+      //  back to the area's network node and run a threat scan to draw the famous one out (js/play.js has the files and the scan)
+      zn.awaitBoss = true; A.banner('🧹 ' + zn.name + ': its malware is deleted', 'But something famous is still controlling it<small>Find the threat file on it - somewhere in the school - then come back to this area\'s ' + (zn.node ? zn.node.icon + ' ' + zn.node.kind : 'network node') + ' and run a threat scan to draw it out.</small>', '#feca57');
+      if (A.bossClue) A.bossClue(zn); }
+    else if (zn && !e.t.minion && !zn.cleared && zoneAlive(zn) === 0) { zn.awaitBoss = false;
       zn.secured = 1; zn.cleared = true; g.cleared = g.cleared || {}; g.cleared[zn.id] = true; var zx = 30 * zn.lvl, zb = 15 * zn.lvl; g.xp += zx; g.bits += zb;
       var wasInf = zn.node && zn.node.inf; if (zn.node) { zn.node.hp = 100; zn.node.inf = false; zn.node.warned = false; g.nodes = g.nodes || {}; g.nodes[zn.id] = 100; }
       var DRY = ['Patch applied. No restart required. For once.', 'Malware removed. Somebody will still blame the Wi-Fi.', 'Threat neutralised. Logged. Filed. Ignored by management.', 'All clear. Please do not click anything for the next five minutes.', 'Cleaned up. It was the printer driver all along. It is always the printer driver.'];
@@ -1209,6 +1224,8 @@
         R.draw(bm, M4.trs(z.cx, y, z.cz, 0, 2.6, H, 2.6), [1, 0.16, 0.3, (0.1 + 0.06 * pu) * fade], 1);
         var zk = zrgb(z) || [1, 0.45, 0.55]; R.draw(bm, M4.trs(z.cx, y, z.cz, 0, 0.9, H, 0.9), [zk[0], zk[1], zk[2], (0.55 + 0.25 * pu) * fade], 1);   // (v442: its heart in the area's colour)
         if (on) R.draw(bm, M4.trs(z.cx, y, z.cz, 0, 4.4, H, 4.4), [1, 0.82, 0.3, (0.07 + 0.05 * pu) * fade], 1); }
+      if (z.awaitBoss && z.node && !zoneBoss(z) && BC.game && BC.game.threat && BC.game.threat(z.id) === 'found') { var nb = z.node;   // (v446: a gold beam over the node - run the threat scan here)
+        R.draw(bm, M4.trs(nb.x, nb.y + 30, nb.z, 0, 0.5, 60, 0.5), [1, 0.82, 0.3, 0.35 + 0.2 * pu], 1); R.draw(bm, M4.trs(nb.x, nb.y + 30, nb.z, 0, 1.4, 60, 1.4), [1, 0.82, 0.3, 0.1], 1); }
       if (d < z.r1 + 80) {   // (the ring round its edge, dashed, on the ground - not over the water)
         if (!z.ring) { z.ring = []; var N = Math.max(36, Math.round(z.r1 * 6.283 / 2.2)), RW = BC.replica && BC.replica.W;
           for (var i = 0; i < N; i++) { var a0 = i / N * 6.283, a1 = (i + 0.55) / N * 6.283, x0 = z.cx + Math.sin(a0) * z.r1, z0 = z.cz + Math.cos(a0) * z.r1, x1 = z.cx + Math.sin(a1) * z.r1, z1 = z.cz + Math.cos(a1) * z.r1;
@@ -1340,8 +1357,8 @@
           .sort(function (a, b) { return a.yr - b.yr; });
         L.push({ nm: 'NotPetya', yr: 2017, kind: 'wiper disguised as ransomware', fact: TYPES.megaware.fact, zn: 'Castle Shore - the final boss', got: !!g.bossDown });
         var nz = {}; zones.forEach(function (z) { nz[z.name] = z; });
-        return '<h3>Hall of Infamy <small>' + L.filter(function (q) { return q.got; }).length + ' / ' + L.length + ' famous malware deleted</small></h3><p class="muted">Real malware from history, oldest first. Each infected area has one as its mini boss, crowned - delete it to read its story.</p><div class="dex-grid">' +
-          L.map(function (q) { var z = nz[q.zn], col = z ? z.col : '#feca57'; return '<div class="dex' + (q.got ? '' : ' unk') + '" style="--wc:' + col + '"><b>👑 ' + (q.got ? q.nm + ' (' + q.yr + ')' : '??? (' + q.yr + ')') + '</b><span>' + (q.got ? q.kind : 'Mini boss in ' + q.zn) + '</span><p>' + (q.got ? q.fact : 'Find it in <i style="color:' + col + '">●</i> ' + q.zn + '.') + '</p></div>'; }).join('') + '</div>'; })() +
+        return '<h3>Hall of Infamy <small>' + L.filter(function (q) { return q.got; }).length + ' / ' + L.length + ' famous malware deleted</small></h3><p class="muted">Real malware from history, oldest first. Each controls an infected area: delete the area\'s malware, find the threat file on it somewhere in the school, then run a threat scan at the area\'s network node to draw it out.</p><div class="dex-grid">' +
+          L.map(function (q) { var z = nz[q.zn], col = z ? z.col : '#feca57'; return '<div class="dex' + (q.got ? '' : ' unk') + '" style="--wc:' + col + '"><b>👑 ' + (q.got ? q.nm + ' (' + q.yr + ')' : '??? (' + q.yr + ')') + '</b><span>' + (q.got ? q.kind : 'Mini boss in ' + q.zn) + '</span><p>' + (q.got ? q.fact : 'Controls <i style="color:' + col + '">●</i> ' + q.zn + (z && z.awaitBoss ? (BC.game && BC.game.threat && BC.game.threat(z.id) === 'found' ? ' - run the threat scan there.' : ' - find its threat file in the school.') : '.')) + '</p></div>'; }).join('') + '</div>'; })() +
       '<h3>Where the malware lives</h3><p class="muted">Only out in the grounds, never in the school or near people. Each infected area has its own colour and its own lead malware - the colour is under every piece of malware from it. The further from the school, the tougher it gets.</p><div class="zone-row">' + zones.map(function (z) { var lt = TYPES[z.lead] || TYPES.virus; return '<span class="chip" style="border-color:' + z.col + '"><i style="color:' + z.col + '">●</i> ' + lt.ic + ' ' + z.name + ' · ' + lt.nest + ' · Lv ' + Math.max(1, z.lvl - 1) + '–' + (z.lvl + 1) + (z.secured ? ' ✓' : '') + '</span>'; }).join('') + '</div></div>';
     var p = A.openPanel('panel', html, true);
     p.querySelectorAll('[data-buy]').forEach(function (b) { b.onclick = function () { var w = WBY[b.dataset.buy]; if (g.bits < w.cost) { A.Audio.play('bad'); A.toast('Not enough bits. Defeat malware, collect packets and finish quests!'); return; } g.bits -= w.cost; g.weapons[w.id] = 1; g.wpn = w.id; A.Audio.play('quest'); A.toast('🛒 ' + w.icon + ' ' + w.name + ' unlocked and equipped!'); A.updateHUD(); A.save(); renderHotbar(); openArmoury(); }; });
@@ -1377,6 +1394,7 @@
     openAt: function (x, z, m) { return openAt(x, z, m); },
     spawn: function (type, lvl, x, z) { var e = make(type, lvl, x, z, null); if (type === 'botnet') { e.bots = []; for (var i = 0; i < 5; i++) { var b = make('bot', lvl, x + Math.cos(i) * 3, z + Math.sin(i) * 3, e.zone); b.node = e; b.orb = i; e.bots.push(b); } } return e; },
     armoury: openArmoury, hotbar: renderHotbar,
-    enemies: function () { return enemies; }, zones: function () { return zones; }, zoneAlive: zoneAlive, zoneMix: zoneMix, zoneBoss: zoneBoss, types: TYPES, kinds: KIND, infected: function () { return infected(); }, nodes: function () { return zones.map(function (z) { return z.node && { zone: z.name, kind: z.node.kind, icon: z.node.icon, hp: Math.round(z.node.hp), inf: z.node.inf, x: z.node.x, z: z.node.z, attacked: !z.secured && !z.node.inf && zoneAlive(z) > 0 }; }).filter(Boolean); }, TYPES: TYPES, WEAPONS: WEAPONS, atk: atk, maxHp: maxHp
+    enemies: function () { return enemies; }, zones: function () { return zones; }, zoneAlive: zoneAlive, zoneMix: zoneMix, zoneBoss: zoneBoss, types: TYPES, kinds: KIND, summon: summon,
+    famous: function (id) { var F = FAMOUS[id]; return F ? { nm: F[0], yr: F[1], model: F[2], kind: F[3], fact: F[4], say: F[5] } : null; }, famousIds: function () { return Object.keys(FAMOUS); }, infected: function () { return infected(); }, nodes: function () { return zones.map(function (z) { return z.node && { zone: z.name, kind: z.node.kind, icon: z.node.icon, hp: Math.round(z.node.hp), inf: z.node.inf, x: z.node.x, z: z.node.z, attacked: !z.secured && !z.node.inf && zoneAlive(z) > 0 }; }).filter(Boolean); }, TYPES: TYPES, WEAPONS: WEAPONS, atk: atk, maxHp: maxHp
   };
 })();

@@ -1,9 +1,10 @@
 {
- "version": "v445",
+ "version": "v446",
  "date": "2026-12-23",
  "notes": [
-  "The mini bosses are now the most famous malware in history: Melissa, Sasser, Zeus, SQL Slammer, Code Red, the Morris Worm, ILOVEYOU, MyDoom, the Storm Worm, Nimda, Conficker, CryptoLocker, WannaCry, Mirai and Stuxnet - each with its true story when you delete it. NotPetya is still the final boss.",
-  "The everyday malware uses the best-known real names of each kind first - CIH, Michelangelo, Blaster, Klez, Emotet, Pegasus, Petya, Locky, BonziBuddy, DNSChanger and more.",
+  "Mini bosses are now earned. Delete all the ordinary malware in an infected area and it tells you something famous still controls it.",
+  "Then find the threat file on it somewhere in the school - a computer showing it in red, or a printout stuck to a classroom whiteboard (Melissa's is in the English Classroom, WannaCry's in Biology, Stuxnet's in Chemistry...). It tells you its true story and how to beat it. The arrow guides you there.",
+  "Go back to the area's network node (a gold beam marks it) and run a threat scan: the famous malware appears. Delete it to clear the area for good. The map, the zones list and your quest hints show which step each area is on.",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }
