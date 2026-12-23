@@ -1,10 +1,10 @@
 {
- "version": "v442",
+ "version": "v443",
  "date": "2026-12-23",
  "notes": [
-  "Four new kinds of malware, each a real threat from the course: the Phishing Lure (an anglerfish whose bait is an email - its bite reels you in), the Pharming Scarecrow (its hit redirects you somewhere else), the DDoS Flood (a swarm of packets you can hardly move in) and the Brute-Force Cracker (every swing is a run of three password guesses).",
-  "Every infected area now has its own colour and its own lead malware - phishing on the shores, pharming in the fields, floods on the drive and at the buses, crackers on the rugby pitches. The colour is in a ring under each piece of malware, round the area, in its cracked ground, on the map and on its zone.",
-  "Name tags show what each one is and which area it comes from. Walk into an area and it tells you what is there, how many of each, and what they are attacking. The Malware-dex says where each kind lives.",
+  "Emotes: tap the \"online\" chip at the top to wave, give a thumbs up, cheer or dance - everyone near you sees it over your head for a few seconds.",
+  "Settings → Look → Online: turn playing online off (and back on), and the names over other players' heads.",
+  "119 tiny slivers of glass left over from the drawings - which showed as thin full-height strips of glass beside the window fins on the outside walls - are now wall.",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

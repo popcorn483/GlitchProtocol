@@ -105,7 +105,10 @@
       seg('Time of day', 'Follow the school day and night, or keep it daytime.', [['live', 'School day'], ['day', 'Always day']], BC.day ? BC.day.mode() : 'live', 'tod') +
       seg('Weather', 'Changing: sun, cloud and passing showers - and in winter frosty or foggy mornings and the odd snow shower. Live: the real weather in Enniskillen now. Fine: always dry.', [['changing', 'Changing'], ['live', 'Live'], ['clear', 'Always fine']], BC.weather ? BC.weather.mode() : 'changing', 'wx') +
       '<h4>Sound</h4>' + seg('Sound effects', 'Footsteps, the rain and the wind, the birds, the bell and the game\'s bleeps.', [['on', 'On'], ['quiet', 'Quiet'], ['off', 'Off']], S.sfx || 'on', 'sfx') +
-      seg('Music', TOUCH ? '' : 'Or press M.', [['on', 'On'], ['off', 'Off']], BC.Music && !BC.Music.on ? 'off' : 'on', 'mus');
+      seg('Music', TOUCH ? '' : 'Or press M.', [['on', 'On'], ['off', 'Off']], BC.Music && !BC.Music.on ? 'off' : 'on', 'mus') +
+      (BC.online && BC.online.mode ? '<h4>Online</h4>' +   // (v443)
+        seg('Playing online', 'See the other players in the school, and be seen by them. Names are made up by the game and there is no chat. Tap the "online" chip at the top for emotes.', [['on', 'On'], ['off', 'Off']], BC.online.mode(), 'onl') +
+        seg('Names over players', 'The made-up name over each other player\'s head.', [['on', 'On'], ['off', 'Off']], BC.online.names(), 'onn') : '');
     if (TAB === 'hud') return '<h4>Show on screen</h4>' + HUD.map(function (h) { var n = HUDN[h[0]] || [h[1], '']; return sw(n[0], n[1], 'data-hud="' + h[0] + '"', S.hud[h[0]]); }).join('');
     if (TAB === 'cred') {   // (v333) the free 3D models in the game and who made them - Creative Commons Attribution asks for each to be credited
       var seen = {}, rows = [];
@@ -140,6 +143,8 @@
       else if (fn === 'wx') { if (BC.weather) BC.weather.setMode(v); }
       else if (fn === 'sfx') { setSfx(v); }
       else if (fn === 'mus') { if (BC.Music) BC.Music.on = v === 'on'; }
+      else if (fn === 'onl') { if (BC.online) BC.online.set(v === 'on'); }
+      else if (fn === 'onn') { if (BC.online) BC.online.setNames(v === 'on'); }
       else if (fn === 'look') { if (R && R.setStyle) R.setStyle(+v); try { localStorage.setItem('mbctf-look', v); } catch (e) { } }
       save(); g.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; }); });
     var fp = EL.querySelector('[data-fps]'); if (fp) fp.onchange = function (e) { S.fps = e.target.checked ? 1 : 0; FP.hidden = !S.fps; save(); };
