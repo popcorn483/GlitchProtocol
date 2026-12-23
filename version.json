@@ -1,9 +1,10 @@
 {
- "version": "v441",
+ "version": "v442",
  "date": "2026-12-23",
  "notes": [
-  "A new loading screen: a picture of the school from the air, the game's name, a fact about ERGS or Portora, and a thin bar that shows what is being built (walls, windows, classrooms, signs...).",
-  "The bar now learns how long your computer takes to build the school, so it moves at the right speed the next time.",
+  "Four new kinds of malware, each a real threat from the course: the Phishing Lure (an anglerfish whose bait is an email - its bite reels you in), the Pharming Scarecrow (its hit redirects you somewhere else), the DDoS Flood (a swarm of packets you can hardly move in) and the Brute-Force Cracker (every swing is a run of three password guesses).",
+  "Every infected area now has its own colour and its own lead malware - phishing on the shores, pharming in the fields, floods on the drive and at the buses, crackers on the rugby pitches. The colour is in a ring under each piece of malware, round the area, in its cracked ground, on the map and on its zone.",
+  "Name tags show what each one is and which area it comes from. Walk into an area and it tells you what is there, how many of each, and what they are attacking. The Malware-dex says where each kind lives.",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

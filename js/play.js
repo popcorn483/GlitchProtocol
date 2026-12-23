@@ -2172,7 +2172,7 @@
     }
     var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : [], zb = null, zd = 1e9;   // (v385: an infected area first - it matters more than the car park's name)
     Z.forEach(function (z) { var d = Math.hypot(me.x - z.cx, me.z - z.cz); if (d < z.r1 + 4 && d < zd) { zd = d; zb = z; } });
-    if (zb && !zb.secured) return { name: zb.name, sub: '🦠 Malware level ' + zb.lvl + ' · ' + BC.Combat.zoneAlive(zb) + ' left', danger: true, zone: zb };
+    if (zb && !zb.secured) { var zlt = BC.Combat.types && BC.Combat.types[zb.lead]; return { name: zb.name, sub: (zlt ? zlt.ic + ' ' + zlt.nest : '🦠 Infected') + ' · level ' + zb.lvl + ' · ' + BC.Combat.zoneAlive(zb) + ' left', danger: true, zone: zb }; }
     for (var i = 0; i < AREAS.length; i++) { var a = AREAS[i]; if (Math.hypot(me.x - a[1], me.z - a[2]) < a[3]) return { name: a[0], sub: 'School grounds', safe: true }; }
     if (zb) return { name: zb.name, sub: '🛡️ Secured', zone: zb };
     if (CASTLE && Math.hypot(me.x - CASTLE.x, me.z - CASTLE.z) < 30) return { name: 'Portora Castle', sub: 'The ruins' };
@@ -2214,8 +2214,12 @@
       ZTO = T; toast(zn.emo + ' <b>' + esc(zn.name) + '</b><small>' + (sm.n ? (lf ? lf + ' thing' + (lf === 1 ? '' : 's') + ' still to do here · tap the zone at the top to see them' : '🏅 Everything here is done') : 'Zone') + '</small>', 3000, 'gzone'); } } } else ZIDT = 0;
     var z = zoneHere(); ZNOW = z; if (z.name === ZSEEN) { ZT = 0; return; }
     ZT += dt; if (ZT < 1.2) return; ZT = 0; var was = ZSEEN; ZSEEN = z.name;
-    if (was && !(z.inside && z.name === 'Corridors')) { if (z.danger && T - ZTO > 4) toast('🦠 <b>' + esc(z.name) + '</b><small>' + esc(z.sub) + '</small>', 2600, 'gzone bad'); wisecrack(z); }
+    if (was && !(z.inside && z.name === 'Corridors')) { if (z.danger && T - ZTO > 4) zoneToast(z); wisecrack(z); }
   }
+  // (v442) walking into an infected area: what holds it, how many of each are left, and what it is attacking - in the area's colour
+  function zoneToast(z) { var zz = z.zone, zmx = BC.Combat.zoneMix ? BC.Combat.zoneMix(zz) : [], zlt = BC.Combat.types && BC.Combat.types[zz.lead];
+    toast('<span style="color:' + (zz.col || '#ff5a78') + '">●</span> ' + (zlt ? zlt.ic : '🦠') + ' <b>' + esc(z.name) + '</b> · ' + esc(zlt ? zlt.nest : 'Infected area') + '<small>' + zmx.map(function (m) { return m.ic + ' ' + esc(m.name) + ' ×' + m.n; }).join(' · ') +
+      (zz.node ? '<br>Attacking its ' + zz.node.icon + ' ' + esc(zz.node.kind) + ' · the colour under each one marks it as from here' : '') + '</small>', 4200, 'gzone bad'); }
   // (a zone with everything in it done: a banner and a reward, once. An old save's finished zones are counted quietly the first time)
   function zoneDone(dt) { if (!G || !BC.zones || (ZCHK += dt) < 3) return; ZCHK = 0; var SM = BC.zones.summary(), first = !G.flags.zonesSeen; G.flags.zonesSeen = 1;
     BC.zones.list.forEach(function (z) { var m = SM[z.id]; if (!m.n || m.d < m.n || G.flags['zone_' + z.id]) return; G.flags['zone_' + z.id] = 1; if (first) return;
@@ -2229,7 +2233,7 @@
     $('gStat').innerHTML = '<b class="gs-yr">' + esc(B.name) + '</b><span class="gs-dot"> · </span><span class="gs-lw">Level </span><span class="gs-lv">' + l + '</span><div class="gh-bar"><i style="width:' + ((G.xp - x0) / (x1 - x0) * 100) + '%"></i></div>' +
       '<div class="gh-bar hp" title="Integrity"><i style="width:' + G.integ + '%"></i></div><div class="gh-row"><span>🪙 ' + G.bits + '</span><span>🔷 ' + pkGot() + '</span><span>🦠 ' + (G.kills || 0) + '</span><span>🤖 ' + G.botN + '</span></div>' +
       (ZNOW ? (function () { var zn = BC.zones ? BC.zones.zoneOf(me.x, me.y, me.z) : null, sm = zn && BC.zones.summary()[zn.id], lf = sm ? sm.n - sm.d : 0;
-        return '<div class="gh-zone" style="margin-top:4px;font-size:12px;color:' + (ZNOW.danger ? '#ff8a9a' : '#bfe3ff') + '">' + (zn ? zn.emo + ' ' + esc(zn.name) : '📍 ' + esc(ZNOW.name)) + ' <span style="opacity:.75">· ' + (ZNOW.danger ? esc(ZNOW.sub) : sm && sm.n ? (lf ? lf + ' to do' : '✓ all done') : esc(ZNOW.sub)) + '</span></div>'; })() : '');
+        return '<div class="gh-zone" style="margin-top:4px;font-size:12px;color:' + (ZNOW.danger ? (ZNOW.zone && ZNOW.zone.col) || '#ff8a9a' : '#bfe3ff') + '">' + (zn ? zn.emo + ' ' + esc(zn.name) : '📍 ' + esc(ZNOW.name)) + ' <span style="opacity:.75">· ' + (ZNOW.danger ? esc(ZNOW.sub) : sm && sm.n ? (lf ? lf + ' to do' : '✓ all done') : esc(ZNOW.sub)) + '</span></div>'; })() : '');
     var Qt = tracked(), ch = Qt && (S.CHAPTERS || []).filter(function (c) { return c.n === Qt.ch; })[0], ZL = zonesLeft(), TZ = trackedZone(), ib = $('gInfBtn');
     if (ib) { var cbt = BC.Combat && BC.Combat.zones && BC.Combat.zones().length; ib.hidden = !cbt; ib.lastChild.textContent = ZL.length ? ' to clear' : ' all clear'; ib.querySelector('span').textContent = ZL.length || '✓'; ib.classList.toggle('on', !!TZ); }
     var GD = guideDept(); $('gQuest').innerHTML = (GD ? '<div class="gh-trk" style="border-color:' + GD.col + '">🧭 Heading to <b>' + esc(GD.name) + '</b></div>' : '') + (TZ ? '<div class="gh-trk">🎯 Clearing <b>' + esc(TZ.name) + '</b> · ' + BC.Combat.zoneAlive(TZ) + ' malware left</div>' : '') + (Qt ? '<span style="font-size:11px;color:#9fb3c8;text-transform:uppercase;letter-spacing:.06em">' + esc(Qt.side ? 'Side quest' : ch ? ch.title : '') + '</span><br>' : '') + '<b>' + esc(Qt ? Qt.title : 'Free roam') + '</b><small>' + esc(hintOf(Qt)) + '</small>';
@@ -2757,19 +2761,20 @@
       // (v311) the infected areas: each on open ground - the Rugby Pitches on the pitches themselves, off the Castle Lane houses; the
       //  Boat Club Shore and the Drive moved off the buildings - and five more, out in the grounds, each a job from someone there (js/saga.js)
       zones: [
-        { name: 'Front Lawns', x: -8, z: 55, r: 24, lvl: 1 }, { name: 'The Drive', x: -44, z: 120, r: 24, lvl: 3 }, { name: 'Boat Club Shore', x: 104, z: 60, r: 22, lvl: 5 },
-        { name: 'Eisenhower Fields', x: 63.35, z: -247.6, r: 26, lvl: 6, big: 1 }, { name: 'Rugby Pitches', x: -118, z: -470, r: 42, lvl: 9, big: 1, types: ['ransomware', 'trojan', 'rootkit', 'botnet', 'spyware'] },
-        { name: 'Castle Shore', x: 18, z: -592, r: 22, lvl: 12, boss: 1 },
+        { name: 'Front Lawns', x: -8, z: 55, r: 24, lvl: 1, types: ['virus', 'adware', 'virus', 'worm'] }, { name: 'The Drive', x: -44, z: 120, r: 24, lvl: 3, types: ['ddos', 'virus', 'ddos', 'adware'] }, { name: 'Boat Club Shore', x: 104, z: 60, r: 22, lvl: 5, types: ['phisher', 'spyware', 'phisher', 'virus'] },
+        { name: 'Eisenhower Fields', x: 63.35, z: -247.6, r: 26, lvl: 6, big: 1, types: ['pharmer', 'worm', 'pharmer', 'trojan', 'spyware'] }, { name: 'Rugby Pitches', x: -118, z: -470, r: 42, lvl: 9, big: 1, types: ['brute', 'ransomware', 'brute', 'trojan', 'botnet'] },
+        { name: 'Castle Shore', x: 18, z: -592, r: 22, lvl: 12, boss: 1, types: ['rootkit', 'ransomware', 'phisher', 'rootkit', 'botnet'] },
         { name: 'Lower Lawns', x: 46, z: 106, r: 22, lvl: 2, side: 1, types: ['adware', 'adware', 'virus'], node: ['💧', 'sprinkler controller'] },
-        { name: 'Lough Shore Lawns', x: 106, z: -116, r: 26, lvl: 4, side: 1, types: ['worm', 'virus', 'worm', 'adware'], node: ['📶', 'Wi-Fi bridge'] },
+        { name: 'Lough Shore Lawns', x: 106, z: -116, r: 26, lvl: 4, side: 1, types: ['worm', 'virus', 'worm', 'phisher'], node: ['📶', 'Wi-Fi bridge'] },
         { name: 'The Top Field', x: 52, z: -368, r: 26, lvl: 7, side: 1, types: ['spyware', 'trojan', 'spyware', 'worm'], node: ['🚁', 'drone dock'] },
-        { name: 'Castle Road Meadow', x: -2, z: -482, r: 24, lvl: 10, side: 1, types: ['ransomware', 'rootkit', 'trojan'], node: ['🔋', 'solar battery store'] },
-        { name: '1st XV Pitch', x: -58, z: -604, r: 28, lvl: 11, side: 1, big: 1, types: ['botnet', 'rootkit', 'ransomware', 'spyware'], node: ['📺', 'scoreboard'] },
+        { name: 'Castle Road Meadow', x: -2, z: -482, r: 24, lvl: 10, side: 1, types: ['ransomware', 'rootkit', 'ransomware', 'pharmer'], node: ['🔋', 'solar battery store'] },
+        { name: '1st XV Pitch', x: -58, z: -604, r: 28, lvl: 11, side: 1, big: 1, types: ['botnet', 'brute', 'ransomware', 'spyware'], node: ['📺', 'scoreboard'] },
+        // (v442) each area's first kind is its lead - most of its malware, the kind it is known for (js/combat.js NEST)
         // (v385) and four more, so that every zone out in the grounds (js/zones.js) has its infected area as well as its scaffold climb
-        { name: 'West Lawn', x: -80, z: 52, r: 20, lvl: 2, types: ['adware', 'virus', 'adware'], node: ['🌡️', 'soil sensor hub'] },
-        { name: 'Bus Drop-off', x: -62, z: -200, r: 18, lvl: 4, types: ['virus', 'worm', 'adware'], node: ['🚏', 'bus-stop display'] },
-        { name: 'The Back Field', x: -62, z: -308, r: 22, lvl: 8, types: ['trojan', 'spyware', 'rootkit'], node: ['🔦', 'floodlight controller'] },
-        { name: 'Shore Meadow', x: 70, z: -446, r: 22, lvl: 9, types: ['ransomware', 'trojan', 'worm'], node: ['🐝', 'beehive monitor'] }]
+        { name: 'West Lawn', x: -80, z: 52, r: 20, lvl: 2, types: ['trojan', 'adware', 'virus', 'adware'], node: ['🌡️', 'soil sensor hub'] },
+        { name: 'Bus Drop-off', x: -62, z: -200, r: 18, lvl: 4, types: ['ddos', 'worm', 'ddos', 'virus'], node: ['🚏', 'bus-stop display'] },
+        { name: 'The Back Field', x: -62, z: -308, r: 22, lvl: 8, types: ['pharmer', 'spyware', 'rootkit', 'pharmer'], node: ['🔦', 'floodlight controller'] },
+        { name: 'Shore Meadow', x: 70, z: -446, r: 22, lvl: 9, types: ['phisher', 'ransomware', 'phisher', 'trojan'], node: ['🐝', 'beehive monitor'] }]
     };
     BC.Combat.init({ R: R, W: CW, player: me, cam: { get eye() { return RP.cam ? RP.cam.eye : [me.x, me.y + 1.6, me.z]; }, get target() { return RP.cam ? RP.cam.target : [me.x - Math.sin(me.yaw), me.y + 1.6, me.z - Math.cos(me.yaw)]; } },
       FX: FX, Audio: BC.Audio, G: function () { if (G && !G.look) G.look = BC.avatarLook; return G; }, mode: function () { return started && gameOn && !me.fly ? (BC.uiBusy() ? 'dialog' : 'play') : 'off'; }, T: function () { return T; },

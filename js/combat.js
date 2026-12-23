@@ -28,8 +28,23 @@
     bot: { name: 'Zombie Bot', hp: 12, dmg: 4, spd: 7.5, range: 1.5, cd: 0.8, xp: 3, size: 0.5, col: '#8395a7', col2: '#ff3b3b', fly: 2.2, minion: 1,
       fact: 'Each bot is an ordinary infected computer, and its owner usually has no idea. Anti-malware software and updates stop your PC becoming one.' },
     megaware: { name: 'MEGAWARE Overlord', hp: 1500, dmg: 30, spd: 3.4, range: 4, cd: 1.6, xp: 500, size: 3, col: '#1e1e2e', col2: '#ff3b3b', fly: 0, brute: 1, boss: 1,
-      fact: 'Real attacks often chain malware together: phishing delivers a Trojan, which installs ransomware, which spreads like a worm. Layered defences (firewall, antivirus, updates, backups and training) stop the chain.' }
+      fact: 'Real attacks often chain malware together: phishing delivers a Trojan, which installs ransomware, which spreads like a worm. Layered defences (firewall, antivirus, updates, backups and training) stop the chain.' },
+    // (v442) four more, each a real threat from the course and each the lead of its own infected areas (js/play.js): phishing on the
+    //  shores, pharming out in the fields, a denial-of-service flood where the traffic is, and a brute-force cracker on the rugby pitches
+    phisher: { name: 'Phishing Lure', hp: 46, dmg: 9, spd: 4.4, range: 13, cd: 2.4, xp: 16, size: 1.1, col: '#163a5c', col2: '#ffd166', fly: 1.5, ranged: 1,
+      fact: 'Phishing is a fake email, text or message that pretends to come from someone you trust - a bank, a delivery firm, even school - to trick you into clicking a link or typing your password. Check who really sent it and never give a password through a link. SPECIAL: casts its line at you, and a bite reels you in.' },
+    pharmer: { name: 'Pharming Scarecrow', hp: 70, dmg: 11, spd: 4.0, range: 2.1, cd: 1.3, xp: 18, size: 1.15, col: '#6b4f2a', col2: '#ff4d6d', fly: 0,
+      fact: 'Pharming sends you to a fake website even when you type the right address - by malware on your computer or a poisoned DNS server. The fake site steals what you type into it. Check for https and the padlock, and that the address is exactly right. SPECIAL: its hit redirects you somewhere else.' },
+    ddos: { name: 'DDoS Flood', hp: 64, dmg: 6, spd: 3.4, range: 3.2, cd: 0.6, xp: 15, size: 1.3, col: '#ff6a3d', col2: '#ffe0d0', fly: 0, swarm: 1,
+      fact: 'A denial-of-service (DoS) attack floods a server with so much traffic that real users cannot get through. A distributed attack (DDoS) comes from thousands of computers at once - usually a botnet. Firewalls and traffic filtering keep the server up. SPECIAL: inside the flood you can barely move.' },
+    brute: { name: 'Brute-Force Cracker', hp: 150, dmg: 10, spd: 3.6, range: 2.5, cd: 1.6, xp: 30, size: 1.45, col: '#5d6b7e', col2: '#ffd166', fly: 0, brute: 1,
+      fact: 'A brute-force attack tries password after password - every word, every number - until one works. Long passwords, a mix of characters and accounts that lock after a few wrong tries stop it. SPECIAL: it never stops at one go - every swing is a run of three.' }
   };
+  // (v442) each kind's icon, and what a whole area of it is called - shown on its name tag, on the map and as you walk in
+  var NEST = { virus: ['🦠', 'Virus outbreak'], worm: ['🪱', 'Worm infestation'], trojan: ['🐴', 'Trojan drop'], spyware: ['👁️', 'Spy ring'], adware: ['📢', 'Pop-up plague'],
+    ransomware: ['🔒', 'Ransomware gang'], rootkit: ['🕳️', 'Rootkit nest'], botnet: ['🛰️', 'Botnet'], bot: ['🤖', 'Botnet'], megaware: ['☠️', 'MEGAWARE'],
+    phisher: ['🎣', 'Phishing waters'], pharmer: ['🌾', 'Pharming fields'], ddos: ['🌊', 'Traffic flood'], brute: ['🔨', 'Brute-force squad'] };
+  Object.keys(TYPES).forEach(function (k) { TYPES[k].ic = (NEST[k] || ['🦠'])[0]; TYPES[k].nest = (NEST[k] || ['', TYPES[k].name])[1]; });
   var WEAPONS = [
     { id: 'sword', name: 'Debug Blade', icon: '🗡️', kind: 'melee', dmg: 15, cd: 0.36, range: 3.1, cost: 0, col: '#48dbfb',
       learn: 'Debugging means finding and fixing errors in code. A quick slash close up.' },
@@ -62,6 +77,10 @@
     rootkit: ['You can’t see me…', 'I’m basically admin now.', 'Shhh. I live here now.', 'Root access? Don’t mind if I do.', 'I’ve been here since the last update. Nobody reads the changelog.'],
     botnet: ['Zombies, assemble!', 'DDoS o’clock!', 'All bots to the canteen!'],
     bot: ['Braaains… I mean, bandwidth.', 'Must… send… spam…', 'beep boop (evil)'],
+    phisher: ['Dear Valued Customer…', 'Your account has been suspended! Click here!', 'Just confirm your password. Totally normal.', 'Hi, it’s the bank. Definitely the bank.', 'Your parcel is waiting! Pay £1.99 here.'],
+    pharmer: ['Lovely weather for a redirect.', 'This IS the real website. Honest.', 'Don’t look at the address bar.', 'Padlock? Who needs a padlock?', 'All roads lead to my fake login page.'],
+    ddos: ['REQUEST REQUEST REQUEST', 'Traffic jam! Nobody gets through!', 'Server busy. Forever.', 'We are legion. And laggy.'],
+    brute: ['1234? 12345? 123456?', 'password? Password? PASSWORD?', 'qwerty… no… qwerty1?', 'I have all day. And every word in the dictionary.'],
     megaware: ['I AM ALL THE MALWARE!', 'Have you tried turning ME off and on again? Don’t.', 'Resistance is futile. And unpatched.']
   };
   function typesFor(l) { return l <= 4 ? ['virus', 'adware', 'worm'] : l <= 8 ? ['worm', 'trojan', 'spyware', 'virus'] : l <= 12 ? ['trojan', 'spyware', 'botnet', 'rootkit'] : ['ransomware', 'rootkit', 'botnet', 'spyware']; }
@@ -179,7 +198,8 @@
   // (v243) what each kind shouts when it spots you
   var BARK = { virus: ['Open me! 📎', 'Run me.exe!', 'Achoo! 🤧', 'Just one click…'], worm: ['We are many!', 'Ctrl+C…', 'Spreading! 🪱', 'Copy that!'], trojan: ['FREE GAME!! 🎁', 'Totally safe!', 'Install me!', 'Trust me!'],
     adware: ['CLICK HERE!!', 'YOU WON A PRIZE!', 'Limited offer!!', '50% OFF!!'], ransomware: ['PAY UP 💰', 'Nice files. Mine now.', 'Got backups? 😈'], rootkit: ['…', 'You never saw me.', '*hides*'],
-    bot: ['beep.', 'obey.'], botnet: ['DDoS INCOMING', 'All bots: attack!'], megaware: ['I AM THE OVERLORD'] };
+    bot: ['beep.', 'obey.'], botnet: ['DDoS INCOMING', 'All bots: attack!'], megaware: ['I AM THE OVERLORD'], phisher: ['URGENT! 📧', 'Verify your account!', 'You won! Click! 🎣'],
+    pharmer: ['This way! ➡️', 'Totally the real site!', 'Log in here!'], ddos: ['FLOOD! 🌊', 'Too many requests!', 'Server down!'], brute: ['0000? 1111?', 'Guessing… 🔑', 'Let me in!'] };
   function bark(e) { if (e.type === 'spyware' || (atk.barkT && T() - atk.barkT < 4) || Math.random() < 0.35) return; var L = BARK[e.type]; if (!L) return; atk.barkT = T(); floater(e.x, e.y + 1.9 * e.t.size, e.z, pick(L), e.t.col2, 1); }
   function copyWorm(e) {
     var near = 0, all = 0; enemies.forEach(function (o) { if (!o.alive || o.type !== 'worm') return; all++; if (Math.hypot(o.x - e.x, o.z - e.z) < 30) near++; });
@@ -202,6 +222,16 @@
     } else make(type, lvl, p[0], p[1], zone);
   }
   var zones = [];
+  // (v442) every infected area has its own colour - the zone's colour in js/zones.js, the one on its chip at the top of the screen -
+  //  and its malware wears it: a pool of it under each one, its name tag, the ring round the area, the cracks in its ground, the map
+  var ZPAL = ['#4cd964', '#ff6fd8', '#ff9f1a', '#1ec8ff', '#ffd60a', '#4f7dff', '#ff2d55', '#2de0c0', '#b07cff', '#ff8c42', '#a3e635', '#e8a33d'];
+  function zoneCol(w, i) { if (w.col) return w.col; var L = BC.zones && BC.zones.list || []; for (var k = 0; k < L.length; k++) if (L[k].out && L[k].inf && L[k].inf.indexOf(w.name) >= 0 && L[k].acol) return L[k].acol; return ZPAL[i % ZPAL.length]; }
+  function zrgb(z) { if (!z) return null; return z._rgb || (z._rgb = hx(z.col)); }
+  // what an area holds: each kind and how many are left, the lead kind first - for the name tags, the map and the toast as you walk in
+  function zoneMix(z) { var M = {}, L = [];
+    enemies.forEach(function (e) { if (e.zone !== z || !e.alive || e.t.minion) return; (M[e.type] = M[e.type] || { type: e.type, n: 0 }).n++; });
+    Object.keys(M).forEach(function (k) { var t = TYPES[k]; L.push({ type: k, n: M[k].n, ic: t.ic, name: t.name }); });
+    L.sort(function (a, b) { return (b.type === z.lead) - (a.type === z.lead) || b.n - a.n; }); return L; }
   function setup() {
     enemies = []; zones = [];
     var lvlMode = A.malware(); if (lvlMode === 'off') return;
@@ -209,7 +239,8 @@
     // (each area holds a fixed nest of malware - more on Normal, more in the big areas and the tougher ones. What you delete stays
     //  deleted (counted in your save); delete it all and the area is cleared for good - nothing comes back)
     (A.W.zones || []).forEach(function (w) { var n = (lvlMode === 'normal' ? 7 : 4) + (w.big ? 3 : 0) + Math.floor(w.lvl / 4);
-      zones.push({ id: w.name, name: w.name, cx: w.x, cz: w.z, r0: 0, r1: w.r, lvl: w.lvl, types: w.types || typesFor(w.lvl), n: n, boss: w.boss, side: !!w.side, nk: w.node, sub: w.sub }); });
+      var tl = w.types || typesFor(w.lvl);
+      zones.push({ id: w.name, name: w.name, cx: w.x, cz: w.z, r0: 0, r1: w.r, lvl: w.lvl, types: tl, n: n, boss: w.boss, side: !!w.side, nk: w.node, sub: w.sub, lead: w.lead || tl[0], col: zoneCol(w, zones.length) }); });
     zones.forEach(function (z) {
       if (g0.cleared[z.id]) { z.secured = 1; z.cleared = true; return; }
       var left = Math.max(0, z.n - (g0.zkills[z.id] || 0));
@@ -292,7 +323,8 @@
     floater(e.x, e.y + 2.2, e.z, '+' + xp + ' XP  +' + bits + ' 🪙', '#39ff9e', 1.1);
     if (BC.wisecrack && !e.copy && Math.random() < 0.14) { var KQ = { virus: ['Quarantined. It can think about what it did.'], worm: ['One down. Several thousand copies to go. Probably.'], trojan: ['Never accept gifts from horses.'],
         spyware: ['Stop watching me. Oh. You have.'], adware: ['Ad blocked. Best feeling in the world.', 'Skipped. Didn’t even have to wait five seconds.'], ransomware: ['Your files are mine now. That’s how that works, right?'],
-        rootkit: ['Found it. It was hiding in plain sight. Like my homework.'], botnet: ['Botnet down. Somewhere a server farm sighs with relief.'] }, kq = KQ[e.type] || ['Deleted. Not even the recycle bin.', 'Malware removed. No restart required.'];
+        rootkit: ['Found it. It was hiding in plain sight. Like my homework.'], botnet: ['Botnet down. Somewhere a server farm sighs with relief.'],
+        phisher: ['Reported as junk. Bye.', 'Unsubscribed. Permanently.'], pharmer: ['Back on the real website. Padlock and everything.'], ddos: ['Traffic cleared. The server can breathe again.'], brute: ['Account locked. Too many wrong guesses.'] }, kq = KQ[e.type] || ['Deleted. Not even the recycle bin.', 'Malware removed. No restart required.'];
       BC.wisecrack(kq[Math.floor(Math.random() * kq.length)]); }
     var c = hx(e.t.col), c2 = hx(e.t.col2);
     for (var i = 0; i < (e.t.boss ? 120 : 26); i++) { var a = Math.random() * 6.28, v = rnd(2, 9); A.FX.spawn({ x: e.x, y: e.y + 0.8 * e.t.size, z: e.z, vx: Math.cos(a) * v, vy: rnd(2, 9), vz: Math.sin(a) * v, g: 14, life: rnd(0.5, 1.1), size: rnd(0.08, 0.2) * e.t.size, grow: -0.5, a: 1, col: i % 3 ? c : c2, glow: 1, drag: 1 }); }
@@ -376,11 +408,31 @@
     if (src && src.type === 'adware') popupAd();
     if (src && src.type === 'virus') { if ((atk.infect || 0) <= 0 && !atk.virTold) { atk.virTold = 1; A.toast('☣️ The virus <b>infected</b> you - you will keep losing health for a few seconds. Grab a 🩹 security patch to cure it.'); } atk.infect = 4.5; }
     if (src && src.type === 'worm' && Math.random() < 0.5) copyWorm(src);
+    if (src && src.type === 'phisher') reel(src);
+    if (src && src.type === 'pharmer') redirect(src);
+    if (src && src.type === 'brute' && !atk.bruteTold) { atk.bruteTold = 1; A.toast('🔨 The <b>brute-force cracker</b> never stops at one guess - it tries password after password. Real defence: long passwords and accounts that lock after a few wrong tries.'); }
     if (src && src.type === 'spyware') src.flee = 5;
     if (src && src.type === 'spyware' && g.bits > 0) { var st = Math.min(g.bits, 5 + Math.floor(Math.random() * 6)); g.bits -= st; src.loot = (src.loot || 0) + st; A.toast('👁️ Spyware keylogged you and stole <b>' + st + ' bits</b> - delete it to get them back. Real defence: anti-spyware software and 2FA.'); }
     if (g.hp <= 0) die();
     updateBar();
   }
+  // (v442) the phishing lure's bite reels you in towards it; the pharming scarecrow's hit sends you somewhere you did not mean to go
+  var GUESS = ['1234', 'password', 'qwerty', 'letmein', '000000', 'abc123', 'football', 'iloveyou', 'dragon', 'admin', 'monkey', '111111'];
+  function reel(e) { var p = A.player, ddx = e.x - p.x, ddz = e.z - p.z, dl = Math.hypot(ddx, ddz) || 1;
+    if (dl > 3) { p.vx += ddx / dl * Math.min(10, dl * 1.1); p.vz += ddz / dl * Math.min(10, dl * 1.1); p.vy = Math.max(p.vy || 0, 3); p.onGround = false; }
+    atk.reel = { e: e, t: 0.5 }; floater(p.x, p.y + 2.8, p.z, '🎣 Hooked!', '#ffd166', 1.1);
+    if (!atk.phishTold) { atk.phishTold = 1; A.toast('🎣 A <b>phishing lure</b> hooked you and reeled you in! Real phishing works the same way - a message too good (or too scary) to ignore. Check who really sent it before you click.'); } }
+  function redirect(e) { var p = A.player, z = e.zone, best = null, gy0 = A.W.groundAt(p.x, p.z);
+    if (Math.abs(p.y - gy0) > 0.6) return;   // (only off open ground, never off a step or a ledge)
+    for (var k = 0; k < 30 && !best; k++) { var a = Math.random() * 6.283, r = rnd(6, 10), x = p.x + Math.sin(a) * r, zz = p.z + Math.cos(a) * r;
+      if (z && Math.hypot(x - z.cx, zz - z.cz) > z.r1 + 4) continue;   // (it keeps you in its area - somewhere you could have walked to)
+      if (!openAt(x, zz, 0.5) || Math.abs(A.W.groundAt(x, zz) - gy0) > 2) continue;
+      var ok = true; for (var q = 1; q < 10 && ok; q++) { var f = q / 10, mx = p.x + (x - p.x) * f, mz = p.z + (zz - p.z) * f; if (!clearOf(mx, mz, 0.4) || wet(mx, mz, 0.5) || inTown(mx, mz, 4)) ok = false; }   // (and a clear way from where you stood)
+      if (ok) best = [x, zz]; }
+    if (!best) return;
+    A.FX.dust(p.x, p.y + 0.5, p.z, 14); p.x = best[0]; p.z = best[1]; p.y = A.W.groundAt(best[0], best[1]) + 0.05; p.vx = p.vz = 0; p.vy = 0; A.FX.dust(p.x, p.y + 0.5, p.z, 14); A.Audio.play('glitch');
+    floater(p.x, p.y + 2.8, p.z, '🔀 Redirected!', '#ff4d6d', 1.1);
+    if (!atk.pharmTold) { atk.pharmTold = 1; A.toast('🌾 The <b>pharming scarecrow</b> redirected you! Pharming sends you to a fake website even when you typed the right address. Check for https, the padlock and the exact address.'); } }
   function die() {
     var g = G(); g.hp = 0; atk.dead = 3.2;
     var lost = Math.min(60, Math.floor(g.bits * 0.1)); g.bits -= lost;
@@ -435,16 +487,21 @@
       case 'rootkit': e.fxT = 0.14; FX.spawn({ x: e.x + (R2() - 0.5) * 1.0, y: e.y + 0.2 + R2() * 0.5, z: e.z + (R2() - 0.5) * 1.0, vx: 0, vy: 0.7 + R2() * 0.4, vz: 0, drag: 0.4, life: 1.5, size: 0.12, grow: 1.6, sh: 'sph', col: R2() < 0.15 ? [0.2, 1, 0.95] : [0.12, 0.06, 0.2], glow: R2() < 0.15 ? 1 : 0 }); break;
       case 'botnet': e.fxT = 0.9; for (var b2 = 0; b2 < 14; b2++) { var a2 = b2 / 14 * 6.283; FX.spawn({ x: e.x + Math.cos(a2) * 0.6, y: e.y + 4.0, z: e.z + Math.sin(a2) * 0.6, vx: Math.cos(a2) * 2.5, vy: 0.4, vz: Math.sin(a2) * 2.5, drag: 0.8, life: 1.1, size: 0.06, col: [1, 0.3, 0.3], glow: 1 }); } break;
       case 'bot': e.fxT = 0.25; FX.spawn({ x: e.x + (R2() - 0.5) * 0.3, y: e.y + 0.1, z: e.z + (R2() - 0.5) * 0.3, vx: (R2() - 0.5) * 1.5, vy: -0.6, vz: (R2() - 0.5) * 1.5, drag: 2, life: 0.4, size: 0.05, col: [0.8, 0.85, 0.9], glow: 0.3 }); break;
+      case 'phisher': e.fxT = 0.3; var pf = Math.sin(e.ry), pc = Math.cos(e.ry); FX.spawn({ x: e.x + pf * 0.7 + (R2() - 0.5) * 0.3, y: e.y + 0.1, z: e.z + pc * 0.7 + (R2() - 0.5) * 0.3, vx: 0, vy: 0.6 + R2() * 0.4, vz: 0, drag: 0.6, life: 1.2, size: 0.05 + R2() * 0.05, sh: 'sph', col: [0.75, 0.9, 1], glow: 0.3 });   // (bubbles from its jaw)
+        if (e.lure) FX.spawn({ x: e.lure[0] + (R2() - 0.5) * 0.3, y: e.lure[1] + (R2() - 0.5) * 0.3, z: e.lure[2] + (R2() - 0.5) * 0.3, vx: 0, vy: 0.3, vz: 0, drag: 1, life: 0.7, size: 0.05, col: c2, glow: 1 }); break;
+      case 'pharmer': e.fxT = mv ? 0.12 : 0.6; FX.spawn({ x: e.x + (R2() - 0.5) * 0.9, y: e.y + 0.9 + R2() * 0.7, z: e.z + (R2() - 0.5) * 0.9, vx: (R2() - 0.5) * 1.2, vy: -0.3, vz: (R2() - 0.5) * 1.2, g: 2, drag: 1.5, life: 1.1, size: 0.05 + R2() * 0.04, sy: 0.25, col: [0.86, 0.72, 0.35], glow: 0.1 }); break;   // (straw shed as it hops)
+      case 'ddos': e.fxT = 0.05; var da = R2() * 6.283, dv = 2 + R2() * 3; FX.spawn({ x: e.x + Math.cos(da) * 0.8, y: e.y + 0.2 + R2() * 2.2, z: e.z + Math.sin(da) * 0.8, vx: Math.cos(da) * dv, vy: R2() - 0.3, vz: Math.sin(da) * dv, drag: 1.8, life: 0.5, size: 0.07 + R2() * 0.05, col: R2() < 0.3 ? c2 : c, glow: 1 }); break;   // (packets flung off it)
+      case 'brute': e.fxT = 0.5; var bs = s / 1.45, ba = e.ry + Math.PI / 2; FX.spawn({ x: e.x + Math.sin(ba) * 1.2 * bs + Math.sin(e.ry) * 0.4, y: e.y + 0.6 * bs, z: e.z + Math.cos(ba) * 1.2 * bs + Math.cos(e.ry) * 0.4, vx: 0, vy: -0.5, vz: 0, g: 3, life: 0.5, size: 0.05, col: c2, glow: 1 }); break;   // (a glint off its keys)
       default: e.fxT = 1;
     }
   }
   function update(dt) {
-    var g = G(); if (!g) return; ensure();
+    var g = G(); BC.speedDrag = 1; if (!g) return; ensure(); var drag = 1;
     if (A.FX && A.mode() !== 'off') for (var fi = 0; fi < enemies.length; fi++) if (enemies[fi].alive) ambientFX(enemies[fi], dt);
     if (A.malware() === 'off') { enemies.length = 0; shots.length = 0; }
     var playing = A.mode() === 'play', p = A.player;
     if ((atk.infect = Math.max(0, (atk.infect || 0) - dt)) > 0 && playing && atk.dead <= 0) { atk.infT = (atk.infT || 0) + dt; if (atk.infT >= 1) { atk.infT = 0; var ih = Math.max(1, Math.round(maxHp() * 0.02)); if (g.hp > ih + 1) { g.hp -= ih; floater(p.x, p.y + 2.2, p.z, '-' + ih + ' ☣️', '#7bed6f', 0.9); updateBar(); } } }
-    atk.cd = Math.max(0, atk.cd - dt); atk.swing = Math.max(0, atk.swing - dt); atk.inv = Math.max(0, atk.inv - dt); atk.lock = Math.max(0, atk.lock - dt); atk.hurt = Math.max(0, atk.hurt - dt * 2.5);
+    atk.cd = Math.max(0, atk.cd - dt); atk.swing = Math.max(0, atk.swing - dt); atk.inv = Math.max(0, atk.inv - dt); atk.lock = Math.max(0, atk.lock - dt); atk.hurt = Math.max(0, atk.hurt - dt * 2.5); if (atk.reel && (atk.reel.t -= dt) <= 0) atk.reel = null;
     if (atk.dead > 0) { atk.dead -= dt; if (atk.dead <= 0) respawn(); updateBar(); return; }
     // regen when out of combat
     atk.regenT += dt; if (atk.regenT > 5 && g.hp < maxHp()) { g.hp = Math.min(maxHp(), g.hp + (6 + plv()) * dt); }
@@ -500,7 +557,11 @@
         if (e.disguised || e.t.node) spd = 0;
       } else if (e.state === 'return') { mvx = e.hx - e.x; mvz = e.hz - e.z; spd *= 1.2; }
       else if (e.state === 'chase') {
-        if (e.t.ranged) {
+        if (e.t.swarm) {   // (v442) the DDoS flood just rolls over you: inside it you can hardly move, and the traffic keeps hitting you
+          if (d > 0.8) { mvx = dx; mvz = dz; } else spd = 0;
+          if (d < e.t.range && Math.abs(p.y - e.y) < 2.5) { drag = Math.min(drag, 0.45); if (!atk.ddosTold) { atk.ddosTold = 1; A.toast('🌊 A <b>DDoS flood</b> is jamming you - you can barely move inside it. Real denial-of-service attacks flood a server with traffic so nobody else can get through.'); }
+            if (e.cd <= 0 && e.stun <= 0) { e.cd = e.t.cd; hurtPlayer(e.dmg * 0.6, e); } }
+        } else if (e.t.ranged) {
           var want = e.t.node ? 0 : 9; if (d > want + 2) { mvx = dx; mvz = dz; } else if (d < want - 2) { mvx = -dx; mvz = -dz; } else { mvx = -dz; mvz = dx; spd *= 0.5; }
           if (e.flee > 0) { mvx = -dx; mvz = -dz; spd *= 1.35; }   // (spyware off with what it stole)
           if (e.cd <= 0 && d < e.t.range + 4 && e.stun <= 0 && !(e.flee > 0)) {
@@ -508,6 +569,8 @@
             var sy = e.y + 0.8 * e.t.size, ty = p.y + 1, l = Math.hypot(dx, ty - sy, dz), c = hx(e.t.col2);
             if (e.t.node) { for (var v = -1; v <= 1; v++) { var ca = Math.cos(v * 0.25), sa = Math.sin(v * 0.25), rx = dx * ca - dz * sa, rz = dx * sa + dz * ca; shoot('e', e.x, sy + 1.5, e.z, rx / l, (ty - sy) / l, rz / l, 14, e.dmg, { col: c, r: 0.3, src: e }); } }
             else if (e.type === 'adware') { for (var av = -1; av <= 1; av++) { var aca = Math.cos(av * 0.22), asa = Math.sin(av * 0.22), adx = dx * aca - dz * asa, adz = dx * asa + dz * aca, tf = 1.1 + av * 0.12; shoot('e', e.x, sy, e.z, adx / d * 0.7, 0, adz / d * 0.7, 1, e.dmg * 0.6, { vx: adx / tf, vz: adz / tf, vy: 0.5 * 18 * tf + (p.y - sy) / tf, g: 18, col: c, r: 0.35, src: e, ad: 1, life: 3 }); } }
+            else if (e.type === 'phisher') { var lu = e.lure || [e.x, sy + 0.8, e.z], lx = p.x - lu[0], ly = ty - lu[1], lz = p.z - lu[2], ll = Math.hypot(lx, ly, lz) || 1;   // (v442: it casts its line from the lure)
+              shoot('e', lu[0], lu[1], lu[2], lx / ll, ly / ll, lz / ll, 15, e.dmg, { col: c, r: 0.26, src: e, hook: 1, life: 1.1 }); A.Audio.play('click'); }
             else shoot('e', e.x, sy, e.z, dx / l, (ty - sy) / l, dz / l, 17, e.dmg, { col: c, r: 0.25, src: e });
           }
         } else {
@@ -521,9 +584,11 @@
           if (e.wind > 0) { spd = 0; e.wind -= dt; if (e.wind <= 0) {
             var reach = e.t.range + (e.t.brute ? 1 : 0.4);
             if (e.t.brute) { A.FX.dust(e.x + Math.sin(e.ry) * 1.6, e.y, e.z + Math.cos(e.ry) * 1.6, 20); A.shake(0.2); A.Audio.play('hit'); }
-            if (d < reach && Math.abs(p.y - e.y) < 2.5) { hurtPlayer(e.dmg, e); p.vx += dx / (d || 1) * (e.t.brute ? 14 : 7); p.vz += dz / (d || 1) * (e.t.brute ? 14 : 7); p.vy = Math.max(p.vy, e.t.brute ? 7 : 4); p.onGround = false; }
+            var run3 = e.type === 'brute' && (e.combo || 0) < 2, kb = run3 ? 2.5 : e.t.brute ? 14 : 7;   // (v442: the cracker's first two guesses only jolt you - the third throws you)
+            if (d < reach && Math.abs(p.y - e.y) < 2.5) { hurtPlayer(e.dmg, e); p.vx += dx / (d || 1) * kb; p.vz += dz / (d || 1) * kb; p.vy = Math.max(p.vy, run3 ? 2 : e.t.brute ? 7 : 4); p.onGround = false; }
+            if (e.type === 'brute') { e.combo = (e.combo || 0) + 1; if (e.combo < 3 && d < reach + 2.5 && e.stun <= 0) { e.wind = 0.5; floater(e.x, e.y + 2.6 * e.t.size / 1.45, e.z, pick(GUESS) + '?', e.t.col2, 0.9); } else { e.combo = 0; e.cd = e.t.cd; } }
           } }
-          else if (e.cd <= 0 && d < e.t.range + 0.4 && e.stun <= 0) { e.cd = e.t.cd; e.wind = e.t.brute ? 0.6 : 0.32; }
+          else if (e.cd <= 0 && d < e.t.range + 0.4 && e.stun <= 0) { e.cd = e.t.cd; e.wind = e.t.brute ? 0.6 : 0.32; if (e.type === 'brute') { e.combo = 0; floater(e.x, e.y + 2.6 * e.t.size / 1.45, e.z, pick(GUESS) + '?', e.t.col2, 0.9); } }
         }
       }
       if (e.state === 'chase' || e.wind > 0) e.ry = turn(e.ry, Math.atan2(dx, dz), dt * 8);
@@ -548,7 +613,7 @@
       if (d < 0.5 * e.t.size + 0.4 && Math.abs(p.y - e.y) < 1.5 * e.t.size && !e.t.fly) { var pu2 = (0.5 * e.t.size + 0.4 - d); p.x += dx / (d || 1) * pu2; p.z += dz / (d || 1) * pu2; }
       if (e.type === 'worm') { var t0 = e.trail[0]; if (!t0 || Math.hypot(e.x - t0[0], e.z - t0[2]) > 0.1) { e.trail.unshift([e.x, e.y, e.z]); if (e.trail.length > 30) e.trail.pop(); } else t0[1] = e.y; }   // (by distance: the body lies along the ground it crossed)
     }
-    bossOn = bossNear;
+    bossOn = bossNear; BC.speedDrag = drag;
     nodeFix();
     // respawn
     zones.forEach(function (z) {
@@ -624,9 +689,9 @@
     zones.forEach(function (z, zi) { if (z.secured || Math.abs(z.cx - ex) > z.r1 + 140 || Math.abs(z.cz - ez) > z.r1 + 140) return; var B = blightOf(z, zi);
       var RC = [[0.2, 0.17, 0.11], [0.29, 0.26, 0.15], [0.16, 0.12, 0.16], [0.12, 0.11, 0.09], [0.36, 0.33, 0.18]];   // (dead earth, withered grass, a bruised purple, soot, straw)
       B.spots.forEach(function (q) { if (Math.abs(q[0] - ex) > 90 || Math.abs(q[2] - ez) > 90 || !R.inView(q[0], q[1], q[2], q[3] * 1.2 + 0.2)) return; R.draw(cyl, M4.trs(q[0], q[1], q[2], q[4], q[3] * 2, 0.02, q[3] * 2 * q[6]), RC[q[5]], 0); });
-      var pu = 0.55 + 0.45 * Math.sin(t * 2.2 + zi);
+      var pu = 0.55 + 0.45 * Math.sin(t * 2.2 + zi), zq = zrgb(z), ZC = zq ? [zq[0] * 0.85, zq[1] * 0.85, zq[2] * 0.85] : [0.85, 0.12, 0.62];   // (v442: its cracks glow its colour)
       B.cracks.forEach(function (q) { if (Math.abs(q[0] - ex) > 70 || Math.abs(q[2] - ez) > 70 || !R.inView(q[0], q[1], q[2], q[3] + 0.2)) return; var p2 = 0.5 + 0.5 * Math.sin(t * 2.6 + q[5]);
-        R.draw(box, M4.trs(q[0], q[1], q[2], q[4], q[3], 0.02, 0.07), [0.85, 0.12, 0.62], 0.4 + 0.9 * p2 * pu);
+        R.draw(box, M4.trs(q[0], q[1], q[2], q[4], q[3], 0.02, 0.07), ZC, 0.4 + 0.9 * p2 * pu);
         R.draw(box, M4.trs(q[0] + Math.cos(q[4]) * q[3] * 0.3, q[1], q[2] - Math.sin(q[4]) * q[3] * 0.3, q[4] + 0.7, q[3] * 0.45, 0.02, 0.05), [0.6, 0.1, 0.85], 0.3 + 0.7 * p2); });
       B.litter.forEach(function (q) { if (Math.abs(q[0] - ex) > 60 || Math.abs(q[2] - ez) > 60 || !R.inView(q[0], q[1], q[2], 0.6)) return; var k = q[4], y = q[1];
         if (k < 3) R.draw(box, M4.trs(q[0], y + 0.01, q[2], q[3], 0.22, 0.008, 0.3), [0.86, 0.84, 0.78], 0);                                   // (a sheet of paper)
@@ -843,6 +908,92 @@
           ED(tor, M4.trs(x, y + 4.0, z, t * 3, 0.8, 0.8, 0.8, 1.2), [1, 0.3, 0.3, 1], 1);
           ED(sph, M4.trs(x, y + 4.3, z, 0, 0.22, 0.22, 0.22), [1, 0.2, 0.2, 1], 1);
           break;
+        case 'phisher':   // (v442) an anglerfish hanging in the air: a dark bulging body with a paler belly, a gaping jaw of needle teeth,
+          //  beady glowing eyes, its tail sweeping - and out on a stalk over its head its lure: a glowing envelope, the message you
+          //  should never open
+          var py = y + 0.1 + bob * 1.6, sw = Math.sin(t * 4 + e.seed), BODY = fl ? [1, 1, 1, 1] : C, BELLY = fl ? C : [Math.min(1, c[0] * 1.7 + 0.1), Math.min(1, c[1] * 1.6 + 0.12), Math.min(1, c[2] * 1.4 + 0.14), 1];
+          var Pp = function (ox, oy, oz) { return [x + rx * ox + fx * oz, py + oy, z + rz * ox + fz * oz]; };
+          var B0 = Pp(0, 0, 0); ED(sph, M4.trs(B0[0], B0[1], B0[2], ry, 1.0, 0.92, 1.15), BODY, gl, 9);
+          var B1 = Pp(0, -0.24, 0.1); ED(sph, M4.trs(B1[0], B1[1], B1[2], ry, 0.82, 0.5, 0.95), BELLY, 0, 9);
+          var gape = 0.12 + 0.08 * Math.max(0, Math.sin(t * 2.5 + e.seed)) + (e.cd < 0.4 ? 0.12 : 0);
+          var J0 = Pp(0, -0.08, 0.5); ED(sph, M4.trs(J0[0], J0[1], J0[2], ry, 0.7, 0.3 + gape, 0.32), [0.06, 0.01, 0.03, 1], 0.05, 0);   // (the open mouth)
+          var J1 = Pp(0, -0.32 - gape * 0.5, 0.5); ED(rb, M4.trs(J1[0], J1[1], J1[2], ry, 0.86, 0.14, 0.36, -0.2), BODY, gl, 9);   // (the jutting lower jaw)
+          for (var tk = 0; tk < 7; tk++) { var tox = -0.3 + tk * 0.1, TU = Pp(tox, 0.1, 0.6 - Math.abs(tox) * 0.25), TL = Pp(tox + 0.05, -0.24 - gape * 0.5, 0.64 - Math.abs(tox) * 0.25);
+            ED(cone, M4.trs(TU[0], TU[1], TU[2], ry, 0.045, 0.17 + (tk % 2) * 0.06, 0.045, Math.PI), [0.93, 0.93, 0.86, 1], 0.1, 0);
+            ED(cone, M4.trs(TL[0], TL[1], TL[2], ry, 0.04, 0.14 + (tk % 2 ? 0 : 0.05), 0.04), [0.93, 0.93, 0.86, 1], 0.1, 0); }
+          [-1, 1].forEach(function (sd) { var EY = Pp(sd * 0.33, 0.3, 0.42); ED(sph, M4.trs(EY[0], EY[1], EY[2], ry, 0.11, 0.11, 0.08), [c2[0], c2[1] * 0.9, c2[2] * 0.6, 1], 0.9);   // (its eyes)
+            var FN = Pp(sd * 0.78, -0.12, 0.05); ED(sph, M4.trs(FN[0], FN[1], FN[2], ry, 0.42, 0.05, 0.3, 0, -sd * (0.35 + sw * 0.25)), [c[0] * 0.8, c[1] * 0.9, c[2], 1], 0.15, 0); });   // (fins)
+          for (var ds = 0; ds < 3; ds++) { var DS = Pp(0, 0.78 - ds * 0.06, -0.15 - ds * 0.3); ED(cone, M4.trs(DS[0], DS[1], DS[2], ry, 0.05, 0.36 - ds * 0.08, 0.05, -0.5), BODY, 0, 9); }   // (spines down its back)
+          var TF = Pp(0, 0.05, -1.05); ED(cone, M4.trs(TF[0], TF[1], TF[2], ry + sw * 0.4, 0.06, 0.62, 0.66, -Math.PI / 2), BODY, gl, 9);   // (the tail fin)
+          // the stalk - three segments arching up and forward over its head - and the lure on the end, bobbing
+          var lb = Math.sin(t * 3 + e.seed) * 0.1, S0 = Pp(0, 0.8, 0.2), S1 = Pp(0, 1.12, 0.62), S2 = Pp(0, 1.0 + lb, 1.02), LU = Pp(0, 0.7 + lb, 1.14), STK = fl ? C : [c2[0] * 0.55 + 0.2, c2[1] * 0.45 + 0.2, c2[2] * 0.3 + 0.2, 1];
+          [[S0, S1], [S1, S2], [S2, LU]].forEach(function (sg) { var a0 = sg[0], b0 = sg[1], sx0 = b0[0] - a0[0], sy0 = b0[1] - a0[1], sz0 = b0[2] - a0[2], sl = Math.hypot(sx0, sy0, sz0) || 1;
+            ED(box, M4.trs((a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2, (a0[2] + b0[2]) / 2, Math.atan2(sx0, sz0), 0.08, 0.08, sl + 0.06, -Math.asin(sy0 / sl)), STK, 0.25, 0); });   // (a pale, faintly glowing stalk)
+          e.lure = LU; var lp = 0.75 + 0.25 * Math.sin(t * 5 + e.seed), lr = ry + Math.sin(t * 1.7) * 0.5;
+          ED(sph, M4.trs(LU[0], LU[1], LU[2], 0, 0.3, 0.3, 0.3), [c2[0], c2[1], c2[2], 1], 0.5 * lp, 0);   // (its glow)
+          ED(box, M4.trs(LU[0], LU[1], LU[2], lr, 0.36, 0.24, 0.06), [1, 0.97, 0.86, 1], lp);   // (the envelope)
+          var FV = function (sd) { var q = Pp(sd * 0.085, 0.7 + lb + 0.05, 1.14); ED(box, M4.trs(q[0] + Math.sin(lr) * 0.04, q[1], q[2] + Math.cos(lr) * 0.04, lr, 0.2, 0.03, 0.03, 0, sd * 0.55), C2, 1); };
+          FV(-1); FV(1);   // (its flap: a V in gold)
+          break;
+        case 'pharmer':   // (v442) a scarecrow out in the fields: a sack head with stitched glowing eyes, a battered hat, a patched coat on
+          //  a crossbar with straw bursting from the sleeves, hopping on its one post - and in its hand a signpost whose arrows spin
+          //  every way but the right one
+          var ch2 = e.state === 'chase', hop = Math.abs(Math.sin(t * (ch2 ? 7 : 3) + e.seed)) * (ch2 ? 0.32 : 0.1), sy2 = y + hop, ln2 = e.wind > 0 ? -0.3 : Math.sin(t * 2 + e.seed) * 0.06;
+          var Ps = function (ox, oy, oz) { return [x + rx * ox + fx * oz, sy2 + oy, z + rz * ox + fz * oz]; };
+          var WOOD = [0.4, 0.29, 0.17, 1], COAT = fl ? [1, 1, 1, 1] : C, STRAW = [0.86, 0.72, 0.35, 1], SACK = [0.76, 0.64, 0.44, 1];
+          ED(cyl, M4.trs(x, sy2 + 0.55, z, 0, 0.1, 1.1, 0.1), WOOD, 0, 4);   // (its post)
+          var PC = Ps(0, 1.22, 0); ED(rb, M4.trs(PC[0], PC[1], PC[2], ry, 0.78, 0.82, 0.44, ln2), COAT, gl, 4);   // (the coat)
+          [[0.18, 1.32, [0.55, 0.25, 0.2, 1]], [-0.2, 1.05, [0.3, 0.42, 0.56, 1]]].forEach(function (pt) { var Q = Ps(pt[0], pt[1], 0.23); ED(box, M4.trs(Q[0], Q[1], Q[2], ry + 0.2, 0.2, 0.18, 0.02, ln2), pt[2], 0, 4); });   // (patches)
+          for (var sk = 0; sk < 5; sk++) { var SKp = Ps(-0.3 + sk * 0.15, 0.72 - (sk % 2) * 0.06, 0.02); ED(box, M4.trs(SKp[0], SKp[1], SKp[2], ry, 0.12, 0.28 + (sk % 3) * 0.08, 0.4), COAT, 0, 4); }   // (its tattered hem)
+          var PB = Ps(0, 1.52, 0); ED(box, M4.trs(PB[0], PB[1], PB[2], ry, 1.9, 0.08, 0.08), WOOD, 0, 4);   // (the crossbar)
+          [-1, 1].forEach(function (sd) { var SL = Ps(sd * 0.62, 1.52, 0); ED(rb, M4.trs(SL[0], SL[1], SL[2], ry, 0.52, 0.27, 0.27), COAT, gl, 4);
+            var TFt = Ps(sd * 0.98, 1.52, 0); ED(cone, M4.trs(TFt[0], TFt[1], TFt[2], ry, 0.15, 0.3, 0.15, 0, -sd * Math.PI / 2), STRAW, 0.05, 4); });
+          var HD = Ps(0, 2.0, 0); ED(sph, M4.trs(HD[0], HD[1], HD[2], ry, 0.5, 0.54, 0.48), SACK, 0, 4);   // (the sack head)
+          var NK = Ps(0, 1.75, 0); ED(tor || cyl, M4.trs(NK[0], NK[1], NK[2], ry, 0.3, 0.3, 0.3), [0.5, 0.38, 0.2, 1], 0, 4);
+          var ep = 0.7 + 0.3 * Math.sin(t * 6 + e.seed); [-1, 1].forEach(function (sd) { var EY2 = Ps(sd * 0.12, 2.05, 0.23); ED(sph, M4.trs(EY2[0], EY2[1], EY2[2], ry, 0.075, 0.075, 0.04), C2, ep); });
+          for (var ms = 0; ms < 5; ms++) { var MS = Ps(-0.13 + ms * 0.065, 1.9 + (ms % 2) * 0.03, 0.235); ED(box, M4.trs(MS[0], MS[1], MS[2], ry, 0.05, 0.012, 0.02, 0, (ms % 2 ? 0.6 : -0.6)), [0.12, 0.08, 0.05, 1], 0); }   // (the stitched grin)
+          var HB = Ps(0, 2.24, 0); ED(cyl, M4.trs(HB[0], HB[1], HB[2], ry, 0.64, 0.03, 0.64, -0.12), [0.26, 0.2, 0.12, 1], 0, 4);   // (the hat)
+          var HC = Ps(0, 2.38, -0.02); ED(cyl, M4.trs(HC[0], HC[1], HC[2], ry, 0.33, 0.26, 0.33, -0.12), [0.3, 0.23, 0.14, 1], 0, 4);
+          var HBn = Ps(0, 2.29, -0.01); ED(cyl, M4.trs(HBn[0], HBn[1], HBn[2], ry, 0.34, 0.06, 0.34, -0.12), C2, 0.3, 4);
+          var SP0 = Ps(0.72, 1.95, 0.32); ED(cyl, M4.trs(SP0[0], SP0[1], SP0[2], 0, 0.045, 1.4, 0.045), WOOD, 0, 4);   // (the signpost in its hand)
+          [[2.48, t * 0.9 + e.seed, [0.2, 0.75, 0.38, 1]], [2.22, -t * 1.3 + e.seed * 2, C2]].forEach(function (bd, bi) { var a9 = bd[1], ca9 = Math.cos(a9), sa9 = -Math.sin(a9), BQ = Ps(0.72, bd[0], 0.32);
+            ED(box, M4.trs(BQ[0] + ca9 * 0.3, BQ[1], BQ[2] + sa9 * 0.3, a9, 0.6, 0.15, 0.04), bd[2], bi ? 0.6 : 0.3, 4);
+            ED(cone, M4.trs(BQ[0] + ca9 * 0.66, BQ[1], BQ[2] + sa9 * 0.66, a9, 0.12, 0.16, 0.04, 0, -Math.PI / 2), bd[2], bi ? 0.6 : 0.3, 4); });
+          break;
+        case 'ddos':   // (v442) not one thing but thousands: a churning column of packets - little glowing blocks pouring round and round,
+          //  too many to count - with a dark knot of jammed traffic at its heart, flickering
+          var NPK = 46, cy0 = y + 0.12, spn = e.state === 'chase' ? 1.6 : 1;
+          ED(sph, M4.trs(x, y + 1.05, z, t, 0.55, 0.85, 0.55), fl ? [1, 1, 1, 1] : [0.14, 0.04, 0.03, 1], 0.1, 0);
+          ED(oct, M4.trs(x, y + 1.05, z, t * 4, 0.36, 0.55, 0.36), C, 0.6 + 0.4 * Math.abs(Math.sin(t * 17 + e.seed)), 0);
+          for (var pk = 0; pk < NPK; pk++) { var u3 = pk / NPK, hh = (u3 * 2.4 + t * 0.55 * spn + e.seed) % 2.4, rad = 0.38 + hh * 0.42 + 0.16 * Math.sin(pk * 7.1), aa = pk * 2.39996 + t * (2.4 + (pk % 3) * 0.5) * spn;
+            var kk = pk % 4, PKc = fl ? [1, 1, 1, 1] : kk === 0 ? C2 : kk === 3 ? [1, 0.86, 0.3, 1] : C;
+            ED(box, M4.trs(x + Math.cos(aa) * rad, cy0 + hh, z + Math.sin(aa) * rad, aa + t * 3, 0.17, 0.11, 0.21), PKc, kk === 0 ? 0.9 : 0.5, 0); }
+          break;
+        case 'brute':   // (v442) a squat safe-cracking robot: a riveted steel body, a keypad for a face with its keys lighting one after
+          //  another as it guesses and a red LOCKED strip over them, one arm a battering fist and the other hung with a great ring
+          //  of keys that it tries in turn
+          var sc2 = s / 1.45, by3 = y + 1.05 * sc2 + bob * 0.4, ln3 = e.wind > 0 ? -0.28 : 0.05, STL = fl ? [1, 1, 1, 1] : C, BRS = [c2[0] * 0.85, c2[1] * 0.68, c2[2] * 0.3, 1], DRK = [0.08, 0.09, 0.1, 1];
+          var Pb = function (ox, oy, oz) { return [x + rx * ox * sc2 + fx * oz * sc2, by3 + oy * sc2, z + rz * ox * sc2 + fz * oz * sc2]; };
+          var BB = Pb(0, 0, 0); ED(rb, M4.trs(BB[0], BB[1], BB[2], ry, 1.5 * sc2, 1.3 * sc2, 1.1 * sc2, ln3), STL, gl, 9);
+          var BP = Pb(0, -0.1, 0.56); ED(rb, M4.trs(BP[0], BP[1], BP[2], ry, 1.1 * sc2, 0.8 * sc2, 0.12 * sc2, ln3), [0.22, 0.26, 0.31, 1], gl, 9);
+          for (var rv2 = 0; rv2 < 6; rv2++) { var RV2 = Pb((rv2 % 3 - 1) * 0.42, rv2 < 3 ? 0.24 : -0.44, 0.63); ED(sph, M4.trs(RV2[0], RV2[1], RV2[2], 0, 0.06 * sc2, 0.06 * sc2, 0.04 * sc2), [0.55, 0.58, 0.62, 1], 0, 9); }
+          var HH = Pb(0, 0.98, 0.08); ED(rb, M4.trs(HH[0], HH[1], HH[2], ry, 0.95 * sc2, 0.72 * sc2, 0.8 * sc2), STL, gl, 9);
+          var FS = Pb(0, 0.95, 0.49); ED(box, M4.trs(FS[0], FS[1], FS[2], ry, 0.8 * sc2, 0.58 * sc2, 0.04 * sc2), DRK, 0, 0);   // (the face: a keypad)
+          var lit = Math.floor(t * 8 + e.seed) % 12;
+          for (var kp = 0; kp < 12; kp++) { var KPp = Pb(((kp % 3) - 1) * 0.2, 1.08 - Math.floor(kp / 3) * 0.13, 0.52); ED(box, M4.trs(KPp[0], KPp[1], KPp[2], ry, 0.15 * sc2, 0.09 * sc2, 0.03 * sc2), kp === lit ? C2 : [0.3, 0.34, 0.4, 1], kp === lit ? 1 : 0.12, 0); }
+          var LK = Pb(0, 1.25, 0.52); ED(box, M4.trs(LK[0], LK[1], LK[2], ry, 0.6 * sc2, 0.07 * sc2, 0.03 * sc2), [1, 0.18, 0.18, 1], 0.7 + 0.3 * Math.sin(t * 6));   // (LOCKED)
+          var swg = e.wind > 0 ? 1.4 * (1 - e.wind / 0.6) : Math.sin(t * 4) * 0.15;
+          [-1, 1].forEach(function (sd) { var LG = Pb(sd * 0.4, -0.95, 0); ED(rb, M4.trs(LG[0], y + 0.32 * sc2, LG[2], ry, 0.45 * sc2, 0.64 * sc2, 0.55 * sc2), STL, 0, 9);
+            ED(rb, M4.trs(LG[0] + fx * 0.1 * sc2, y + 0.08 * sc2, LG[2] + fz * 0.1 * sc2, ry, 0.55 * sc2, 0.16 * sc2, 0.75 * sc2), DRK, 0, 9);
+            var SH = Pb(sd * 0.92, 0.4, 0); ED(sph, M4.trs(SH[0], SH[1], SH[2], 0, 0.42 * sc2, 0.42 * sc2, 0.42 * sc2), [0.22, 0.26, 0.31, 1], 0, 9); });
+          var AR = Pb(1.02, -0.12, 0.12 + swg * 0.3); ED(rb, M4.trs(AR[0], AR[1], AR[2], ry, 0.38 * sc2, 0.95 * sc2, 0.38 * sc2, -swg * 0.8), STL, gl, 9);   // (the battering arm)
+          var FST = Pb(1.05, -0.62 + swg * 0.35, 0.3 + swg * 0.6); ED(rb, M4.trs(FST[0], FST[1], FST[2], ry, 0.58 * sc2, 0.52 * sc2, 0.58 * sc2), DRK, 0, 9);
+          var AL = Pb(-1.02, -0.1, 0.1); ED(rb, M4.trs(AL[0], AL[1], AL[2], ry, 0.38 * sc2, 0.9 * sc2, 0.38 * sc2, -0.35), STL, gl, 9);
+          var KR = Pb(-1.12, -0.42, 0.42), kw = Math.sin(t * 3 + e.seed) * 0.25; ED(tor, M4.trs(KR[0], KR[1], KR[2], ry, 0.62 * sc2, 0.62 * sc2, 0.62 * sc2, Math.PI / 2 + kw * 0.3), BRS, 0.3, 9);   // (the key ring, in its fist)
+          for (var ky2 = 0; ky2 < 7; ky2++) { var ka = ky2 / 7 * 3.4 - 1.7 + kw, KQ = [KR[0] + rx * Math.sin(ka) * 0.34 * sc2, KR[1] - 0.36 * sc2 - Math.cos(ka) * 0.08 * sc2, KR[2] + rz * Math.sin(ka) * 0.34 * sc2];   // (its keys, hanging off the bottom of the ring)
+            ED(box, M4.trs(KQ[0], KQ[1], KQ[2], ry, 0.06 * sc2, 0.36 * sc2, 0.03 * sc2, 0, ka * 0.5), BRS, 0.35, 9);
+            ED(box, M4.trs(KQ[0] + rx * 0.04 * sc2, KQ[1] - 0.15 * sc2, KQ[2] + rz * 0.04 * sc2, ry, 0.1 * sc2, 0.05 * sc2, 0.03 * sc2, 0, ka * 0.5), BRS, 0.35, 9); }
+          break;
         case 'bot':
           var oy = y + 0.3 + bob;
           ED(rb, M4.trs(x, oy, z, ry, 0.55, 0.42, 0.5), C, gl, 3);
@@ -864,6 +1015,8 @@
     });
     // projectiles
     shots.forEach(function (s) { var r = s.r;
+      if (s.hook) { var hy = Math.atan2(s.vx, s.vz); ED(tor, M4.trs(s.x, s.y - 0.1, s.z, hy, 0.24, 0.24, 0.24, Math.PI / 2), [0.8, 0.82, 0.86, 1], 0.3, 9); ED(box, M4.trs(s.x, s.y + 0.12, s.z, hy, 0.04, 0.3, 0.04), [0.8, 0.82, 0.86, 1], 0.3, 9);   // (v442: a fish-hook...)
+        ED(box, M4.trs(s.x, s.y + 0.02, s.z, hy, 0.26, 0.18, 0.03), [1, 0.97, 0.86, 1], 0.9); return; }   // (...baited with an envelope)
       if (s.ad) { var sw = t * 3 + s.x; ED(box, M4.trs(s.x, s.y, s.z, sw, 0.9, 0.62, 0.06), [0.93, 0.94, 0.97, 1], 0.3); ED(box, M4.trs(s.x, s.y + 0.25, s.z, sw, 0.92, 0.13, 0.08), [0.22, 0.38, 0.9, 1], 0.5); ED(box, M4.trs(s.x + Math.cos(sw) * 0.36, s.y + 0.25, s.z - Math.sin(sw) * 0.36, sw, 0.1, 0.1, 0.1), [1, 0.25, 0.25, 1], 0.8); ED(box, M4.trs(s.x, s.y - 0.06, s.z, sw, 0.7, 0.2, 0.08), [1, 0.85, 0.2, 1], 1); return; }   // (a pop-up window, flying)
       ED(s.from === 'p' ? oct : sph, M4.trs(s.x, s.y, s.z, t * 12, r, r * (s.from === 'p' ? 1.4 : 1), r), [s.col[0], s.col[1], s.col[2], 1], 1); });
   }
@@ -949,10 +1102,18 @@
     enemies.forEach(function (e) {
       if (!e.alive || Math.hypot(e.x - A.cam.eye[0], e.z - A.cam.eye[2]) > 60 || !R.inView(e.x, e.y, e.z, 2 * e.t.size)) return;
       if (e.hidden && e.reveal <= 0) { R.draw(disc, M4.trs(e.x, A.W.groundAt(e.x, e.z) + 0.05, e.z, 0, 1.2, 0.01, 1.2), [0.4, 0.2, 0.9, 0.08 + Math.sin(t * 5) * 0.04], 1); return; }
-      var s = e.t.size, shY = e.t.fly ? (e.floor || A.W.groundAt(e.x, e.z)) : e.y; R.draw(disc, M4.trs(e.x, shY + 0.04, e.z, 0, 1.1 * s, 0.01, 1.1 * s), [0, 0, 0, e.t.fly ? 0.2 : 0.35], 0);   // (under its feet: outdoors e.floor was 0 - the shadow hung in the air over the hillside)
+      var s = e.t.size, shY = e.t.fly ? (e.floor || A.W.groundAt(e.x, e.z)) : e.y;
+      var zc = zrgb(e.zone); if (zc && !e.disguised) { var zp = 0.75 + 0.25 * Math.sin(t * 3 + e.seed);   // (v442: a pool of its area's colour under it, and a ring round that - which area it is from, at a glance)
+        R.draw(disc, M4.trs(e.x, shY + 0.035, e.z, 0, 1.55 * s, 0.01, 1.55 * s), [zc[0], zc[1], zc[2], 0.3 * zp], 1);
+        R.draw(mc.torus, M4.trs(e.x, shY + 0.06, e.z, t * 0.5, 1.45 * s, 0.25, 1.45 * s), [zc[0], zc[1], zc[2], 0.75 * zp], 1); }
+      R.draw(disc, M4.trs(e.x, shY + 0.04, e.z, 0, 1.1 * s, 0.01, 1.1 * s), [0, 0, 0, e.t.fly ? 0.2 : 0.35], 0);   // (under its feet: outdoors e.floor was 0 - the shadow hung in the air over the hillside)
       if (e.wind > 0 && e.t.brute) { var rr = e.t.range + 1; R.draw(disc, M4.trs(e.x + Math.sin(e.ry) * 1.2 * s / 1.8, 0.06, e.z + Math.cos(e.ry) * 1.2 * s / 1.8, 0, rr, 0.01, rr), [1, 0.15, 0.1, 0.25 + 0.2 * Math.sin(t * 30)], 1); }
       if (e === atk.target && A.mode() === 'play') R.draw(mc.torus, M4.trs(e.x, (e.floor || 0) + 0.1, e.z, t * 2, 1.3 * s, 1.3 * s, 1.3 * s), [1, 0.85, 0.3, 0.7], 1);
     });
+    // (v442) the phishing lure's line: out to its hook while it flies, taut back to you when it has bitten
+    shots.forEach(function (s) { var e = s.src; if (!s.hook || !e || !e.alive || !e.lure) return; line(e.lure, [s.x, s.y + 0.25, s.z], [0.9, 0.92, 0.96, 0.55]); });
+    if (atk.reel && atk.reel.e.alive && atk.reel.e.lure) { var pl = A.player; line(atk.reel.e.lure, [pl.x, pl.y + 1.1, pl.z], [0.9, 0.92, 0.96, 0.7]); }
+    function line(a, b, col) { var dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz) || 1; R.draw(box, M4.trs((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.atan2(dx, dz), 0.025, 0.025, l, -Math.asin(dy / l)), col, 1); }
     // botnet links
     enemies.forEach(function (e) {
       if (!e.alive || !e.t.minion || !e.node || !e.node.alive || Math.hypot(e.x - A.cam.eye[0], e.z - A.cam.eye[2]) > 50) return;
@@ -978,14 +1139,14 @@
       var fade = Math.min(1, Math.max(0, (d - z.r1 * 0.5) / 25));   // (it fades as you walk into the area: no wall of red in your face)
       if (fade > 0.01) { var H = 160, y = z.gy + H / 2 - 2;
         R.draw(bm, M4.trs(z.cx, y, z.cz, 0, 2.6, H, 2.6), [1, 0.16, 0.3, (0.1 + 0.06 * pu) * fade], 1);
-        R.draw(bm, M4.trs(z.cx, y, z.cz, 0, 0.7, H, 0.7), [1, 0.45, 0.55, (0.5 + 0.25 * pu) * fade], 1);
+        var zk = zrgb(z) || [1, 0.45, 0.55]; R.draw(bm, M4.trs(z.cx, y, z.cz, 0, 0.9, H, 0.9), [zk[0], zk[1], zk[2], (0.55 + 0.25 * pu) * fade], 1);   // (v442: its heart in the area's colour)
         if (on) R.draw(bm, M4.trs(z.cx, y, z.cz, 0, 4.4, H, 4.4), [1, 0.82, 0.3, (0.07 + 0.05 * pu) * fade], 1); }
       if (d < z.r1 + 80) {   // (the ring round its edge, dashed, on the ground - not over the water)
         if (!z.ring) { z.ring = []; var N = Math.max(36, Math.round(z.r1 * 6.283 / 2.2)), RW = BC.replica && BC.replica.W;
           for (var i = 0; i < N; i++) { var a0 = i / N * 6.283, a1 = (i + 0.55) / N * 6.283, x0 = z.cx + Math.sin(a0) * z.r1, z0 = z.cz + Math.cos(a0) * z.r1, x1 = z.cx + Math.sin(a1) * z.r1, z1 = z.cz + Math.cos(a1) * z.r1;
             var mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; if (RW && RW.waterDist && RW.waterDist(mx, mz) <= 0) continue;
             z.ring.push([mx, A.W.groundAt(mx, mz) + 0.07, mz, Math.atan2(x1 - x0, z1 - z0), Math.hypot(x1 - x0, z1 - z0)]); } }
-        var ra = Math.min(1, (z.r1 + 80 - d) / 30) * (0.45 + 0.25 * pu), rc = on ? [1, 0.8, 0.3, ra] : [1, 0.22, 0.34, ra];
+        var zr = zrgb(z) || [1, 0.22, 0.34], ra = Math.min(1, (z.r1 + 80 - d) / 30) * (0.5 + 0.25 * pu), rc = on ? [1, 0.8, 0.3, ra] : [zr[0], zr[1], zr[2], ra];
         z.ring.forEach(function (q) { if (R.inView(q[0], q[1], q[2], q[4] * 0.6 + 0.3)) R.draw(box, M4.trs(q[0], q[1], q[2], q[3], 0.3, 0.05, q[4]), rc, 1); }); }
     });
   }
@@ -1007,7 +1168,7 @@
       if (!e.alive || (e.hidden && e.reveal <= 0)) return;
       var d = Math.hypot(e.x - p.x, e.z - p.z); if (d > 34 || e.disguised) return;
       if (e.t.boss && bossOn === e) return;
-      var show = d < 11 || e.state === 'chase' || e.hp < e.max; if (!show) return;
+      var show = d < 16 || e.state === 'chase' || e.hp < e.max; if (!show) return;
       var s = R.project(e.x, e.y + 1.75 * e.t.size + 0.5 + (e.type === 'botnet' ? 3 : 0), e.z); if (!s) return;
       var nowQ = performance.now(), Q = QUIPS[e.type];
       if (Q && !(e.quip && e.quip[1] > nowQ) && d < 16 && Math.random() < 0.006 && enemies.filter(function (o) { return o.quip && o.quip[1] > nowQ; }).length < 2) e.quip = [Q[Math.floor(Math.random() * Q.length)], nowQ + 2600];
@@ -1021,7 +1182,7 @@
       var diff = e.lvl - mylv, lc = diff >= 5 ? '#ff4d4d' : diff >= 2 ? '#ff9f43' : diff >= -2 ? '#feca57' : diff >= -6 ? '#39ff9e' : '#9aa4b8';
       if (!e.t.minion) {
         c.font = '700 12px Atkinson Hyperlegible, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom';
-        var label = e.t.name; c.lineWidth = 3.5; c.strokeStyle = 'rgba(8,12,24,.85)'; c.strokeText(label, s[0] + 11, y - 5); c.fillStyle = '#fff'; c.fillText(label, s[0] + 11, y - 5);
+        var label = e.t.ic + ' ' + e.t.name; c.lineWidth = 3.5; c.strokeStyle = 'rgba(8,12,24,.85)'; c.strokeText(label, s[0] + 11, y - 5); c.fillStyle = '#fff'; c.fillText(label, s[0] + 11, y - 5);
         var tw = c.measureText(label).width; var bx = s[0] + 11 - tw / 2 - 24;
         rr(c, bx, y - 19, 20, 15, 4); c.fillStyle = 'rgba(8,12,24,.9)'; c.fill(); c.strokeStyle = lc; c.lineWidth = 1.5; c.stroke();
         c.fillStyle = lc; c.font = '800 10px Atkinson Hyperlegible, system-ui, sans-serif'; c.textBaseline = 'middle'; c.fillText(e.lvl, bx + 10, y - 11.5);
@@ -1031,6 +1192,9 @@
       rr(c, x, y, wdt * e.shown, 7, 3.5); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();
       var gr = c.createLinearGradient(0, y, 0, y + 7); var hc = f > 0.5 ? ['#7dff8a', '#1fbf4f'] : f > 0.25 ? ['#ffe066', '#f0a020'] : ['#ff7b7b', '#d62828'];
       gr.addColorStop(0, hc[0]); gr.addColorStop(1, hc[1]); rr(c, x, y, wdt * f, 7, 3.5); c.fillStyle = gr; c.fill();
+      if (e.zone && !e.t.minion && !e.t.boss) {   // (v442: under its health, the area it is from, in that area's colour)
+        c.font = '700 10px Atkinson Hyperlegible, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.lineWidth = 3; c.strokeStyle = 'rgba(8,12,24,.85)';
+        var zl = '● ' + e.zone.name; c.strokeText(zl, s[0], y + 10); c.fillStyle = e.zone.col || '#fff'; c.fillText(zl, s[0], y + 10); }
       if (e.wind > 0 || e.lw > 0) { c.fillStyle = '#ff4d4d'; c.font = '900 16px system-ui'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText('!', s[0], y - (e.t.minion ? 4 : 22)); }
       c.globalAlpha = 1;
     });
@@ -1087,7 +1251,8 @@
   function upCost(w) { return Math.round((w.cost || 250) * 0.45 * wlv(w.id) + 120 * wlv(w.id)); }
   function openArmoury() {
     var g = G(); ensure();
-    var dexKeys = Object.keys(TYPES);
+    var dexKeys = Object.keys(TYPES).filter(function (k) { return k !== 'megaware'; }).concat(['megaware']);
+    function homes(k) { return zones.filter(function (z) { return z.types.indexOf(k) >= 0 || (k === 'bot' && z.types.indexOf('botnet') >= 0) || (k === 'megaware' && z.boss); }); }   // (v442: where each kind lives)
     var html = '<div class="pn-head"><h2>Armoury &amp; Malware-dex</h2><div class="shopbits">🪙 <b>' + g.bits + '</b> bits</div><button class="pn-x" data-close>✕</button></div><div class="pn-body armoury">' +
       '<p class="muted">Every weapon is a real cyber-security defence. Every enemy is a real type of malware. Level up by defeating malware. Your health grows with your level.</p>' +
       '<div class="arm-grid">' + WEAPONS.map(function (w) {
@@ -1097,9 +1262,11 @@
       }).join('') + '</div>' +
       '<h3>Malware-dex <small>' + dexKeys.filter(function (k) { return g.dex[k]; }).length + ' / ' + dexKeys.length + ' discovered · ' + (g.kills || 0) + ' defeated</small></h3><div class="dex-grid">' + dexKeys.map(function (k) {
         var t = TYPES[k], n = g.dex[k];
-        return '<div class="dex' + (n ? '' : ' unk') + '" style="--wc:' + t.col2 + '"><b>' + (n ? t.name : '???') + '</b><span>' + (n ? n + ' defeated' : 'Not yet found') + '</span><p>' + (n ? t.fact : 'Defeat one to unlock its revision note.') + '</p></div>';
+        var hm = homes(k).sort(function (a, b) { return (b.lead === k) - (a.lead === k); }).map(function (z) { return '<i style="color:' + z.col + '">●</i> ' + z.name + (z.lead === k ? ' <small>(its home)</small>' : ''); });
+        return '<div class="dex' + (n ? '' : ' unk') + '" style="--wc:' + t.col2 + '"><b>' + t.ic + ' ' + (n ? t.name : '???') + '</b><span>' + (n ? n + ' defeated' : 'Not yet found') + '</span><p>' + (n ? t.fact : 'Defeat one to unlock its revision note.') + '</p>' +
+          (hm.length ? '<p class="dex-home">Lives in: ' + hm.join(' · ') + '</p>' : '') + '</div>';
       }).join('') + '</div>' +
-      '<h3>Where the malware lives</h3><p class="muted">Only in the open countryside. Every district, teacher and citizen is a safe zone. The further from the Academy, the tougher it gets.</p><div class="zone-row">' + zones.map(function (z) { return '<span class="chip">' + z.name + ' · Lv ' + Math.max(1, z.lvl - 1) + '–' + (z.lvl + 1) + '</span>'; }).join('') + '</div></div>';
+      '<h3>Where the malware lives</h3><p class="muted">Only out in the grounds, never in the school or near people. Each infected area has its own colour and its own lead malware - the colour is under every piece of malware from it. The further from the school, the tougher it gets.</p><div class="zone-row">' + zones.map(function (z) { var lt = TYPES[z.lead] || TYPES.virus; return '<span class="chip" style="border-color:' + z.col + '"><i style="color:' + z.col + '">●</i> ' + lt.ic + ' ' + z.name + ' · ' + lt.nest + ' · Lv ' + Math.max(1, z.lvl - 1) + '–' + (z.lvl + 1) + (z.secured ? ' ✓' : '') + '</span>'; }).join('') + '</div></div>';
     var p = A.openPanel('panel', html, true);
     p.querySelectorAll('[data-buy]').forEach(function (b) { b.onclick = function () { var w = WBY[b.dataset.buy]; if (g.bits < w.cost) { A.Audio.play('bad'); A.toast('Not enough bits. Defeat malware, collect packets and finish quests!'); return; } g.bits -= w.cost; g.weapons[w.id] = 1; g.wpn = w.id; A.Audio.play('quest'); A.toast('🛒 ' + w.icon + ' ' + w.name + ' unlocked and equipped!'); A.updateHUD(); A.save(); renderHotbar(); openArmoury(); }; });
     p.querySelectorAll('[data-up]').forEach(function (b) { b.onclick = function () { var w = WBY[b.dataset.up], c = upCost(w); if (g.bits < c) { A.Audio.play('bad'); A.toast('Not enough bits.'); return; } g.bits -= c; g.wlv[w.id] = wlv(w.id) + 1; A.Audio.play('good'); A.updateHUD(); A.save(); renderHotbar(); openArmoury(); }; });
@@ -1134,6 +1301,6 @@
     openAt: function (x, z, m) { return openAt(x, z, m); },
     spawn: function (type, lvl, x, z) { var e = make(type, lvl, x, z, null); if (type === 'botnet') { e.bots = []; for (var i = 0; i < 5; i++) { var b = make('bot', lvl, x + Math.cos(i) * 3, z + Math.sin(i) * 3, e.zone); b.node = e; b.orb = i; e.bots.push(b); } } return e; },
     armoury: openArmoury, hotbar: renderHotbar,
-    enemies: function () { return enemies; }, zones: function () { return zones; }, zoneAlive: zoneAlive, infected: function () { return infected(); }, nodes: function () { return zones.map(function (z) { return z.node && { zone: z.name, kind: z.node.kind, icon: z.node.icon, hp: Math.round(z.node.hp), inf: z.node.inf, x: z.node.x, z: z.node.z, attacked: !z.secured && !z.node.inf && zoneAlive(z) > 0 }; }).filter(Boolean); }, TYPES: TYPES, WEAPONS: WEAPONS, atk: atk, maxHp: maxHp
+    enemies: function () { return enemies; }, zones: function () { return zones; }, zoneAlive: zoneAlive, zoneMix: zoneMix, types: TYPES, infected: function () { return infected(); }, nodes: function () { return zones.map(function (z) { return z.node && { zone: z.name, kind: z.node.kind, icon: z.node.icon, hp: Math.round(z.node.hp), inf: z.node.inf, x: z.node.x, z: z.node.z, attacked: !z.secured && !z.node.inf && zoneAlive(z) > 0 }; }).filter(Boolean); }, TYPES: TYPES, WEAPONS: WEAPONS, atk: atk, maxHp: maxHp
   };
 })();

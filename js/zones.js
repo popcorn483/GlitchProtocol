@@ -7,6 +7,9 @@
 (function (BC) {
   'use strict';
   // ---- the zones: out in the grounds (each with its scaffold climb's id and its infected areas' names), then indoors ----
+  // (v442) each zone out in the grounds has its own colour, and so does the malware of its infected area (js/combat.js): the colour on the
+  //  zone's chip is the colour under its malware, round its area and on the map
+  var ACOL = { lawns: '#4cd964', drive: '#ff9f1a', westlawn: '#b07cff', lower: '#ff6fd8', shore: '#1ec8ff', loughlawn: '#a3e635', fields: '#ffd60a', busway: '#ff5f5f', backfield: '#f0f0f0', topfield: '#4f7dff', shoremeadow: '#2de0c0', rugby: '#ff2d55', meadow: '#e8a33d', castle: '#bf5af2', firstxv: '#ff8c42' };
   var OUT = [
     ['lawns', 'Front Lawns', '🌳', 'lawns', ['Front Lawns']], ['drive', 'The Drive', '🛣️', 'drive', ['The Drive']], ['westlawn', 'West Lawn', '🌲', 'westlawn', ['West Lawn']],
     ['lower', 'Lower Lawns', '⛲', 'lower', ['Lower Lawns']], ['shore', 'Boat Club Shore', '🚣', 'shore', ['Boat Club Shore']], ['loughlawn', 'Lough Shore Lawns', '🌊', 'loughlawn', ['Lough Shore Lawns']],
@@ -14,7 +17,7 @@
     ['backfield', 'The Back Field', '🌾', 'backfield', ['The Back Field']], ['topfield', 'The Top Field', '🚁', 'topfield', ['The Top Field']], ['shoremeadow', 'Shore Meadow', '🌼', 'shoremeadow', ['Shore Meadow']],
     ['rugby', 'Rugby Pitches', '🏉', 'rugby', ['Rugby Pitches']], ['meadow', 'Castle Road Meadow', '🔋', 'meadow', ['Castle Road Meadow']], ['castle', 'Castle Hill & Shore', '🏰', 'castlehill', ['Castle Shore']],
     ['firstxv', '1st XV & West Field', '🏟️', 'westfield', ['1st XV Pitch']]
-  ].map(function (z) { return { id: z[0], name: z[1], emo: z[2], scaf: z[3], inf: z[4], out: true, col: '#2f8f46' }; });
+  ].map(function (z) { return { id: z[0], name: z[1], emo: z[2], scaf: z[3], inf: z[4], out: true, col: ACOL[z[0]] || '#2f8f46', acol: ACOL[z[0]] }; });
   var GROUNDS = { id: 'grounds', name: 'School Grounds', emo: '🚗', out: true, col: '#5b6b7c' };
   var IN = [['ph', 'Portora House', '🏛️', '#8a5a3b'], ['front', 'Reception & Library', '🏫', '#a8770f'], ['east', 'East Wing', '📚', '#7b3fb0'],
     ['south', 'Science & Arts Block', '🧪', '#1f9d55'], ['sports', 'Sports Block', '🏅', '#3546a8'], ['hall', 'Hall, Music & Dining', '🎭', '#b3202f']]

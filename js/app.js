@@ -286,7 +286,7 @@
     var fz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y + (PD ? PD.my : 0);
     var run = keys.ShiftLeft || document.getElementById('run').classList.contains('on') || !!(PD && PD.run);
     BC.moveIn = Math.abs(fx) + Math.abs(fz);   // (v234: js/interact.js - moving gets you up off a seat)
-    var sp = me.fly ? (run ? 30 : 12) : (run ? 5.2 : 2.6) * (BC.speedMul || 1) * (BC.speedBoost || 1), sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
+    var sp = me.fly ? (run ? 30 : 12) : (run ? 5.2 : 2.6) * (BC.speedMul || 1) * (BC.speedBoost || 1) * (BC.gameOn ? BC.speedDrag || 1 : 1), sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
     // forward is -z rotated by yaw
     var mx = (-sy * fz + cy * fx) * sp * dt, mz = (-cy * fz - sy * fx) * sp * dt;
     if (me.fly) {

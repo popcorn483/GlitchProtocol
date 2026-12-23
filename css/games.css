@@ -384,6 +384,7 @@ body.touch #tAtk { display: block; position: absolute; right: 24px; bottom: 210p
 .dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .dex { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); border-left: 4px solid var(--wc); }
 .dex b { display: block; } .dex span { font-size: 11px; opacity: .6; } .dex p { margin: 4px 0 0; font-size: 12.5px; opacity: .85; }
+.dex p.dex-home { font-size: 11.5px; opacity: .9; } .dex p.dex-home i { font-style: normal; } .dex p.dex-home small { opacity: .7; }   /* (v442: where each kind lives) */
 .dex.unk { opacity: .5; border-left-color: #555; }
 .zone-row { display: flex; flex-wrap: wrap; gap: 6px; }
 

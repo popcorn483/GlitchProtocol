@@ -155,9 +155,10 @@
     if (inf) {   // the infected areas: where malware still roams, and what each is attacking
       var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : [], TZ = BC.game && BC.game.trackedZone ? BC.game.trackedZone() : null;
       Z.forEach(function (z) { var c = P(z.cx, z.cz), r = Math.max(z.r1 * k, z.secured ? 4 : 9);
-        g.beginPath(); g.arc(c[0], c[1], r, 0, 6.283); g.fillStyle = z.secured ? 'rgba(57,255,158,.08)' : 'rgba(255,59,92,.3)'; g.fill(); g.setLineDash(z.secured ? [5, 4] : []); g.lineWidth = z === TZ ? 3 : 1.5; g.strokeStyle = z === TZ ? '#ffd166' : z.secured ? '#39ff9e' : '#ff5a78'; g.stroke(); g.setLineDash([]);
+        g.beginPath(); g.arc(c[0], c[1], r, 0, 6.283); var zcol = /^#[0-9a-f]{6}$/i.test(z.col || '') ? z.col : '#ff3b5c';   // (v442: each area in its own colour - the colour under its malware)
+        g.fillStyle = z.secured ? 'rgba(57,255,158,.08)' : zcol + '55'; g.fill(); g.setLineDash(z.secured ? [5, 4] : []); g.lineWidth = z === TZ ? 3 : 2; g.strokeStyle = z === TZ ? '#ffd166' : z.secured ? '#39ff9e' : zcol; g.stroke(); g.setLineDash([]);
         if (!z.secured) ui._zp.push([c[0], c[1], z, r]);
-        LB.push([c[0], c[1] - r - 9, z.secured ? '🛡️ ' + z.name : '🦠 ' + z.name + ' · ' + BC.Combat.zoneAlive(z), z === TZ ? 900 : z.secured ? 10 : 200 - Math.hypot(z.cx - Rp.me.x, z.cz - Rp.me.z) / 10, null, '600 10px system-ui,sans-serif', null]); }); }
+        var zlt = BC.Combat.types && BC.Combat.types[z.lead]; LB.push([c[0], c[1] - r - 9, z.secured ? '🛡️ ' + z.name : (zlt ? zlt.ic : '🦠') + ' ' + z.name + ' · ' + BC.Combat.zoneAlive(z), z === TZ ? 900 : z.secured ? 10 : 200 - Math.hypot(z.cx - Rp.me.x, z.cz - Rp.me.z) / 10, null, '600 10px system-ui,sans-serif', null]); }); }
     else places.forEach(function (p) { var s = P(p.x, p.z); g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], s[1], 4, 0, 6.283); g.fill(); g.strokeStyle = '#1b2430'; g.lineWidth = 2; g.stroke();
       LB.push([s[0], s[1] - 13, p.icon + ' ' + p.name, 100, '#2e7d5b', '600 11px system-ui,sans-serif', { place: p }]); });
     if (BC.gameOn && BC.zones && BC.zones.centers) {   // (v385) the zones out in the grounds: each one's name, and how much is left to do in it
@@ -189,7 +190,8 @@
     head.innerHTML = left.length ? '<b>' + left.length + ' of ' + Z.length + '</b> areas still infected - delete all the malware in one to clear it for good. Tap an area to track it.' : '🛡️ <b>Every area is clear.</b> THE GLITCH has lost its hold on the grounds.';
     list.appendChild(head);
     left.forEach(function (z) { var row = document.createElement('div'); row.className = 'mapZone' + (z === TZ ? ' on' : ''); var n = z.node;
-      row.innerHTML = '<span>🦠 <b>' + z.name + '</b><small>' + BC.Combat.zoneAlive(z) + ' malware left · danger level ' + z.lvl + (z.boss ? ' · boss' : '') + ' · ' + Math.round(Math.hypot(z.cx - me.x, z.cz - me.z)) + ' m away' +
+      var zlt = BC.Combat.types && BC.Combat.types[z.lead], zmx = BC.Combat.zoneMix ? BC.Combat.zoneMix(z) : [];
+      row.innerHTML = '<span><i style="color:' + (z.col || '#ff5a78') + ';font-style:normal">●</i> ' + (zlt ? zlt.ic : '🦠') + ' <b>' + z.name + '</b> <em style="font-style:normal;opacity:.75">' + (zlt ? zlt.nest : '') + '</em><small>' + (zmx.length ? zmx.map(function (m) { return m.ic + '×' + m.n; }).join(' ') + ' · ' : '') + BC.Combat.zoneAlive(z) + ' malware left · danger level ' + z.lvl + (z.boss ? ' · boss' : '') + ' · ' + Math.round(Math.hypot(z.cx - me.x, z.cz - me.z)) + ' m away' +
         (n ? ' · its ' + n.kind + (n.inf ? ' <i>infected</i>' : ' ' + Math.round(n.hp) + '%') : '') + '</small></span>';
       var tb = document.createElement('button'); tb.textContent = z === TZ ? '✓ Tracking' : '🎯 Track'; tb.onclick = function () { if (BC.game && BC.game.trackZone) BC.game.trackZone(z === TZ ? null : z.id); draw(); };
       var gb = document.createElement('button'); gb.textContent = '➜ Go'; gb.onclick = function () { goZone(z); };
