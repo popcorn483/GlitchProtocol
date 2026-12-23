@@ -1,9 +1,9 @@
 {
- "version": "v440",
- "date": "2026-12-21",
+ "version": "v441",
+ "date": "2026-12-23",
  "notes": [
-  "Byte City is now online: everyone playing at the same time is in the same school. Other players appear as their own robots with a name over their head, and the button at the top shows how many people are on.",
-  "Names are made up by the game (like \"Swift Otter 27\"), and there is no chat.",
+  "A new loading screen: a picture of the school from the air, the game's name, a fact about ERGS or Portora, and a thin bar that shows what is being built (walls, windows, classrooms, signs...).",
+  "The bar now learns how long your computer takes to build the school, so it moves at the right speed the next time.",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

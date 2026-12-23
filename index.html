@@ -21,49 +21,53 @@
   #vert { position: fixed; right: 16px; bottom: 40px; display: none; flex-direction: column; gap: 10px; }
   body.fly #vert { display: flex; }
   #vert button { width: 58px; height: 58px; font-size: 22px; }
-  /* (v314) the loading screen: THE GLITCH PROTOCOL in neon over a grid floor running away into the dark, a scan ring, a bar that fills as
-     the code arrives and then keeps shimmering while the school is built from the plans (that build holds everything else up, so
-     every moving part here moves by transform or opacity alone - the kind a browser keeps going through it) */
-  #load { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; color: #e8f4ff; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    background: radial-gradient(ellipse at 50% 38%, #1a2c52 0%, #0d1630 45%, #05070f 100%); }
-  #load .ld-floor { position: absolute; left: -60%; right: -60%; top: 66%; height: 140%; overflow: hidden; transform: perspective(240px) rotateX(74deg); transform-origin: 50% 0;
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%); mask-image: linear-gradient(to bottom, transparent 0%, #000 22%); }
-  #load .ld-floor::before { content: ''; position: absolute; left: 0; right: 0; top: -56px; bottom: 0; animation: ldRun 1.1s linear infinite;
-    background-image: linear-gradient(rgba(0, 229, 255, 0.55) 2px, transparent 2px), linear-gradient(90deg, rgba(255, 43, 214, 0.45) 2px, transparent 2px); background-size: 56px 56px; }
-  #load .ld-sun { position: absolute; left: 50%; top: 66%; width: 54vmin; height: 54vmin; margin: -27vmin 0 0 -27vmin; border-radius: 50%; opacity: .32; filter: blur(1px);
-    background: repeating-linear-gradient(180deg, #ff2bd6 0 7%, transparent 7% 10%), linear-gradient(#ffcc4d, #ff2bd6); -webkit-mask-image: linear-gradient(#000 50%, transparent 50%); mask-image: linear-gradient(#000 50%, transparent 50%); }
-  #load .ld-hz { position: absolute; left: 0; right: 0; top: 66%; height: 2px; margin-top: -1px; background: linear-gradient(90deg, transparent, #00e5ff 30%, #ff2bd6 70%, transparent); box-shadow: 0 0 18px #00e5ff; opacity: .7; }
-  #load::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px); }
-  #load .ld-scan { position: absolute; left: 0; right: 0; top: -20%; height: 18%; pointer-events: none; animation: ldScan 3.2s linear infinite;
-    background: linear-gradient(transparent, rgba(0, 229, 255, 0.07), transparent); }
-  #load .ld-box { position: relative; z-index: 1; text-align: center; width: min(560px, 88vw); margin-top: -16vh; }
-  #load .ld-ring { position: relative; width: 74px; height: 74px; margin: 0 auto 14px; }
-  #load .ld-ring i { position: absolute; inset: 0; border-radius: 50%; border: 3px solid transparent; border-top-color: #00e5ff; border-right-color: rgba(0, 229, 255, 0.35); animation: ldSpin 1.1s linear infinite; }
-  #load .ld-ring i + i { inset: 10px; border-top-color: #ff2bd6; border-right-color: rgba(255, 43, 214, 0.35); animation-duration: .8s; animation-direction: reverse; }
-  #load .ld-ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; color: #9ff6ff; animation: ldPulse 1.6s ease-in-out infinite; }
-  #load .ld-kick { font-size: 12px; font-weight: 700; letter-spacing: .32em; color: #8fb2d6; }
-  #load .ld-title { position: relative; margin: 6px 0 18px; font: 900 clamp(26px, 6.4vw, 54px)/1.05 system-ui, sans-serif; letter-spacing: .04em; color: #3df5a6;
-    text-shadow: 0 0 22px rgba(61, 245, 166, 0.45), 0 0 2px rgba(255, 255, 255, 0.6); }
-  #load .ld-title::before, #load .ld-title::after { content: attr(data-t); position: absolute; left: 0; right: 0; top: 0; mix-blend-mode: screen; opacity: .85; }
-  #load .ld-title::before { color: #00e5ff; animation: ldG1 2.6s steps(1) infinite; }
-  #load .ld-title::after { color: #ff2bd6; animation: ldG2 2.6s steps(1) infinite; }
-  #load .ld-bar { position: relative; height: 8px; border-radius: 6px; overflow: hidden; background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.25); }
-  #load .ld-bar i { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(.04); transition: transform .45s ease-out; background: linear-gradient(90deg, #00e5ff, #7b6cff 55%, #ff2bd6); box-shadow: 0 0 14px rgba(0, 229, 255, 0.6); }
-  #load .ld-bar s { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent); animation: ldShine 1.3s ease-in-out infinite; }
-  #load .ld-stage { margin-top: 10px; font: 600 13px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: #9ff6ff; letter-spacing: .03em; }
-  #load .ld-stage em { font-style: normal; animation: ldBlink 1s steps(1) infinite; }
-  #load .ld-fact { margin: 16px auto 0; max-width: 470px; font-size: 13px; line-height: 1.45; color: #b6c8da; min-height: 2.9em; text-shadow: 0 1px 6px #05070f; }
-  #load .ld-ver { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); font: 600 11px ui-monospace, Menlo, monospace; color: rgba(159, 179, 200, 0.6); }
-  @keyframes ldRun { to { transform: translateY(56px); } }
-  @keyframes ldScan { to { transform: translateY(700%); } }
-  @keyframes ldSpin { to { transform: rotate(360deg); } }
-  @keyframes ldPulse { 50% { opacity: .45; transform: scale(.9); } }
-  @keyframes ldShine { 0% { transform: translateX(-120%); } 100% { transform: translateX(420%); } }
-  @keyframes ldBlink { 50% { opacity: 0; } }
-  @keyframes ldG1 { 0%, 100% { transform: translate(0, 0); opacity: 0; } 8% { transform: translate(-3px, 1px); opacity: .85; } 10% { transform: translate(2px, -1px); } 12% { opacity: 0; } 61% { transform: translate(4px, 0); opacity: .8; } 63% { opacity: 0; } }
-  @keyframes ldG2 { 0%, 100% { transform: translate(0, 0); opacity: 0; } 9% { transform: translate(3px, -1px); opacity: .85; } 11% { transform: translate(-2px, 1px); } 13% { opacity: 0; } 62% { transform: translate(-4px, 1px); opacity: .8; } 64% { opacity: 0; } }
-  @media (max-height: 460px) { #load .ld-ring { width: 50px; height: 50px; margin-bottom: 6px; } #load .ld-ring b { font-size: 16px; } #load .ld-title { margin-bottom: 10px; font-size: clamp(24px, 6vh, 40px); } #load .ld-fact { margin-top: 8px; } #load .ld-box { margin-top: -10vh; } }
-  @media (prefers-reduced-motion: reduce) { #load *, #load *::before, #load *::after { animation: none !important; } }
+  /* (v441) the loading screen, made to look like a finished game's: the school itself behind it (a picture taken in the game, drifting
+     slowly closer), the title over it, and along the bottom one slim bar with what is happening and how far along it is, and a line
+     about the school. The bar follows the code as it arrives; then, while the school is built from the plans - which holds everything
+     else in the page up - it runs on by itself over the time the build took on this device last time, and the steps of the build
+     fade one into the next on the same clock: those move by transform and opacity alone, the kind a browser keeps going through it.
+     When the first picture of the game is ready, the screen fades away instead of vanishing. */
+  #load { position: fixed; inset: 0; overflow: hidden; z-index: 60; color: #eef4fa; background: #070b12; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    transition: opacity .6s ease; }
+  #load.ld-out { opacity: 0; pointer-events: none; }
+  #load .ld-bg { position: absolute; inset: -3%; background: #0c1422 url(data/loading.jpg) center 42% / cover no-repeat; will-change: transform;
+    animation: ldDrift 40s ease-out both; opacity: 0; transition: opacity 1.2s ease; }
+  #load .ld-bg.on { opacity: 1; }
+  @media (max-width: 900px), (max-height: 520px) { #load .ld-bg { background-image: url(data/loading_s.jpg); } }
+  #load .ld-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5, 9, 16, .86) 0%, rgba(5, 9, 16, .55) 38%, rgba(5, 9, 16, .08) 70%),
+    linear-gradient(0deg, rgba(5, 9, 16, .95) 0%, rgba(5, 9, 16, .6) 22%, transparent 48%), linear-gradient(180deg, rgba(5, 9, 16, .55) 0%, transparent 18%); }
+  #load .ld-top { position: absolute; left: max(28px, env(safe-area-inset-left)); top: max(22px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px;
+    font: 700 11px/1 system-ui, sans-serif; letter-spacing: .28em; color: rgba(225, 236, 248, .78); }
+  #load .ld-top i { width: 9px; height: 9px; transform: rotate(45deg); background: #3df5a6; box-shadow: 0 0 12px #3df5a6; }
+  #load .ld-hero { position: absolute; left: max(28px, env(safe-area-inset-left)); right: 28px; top: 30%; max-width: 640px; }
+  #load .ld-kick { font: 600 13px/1.2 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #9fe9c9; }
+  #load .ld-title { margin: 10px 0 12px; font: 800 clamp(34px, 6.2vw, 76px)/.98 system-ui, -apple-system, 'Segoe UI', sans-serif; letter-spacing: -.02em; color: #fff;
+    text-shadow: 0 2px 24px rgba(0, 0, 0, .45); }
+  #load .ld-title span { color: #3df5a6; }
+  #load .ld-sub { font: 400 clamp(14px, 1.6vw, 18px)/1.45 system-ui, sans-serif; color: rgba(232, 240, 250, .86); max-width: 520px; }
+  #load .ld-foot { position: absolute; left: max(28px, env(safe-area-inset-left)); right: max(28px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom)); }
+  #load .ld-fact { display: flex; gap: 12px; align-items: baseline; max-width: 760px; margin-bottom: 22px; font: 400 14px/1.5 system-ui, sans-serif; color: rgba(225, 234, 246, .9); min-height: 1.5em; }
+  #load .ld-fact b { flex: none; font: 700 10px/1.9 system-ui, sans-serif; letter-spacing: .2em; color: #9fe9c9; }
+  #load .ld-fact span { transition: opacity .4s ease; }
+  #load .ld-row { position: relative; display: flex; justify-content: space-between; align-items: baseline; height: 18px; margin-bottom: 9px; font: 600 13px/18px system-ui, sans-serif; color: #fff; }
+  #load .ld-row #ldPct { font-variant-numeric: tabular-nums; color: rgba(225, 234, 246, .8); transition: opacity .3s; }
+  #load .ld-steps { position: absolute; left: 0; top: 0; }
+  #load .ld-steps span { position: absolute; left: 0; top: 0; white-space: nowrap; opacity: 0; will-change: opacity; }
+  #load .ld-bar { position: relative; height: 4px; margin: 0; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, .16); }   /* (margin and width set here: css/games.css has bars of the same name) */
+  #load .ld-bar i { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 0 50%; transform: scaleX(.02); will-change: transform; transition: transform .5s ease-out;
+    background: linear-gradient(90deg, #2ee6a0, #3df5a6 60%, #b9ffe3); box-shadow: 0 0 12px rgba(61, 245, 166, .6); }
+  #load .ld-bar s { position: absolute; top: 0; bottom: 0; left: 0; width: 22%; will-change: transform; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent);
+    animation: ldShine 1.8s ease-in-out infinite; }
+  #load .ld-ver { position: absolute; right: max(28px, env(safe-area-inset-right)); top: max(22px, env(safe-area-inset-top)); font: 600 11px/1 ui-monospace, Menlo, monospace;
+    letter-spacing: .08em; color: rgba(225, 234, 246, .55); }
+  @keyframes ldDrift { from { transform: scale(1.0) translate3d(0, 0, 0); } to { transform: scale(1.08) translate3d(-1.2%, -.8%, 0); } }
+  @keyframes ldShine { 0% { transform: translateX(-120%); } 100% { transform: translateX(560%); } }
+  @keyframes ldStep { 0% { opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes ldStepLast { 0% { opacity: 0; } 12%, 100% { opacity: 1; } }
+  @media (max-width: 640px) { #load .ld-hero { top: 22%; } #load .ld-fact { font-size: 13px; margin-bottom: 16px; } #load .ld-fact b { display: none; }
+    #load .ld-shade { background: linear-gradient(0deg, rgba(5, 9, 16, .96) 0%, rgba(5, 9, 16, .7) 35%, rgba(5, 9, 16, .35) 70%, rgba(5, 9, 16, .6) 100%); } }
+  @media (max-height: 460px) { #load .ld-hero { top: 16%; } #load .ld-title { font-size: clamp(28px, 9vh, 44px); margin: 6px 0 8px; } #load .ld-sub { display: none; } #load .ld-fact { margin-bottom: 10px; } }
+  @media (prefers-reduced-motion: reduce) { #load .ld-bg, #load .ld-bar s { animation: none !important; } }
   @media (hover: hover) { #stick { display: none; } }
 </style>
 <link rel="stylesheet" href="css/games.css">
@@ -75,20 +79,43 @@
 <div id="top"><div id="where">Loading…</div><button id="run">🏃 Run</button><button id="view">👁 1st person</button><button id="mode">🚁 Drone</button><button id="fs" hidden title="Full screen">⛶</button><button id="inst" hidden title="Install Byte City as an app">⬇<span class="tx"> Install</span></button></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="vert"><button id="up">▲</button><button id="down">▼</button></div>
-<div id="load"><div class="ld-sun"></div><div class="ld-floor"></div><div class="ld-hz"></div><div class="ld-scan"></div>
-  <div class="ld-box"><div class="ld-ring"><i></i><i></i><b>⬡</b></div><div class="ld-kick">ERGS · BYTE CITY</div>
-    <div class="ld-title" data-t="THE GLITCH PROTOCOL">THE GLITCH PROTOCOL</div>
-    <div class="ld-bar"><i id="ldBar"></i><s></s></div><div class="ld-stage"><span id="ldStage">Booting up</span><em>_</em></div>
-    <div class="ld-fact" id="loadFact"></div></div><div class="ld-ver" id="ldVer"></div></div>
+<div id="load"><div class="ld-bg" id="ldBg"></div><div class="ld-shade"></div>
+  <div class="ld-top"><i></i>ERGS · BYTE CITY</div><div class="ld-ver" id="ldVer"></div>
+  <div class="ld-hero"><div class="ld-kick">Enniskillen Royal Grammar School</div>
+    <div class="ld-title">The Glitch <span>Protocol</span></div>
+    <div class="ld-sub">The whole school, built from the architects' plans. Explore it, meet the staff - and stop the glitch.</div></div>
+  <div class="ld-foot"><div class="ld-fact"><b>DID YOU KNOW</b><span id="loadFact"></span></div>
+    <div class="ld-row"><span id="ldStage">Loading</span><div class="ld-steps" id="ldSteps"></div><span id="ldPct">0%</span></div>
+    <div class="ld-bar"><i id="ldBar"></i><s></s></div></div></div>
 <script>
-/* (v314) the loading bar: it fills as the game's scripts arrive (each one is a step), then says the school is being built - js/app.js
-   sets that last step just before the build, which holds everything up until the school is there */
-(function () { var N = 69, bar = document.getElementById('ldBar'), st = document.getElementById('ldStage'), L = document.getElementById('load');
-  var STG = [[0, 'Booting up'], [0.12, 'Loading the engine'], [0.3, 'Reading the plans'], [0.5, 'Fitting out the rooms'], [0.7, 'Planting the trees'], [0.85, 'Waking up the pupils']];
+/* (v441) the loading bar: the first 45% follows the game's scripts as they arrive (each one a step); then js/app.js calls BC_LOAD.build()
+   just before the school is built - which holds everything up - and the bar runs on to 96% by itself over the time the build took on
+   this device last time (kept in bc.buildMs; a first guess before that), with the build's steps fading one into the next on that clock.
+   BC_LOAD.finish() fills it, waits for the first picture of the game, and fades the screen away. */
+(function () { var N = 69, bar = document.getElementById('ldBar'), st = document.getElementById('ldStage'), pc = document.getElementById('ldPct'), L = document.getElementById('load');
+  var bg = document.getElementById('ldBg'), im = new Image(); im.onload = function () { bg.classList.add('on'); };
+  im.src = (matchMedia('(max-width: 900px), (max-height: 520px)').matches ? 'data/loading_s.jpg' : 'data/loading.jpg');
+  var STG = [[0, 'Loading'], [0.15, 'Loading the engine'], [0.4, 'Loading the school plans'], [0.7, 'Loading the people and places'], [0.92, 'Getting ready']];
+  var BUILD = ['Laying out the grounds', 'Raising the walls', 'Glazing the windows', 'Fitting out the classrooms', 'Furnishing the rooms', 'Putting up the signs', 'Opening the doors'];
+  var BCL = window.BC_LOAD = { done: false, built: false };
+  function set(p) { bar.style.transform = 'scaleX(' + p.toFixed(3) + ')'; }
   function tick() { if (BCL.done) return; var n = Math.max(0, document.querySelectorAll('script[src]').length - 1), p = Math.min(1, n / N), t = STG[0][1];
-    STG.forEach(function (q) { if (p >= q[0]) t = q[1]; }); bar.style.transform = 'scaleX(' + (0.04 + 0.84 * p).toFixed(3) + ')'; if (st.textContent !== t) st.textContent = t; }
-  var BCL = window.BC_LOAD = { done: false, build: function () { BCL.done = true; bar.style.transform = 'scaleX(.94)'; st.textContent = 'Building the school from the plans'; } };
-  var iv = setInterval(function () { if (L.style.display === 'none') { clearInterval(iv); return; } tick(); }, 90); tick();
+    STG.forEach(function (q) { if (p >= q[0]) t = q[1]; }); set(0.02 + 0.43 * p); if (st.textContent !== t) st.textContent = t; var s = Math.round(45 * p) + '%'; if (pc.textContent !== s) pc.textContent = s; }
+  BCL.est = function () { var ms = 0; try { ms = +localStorage.getItem('bc.buildMs') || 0; } catch (e) { }
+    if (!(ms > 300 && ms < 120000)) ms = matchMedia('(hover: none)').matches ? 16000 : 9000; return ms; };
+  BCL.build = function () { BCL.done = true; var ms = BCL.est();
+    bar.style.transition = 'transform ' + (ms / 1000).toFixed(2) + 's cubic-bezier(.33,.4,.5,1)'; set(0.96);
+    st.style.visibility = 'hidden'; pc.style.opacity = '0';
+    var box = document.getElementById('ldSteps'), k = BUILD.length, seg = ms / k;
+    box.innerHTML = BUILD.map(function (t, i) { return '<span style="animation:' + (i === k - 1 ? 'ldStepLast' : 'ldStep') + ' ' + Math.round(i === k - 1 ? seg * 3 : seg * 1.08) + 'ms linear ' + Math.round(i * seg) + 'ms both">' + t + '…</span>'; }).join(''); };
+  BCL.finish = function (buildMs) { try { if (buildMs > 300) localStorage.setItem('bc.buildMs', String(Math.round(buildMs))); } catch (e) { }
+    bar.style.transition = 'transform .35s ease-out'; set(1); var box = document.getElementById('ldSteps'); box.innerHTML = ''; st.style.visibility = ''; st.textContent = 'Ready'; pc.style.opacity = '1'; pc.textContent = '100%';
+    var gone = false; function out() { if (gone) return; gone = true; L.classList.add('ld-out'); setTimeout(function () { L.style.display = 'none'; }, 650); }
+    requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(out, 120); }); }); setTimeout(out, 1500); };
+  var iv = setInterval(function () { if (L.style.display === 'none' || BCL.done) { clearInterval(iv); return; } tick(); }, 90); tick();
+  // (facts about the school, from js/lore.js once it has arrived: a new one every few seconds until the build starts)
+  var fi = setInterval(function () { if (BCL.done || L.style.display === 'none') { clearInterval(fi); return; } var f = document.getElementById('loadFact'), F = window.BC && BC.loreFacts;
+    if (!f || !F || !F.length) return; f.style.opacity = '0'; setTimeout(function () { f.textContent = F[Math.floor(Math.random() * F.length)]; f.style.opacity = '1'; }, 400); }, 6500);
   // (v386) the big downloads - the 3D models' data and their picture, the photo surfaces, the animals - start now, while the scripts
   //  arrive and the school is built, instead of after it: they were the last things to arrive, several seconds into the game
   try { var tch = !!(window.matchMedia && matchMedia('(hover: none)').matches) && typeof navigator.deviceMemory === 'number' && navigator.deviceMemory < 4;

@@ -466,7 +466,8 @@
     'Portora and the Collegiate became Enniskillen Royal Grammar School on 1 September 2016.', 'Portora Castle, at the foot of the hill, was built about 1613 for Sir William Cole.',
     'The school’s crest shows Enniskillen Castle, with laurel leaves and a crown.', 'Portora’s motto was Omnes Honorate - “honour all”.', 'Henry Francis Lyte, who wrote the hymn “Abide with Me”, was a Portora old boy.',
     'Portora moved up to Portora Hill in 1778, above the narrows where the Erne runs into Lower Lough Erne.', 'The Portora site was chosen for the new school building in 2017.'];
-  try { var LF = document.getElementById('loadFact'); if (LF) LF.textContent = 'Did you know? ' + FACTS[Math.floor(Math.random() * FACTS.length)]; } catch (e) {}   // (v314: the loading screen's own line for it)
+  BC.loreFacts = FACTS;   // (v441: the loading screen shows a new one every few seconds)
+  try { var LF = document.getElementById('loadFact'); if (LF) LF.textContent = FACTS[Math.floor(Math.random() * FACTS.length)]; } catch (e) {}   // (v314: the loading screen's own line for it)
   if (!document.getElementById('loadFact')) try { var LD = document.getElementById('load'); if (LD && !LD._lore) { LD._lore = 1; LD.innerHTML = '<div style="text-align:center;max-width:min(560px,86vw)">' + esc(LD.textContent || 'Building the school from the plans…') +
     '<small style="display:block;margin-top:14px;font-size:13px;line-height:1.45;color:#9fb3c8">Did you know? ' + esc(FACTS[Math.floor(Math.random() * FACTS.length)]) + '</small></div>'; } } catch (e) {}
 

@@ -595,21 +595,27 @@
     if (!BC.device) BC.device = { tier: 'medium', guess: 'medium', gpu: '', why: [], key: '', first: false, max: 3, checked: true };   // (v429: never left without one)
     if (BC.device.first) setTimeout(function () { var t = BC.device.tier; if (BC.game && BC.game.toast && BC.perf.quality === 'auto') BC.game.toast('🖥️ <b>Detail set to ' + t[0].toUpperCase() + t.slice(1) + ' for this device</b><small>Checked from its graphics, memory and screen - it will fine-tune itself as you play. Change it any time in ⚙️ Settings.</small>', 5600); }, 9000);
     R.env.fogR = R.styleFog ? R.styleFog.slice() : [420, 2300];   // (a clear day: the lough and the hills beyond in view; the art style may set a bluer haze)
-    var tb0 = performance.now(); W = BC.buildSchool(R); BC.loadTimes = { build: Math.round(performance.now() - tb0), at: Math.round(performance.now()) };   // (v215: how long the school took to build, for checking load speed)
+    var tb0 = performance.now(); W = BC.buildSchool(R); BC.loadTimes = { build: Math.round(performance.now() - tb0), at: Math.round(performance.now()) };
+    var tb1 = tb0;   // (v441: the whole build, fit-out included, timed for the loading bar next time)   // (v215: how long the school took to build, for checking load speed)
     if (!Q('at')) { me.y = Math.max(me.y, W.groundAt(me.x, me.z)); }
     setFly(me.fly);
-    document.getElementById('load').style.display = 'none'; applyFar();
+    if (!window.BC_LOAD) document.getElementById('load').style.display = 'none';   // (v441: otherwise the loading screen fades out once the first picture is ready)
+    applyFar();
     BC.replica = { drone: DR, me: me, W: W, R: R, floorUnder: floorUnder, pushOut: pushOut, setFly: setFly, setView: setView, nearAll: nearAll, keys: function () { return keys; }, camRoom: camRoom, camStep: function (r, dt) { return camStep(r, dt); }, camReset: function (d) { camD = d; camClear = 0; } };
     hook('ready', BC.replica);
     if (BC.Char && !R.meshCache.sph) BC.Char.init(R);
     var vb = document.getElementById('view'); if (vb) vb.addEventListener('click', function () { setView(!TP); }); setView(TP);
     requestAnimationFrame(frame);
+    if (window.BC_LOAD && BC_LOAD.finish) BC_LOAD.finish(performance.now() - tb1);
   }
   if (window.BC_LOAD) BC_LOAD.build();   // (v314: the loading screen's last step, shown before the build holds everything up)
   // (v429) if anything goes wrong while the school is built, say so on the loading screen - with a way back in at lower detail -
   //  rather than leaving it sitting there as if frozen
-  setTimeout(function () { try { start(); } catch (e) {
+  // (v441) the build starts once the loading bar's run has reached the screen - two frames - or after 400 ms at most (a hidden tab
+  //  draws none): a browser only keeps an animation going through a long piece of work if it was already showing before it began
+  var started = false; function go() { if (started) return; started = true; try { start(); } catch (e) {
     if (window.console) console.error('start', e);
     var L = document.getElementById('load'); if (L) { var d = document.createElement('div'); d.style.cssText = 'position:absolute;left:50%;bottom:12%;transform:translateX(-50%);max-width:86%;padding:12px 16px;border-radius:10px;background:rgba(20,24,32,.92);color:#fff;font:14px/1.45 system-ui,sans-serif;text-align:center;z-index:99';
-      d.innerHTML = 'Sorry - the game hit a problem while loading.<br><small style="opacity:.75">' + String(e && e.message || e).replace(/[<>&]/g, '') + '</small><br><a href="?tier=low" style="color:#9fd3ff">Try again at Low detail</a>'; L.appendChild(d); } } }, 60);
+      d.innerHTML = 'Sorry - the game hit a problem while loading.<br><small style="opacity:.75">' + String(e && e.message || e).replace(/[<>&]/g, '') + '</small><br><a href="?tier=low" style="color:#9fd3ff">Try again at Low detail</a>'; L.appendChild(d); } }  }
+  requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(go, 0); }); }); setTimeout(go, 400);
 })(window.BC = window.BC || {});
