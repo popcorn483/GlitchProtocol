@@ -1,10 +1,9 @@
 {
- "version": "v444",
+ "version": "v445",
  "date": "2026-12-23",
  "notes": [
-  "Every piece of malware now has the name of a real one of its kind - Melissa, Code Red, Zeus, CryptoLocker, QakBot, Mirai's cousins and more - with its kind and area under its health bar.",
-  "Each infected area has a famous mini boss from history, bigger, tougher and crowned: Brain (1986), the Morris Worm, the AIDS Trojan, Trinoo, BonziBuddy, ILOVEYOU, MyDoom, DNSChanger, Conficker, Stuxnet, ZeroAccess, Emotet, Mirai, Pegasus and WannaCry. Delete one to read its true story.",
-  "The final boss at Castle Shore is now NotPetya (2017), the costliest cyber attack in history. The Malware-dex has a new Hall of Infamy for the famous ones, and lists real examples of each kind.",
+  "The mini bosses are now the most famous malware in history: Melissa, Sasser, Zeus, SQL Slammer, Code Red, the Morris Worm, ILOVEYOU, MyDoom, the Storm Worm, Nimda, Conficker, CryptoLocker, WannaCry, Mirai and Stuxnet - each with its true story when you delete it. NotPetya is still the final boss.",
+  "The everyday malware uses the best-known real names of each kind first - CIH, Michelangelo, Blaster, Klez, Emotet, Pegasus, Petya, Locky, BonziBuddy, DNSChanger and more.",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }
