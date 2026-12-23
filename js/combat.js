@@ -283,6 +283,12 @@
     A.burst(e.x, e.y + 1, e.z, 60); A.Audio.play('glitch'); A.shake(0.4);
     A.banner('👑 ' + e.mini.nm + ' (' + e.mini.yr + ') appears!', 'The threat scan has drawn it out - a famous ' + e.mini.kind + '<small>Delete it to clear ' + z.name + ' for good.</small>', '#ff3b3b');
     return e; }
+  // (v447) each area's suggested level - the level you should be to take it on, its famous mini boss included - and how that
+  //  compares with yours, in the same colours as the level on malware name tags: red too tough for now, orange tough, yellow about
+  //  right, green easy, grey very easy
+  function sugOf(z) { var lv = z && (z.sug || z.lvl) || 1, me = plv(), d = lv - me;
+    var r = d >= 4 ? ['#ff4d4d', 'Too tough for now', 'level up in easier areas first'] : d >= 2 ? ['#ff9f43', 'Tough', 'you may need to retreat and heal'] : d >= -2 ? ['#feca57', 'About right', 'a fair fight'] : d >= -6 ? ['#39ff9e', 'Easy', 'you are ahead of it'] : ['#9aa4b8', 'Very easy', 'you are well ahead of it'];
+    return { lv: lv, me: me, d: d, c: r[0], w: r[1], tip: r[2] }; }
   function zoneBoss(z) { for (var i = 0; i < enemies.length; i++) { var e = enemies[i]; if (e.alive && e.mini && e.zone === z) return e; } return null; }
   var zones = [];
   // (v442) every infected area has its own colour - the zone's colour in js/zones.js, the one on its chip at the top of the screen -
@@ -303,7 +309,7 @@
     //  deleted (counted in your save); delete it all and the area is cleared for good - nothing comes back)
     (A.W.zones || []).forEach(function (w) { var n = (lvlMode === 'normal' ? 7 : 4) + (w.big ? 3 : 0) + Math.floor(w.lvl / 4);
       var tl = w.types || typesFor(w.lvl);
-      zones.push({ id: w.name, name: w.name, cx: w.x, cz: w.z, r0: 0, r1: w.r, lvl: w.lvl, types: tl, n: n, boss: w.boss, side: !!w.side, nk: w.node, sub: w.sub, lead: w.lead || tl[0], col: zoneCol(w, zones.length) }); });
+      zones.push({ id: w.name, name: w.name, cx: w.x, cz: w.z, r0: 0, r1: w.r, lvl: w.lvl, types: tl, n: n, boss: w.boss, side: !!w.side, nk: w.node, sub: w.sub, lead: w.lead || tl[0], col: zoneCol(w, zones.length), sug: w.sug || (w.lvl <= 1 ? 1 : w.lvl + 1) }); });
     zones.forEach(function (z) {
       if (g0.cleared[z.id]) { z.secured = 1; z.cleared = true; return; }
       var left = Math.max(0, z.n - (g0.zkills[z.id] || 0));
@@ -1359,7 +1365,7 @@
         var nz = {}; zones.forEach(function (z) { nz[z.name] = z; });
         return '<h3>Hall of Infamy <small>' + L.filter(function (q) { return q.got; }).length + ' / ' + L.length + ' famous malware deleted</small></h3><p class="muted">Real malware from history, oldest first. Each controls an infected area: delete the area\'s malware, find the threat file on it somewhere in the school, then run a threat scan at the area\'s network node to draw it out.</p><div class="dex-grid">' +
           L.map(function (q) { var z = nz[q.zn], col = z ? z.col : '#feca57'; return '<div class="dex' + (q.got ? '' : ' unk') + '" style="--wc:' + col + '"><b>👑 ' + (q.got ? q.nm + ' (' + q.yr + ')' : '??? (' + q.yr + ')') + '</b><span>' + (q.got ? q.kind : 'Mini boss in ' + q.zn) + '</span><p>' + (q.got ? q.fact : 'Controls <i style="color:' + col + '">●</i> ' + q.zn + (z && z.awaitBoss ? (BC.game && BC.game.threat && BC.game.threat(z.id) === 'found' ? ' - run the threat scan there.' : ' - find its threat file in the school.') : '.')) + '</p></div>'; }).join('') + '</div>'; })() +
-      '<h3>Where the malware lives</h3><p class="muted">Only out in the grounds, never in the school or near people. Each infected area has its own colour and its own lead malware - the colour is under every piece of malware from it. The further from the school, the tougher it gets.</p><div class="zone-row">' + zones.map(function (z) { var lt = TYPES[z.lead] || TYPES.virus; return '<span class="chip" style="border-color:' + z.col + '"><i style="color:' + z.col + '">●</i> ' + lt.ic + ' ' + z.name + ' · ' + lt.nest + ' · Lv ' + Math.max(1, z.lvl - 1) + '–' + (z.lvl + 1) + (z.secured ? ' ✓' : '') + '</span>'; }).join('') + '</div></div>';
+      '<h3>Where the malware lives</h3><p class="muted">Only out in the grounds, never in the school or near people. Each infected area has its own colour and its own lead malware - the colour is under every piece of malware from it. The further from the school, the tougher it gets - each area shows its suggested level, coloured against yours: <b style="color:#39ff9e">easy</b>, <b style="color:#feca57">about right</b>, <b style="color:#ff9f43">tough</b>, <b style="color:#ff4d4d">too tough for now</b>.</p><div class="zone-row">' + zones.map(function (z) { var lt = TYPES[z.lead] || TYPES.virus; var S = sugOf(z); return '<span class="chip" style="border-color:' + z.col + '"><i style="color:' + z.col + '">●</i> ' + lt.ic + ' ' + z.name + ' · ' + lt.nest + ' · ' + (z.secured ? '✓ cleared' : '<b style="color:' + S.c + '">suggested Lv ' + S.lv + '</b>') + '</span>'; }).join('') + '</div></div>';
     var p = A.openPanel('panel', html, true);
     p.querySelectorAll('[data-buy]').forEach(function (b) { b.onclick = function () { var w = WBY[b.dataset.buy]; if (g.bits < w.cost) { A.Audio.play('bad'); A.toast('Not enough bits. Defeat malware, collect packets and finish quests!'); return; } g.bits -= w.cost; g.weapons[w.id] = 1; g.wpn = w.id; A.Audio.play('quest'); A.toast('🛒 ' + w.icon + ' ' + w.name + ' unlocked and equipped!'); A.updateHUD(); A.save(); renderHotbar(); openArmoury(); }; });
     p.querySelectorAll('[data-up]').forEach(function (b) { b.onclick = function () { var w = WBY[b.dataset.up], c = upCost(w); if (g.bits < c) { A.Audio.play('bad'); A.toast('Not enough bits.'); return; } g.bits -= c; g.wlv[w.id] = wlv(w.id) + 1; A.Audio.play('good'); A.updateHUD(); A.save(); renderHotbar(); openArmoury(); }; });
@@ -1394,7 +1400,7 @@
     openAt: function (x, z, m) { return openAt(x, z, m); },
     spawn: function (type, lvl, x, z) { var e = make(type, lvl, x, z, null); if (type === 'botnet') { e.bots = []; for (var i = 0; i < 5; i++) { var b = make('bot', lvl, x + Math.cos(i) * 3, z + Math.sin(i) * 3, e.zone); b.node = e; b.orb = i; e.bots.push(b); } } return e; },
     armoury: openArmoury, hotbar: renderHotbar,
-    enemies: function () { return enemies; }, zones: function () { return zones; }, zoneAlive: zoneAlive, zoneMix: zoneMix, zoneBoss: zoneBoss, types: TYPES, kinds: KIND, summon: summon,
+    enemies: function () { return enemies; }, zones: function () { return zones; }, zoneAlive: zoneAlive, zoneMix: zoneMix, zoneBoss: zoneBoss, sug: sugOf, types: TYPES, kinds: KIND, summon: summon,
     famous: function (id) { var F = FAMOUS[id]; return F ? { nm: F[0], yr: F[1], model: F[2], kind: F[3], fact: F[4], say: F[5] } : null; }, famousIds: function () { return Object.keys(FAMOUS); }, infected: function () { return infected(); }, nodes: function () { return zones.map(function (z) { return z.node && { zone: z.name, kind: z.node.kind, icon: z.node.icon, hp: Math.round(z.node.hp), inf: z.node.inf, x: z.node.x, z: z.node.z, attacked: !z.secured && !z.node.inf && zoneAlive(z) > 0 }; }).filter(Boolean); }, TYPES: TYPES, WEAPONS: WEAPONS, atk: atk, maxHp: maxHp
   };
 })();

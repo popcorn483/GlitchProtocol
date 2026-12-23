@@ -927,7 +927,7 @@
     if (s.kind === 'clear') { var zc = zoneOf(s.zone), left = zc ? BC.Combat.zoneAlive(zc) : 0;
       if (zc && zc.awaitBoss) { var zF = BC.Combat.famous(zc.id), zo = threatOf(zc.id), zs = threatState(zc.id);   // (v446: then its famous malware)
         return BC.Combat.zoneBoss(zc) ? 'Delete ' + zF.nm + ' - the famous malware controlling ' + s.zone + '.' : zs === 'found' ? 'Run the threat scan at ' + s.zone + '\'s ' + (zc.node ? zc.node.kind : 'network node') + ' to draw out ' + zF.nm + '.' : 'Find the threat file on the malware controlling ' + s.zone + (zo ? ' - it is in the ' + zo.room : '') + '.'; }
-      return 'Delete every piece of malware in ' + s.zone + (zc ? ' · ' + left + ' left' : '') + '. Deleted malware stays deleted.'; }
+      return 'Delete every piece of malware in ' + s.zone + (zc ? ' · ' + left + ' left' : '') + '. Deleted malware stays deleted.' + (zc && BC.Combat.sug ? ' Suggested level ' + BC.Combat.sug(zc).lv + '.' : ''); }
     if (s.kind === 'fetch') return 'Find the ' + (s.icon || '') + ' ' + s.item + ' · ' + (SPOTNAME[s.at] || '') + '.';
     var nn = needOf(s), c = Math.min(counterFor(s.kind), nn);
     if (s.kind === 'trials') { var tn = TRIALS.filter(function (t) { return !(G.trials || {})[t.id]; }).map(function (t) { return t.name; });
@@ -964,7 +964,7 @@
   function sideQ(Q) { return !Q.job && !Q.main && (Q.side || /^Side quest/.test(Q.spec || '')); }
   function zoneItems() { if (!G) return []; var L = [], CZ = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : [], l = lvl();
     CZ.forEach(function (z) { var al = z.secured ? 0 : BC.Combat.zoneAlive(z); L.push({ k: 'virus', id: z.id, name: z.name, x: z.cx, y: W.groundAt(z.cx, z.cz), z: z.cz, done: !!(z.secured || zoneCleared(z.id)),
-      sub: z.secured || zoneCleared(z.id) ? 'Secured' : z.awaitBoss ? '👑 ' + (threatState(z.id) === 'found' ? 'Run the threat scan at its node' : 'Find its threat file in the school') : al + ' malware left · level ' + z.lvl + (l < z.lvl ? ' (you are level ' + l + ')' : '') }); });
+      sub: z.secured || zoneCleared(z.id) ? 'Secured' : z.awaitBoss ? '👑 ' + (threatState(z.id) === 'found' ? 'Run the threat scan at its node' : 'Find its threat file in the school') + sugTxt(z) : al + ' malware left' + sugTxt(z) }); });
     THREATS.forEach(function (o) { var z = czone(o.zone), F = BC.Combat && BC.Combat.famous ? BC.Combat.famous(o.zone) : null; if (!z || !F || (!z.fam && !G.flags['thr_' + o.zone])) return;   // (v446)
       var got = !!G.flags['thr_' + o.zone] || !!z.secured, open = !!z.awaitBoss || got, OZ = BC.zones ? BC.zones.list.filter(function (q) { return q.out && q.inf && q.inf.indexOf(o.zone) >= 0; })[0] : null;
       L.push({ k: 'clue', id: o.zone, name: open ? 'Threat file: ' + F.nm + ' (' + F.yr + ')' : 'A threat file (clear ' + z.name + ' first)', x: o.x, y: o.y, z: o.z, done: got, zid: OZ ? OZ.id : null, secret: !open,
@@ -2238,7 +2238,7 @@
     Z.forEach(function (z) { var d = Math.hypot(me.x - z.cx, me.z - z.cz); if (d < z.r1 + 4 && d < zd) { zd = d; zb = z; } });
     if (zb && !zb.secured && zb.awaitBoss) { var zf = BC.Combat.famous(zb.id), zst = threatState(zb.id), zbo = BC.Combat.zoneBoss(zb);   // (v446)
       return { name: zb.name, sub: zbo ? '👑 ' + zf.nm + ' is here - delete it!' : zst === 'found' ? '👑 Run the threat scan at its ' + (zb.node ? zb.node.kind : 'node') : '👑 Find its threat file in the school', danger: true, zone: zb }; }
-    if (zb && !zb.secured) { var zlt = BC.Combat.types && BC.Combat.types[zb.lead]; return { name: zb.name, sub: (zlt ? zlt.ic + ' ' + zlt.nest : '🦠 Infected') + ' · level ' + zb.lvl + ' · ' + BC.Combat.zoneAlive(zb) + ' left', danger: true, zone: zb }; }
+    if (zb && !zb.secured) { var zlt = BC.Combat.types && BC.Combat.types[zb.lead]; return { name: zb.name, sub: (zlt ? zlt.ic + ' ' + zlt.nest : '🦠 Infected') + ' · ' + BC.Combat.zoneAlive(zb) + ' left', danger: true, zone: zb }; }
     for (var i = 0; i < AREAS.length; i++) { var a = AREAS[i]; if (Math.hypot(me.x - a[1], me.z - a[2]) < a[3]) return { name: a[0], sub: 'School grounds', safe: true }; }
     if (zb) return { name: zb.name, sub: '🛡️ Secured', zone: zb };
     if (CASTLE && Math.hypot(me.x - CASTLE.x, me.z - CASTLE.z) < 30) return { name: 'Portora Castle', sub: 'The ruins' };
@@ -2284,11 +2284,15 @@
   }
   // (v442) walking into an infected area: what holds it, how many of each are left, and what it is attacking - in the area's colour
   function zoneToast(z) { var zz = z.zone; if (zz.awaitBoss) { var F = BC.Combat.famous(zz.id), o = threatOf(zz.id), st = threatState(zz.id);   // (v446)
-      if (F && !BC.Combat.zoneBoss(zz)) { toast('<span style="color:' + (zz.col || '#ff5a78') + '">●</span> 👑 <b>' + esc(zz.name) + '</b> · its malware is deleted<small>' + (st === 'found' ? 'Run the threat scan at its ' + (zz.node ? zz.node.icon + ' ' + esc(zz.node.kind) : 'network node') + ' to draw out ' + esc(F.nm) + '.' : 'Something famous still controls it. Find its threat file' + (o ? ' in the ' + esc(o.room) : ' in the school') + ' - open the zones list (or the map) to be guided there.') + '</small>', 4800, 'gzone bad'); return; } }
+      if (F && !BC.Combat.zoneBoss(zz)) { toast('<span style="color:' + (zz.col || '#ff5a78') + '">●</span> 👑 <b>' + esc(zz.name) + '</b> · its malware is deleted<small>' + (st === 'found' ? 'Run the threat scan at its ' + (zz.node ? zz.node.icon + ' ' + esc(zz.node.kind) : 'network node') + ' to draw out ' + esc(F.nm) + '.' : 'Something famous still controls it. Find its threat file' + (o ? ' in the ' + esc(o.room) : ' in the school') + ' - open the zones list (or the map) to be guided there.') + sugHtml(zz) + '</small>', 4800, 'gzone bad'); return; } }
     var zmx = BC.Combat.zoneMix ? BC.Combat.zoneMix(zz) : [], zlt = BC.Combat.types && BC.Combat.types[zz.lead];
     toast('<span style="color:' + (zz.col || '#ff5a78') + '">●</span> ' + (zlt ? zlt.ic : '🦠') + ' <b>' + esc(z.name) + '</b> · ' + esc(zlt ? zlt.nest : 'Infected area') + '<small>' + zmx.map(function (m) { return m.ic + ' ' + esc(m.name) + ' ×' + m.n; }).join(' · ') +
       (BC.Combat.zoneBoss && BC.Combat.zoneBoss(zz) ? '<br>👑 Mini boss: <b>' + esc(BC.Combat.zoneBoss(zz).mini.nm) + '</b> (' + BC.Combat.zoneBoss(zz).mini.yr + ')' : '') +
-      (zz.node ? '<br>Attacking its ' + zz.node.icon + ' ' + esc(zz.node.kind) + ' · the colour under each one marks it as from here' : '') + '</small>', 4200, 'gzone bad'); }
+      (zz.node ? '<br>Attacking its ' + zz.node.icon + ' ' + esc(zz.node.kind) + ' · the colour under each one marks it as from here' : '') + sugHtml(zz) + '</small>', sugWarn(zz) ? 5600 : 4200, 'gzone bad'); }
+  // (v447) an area's suggested level against yours - plain for the zones list, coloured for the toast as you walk in
+  function sugTxt(z) { if (!BC.Combat.sug) return ''; var S = BC.Combat.sug(z); return ' · suggested level ' + S.lv + ' (you are ' + S.me + ' - ' + S.w.toLowerCase() + ')'; }
+  function sugWarn(z) { return BC.Combat.sug && BC.Combat.sug(z).d >= 4; }
+  function sugHtml(z) { if (!BC.Combat.sug) return ''; var S = BC.Combat.sug(z); return '<br><b style="color:' + S.c + '">' + (S.d >= 4 ? '⚠️ ' : '') + 'Suggested level ' + S.lv + ' · ' + S.w + '</b> - you are level ' + S.me + ', ' + S.tip + '.'; }
   // (a zone with everything in it done: a banner and a reward, once. An old save's finished zones are counted quietly the first time)
   function zoneDone(dt) { if (!G || !BC.zones || (ZCHK += dt) < 3) return; ZCHK = 0; var SM = BC.zones.summary(), first = !G.flags.zonesSeen; G.flags.zonesSeen = 1;
     BC.zones.list.forEach(function (z) { var m = SM[z.id]; if (!m.n || m.d < m.n || G.flags['zone_' + z.id]) return; G.flags['zone_' + z.id] = 1; if (first) return;
@@ -2302,10 +2306,10 @@
     $('gStat').innerHTML = '<b class="gs-yr">' + esc(B.name) + '</b><span class="gs-dot"> · </span><span class="gs-lw">Level </span><span class="gs-lv">' + l + '</span><div class="gh-bar"><i style="width:' + ((G.xp - x0) / (x1 - x0) * 100) + '%"></i></div>' +
       '<div class="gh-bar hp" title="Integrity"><i style="width:' + G.integ + '%"></i></div><div class="gh-row"><span>🪙 ' + G.bits + '</span><span>🔷 ' + pkGot() + '</span><span>🦠 ' + (G.kills || 0) + '</span><span>🤖 ' + G.botN + '</span></div>' +
       (ZNOW ? (function () { var zn = BC.zones ? BC.zones.zoneOf(me.x, me.y, me.z) : null, sm = zn && BC.zones.summary()[zn.id], lf = sm ? sm.n - sm.d : 0;
-        return '<div class="gh-zone" style="margin-top:4px;font-size:12px;color:' + (ZNOW.danger ? (ZNOW.zone && ZNOW.zone.col) || '#ff8a9a' : '#bfe3ff') + '">' + (zn ? zn.emo + ' ' + esc(zn.name) : '📍 ' + esc(ZNOW.name)) + ' <span style="opacity:.75">· ' + (ZNOW.danger ? esc(ZNOW.sub) : sm && sm.n ? (lf ? lf + ' to do' : '✓ all done') : esc(ZNOW.sub)) + '</span></div>'; })() : '');
+        return '<div class="gh-zone" style="margin-top:4px;font-size:12px;color:' + (ZNOW.danger ? (ZNOW.zone && ZNOW.zone.col) || '#ff8a9a' : '#bfe3ff') + '">' + (zn ? zn.emo + ' ' + esc(zn.name) : '📍 ' + esc(ZNOW.name)) + ' <span style="opacity:.75">· ' + (ZNOW.danger ? esc(ZNOW.sub) : sm && sm.n ? (lf ? lf + ' to do' : '✓ all done') : esc(ZNOW.sub)) + '</span>' + (ZNOW.danger && ZNOW.zone && BC.Combat.sug ? (function () { var S = BC.Combat.sug(ZNOW.zone); return ' <b style="color:' + S.c + '">· Lv ' + S.lv + '</b>'; })() : '') + '</div>'; })() : '');
     var Qt = tracked(), ch = Qt && (S.CHAPTERS || []).filter(function (c) { return c.n === Qt.ch; })[0], ZL = zonesLeft(), TZ = trackedZone(), ib = $('gInfBtn');
     if (ib) { var cbt = BC.Combat && BC.Combat.zones && BC.Combat.zones().length; ib.hidden = !cbt; ib.lastChild.textContent = ZL.length ? ' to clear' : ' all clear'; ib.querySelector('span').textContent = ZL.length || '✓'; ib.classList.toggle('on', !!TZ); }
-    var GD = guideDept(); $('gQuest').innerHTML = (GD ? '<div class="gh-trk" style="border-color:' + GD.col + '">🧭 Heading to <b>' + esc(GD.name) + '</b></div>' : '') + (TZ ? '<div class="gh-trk">🎯 Clearing <b>' + esc(TZ.name) + '</b> · ' + (TZ.awaitBoss ? '👑 ' + (BC.Combat.zoneBoss(TZ) ? esc(BC.Combat.famous(TZ.id).nm) + ' is out' : threatState(TZ.id) === 'found' ? 'run the threat scan' : 'find the threat file') : BC.Combat.zoneAlive(TZ) + ' malware left') + '</div>' : '') + (Qt ? '<span style="font-size:11px;color:#9fb3c8;text-transform:uppercase;letter-spacing:.06em">' + esc(Qt.side ? 'Side quest' : ch ? ch.title : '') + '</span><br>' : '') + '<b>' + esc(Qt ? Qt.title : 'Free roam') + '</b><small>' + esc(hintOf(Qt)) + '</small>';
+    var GD = guideDept(); $('gQuest').innerHTML = (GD ? '<div class="gh-trk" style="border-color:' + GD.col + '">🧭 Heading to <b>' + esc(GD.name) + '</b></div>' : '') + (TZ ? '<div class="gh-trk">🎯 Clearing <b>' + esc(TZ.name) + '</b> · ' + (TZ.awaitBoss ? '👑 ' + (BC.Combat.zoneBoss(TZ) ? esc(BC.Combat.famous(TZ.id).nm) + ' is out' : threatState(TZ.id) === 'found' ? 'run the threat scan' : 'find the threat file') : BC.Combat.zoneAlive(TZ) + ' malware left') + (BC.Combat.sug ? (function () { var S = BC.Combat.sug(TZ); return ' · <b style="color:' + S.c + '">Lv ' + S.lv + '</b>'; })() : '') + '</div>' : '') + (Qt ? '<span style="font-size:11px;color:#9fb3c8;text-transform:uppercase;letter-spacing:.06em">' + esc(Qt.side ? 'Side quest' : ch ? ch.title : '') + '</span><br>' : '') + '<b>' + esc(Qt ? Qt.title : 'Free roam') + '</b><small>' + esc(hintOf(Qt)) + '</small>';
     // (v314) on a phone the job is a one-line pill (js/css/phone.css): it opens out to show what to do for a few seconds when the job
     //  or its step changes, and whenever you tap it
     var qsig = (Qt ? Qt.id + ':' + qs(Qt.id).s : '') + '|' + (TZ ? TZ.id : '') + '|' + (GD ? GD.name : ''), qn = performance.now();
@@ -2839,7 +2843,7 @@
       zones: [
         { name: 'Front Lawns', x: -8, z: 55, r: 24, lvl: 1, types: ['virus', 'adware', 'virus', 'worm'] }, { name: 'The Drive', x: -44, z: 120, r: 24, lvl: 3, types: ['ddos', 'virus', 'ddos', 'adware'] }, { name: 'Boat Club Shore', x: 104, z: 60, r: 22, lvl: 5, types: ['phisher', 'spyware', 'phisher', 'virus'] },
         { name: 'Eisenhower Fields', x: 63.35, z: -247.6, r: 26, lvl: 6, big: 1, types: ['pharmer', 'worm', 'pharmer', 'trojan', 'spyware'] }, { name: 'Rugby Pitches', x: -118, z: -470, r: 42, lvl: 9, big: 1, types: ['brute', 'ransomware', 'brute', 'trojan', 'botnet'] },
-        { name: 'Castle Shore', x: 18, z: -592, r: 22, lvl: 12, boss: 1, types: ['rootkit', 'ransomware', 'phisher', 'rootkit', 'botnet'] },
+        { name: 'Castle Shore', x: 18, z: -592, r: 22, lvl: 12, sug: 15, boss: 1, types: ['rootkit', 'ransomware', 'phisher', 'rootkit', 'botnet'] },
         { name: 'Lower Lawns', x: 46, z: 106, r: 22, lvl: 2, side: 1, types: ['adware', 'adware', 'virus'], node: ['💧', 'sprinkler controller'] },
         { name: 'Lough Shore Lawns', x: 106, z: -116, r: 26, lvl: 4, side: 1, types: ['worm', 'virus', 'worm', 'phisher'], node: ['📶', 'Wi-Fi bridge'] },
         { name: 'The Top Field', x: 52, z: -368, r: 26, lvl: 7, side: 1, types: ['spyware', 'trojan', 'spyware', 'worm'], node: ['🚁', 'drone dock'] },
