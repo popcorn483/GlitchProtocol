@@ -45,11 +45,13 @@
     document.body.appendChild(BOX); CV = BOX.querySelector('canvas'); LV = BOX.querySelector('#gMiniLv'); DIR = BOX.querySelector('#gMiniDir');
     BOX.querySelector('#gMini').addEventListener('click', function (e) { e.stopPropagation(); if (BC.map && BC.map.open && !(BC.uiBusy && BC.uiBusy())) BC.map.open(); });
   }
+  // (v449) its size read when the window changes, not every frame - each read made the browser lay the page out again
+  var SZ = 0; function size() { if (!SZ) SZ = CV.clientWidth; return SZ; } window.addEventListener('resize', function () { SZ = 0; }); window.addEventListener('orientationchange', function () { SZ = 0; });
   function hx(c) { return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#ff3b5c'; }
   // ---- the picture: the grounds, the storey you are on, what is on them, turned so the way you face is up ----
   function draw() {
     var R = BC.replica, me = R && R.me, MM = BC.map && BC.map.mini; if (!me || !MM) return;
-    var dpr = Math.min(2, window.devicePixelRatio || 1), D = CV.clientWidth; if (!D) return; var px = Math.round(D * dpr);
+    var dpr = Math.min(2, window.devicePixelRatio || 1), D = size(); if (!D) return; var px = Math.round(D * dpr);
     if (CV.width !== px) { CV.width = px; CV.height = px; }
     var g = CV.getContext('2d'), r = D / 2; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     var est = MM.estate(), sto = MM.storey(me.y), inside = !!(sto && R.W && R.W.inFoot && R.W.inFoot(me.x, me.z));

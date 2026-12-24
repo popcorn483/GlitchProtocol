@@ -202,11 +202,26 @@
       var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + 0.16 && Math.abs(l[1]) <= c.hd + 0.16) return true; }
     return false; }
   var CAMOFF = [[0, 0], [0.22, 0], [-0.22, 0], [0, 0.16], [0, -0.16]];
-  function camRoom(head, dir) {   // how far back from your head the camera has room to sit (up to 3.2 m)
+  // how far back from your head the camera has room to sit (up to 3.2 m). (v449) The solid things along the camera's arm are gathered
+  //  once, and the arm is met with each exactly where it would enter it - the same test as blocked(), worked out along the line - with
+  //  only the ground still sampled. It used to be up to 200 point tests a frame, each gathering the colliders round it afresh: at the
+  //  visitor entrance, where the porch's ramp and floors are dozens of thin strips, that was much of the frame - the lag there.
+  var CAMIV = [0, 0];
+  function camClip(p0, v, lo, hi) { if (Math.abs(v) < 1e-9) return p0 >= lo && p0 <= hi; var a = (lo - p0) / v, b = (hi - p0) / v; if (a > b) { var t = a; a = b; b = t; }
+    if (a > CAMIV[0]) CAMIV[0] = a; if (b < CAMIV[1]) CAMIV[1] = b; return CAMIV[0] <= CAMIV[1]; }
+  function camRoom(head, dir) {
     var room = 3.2, sx = -dir[2], sz = dir[0], sl = Math.hypot(sx, sz) || 1; sx /= sl; sz /= sl;
-    for (var o = 0; o < CAMOFF.length; o++) { var ox = sx * CAMOFF[o][0], oy = CAMOFF[o][1], oz = sz * CAMOFF[o][0];
-      for (var sd = 0.25; sd < room + 0.3; sd += 0.08) if (blocked(head[0] + ox - dir[0] * sd, head[1] + oy - dir[1] * sd, head[2] + oz - dir[2] * sd)) { room = Math.min(room, Math.max(0, sd - 0.3)); break; } }
+    var reach = 3.6, L = nearAll(head[0] - dir[0] * reach / 2, head[2] - dir[2] * reach / 2, reach / 2 + 0.7), ya = head[1] - Math.max(0, dir[1]) * reach - 0.3, yb = head[1] - Math.min(0, dir[1]) * reach + 0.3, K = [];
+    for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.kind === 6 || c.y1 + 0.12 < ya || c.y0 - 0.12 > yb) continue; K.push(c); }
+    for (var o = 0; o < CAMOFF.length; o++) { var ax = head[0] + sx * CAMOFF[o][0], ay = head[1] + CAMOFF[o][1], az = head[2] + sz * CAMOFF[o][0];
+      for (var k = 0; k < K.length; k++) { var q = K[k], dx = ax - q.cx, dz = az - q.cz; CAMIV[0] = 0.25; CAMIV[1] = room + 0.3;
+        if (!camClip(ay, -dir[1], q.y0 - 0.12, q.y1 + 0.12)) continue;
+        if (!camClip(dx * q.ca - dz * q.sa, -dir[0] * q.ca + dir[2] * q.sa, -q.hw - 0.16, q.hw + 0.16)) continue;
+        if (!camClip(dx * q.sa + dz * q.ca, -dir[0] * q.sa - dir[2] * q.ca, -q.hd - 0.16, q.hd + 0.16)) continue;
+        if (CAMIV[0] < room + 0.3) room = Math.min(room, Math.max(0, CAMIV[0] - 0.3)); }
+      for (var sd = 0.25; sd < room + 0.3; sd += 0.08) { var px = ax - dir[0] * sd, pz = az - dir[2] * sd; if (ay - dir[1] * sd < W.groundAt(px, pz) + 0.15) { room = Math.min(room, Math.max(0, sd - 0.3)); break; } } }
     return room; }
+  BC.camRoom = camRoom;   // (for the checks)
   function camStep(room, dt) {   // in quickly; back out gently, and only once there has been room for a moment
     if (room < camD) { camD += (room - camD) * (1 - Math.exp(-dt / 0.035)); camClear = 0; }
     else { camClear += dt; if (camClear > 0.35) camD += (room - camD) * (1 - Math.exp(-dt / 0.45)); }

@@ -818,12 +818,17 @@
   var OFFERS = {}, offersT = -1;
   function offersFor(id) { if (!G) return []; if (T - offersT > 0.5 || offersT < 0) { offersT = T; OFFERS = {}; Object.keys(S.Q).forEach(function (k) { var Q = S.Q[k]; if (offerable(Q)) (OFFERS[giverOf(Q)] = OFFERS[giverOf(Q)] || []).push(Q); }); } return OFFERS[id] || []; }
   function offersReset() { offersT = -1; }
-  function activeQuests() { return Object.keys(S.Q).map(function (k) { return S.Q[k]; }).filter(function (Q) { return available(Q) && !done(Q.id); }); }
+  // (v449) worked out once a frame, not once for every person, packet and marker that asks - with hundreds of quests and jobs, and a
+  //  crowd at the visitor entrance each asking whether a quest is waiting on them, it was a good part of every frame; made afresh as soon
+  //  as a quest starts, moves on a step or ends
+  var AQ = null, AQT = -1, AQG = null;
+  function aqReset() { AQ = null; }
+  function activeQuests() { if (AQ && AQT === T && AQG === G) return AQ; AQT = T; AQG = G; return (AQ = Object.keys(S.Q).map(function (k) { return S.Q[k]; }).filter(function (Q) { return available(Q) && !done(Q.id); })); }
   function mainQuest() { return activeQuests().filter(function (Q) { return Q.main; })[0] || null; }
   function tracked() { if (!G) return null; var t = G.track && S.Q[G.track]; if (t && available(t) && !done(t.id)) return t; return mainQuest() || activeQuests()[0] || null; }
   function stepOf(Q) { return Q ? Q.steps[qs(Q.id).s] : null; }
   function startNewQuests() {
-    activeQuests().forEach(function (Q) { var st = qs(Q.id); if (!st.started) { st.started = true; if (Q.id !== 'p_arrive') banner(Q.side ? 'New side quest' : 'New quest', esc(Q.title));
+    activeQuests().forEach(function (Q) { var st = qs(Q.id); if (!st.started) { st.started = true; aqReset(); if (Q.id !== 'p_arrive') banner(Q.side ? 'New side quest' : 'New quest', esc(Q.title));
       // (v231: a new chapter - Mr Butler warps in to brief you; and a main quest that starts with a word from him, he brings to you)
       if (Q.main && Q.id !== 'p_arrive') { var br = SG.BRIEF && SG.BRIEF[Q.ch] && !G.flags['brief_' + Q.ch] ? SG.BRIEF[Q.ch] : null; if (br) G.flags['brief_' + Q.ch] = 1;
         var s0 = stepOf(Q), mt = s0 && s0.kind === 'talk' && s0.npc === 'mrb';
@@ -837,12 +842,12 @@
     var names = []; fresh.forEach(function (Q) { var n = npc(giverOf(Q)); if (n && names.indexOf(n.name) < 0) names.push(n.name); });
     setTimeout(function () { toast('❗ <b>' + (fresh.length > 1 ? fresh.length + ' new jobs' : 'A new job') + ' on offer</b><small>' + esc(names.slice(0, 3).join(', ')) + (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '') + ' - look for the ❗ over their heads</small>', 6000); }, 3200); save(); }
   function advanceQ(Q) {
-    var st = qs(Q.id); st.s++; while (st.s < Q.steps.length && !stepOK(Q.steps[st.s])) st.s++;   // (v272: the steps of a story that went another way)
+    var st = qs(Q.id); aqReset(); st.s++; while (st.s < Q.steps.length && !stepOK(Q.steps[st.s])) st.s++;   // (v272: the steps of a story that went another way)
     if (st.s >= Q.steps.length) completeQuest(Q); else { sfx('good'); hudT = 0; }
     save();
   }
   function completeQuest(Q) {
-    var st = qs(Q.id); st.done = true; var r = Q.reward || {}, bits = r.bits || 0, xp = r.xp || 0;
+    var st = qs(Q.id); st.done = true; aqReset(); var r = Q.reward || {}, bits = r.bits || 0, xp = r.xp || 0;
     reward(xp, bits);
     (r.codex || []).forEach(function (c) { G.codex[c] = Date.now(); });
     if (r.unlock !== undefined && r.unlock > G.unlocked) G.unlocked = r.unlock;
@@ -1400,7 +1405,7 @@
     var s0 = Q.steps[0] || {}, lines = Q.offer ? Q.offer.slice() : [[n.id, 'Have you got a minute, Cadet? I could use a hand.'], [n.id, esc(here(s0.hint || ''))]];
     var c = await dialog(lines, ['✅ I’ll do it', 'Not right now']);
     if (c !== 0) { toast('❗ ' + esc(n.name) + ' will keep the job for you.', 3000); return false; }
-    qs(Q.id).started = true; if (Q.job) G.track = Q.id; offersReset(); sfx('quest'); banner(Q.job ? 'New job' : 'New side quest', esc(Q.title)); save(); hudT = 0;
+    qs(Q.id).started = true; aqReset(); if (Q.job) G.track = Q.id; offersReset(); sfx('quest'); banner(Q.job ? 'New job' : 'New side quest', esc(Q.title)); save(); hudT = 0;
     var s = stepOf(Q);
     if (s && s.npc === n.id && s.kind === 'talk') await talkStep(Q, s);
     else if (s && s.npc === n.id && s.kind === 'race') await startRace(n, Q, s);
@@ -2337,9 +2342,11 @@
       }
     }
   }
+  var HUDR = null, HUDRT = -1;
   function labels() {
     var cam = R.camEye; if (!cam) return; var shown = 0, cand = [], placed = [], small = Math.min(innerWidth, innerHeight) < 540, maxN = small ? 3 : 7;
-    ['gHud', 'gBtns', 'top', 'gTouch', 'gCbt', 'gArrow', 'gPrompt', 'gMiniBox'].forEach(function (id) { var e = document.getElementById(id); if (!e || e.hidden) return; var r = e.getBoundingClientRect(); if (r.width > 1) placed.push([r.left, r.top, r.right, r.bottom]); });   // (never under the HUD's own cards and buttons)
+    if (!HUDR || T - HUDRT > 0.5 || T < HUDRT) { HUDRT = T; HUDR = []; ['gHud', 'gBtns', 'top', 'gTouch', 'gCbt', 'gArrow', 'gPrompt', 'gMiniBox'].forEach(function (id) { var e = document.getElementById(id); if (!e || e.hidden) return; var r = e.getBoundingClientRect(); if (r.width > 1) HUDR.push([r.left, r.top, r.right, r.bottom]); }); }   // (never under the HUD's own cards and buttons - (v449) measured twice a second, not every frame: each measure made the browser lay the page out again)
+    placed = HUDR.slice();
     // (nearest first; a label that would sit on top of a nearer one is left out, so names never pile up in a heap - on a phone, three at most)
     function put(x, y, z, html, cls, dist, len, ctf) { cand.push([dist, x, y, z, html, cls, len, 0, ctf]); }
     function place(c) { if (shown >= maxN) return; var p = R.project(c[1], c[2], c[3]); if (!p || p[0] < -50 || p[0] > innerWidth + 50 || p[1] < 0) return;

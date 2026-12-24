@@ -1,13 +1,10 @@
 {
- "version": "v448",
+ "version": "v449",
  "date": "2026-12-23",
  "notes": [
-  "A mini map in the top-left corner that turns as you turn, like other games: you are the arrow in the middle, N on the rim shows north. Indoors it shows the floor you are on in its departments' colours; outdoors the grounds, with the infected areas and the malware near you. Tap it for the full map.",
-  "Directions are now part of the mini map: a gold marker and a dotted line to where you are going (on the rim when it is further away), and the way in words just under the map.",
-  "Your level is a small bubble on the edge of the mini map, with a ring showing how close you are to the next level.",
-  "Your weapons and what you are carrying are in the phone now - a new Inventory tab. Tap a weapon to use it; the ones still to buy link to the Armoury. On a phone the swap button by A still changes weapon.",
-  "What people say now appears in a small bubble over their head instead of across the screen, and conversations happen less often.",
-  "1st / 3rd person has moved into Settings > Controls > Camera (V still switches it on a computer).",
+  "Smoother around the visitor entrance: the game was doing a lot of extra work every frame there, so it should feel noticeably less laggy, and a bit smoother everywhere else too.",
+  "The camera's check for walls behind you is now worked out exactly instead of with hundreds of small tests a frame - this was the main cause, as the porch's ramp and floors are made of many thin pieces.",
+  "Quests, and the people waiting on them, are now worked out once a frame instead of once for every person and marker on screen; and the screen's layout is measured twice a second instead of every frame.",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }
