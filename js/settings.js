@@ -10,9 +10,9 @@
   var KEY = 'mbctf-set', TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   var HUD = [['top', 'Buttons along the top (run, view, drone, map, full screen)', TOUCH], ['side', 'Journal and menu buttons on the right', TOUCH],   // (on a computer the keys do these - hidden; on a phone or tablet they stay)
     ['dir', 'Directions to where you’re going', true], ['mini', 'The mini map', true],
-    ['loc', 'Where you are (department and floor)', true], ['stat', 'Your level, XP and bits', true], ['quest', 'The job you’re on', true], ['cbt', 'Health and the hotbar', true],
+    ['loc', 'Where you are, and what’s left to do there', true], ['stat', 'Your level, XP and bits', true], ['quest', 'The job you’re on', true], ['cbt', 'Health and the hotbar', true],
     ['tags', 'Name tags over people', true], ['subs', 'Subtitles when people talk', true]];
-  var CSS = { top: '#top > button,#top #mapBtn', side: '#gJBtn,#gMenu', dir: '#gArrow,#gMark,#gMiniDir,#gMiniWay', mini: '#gMini', loc: '#wfChip', stat: '#gStat,#gMiniLv', quest: '#gQuest', cbt: '#gCbt', tags: '#gLabels', subs: '#gSubs' };
+  var CSS = { top: '#top > button,#top #mapBtn', side: '#gJBtn,#gMenu', dir: '#gArrow,#gMark,#gMiniDir,#gMiniWay', mini: '#gMini', loc: '#wfChip,#gMiniWhere,#gMiniTodo', stat: '#gStat,#gMiniLv', quest: '#gQuest', cbt: '#gCbt', tags: '#gLabels', subs: '#gSubs' };
   var S = load(); function load() { var o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; } o = o || {}; o.hud = o.hud || {};
     HUD.forEach(function (h) { if (o.hud[h[0]] === undefined) o.hud[h[0]] = h[2] ? 1 : 0; }); if (o.cap === undefined) o.cap = 0; if (!o.q) o.q = 'auto'; return o; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
@@ -88,7 +88,7 @@
     cred: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5a3.5 3.5 0 1 0 0 5"/>' };
   var TABS = [['gfx', 'Graphics'], ['disp', 'Display'], ['hud', 'Interface'], ['ctl', 'Controls'], ['cred', 'Credits']];   // (v381: the Audio tab - its voices - is gone)
   var HUDN = { top: ['Top buttons', 'Run and the drone.'], side: ['Journal and menu buttons', 'The buttons down the right-hand side.'],
-    dir: ['Directions', 'The way to where you’re going - on the mini map, and the marker over it.'], mini: ['Mini map', 'The map in the top corner that turns as you turn. Tap it for the full map. Off: the directions go back to the top of the screen.'], loc: ['Location', 'The room or area you’re in.'], stat: ['Level', 'Your level and progress to the next, beside the mini map.'],
+    dir: ['Directions', 'The way to where you’re going - on the mini map, and the marker over it.'], mini: ['Mini map', 'The map in the top corner that turns as you turn. Tap it for the full map. Off: the directions go back to the top of the screen.'], loc: ['Location', 'Where you are, along the foot of the mini map, and the yellow bubble of what’s left to do there - tap it for the list. (With the mini map off, a chip at the top of the screen.)'], stat: ['Level', 'Your level and progress to the next, beside the mini map.'],
     quest: ['Current job', 'The task you’re working on.'], cbt: ['Health', 'Your health and the weapon in your hand. Your weapons are in the phone’s Inventory.'], tags: ['Name tags', 'Names over people and places.'], subs: ['Speech bubbles', 'What people say, in a bubble over their heads.'] };
   function seg(name, sub, opts, cur, fn) { return '<div class="it"><div class="lb"><b>' + name + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><div class="seg" data-seg="' + fn + '">' +
     opts.map(function (o) { return '<button data-v="' + o[0] + '" class="' + (String(o[0]) === String(cur) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'; }

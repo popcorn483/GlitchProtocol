@@ -1,10 +1,9 @@
 {
- "version": "v449",
+ "version": "v450",
  "date": "2026-12-23",
  "notes": [
-  "Smoother around the visitor entrance: the game was doing a lot of extra work every frame there, so it should feel noticeably less laggy, and a bit smoother everywhere else too.",
-  "The camera's check for walls behind you is now worked out exactly instead of with hundreds of small tests a frame - this was the main cause, as the porch's ramp and floors are made of many thin pieces.",
-  "Quests, and the people waiting on them, are now worked out once a frame instead of once for every person and marker on screen; and the screen's layout is measured twice a second instead of every frame.",
+  "The place chip at the top of the screen has gone - the mini map shows it now: where you are along the foot of the map (in an infected area, its name and suggested level), and a yellow bubble on its rim with how much is left to do there. Tap the bubble for the list.",
+  "With the mini map switched off in Settings, the chip comes back at the top.",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

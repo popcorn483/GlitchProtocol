@@ -7,6 +7,7 @@
    directions then go back to the top of the screen. */
 (function (BC) {
   'use strict';
+  var WH = null, TD = null, whH = '', tdH = '';
   var BOX = null, CV = null, LV = null, DIR = null, last = 0, dirT = 0, lvT = 0, lvH = '', dirH = '', ZOOM = 0;
   function css() {
     var st = document.createElement('style');
@@ -22,31 +23,36 @@
       '#gMiniDir{position:absolute;left:4px;top:calc(var(--mm) - 12px);max-width:240px;display:none;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:99px;background:rgba(15,22,34,.9);border:1px solid rgba(255,255,255,.1);color:#e9eef5;font:500 12px/1.25 system-ui,sans-serif;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.35)}' +
       '#gMiniDir.on{display:flex}#gMiniDir i{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#ffd166;color:#1b1b1b;font-style:normal;font-size:12px}' +
       '#gMiniDir span{overflow:hidden;text-overflow:ellipsis}#gMiniDir b{color:#fff}' +
-      // (what moves: the directions pill goes, the place chip at the top takes its spot, the cards on the left sit under the map; the
-      //  level is the bubble, the coins and the rest are in the phone's Inventory)
+      '#gMiniWhere{position:absolute;left:50%;bottom:17px;transform:translateX(-50%);display:none;padding:2px 8px;border-radius:99px;background:rgba(15,22,34,.78);color:#fff;font:700 10.5px/1.25 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;max-width:calc(var(--mm) + 20px)}#gMiniWhere.on{display:block}' +
+      '#gMiniTodo{position:absolute;left:-6px;top:-4px;width:34px;height:34px;border-radius:50%;display:none;place-items:center;align-content:center;background:#ffd166;color:#1b1b1b;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.45);pointer-events:auto;cursor:var(--curp,pointer)}#gMiniTodo.on{display:grid}#gMiniTodo.ok{background:#39d98a}' +
+      '#gMiniTodo b{font:800 13px/1 system-ui,sans-serif}#gMiniTodo small{display:block;font:800 6.5px/1 system-ui,sans-serif;letter-spacing:.04em;margin-top:1px}' +
+      'body.game:not(.hud-no-mini) #wfChip{display:none!important}' +
+      // (what moves: the directions pill and the place chip at the top go - both are on the map now - the cards on the left sit under
+      //  the map; the level is the bubble, the coins and the rest are in the phone's Inventory)
       'body.game:not(.hud-no-mini) #gArrow{display:none!important}' +
       'html body.game:not(.hud-no-mini) #gStat{display:none!important}' +
       'html body.game:not(.hud-no-mini) #gHud{top:calc(max(10px,env(safe-area-inset-top)) + var(--mm) + 22px)!important}' +
-      'html body.game:not(.hud-no-mini) #wfChip{top:max(10px,env(safe-area-inset-top))!important}' +
       'body:not(.hud-no-mini) #top #mapBtn{display:none!important}#top #view{display:none!important}' +
       '@media (hover:none){:root{--mm:104px}#gMiniBox{left:var(--sl);top:var(--st)}#gMiniLv{width:28px;height:28px;right:-7px;top:-5px}#gMiniLv span{width:23px;height:23px;font-size:11px}#gMiniLv span small{font-size:6px}' +
         '#gMiniDir{font-size:11px;max-width:min(230px,40vw);top:calc(var(--mm) - 11px)}#gMiniDir i{width:17px;height:17px;font-size:10px}' +
-        'html body.game:not(.hud-no-mini) #gHud{top:calc(var(--st) + var(--mm) + 18px)!important}html body.game:not(.hud-no-mini) #gClock{border-radius:10px!important;border-right:0!important}' +
-        'html body.game:not(.hud-no-mini) #wfChip{top:calc(var(--st) + 3px)!important}}' +
-      '@media (hover:none) and (max-width:540px){:root{--mm:100px}html body.game:not(.hud-no-mini) #wfChip{top:calc(var(--st) + 46px)!important;left:auto!important;right:var(--sr)!important;transform:none!important;max-width:calc(100vw - var(--mm) - 34px)!important}}' +
-      '@media (hover:none) and (min-width:541px) and (min-height:541px){:root{--mm:150px}#gMiniLv{width:36px;height:36px}#gMiniLv span{width:30px;height:30px;font-size:13px}#gMiniDir{font-size:13px;max-width:300px}' +
-        'html body.game:not(.hud-no-mini) #wfChip{top:calc(var(--st) + 5px)!important}}';
+        '#gMiniWhere{font-size:9px;bottom:14px;padding:1px 6px;max-width:calc(var(--mm) + 26px)}#gMiniTodo{width:28px;height:28px;left:-7px;top:-5px}#gMiniTodo b{font-size:11px}#gMiniTodo small{font-size:5.5px}' +
+        'html body.game:not(.hud-no-mini) #gHud{top:calc(var(--st) + var(--mm) + 18px)!important}html body.game:not(.hud-no-mini) #gClock{border-radius:10px!important;border-right:0!important}}' +
+      '@media (hover:none) and (max-width:540px){:root{--mm:100px}}' +
+      '@media (hover:none) and (min-width:541px) and (min-height:541px){:root{--mm:150px}#gMiniLv{width:36px;height:36px}#gMiniLv span{width:30px;height:30px;font-size:13px}#gMiniDir{font-size:13px;max-width:300px}}';
     document.head.appendChild(st);
   }
   function build() {
     if (BOX) return; css();
     BOX = document.createElement('div'); BOX.id = 'gMiniBox';
-    BOX.innerHTML = '<div id="gMini" title="Map (M)"><canvas></canvas></div><div id="gMiniLv"><span></span></div><div id="gMiniDir"><i>⬆</i><span></span></div>';
+    BOX.innerHTML = '<div id="gMini" title="Map (M)"><canvas></canvas></div><div id="gMiniLv"><span></span></div><div id="gMiniDir"><i>⬆</i><span></span></div><div id="gMiniWhere"></div><div id="gMiniTodo" title="Left to do here - tap for the list"></div>';
     document.body.appendChild(BOX); CV = BOX.querySelector('canvas'); LV = BOX.querySelector('#gMiniLv'); DIR = BOX.querySelector('#gMiniDir');
+    WH = BOX.querySelector('#gMiniWhere'); TD = BOX.querySelector('#gMiniTodo');
+    TD.addEventListener('click', function (e) { e.stopPropagation(); if (BC.game && BC.game.openZones && !(BC.uiBusy && BC.uiBusy())) BC.game.openZones(); });
     BOX.querySelector('#gMini').addEventListener('click', function (e) { e.stopPropagation(); if (BC.map && BC.map.open && !(BC.uiBusy && BC.uiBusy())) BC.map.open(); });
   }
   // (v449) its size read when the window changes, not every frame - each read made the browser lay the page out again
   var SZ = 0; function size() { if (!SZ) SZ = CV.clientWidth; return SZ; } window.addEventListener('resize', function () { SZ = 0; }); window.addEventListener('orientationchange', function () { SZ = 0; });
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function hx(c) { return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#ff3b5c'; }
   // ---- the picture: the grounds, the storey you are on, what is on them, turned so the way you face is up ----
   function draw() {
@@ -96,7 +102,12 @@
       var h = '<small>LV</small>' + l; if (h !== lvH) { lvH = h; LV.firstChild.innerHTML = h; LV.title = 'Level ' + l + ' · ' + Math.round(pc) + '% of the way to level ' + (l + 1); } LV.style.setProperty('--xp', pc.toFixed(1)); }
     if (now - dirT > 250) { dirT = now; var d = BC.game && BC.game.dir ? BC.game.dir() : null, hh = '';
       if (d) hh = '<i>' + d.ic + '</i><span>' + d.html.replace(/^(🧭|🦠) [^·]*· /, '').replace(' · take the stairs ', ' · stairs ').replace(/ · go (<b>(?:up|down)<\/b>) a floor/, ' · $1 a floor') + '</span>';
-      if (hh !== dirH) { dirH = hh; DIR.innerHTML = hh || '<i></i><span></span>'; DIR.classList.toggle('on', !!hh); } }
+      if (hh !== dirH) { dirH = hh; DIR.innerHTML = hh || '<i></i><span></span>'; DIR.classList.toggle('on', !!hh); }
+      // (v450) where you are - the place's name along the foot of the map (an infected area's, with its suggested level, while you're in
+      //  one) - and how much is left to do there, the yellow bubble on its rim: the chip that used to say this at the top is gone
+      var w = BC.where, wh = w ? (w.inf || esc(w.emo + ' ' + w.name)) : '', td = w && w.todo != null ? (w.todo ? '<b>' + w.todo + '</b><small>TO DO</small>' : '<b>✓</b>') : '';
+      if (wh !== whH) { whH = wh; WH.innerHTML = wh; WH.classList.toggle('on', !!wh); }
+      if (td !== tdH) { tdH = td; TD.innerHTML = td; TD.classList.toggle('on', !!td); TD.classList.toggle('ok', !!(w && w.todo === 0)); } }
   }
   function loop(t) {
     requestAnimationFrame(loop);

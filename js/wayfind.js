@@ -199,11 +199,12 @@
     // (v385) in the game: the zone you are in (js/zones.js) - and, inside, the department and the floor - with how much is left to do
     //  in it; tap it for the Journal's Zones page. Out of the game (the drone tour) the department, as before
     var ZN = !(me.fly || busy || cine) && BC.gameOn && BC.zones ? BC.zones.zoneOf(me.x, me.y, me.z) : null;
-    if (!z && !ZN) { chip.classList.remove('on'); return; }
+    if (!z && !ZN) { chip.classList.remove('on'); BC.where = null; return; }
     var D = z ? z.dept : null, id = D ? D.id : z ? (z.lname[0] || '') : '', lv = z ? (inPH(me.x, me.z) ? 'Portora House · ' + z.lname[0] : z.lname[0] + ' · ' + z.lname[1]) : '', h;
     if (ZN) { var sm = BC.zones.summary()[ZN.id], lf = sm ? sm.n - sm.d : 0, sub = z ? (D ? D.short + ' · ' : '') + z.lname[0] : '';
-      if (!z) (BC.Combat && BC.Combat.zones ? BC.Combat.zones() : []).forEach(function (c) { if (!c.secured && Math.hypot(me.x - c.cx, me.z - c.cz) < c.r1 + 4) { var S = BC.Combat.sug ? BC.Combat.sug(c) : null, F = c.awaitBoss && BC.Combat.famous ? BC.Combat.famous(c.id) : null;   // (v447: and its suggested level)
-        sub = (F ? '👑 ' + F.nm : '🦠 ' + BC.Combat.zoneAlive(c) + ' malware left') + (S ? ' · <b style="color:' + S.c + '">Lv ' + S.lv + '</b>' : ''); } });
+      var INF = null; if (!z) (BC.Combat && BC.Combat.zones ? BC.Combat.zones() : []).forEach(function (c) { if (!c.secured && Math.hypot(me.x - c.cx, me.z - c.cz) < c.r1 + 4) { var S = BC.Combat.sug ? BC.Combat.sug(c) : null, F = c.awaitBoss && BC.Combat.famous ? BC.Combat.famous(c.id) : null;   // (v447: and its suggested level)
+        sub = (F ? '👑 ' + F.nm : '🦠 ' + BC.Combat.zoneAlive(c) + ' malware left') + (S ? ' · <b style="color:' + S.c + '">Lv ' + S.lv + '</b>' : ''); INF = (F ? '👑 ' : '🦠 ') + c.name + (S ? ' · <b style="color:' + S.c + '">Lv ' + S.lv + '</b>' : ''); } });
+      BC.where = { emo: ZN.emo, col: ZN.col, name: ZN.name, inf: INF, todo: sm && sm.n ? lf : null };   // (v450: the mini map shows this instead of the chip - js/minimap.js)
       h = '<span class="sw" style="background:' + ZN.col + '">' + ZN.emo + '</span>' + ZN.name + (sub ? '<small>' + sub + '</small>' : '') + (sm && sm.n ? '<b class="zp' + (lf ? '' : ' ok') + '">' + (lf ? lf + ' to do' : '✓ done') + '</b>' : '');
       if (!chip._tap) { chip._tap = 1; chip.addEventListener('click', function () { if (BC.game && BC.game.openZones) BC.game.openZones(); }); }
     } else h = D ? '<span class="sw" style="background:' + D.col + '">' + D.emo + '</span>' + D.name + '<small>' + lv + '</small>' : '<span class="sw" style="background:#3b4656">📍</span>' + (inPH(me.x, me.z) ? 'Portora House' : 'Corridors') + '<small>' + z.lname[0] + ' · ' + z.lname[1] + '</small>';
