@@ -479,7 +479,7 @@
   // ---------------- player damage ----------------
   function hurtPlayer(dmg, src) {
     var g = G(); if (!g || atk.inv > 0 || atk.dead > 0 || A.mode() !== 'play') return;
-    dmg = Math.round(dmg); g.hp -= dmg; atk.inv = 0.45; atk.regenT = 0; atk.hurt = 1;
+    dmg = Math.round(dmg); g.hp -= dmg; atk.inv = 0.45; atk.regenT = 0; atk.hurt = 1; atk.hurtAt = Date.now();
     floater(A.player.x, A.player.y + 2.4, A.player.z, '-' + dmg, '#ff5252', 1.1);
     A.Audio.play('bad'); A.shake(0.15);
     if (src && src.type === 'ransomware') { var fresh = atk.lock <= 0 || atk.lockW !== g.wpn; atk.lock = 5; atk.lockW = g.wpn; if (fresh) A.toast('🔒 Ransomware <b>encrypted</b> your ' + WBY[g.wpn].name + '! Switch weapons until it unlocks. Real defence: keep backups!'); }
@@ -1401,6 +1401,9 @@
     spawn: function (type, lvl, x, z) { var e = make(type, lvl, x, z, null); if (type === 'botnet') { e.bots = []; for (var i = 0; i < 5; i++) { var b = make('bot', lvl, x + Math.cos(i) * 3, z + Math.sin(i) * 3, e.zone); b.node = e; b.orb = i; e.bots.push(b); } } return e; },
     armoury: openArmoury, hotbar: renderHotbar,
     weapons: function () { var g = G() || {}; ensure(); return WEAPONS.map(function (w) { return { id: w.id, name: w.name, icon: w.icon, col: w.col, cost: w.cost, slot: w.slot, learn: w.learn, own: !!(g.weapons && g.weapons[w.id]), on: g.wpn === w.id, lv: g.weapons && g.weapons[w.id] ? wlv(w.id) : 0 }; }); }, equip: function (id) { equip(id); },   // (v448: for the phone's Inventory)
+    // (v452) nothing going on: full health, not hurt for a while, no malware close by - the health bar fades away then (js/play.js)
+    calm: function () { var g = G(), p = A.player; if (!g || !p) return true; if (g.hp < maxHp() - 0.5 || Date.now() - (atk.hurtAt || 0) < 4000 || atk.dead > 0) return false;
+      for (var i = 0; i < enemies.length; i++) { var e = enemies[i]; if (e.alive && Math.abs(e.x - p.x) < 30 && Math.abs(e.z - p.z) < 30) return false; } return true; },
     enemies: function () { return enemies; }, zones: function () { return zones; }, zoneAlive: zoneAlive, zoneMix: zoneMix, zoneBoss: zoneBoss, sug: sugOf, types: TYPES, kinds: KIND, summon: summon,
     famous: function (id) { var F = FAMOUS[id]; return F ? { nm: F[0], yr: F[1], model: F[2], kind: F[3], fact: F[4], say: F[5] } : null; }, famousIds: function () { return Object.keys(FAMOUS); }, infected: function () { return infected(); }, nodes: function () { return zones.map(function (z) { return z.node && { zone: z.name, kind: z.node.kind, icon: z.node.icon, hp: Math.round(z.node.hp), inf: z.node.inf, x: z.node.x, z: z.node.z, attacked: !z.secured && !z.node.inf && zoneAlive(z) > 0 }; }).filter(Boolean); }, TYPES: TYPES, WEAPONS: WEAPONS, atk: atk, maxHp: maxHp
   };

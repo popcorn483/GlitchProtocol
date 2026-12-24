@@ -2887,7 +2887,9 @@
   }
   function combatUpdate(dt) {
     if (!cbtOn || !G || !started) return;
-    var hw = document.getElementById('gCbt'); if (hw) { var showC = gameOn && !me.fly; if (hw._s !== showC) { hw._s = showC; hw.style.display = showC ? 'flex' : 'none'; } }
+    var hw = document.getElementById('gCbt'); if (hw) { var showC = gameOn && !me.fly; if (hw._s !== showC) { hw._s = showC; hw.style.display = showC ? 'flex' : 'none'; }
+      // (v452) a clean screen: the health bar only while it matters - hurt, healing, or malware about - fading out once all is calm
+      if ((hw._ct = (hw._ct || 0) + dt) > 0.3) { hw._ct = 0; var calm = !!(BC.Combat.calm && BC.Combat.calm()); if (hw._calm !== calm) { hw._calm = calm; hw.classList.toggle('calm', calm); } } }
     if (gameOn && !me.fly && !(BC.cine && BC.cine.on)) BC.Combat.update(dt);
     for (var i = FXP.length - 1; i >= 0; i--) { var p = FXP[i]; p.age += dt; if (p.age > p.life) { FXP.splice(i, 1); continue; } p.vy -= (p.g || 0) * dt; if (p.drag) { var dk = Math.exp(-p.drag * dt); p.vx = (p.vx || 0) * dk; p.vy *= dk; p.vz = (p.vz || 0) * dk; } p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt; p.z += (p.vz || 0) * dt; }
     BC.Combat.overlay();

@@ -1,10 +1,10 @@
 {
- "version": "v451",
+ "version": "v452",
  "date": "2026-12-23",
  "notes": [
-  "Tidier screen on phones. The match score no longer stretches across the top over the mini map: it's a small box at the top (on a phone held upright, on the right under the buttons), without the session's name.",
-  "The number of players online is now a small green bubble on the mini map - before, the map hid it.",
-  "The frame-rate counter (if you have it on) sits under the buttons on a phone instead of on top of your health bar.",
+  "A cleaner screen. The health bar fades away while nothing is going on - full health, not hurt lately, no malware nearby - and comes straight back when it matters.",
+  "The clock is a small line at the top beside the mini map, so under the map there's just the way to go and your current job.",
+  "Try line to try line (and the towpath run): the timer is now a small, neat stopwatch at the top instead of a wide box over the map. The match score shows just the score and time.",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }
