@@ -1,10 +1,11 @@
 {
- "version": "v452",
+ "version": "v453",
  "date": "2026-12-23",
  "notes": [
-  "A cleaner screen. The health bar fades away while nothing is going on - full health, not hurt lately, no malware nearby - and comes straight back when it matters.",
-  "The clock is a small line at the top beside the mini map, so under the map there's just the way to go and your current job.",
-  "Try line to try line (and the towpath run): the timer is now a small, neat stopwatch at the top instead of a wide box over the map. The match score shows just the score and time.",
+  "Portora House's east side (the side nearest the river) now matches the real site: a flat lawn at the front's level beside the house, then a grass slope down into the car park",
+  "The front's green railings and basement area wrap round the corner and run down the east wall, opening onto the paving at the back; the railings step down with the lawn",
+  "The tarmac at the front corner is level with the front, so the railings no longer stand on a wall above the drive; it slopes down into the car park beyond the corner",
+  "A path runs along the railings from the front and down the lawn's back slope to the paving behind the house",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }
