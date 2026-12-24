@@ -160,7 +160,7 @@
         else { o.rx += (o.x - o.rx) * k; o.ry2 += (o.y - o.ry2) * k; o.rz += (o.z - o.rz) * k; var dr = Math.atan2(Math.sin((o.r || 0) - o.rr), Math.cos((o.r || 0) - o.rr)); o.rr += dr * k; }
         o.walkNow = performance.now() - o.heard > 1500 ? 0 : o.w; });
       nOn = n; var c = chipEl();
-      if (c) { var on = live && ON; c.hidden = !on; if (!on) menu(false); if (on) { var tx = '👥 ' + (n + 1) + ' online'; if (c.textContent !== tx) c.textContent = tx; c.title = 'You are ' + MYNAME + (n ? ' · ' + n + (n === 1 ? ' other player' : ' other players') + ' in the school now' : ' · no one else is here yet'); } } },
+      if (c) { var on = live && ON; c.hidden = !on; if (!on) menu(false); if (on) { var tx = '<span class="ic">👥</span><span class="tx"> <b>' + (n + 1) + '</b><span class="olw"> online</span></span>'; if (c._tx !== tx || !c.querySelector('.olw')) { c._tx = tx; c.innerHTML = tx; } /* (v450: the word in its own span - on the mini map's rim the chip shows just the count) */ c.title = 'You are ' + MYNAME + (n ? ' · ' + n + (n === 1 ? ' other player' : ' other players') + ' in the school now' : ' · no one else is here yet'); } } },
     shadow: function (R2) { if (!BC.Char || !ON) return; Object.keys(OTH).forEach(function (id) { var o = OTH[id]; if (!shown(o)) return; var a = anim(o, performance.now() / 1000);
       try { BC.Char.draw(R2, o.look, { t: 0, walk: a.walk, seed: 7, air: o.f ? 1 : 0 }, o.rx, o.ry2 + a.dy, o.rz, o.rr + a.dr); } catch (e) { } }); },
     draw: function (R2, cam, T) {

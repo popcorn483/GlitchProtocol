@@ -74,7 +74,7 @@
     b.onclick = function () { open(); }; col.insertBefore(b, col.firstChild); return true; }
   if (!addBtn()) document.addEventListener('DOMContentLoaded', addBtn);
   // ---- the frame-rate counter ----
-  var FP = document.createElement('div'); FP.id = 'gFps'; FP.hidden = !S.fps; document.body.appendChild(FP);
+  var FP = document.createElement('div'); FP.id = 'gFps'; FP.hidden = !S.fps; document.body.appendChild(FP); document.body.classList.toggle('fps-on', !FP.hidden);
   setInterval(function () { if (FP.hidden || !BC.perf) return; var px = BC.perf.px(); FP.textContent = Math.round(BC.perf.fps()) + ' fps' + (BC.perf.cap ? ' / ' + BC.perf.cap : '') + ' · ' + px[0] + '×' + px[1]; }, 330);
   // ---- applied once the game is running ----
   function applyPerf() { if (BC.setCap) BC.setCap(S.cap); if (BC.setQuality) BC.setQuality(S.q); }
@@ -149,14 +149,14 @@
       else if (fn === 'onn') { if (BC.online) BC.online.setNames(v === 'on'); }
       else if (fn === 'look') { if (R && R.setStyle) R.setStyle(+v); try { localStorage.setItem('mbctf-look', v); } catch (e) { } }
       save(); g.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; }); });
-    var fp = EL.querySelector('[data-fps]'); if (fp) fp.onchange = function (e) { S.fps = e.target.checked ? 1 : 0; FP.hidden = !S.fps; save(); };
+    var fp = EL.querySelector('[data-fps]'); if (fp) fp.onchange = function (e) { S.fps = e.target.checked ? 1 : 0; FP.hidden = !S.fps; document.body.classList.toggle('fps-on', !FP.hidden); save(); };
     EL.querySelectorAll('[data-hud]').forEach(function (c) { c.onchange = function () { S.hud[c.getAttribute('data-hud')] = c.checked ? 1 : 0; applyHud(); save(); }; });
     EL.querySelectorAll('[data-act]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-act'), e = document.getElementById(id); close(); if (e) setTimeout(function () { e.click(); }, 30); }; });
   }
   // (everything back as it came: no frame-rate limit, Auto quality and distance, the counter off, the usual screen, the realistic look,
   //  the school day, the chatter)
   function reset() { var R = BC.replica && BC.replica.R;
-    S.cap = 0; S.q = 'auto'; S.fps = 0; setSfx('on'); HUD.forEach(function (h) { S.hud[h[0]] = h[2] ? 1 : 0; }); save(); applyHud(); applyPerf(); FP.hidden = true;
+    S.cap = 0; S.q = 'auto'; S.fps = 0; setSfx('on'); HUD.forEach(function (h) { S.hud[h[0]] = h[2] ? 1 : 0; }); save(); applyHud(); applyPerf(); FP.hidden = true; document.body.classList.remove('fps-on');
     if (BC.setFar) BC.setFar('auto'); if (R && R.setStyle) R.setStyle(9); try { localStorage.setItem('mbctf-look', '9'); } catch (e) { }
     if (BC.day && BC.day.setMode) BC.day.setMode('live'); if (BC.setMouse) BC.setMouse('free'); render(); }
   var busyOn = false;

@@ -140,3 +140,21 @@ button, a[href], summary, select, label[for], [role="button"], input[type=button
 [style*="cursor:pointer"], [style*="cursor: pointer"] { cursor: var(--curp) !important; }
 button:disabled { cursor: var(--cur) !important; }
 input[type=text], input[type=search], input:not([type]), textarea, [contenteditable=true] { cursor: text; }
+
+/* (v450) things that sat on top of each other on a phone, each given its own place now that the mini map has the top-left corner:
+   - the match score (js/life.js) was a long bar right across the screen, over the map: at the top in the middle, without the
+     session's name on a phone, and in a portrait phone at the right, under the buttons;
+   - the frame-rate counter sat on the health bar: on a phone, at the right under the buttons;
+   - the online players chip was hidden behind the map: a small green bubble on the map's rim (js/minimap.js places it). */
+#gScore { position: fixed; left: 50%; top: 58px; transform: translateX(-50%); font: 600 13px/1.25 system-ui, "Segoe UI", Arial, sans-serif; }
+body.game:not(.hud-no-mini) #gScore { top: max(10px, env(safe-area-inset-top)); }
+body.game.hud-no-mini #gScore { top: calc(max(10px, env(safe-area-inset-top)) + 86px); }
+@media (hover: none) {
+  html body.game:not(.hud-no-mini) #gScore { top: var(--st); font-size: 12px; padding: 4px 9px !important; }
+  html body.game #gScore .ttl { display: none; }
+  html body #gFps { left: auto; right: var(--sr); bottom: auto; top: calc(var(--st) + 50px); font-size: 10.5px; padding: 3px 7px; }
+}
+@media (hover: none) and (max-width: 540px) {
+  html body.game:not(.hud-no-mini) #gScore { left: auto; right: var(--sr); transform: none; top: calc(var(--st) + 50px); font-size: 11.5px; }
+  html body.game.fps-on:not(.hud-no-mini) #gScore { top: calc(var(--st) + 80px); }
+}

@@ -12,8 +12,8 @@
   function css() {
     var st = document.createElement('style');
     st.textContent =
-      ':root{--mm:168px}' +
-      '#gMiniBox{position:fixed;left:12px;top:max(10px,env(safe-area-inset-top));z-index:6;width:var(--mm);height:var(--mm);pointer-events:none;display:none}' +
+      ':root{--mm:168px;--mmL:12px;--mmT:max(10px,env(safe-area-inset-top))}' +
+      '#gMiniBox{position:fixed;left:var(--mmL);top:var(--mmT);z-index:6;width:var(--mm);height:var(--mm);pointer-events:none;display:none}' +
       'body.game #gMiniBox{display:block}body.hud-no-mini #gMiniBox{display:none!important}' +
       '#gMini{position:absolute;inset:0;border-radius:50%;overflow:hidden;pointer-events:auto;cursor:var(--curp,pointer);background:#2f5f37;box-shadow:0 0 0 2px rgba(15,22,34,.9),0 0 0 3.5px rgba(255,255,255,.22),0 6px 18px rgba(0,0,0,.4)}' +
       '#gMini canvas{width:100%;height:100%;display:block}' +
@@ -27,13 +27,15 @@
       '#gMiniTodo{position:absolute;left:-6px;top:-4px;width:34px;height:34px;border-radius:50%;display:none;place-items:center;align-content:center;background:#ffd166;color:#1b1b1b;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.45);pointer-events:auto;cursor:var(--curp,pointer)}#gMiniTodo.on{display:grid}#gMiniTodo.ok{background:#39d98a}' +
       '#gMiniTodo b{font:800 13px/1 system-ui,sans-serif}#gMiniTodo small{display:block;font:800 6.5px/1 system-ui,sans-serif;letter-spacing:.04em;margin-top:1px}' +
       'body.game:not(.hud-no-mini) #wfChip{display:none!important}' +
+      // (v450) the online players chip, from the top bar - where the map now hides it - to a small green bubble on the map's rim
+      '#gMiniBox > #onlineChip{position:absolute;right:-12px;top:calc(var(--mm) - 50px);margin:0!important;padding:3px 8px!important;font-size:11px!important;box-shadow:0 2px 6px rgba(0,0,0,.45);pointer-events:auto}#gMiniBox > #onlineChip[hidden]{display:none!important}#gMiniBox > #onlineChip .olw{display:none}' +
       // (what moves: the directions pill and the place chip at the top go - both are on the map now - the cards on the left sit under
       //  the map; the level is the bubble, the coins and the rest are in the phone's Inventory)
       'body.game:not(.hud-no-mini) #gArrow{display:none!important}' +
       'html body.game:not(.hud-no-mini) #gStat{display:none!important}' +
       'html body.game:not(.hud-no-mini) #gHud{top:calc(max(10px,env(safe-area-inset-top)) + var(--mm) + 22px)!important}' +
       'body:not(.hud-no-mini) #top #mapBtn{display:none!important}#top #view{display:none!important}' +
-      '@media (hover:none){:root{--mm:104px}#gMiniBox{left:var(--sl);top:var(--st)}#gMiniLv{width:28px;height:28px;right:-7px;top:-5px}#gMiniLv span{width:23px;height:23px;font-size:11px}#gMiniLv span small{font-size:6px}' +
+      '@media (hover:none){:root{--mm:104px;--mmL:var(--sl);--mmT:var(--st)}#gMiniLv{width:28px;height:28px;right:-7px;top:-5px}#gMiniLv span{width:23px;height:23px;font-size:11px}#gMiniLv span small{font-size:6px}' +
         '#gMiniDir{font-size:11px;max-width:min(230px,40vw);top:calc(var(--mm) - 11px)}#gMiniDir i{width:17px;height:17px;font-size:10px}' +
         '#gMiniWhere{font-size:9px;bottom:14px;padding:1px 6px;max-width:calc(var(--mm) + 26px)}#gMiniTodo{width:28px;height:28px;left:-7px;top:-5px}#gMiniTodo b{font-size:11px}#gMiniTodo small{font-size:5.5px}' +
         'html body.game:not(.hud-no-mini) #gHud{top:calc(var(--st) + var(--mm) + 18px)!important}html body.game:not(.hud-no-mini) #gClock{border-radius:10px!important;border-right:0!important}}' +
@@ -111,7 +113,11 @@
   }
   function loop(t) {
     requestAnimationFrame(loop);
-    if (!BC.gameOn || document.hidden || document.body.classList.contains('hud-no-mini')) return;
+    var off = document.body.classList.contains('hud-no-mini');
+    // (v450) the online players chip lives on the map's rim while the map is on - in the top bar the map hid it - and goes back when it's off
+    var oc = document.getElementById('onlineChip'), tb = document.getElementById('top');
+    if (oc && BOX && !off && oc.parentNode !== BOX) BOX.appendChild(oc); else if (oc && off && oc.parentNode === BOX && tb) tb.insertBefore(oc, tb.children[1] || null);
+    if (!BC.gameOn || document.hidden || off) return;
     if (!BOX) build(); if (t - last < 33) return; last = t;
     try { draw(); side(t); } catch (e) { if (!loop.err) { loop.err = 1; if (window.console) console.error('minimap', e); } }
   }

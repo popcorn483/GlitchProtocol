@@ -1,9 +1,10 @@
 {
- "version": "v450",
+ "version": "v451",
  "date": "2026-12-23",
  "notes": [
-  "The place chip at the top of the screen has gone - the mini map shows it now: where you are along the foot of the map (in an infected area, its name and suggested level), and a yellow bubble on its rim with how much is left to do there. Tap the bubble for the list.",
-  "With the mini map switched off in Settings, the chip comes back at the top.",
+  "Tidier screen on phones. The match score no longer stretches across the top over the mini map: it's a small box at the top (on a phone held upright, on the right under the buttons), without the session's name.",
+  "The number of players online is now a small green bubble on the mini map - before, the map hid it.",
+  "The frame-rate counter (if you have it on) sits under the buttons on a phone instead of on top of your health bar.",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }
