@@ -219,10 +219,11 @@
   if (FC) (function () { for (var j = 0; j < FN.h; j++) { var z = FN.z0 + (j + 0.5) * FN.res; if (z < -26.6 || z > -2.5) continue;
     for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; if (x < 19.5 || x >= 25.5) continue; var k = j * FN.w + i;
       if (z < -4.5) { if (x < 22) FC[k] = 8; } else if (FC[k] <= 2) FC[k] = 9; } } })();
-  // (v453) with the basement area along the wall sunk (built with the house's front, below), the path up the east side runs on the
-  //  lawn's level beside its railings, from the tarmac at the front, and down the lawn's back slope to the paving behind the house
-  if (FC) (function () { for (var j = 0; j < FN.h; j++) { var z = FN.z0 + (j + 0.5) * FN.res; if (z < -29 || z > -4.5) continue;   // (the area's wall at x 21.25-21.65; the path 1.5 m wide)
-    for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; if (x < 21.65 || x >= 23.15) continue; FC[j * FN.w + i] = 8; } } })();
+  // (v453-v454) with the basement area along the wall sunk (built with the house's front, below), the side of the house is tarmac: the
+  //  road goes down beside it, beyond the area's railings - the flat, at the front's level, carried on from the tarmac at the front -
+  //  and down the back slope to the paving behind the house; the grass falls away from its edge (js/world.js phEastH)
+  if (FC) (function () { for (var j = 0; j < FN.h; j++) { var z = FN.z0 + (j + 0.5) * FN.res; if (z < -29 || z > -2.5) continue;   // (the area's wall at x 21.25-21.65; the road 3.5 m wide)
+    for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; if (x < 21.65 || x >= 25.15) continue; FC[j * FN.w + i] = 9; } } })();
   // (the yard south of the WC block, between it and the Maths block: at Level B1 under a deck at Level 00 - the B1 sheet's
   //  Circulation LB1_012 opens onto it at the foot of Staircore 6, the Level 00 sheet's doors 0015/0016 onto the deck above)
   function courtyard(x, z) {
@@ -281,13 +282,17 @@
   //  along its east side, and down to the paving behind the house at its back; the tarmac at the house's front corner kept up at the
   //  same level, sloping down into the car park beyond the corner. (v269 had laid all this at Level 00, taking the survey's level for a
   //  heap: the house's side stood in a dip, and the front's railings stood on a wall above the drive at the corner.)
-  var PHE_T = 2.0, PHE_X0 = 19.71, PHE_PX = 21.25, PHE_ZN = -26.75, PHE_SE = 4.5, PHE_ZB = -22, PHE_SB = 6.5;   // (the area from the wall to 21.25, its wall to 21.65; the slopes' widths; the lawn's back edge)
+  var PHE_T = 2.0, PHE_X0 = 19.71, PHE_PX = 21.25, PHE_ZN = -26.75, PHE_SE = 6, PHE_ZB = -22, PHE_SB = 6.5;   // (the area from the wall to 21.25, its wall to 21.65; the slopes' widths; the lawn's back edge)
   function pheXE(z) { return 26 + (-6 - z) * 0.36; }   // (the car park's footway along the lawn's east side, at the slope's foot: data/fine.js)
-  // the flat: the tarmac in front of the east pavilion out past its corner, and the lawn beside the house to the top of the slope
-  var PHE_P = [[14, 1], [24, 1], [24.5, -4], [pheXE(-10) - PHE_SE - 0.5, -10], [pheXE(-40) - PHE_SE - 0.5, -40], [19.5, -40], [19.5, -6.2], [14, -6.2]];   // (the slope's foot half a metre short of the footway: its paving lies flat)
+  // the flat: the tarmac in front of the east pavilion out past its corner, and the road down the house's side; from its edge the
+  //  ground fades off down into the car park - over 6 m by the front corner, widening to the footway's edge further back (v454: the
+  //  flat had run on across a lawn to a steep bank)
+  var PHE_P = [[14, 1], [25.15, 1], [25.15, -40], [19.5, -40], [19.5, -6.2], [14, -6.2]];
+  function pheFade(t) { return t <= 0 ? 1 : t >= 1 ? 0 : 1 - (0.5 * t + 0.5 * t * t * (3 - 2 * t)); }   // (rounding off from the flat)
   function phEastH(x, z, h) {
     if (x >= 10.26 && x < 21.5 && z >= PHE_ZN && z < -3.5 && (x >= 19.5 || z > -6.2)) return 0;   // (the floors of the basement area along the front and down the side - the step in the ground under the middle of their walls)
-    var fe = 1 - Math.min(1, Math.max(0, polyDist(x, z, PHE_P)) / PHE_SE), fb = 1 - Math.min(1, Math.max(0, PHE_ZB - z) / PHE_SB), f = Math.min(fe, fb);
+    var W = Math.max(PHE_SE, pheXE(Math.min(z, -3)) - 0.5 - 25.15);   // (the fall's foot half a metre short of the footway: its paving lies flat)
+    var f = Math.min(pheFade(polyDist(x, z, PHE_P) / W), pheFade((PHE_ZB - z) / PHE_SB));
     return f > 0 ? h + (PHE_T - h) * f : h; }
   // (its heights kept on a quarter-metre grid, so its walls' edges are sharp - not the 1 m grid's slopes - for walking and drawing)
   var PHG = null, PHB = [9, -31, 40, 9];
@@ -2787,7 +2792,7 @@
           var tx0 = FN.x0 + ti * R0, tz0 = FN.z0 + tj * R0, full = true;
           if (((tx0 + 160) % 2 + 2) % 2 || ((tz0 + 320) % 2 + 2) % 2) continue;
           for (var cj = 0; cj <= TS && full; cj++) for (var ci = 0; ci <= TS && full; ci++) if (CV[(tj + cj) * (NW + 1) + ti + ci] < 0.5) full = false;
-          var nearT = nearTile(tx0, tz0) || (tx0 > -65 && tx0 < 19 && tz0 > -165 && tz0 < -81);   // (by a building, or by the lower courtyard's edge: checked)
+          var nearT = nearTile(tx0, tz0) || (tx0 > -65 && tx0 < 19 && tz0 > -165 && tz0 < -81) || (tx0 + 2 > PHB[0] && tx0 < PHB[2] && tz0 + 2 > PHB[1] && tz0 < PHB[3]);   // (by a building, or by the lower courtyard's edge, or on Portora House's east side - its ground drawn finely, v454: checked)
           if (full && nearT) { var g00 = meshH(tx0, tz0), g10 = meshH(tx0 + 2, tz0), g01 = meshH(tx0, tz0 + 2), g11 = meshH(tx0 + 2, tz0 + 2);
             for (cj = 0; cj <= 4 && full; cj++) for (ci = 0; ci <= 4 && full; ci++) { var u2 = ci / 4, v2 = cj / 4;
               if (Math.abs(meshH(tx0 + ci * 0.5, tz0 + cj * 0.5) - ((g00 * (1 - u2) + g10 * u2) * (1 - v2) + (g01 * (1 - u2) + g11 * u2) * v2)) > 0.01) full = false; }
