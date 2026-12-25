@@ -219,11 +219,13 @@
   if (FC) (function () { for (var j = 0; j < FN.h; j++) { var z = FN.z0 + (j + 0.5) * FN.res; if (z < -26.6 || z > -2.5) continue;
     for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; if (x < 19.5 || x >= 25.5) continue; var k = j * FN.w + i;
       if (z < -4.5) { if (x < 22) FC[k] = 8; } else if (FC[k] <= 2) FC[k] = 9; } } })();
-  // (v453-v454) with the basement area along the wall sunk (built with the house's front, below), the side of the house is tarmac: the
-  //  road goes down beside it, beyond the area's railings - the flat, at the front's level, carried on from the tarmac at the front -
-  //  and down the back slope to the paving behind the house; the grass falls away from its edge (js/world.js phEastH)
-  if (FC) (function () { for (var j = 0; j < FN.h; j++) { var z = FN.z0 + (j + 0.5) * FN.res; if (z < -29 || z > -2.5) continue;   // (the area's wall at x 21.25-21.65; the road 3.5 m wide)
-    for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; if (x < 21.65 || x >= 25.15) continue; FC[j * FN.w + i] = 9; } } })();
+  // (v453-v455) with the basement area along the wall sunk (built with the house's front, below), the side of the house is tarmac
+  //  from the area's railings right across to the car park - one surface, no grass and no footway between: flat at the front's level
+  //  beside the house, carried on from the tarmac at the front, then falling away into the car park (js/world.js phEastH), and down
+  //  at the back to the paving behind the house. (The landscape drawing had a strip of lawn and a footway there.)
+  if (FC) (function () { for (var j = 0; j < FN.h; j++) { var z = FN.z0 + (j + 0.5) * FN.res; if (z < -28.75 || z > -2.5) continue;   // (the area's wall at x 21.25-21.65)
+    for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; if (x < 21.65) continue; if (x > 40) break; var k = j * FN.w + i, c = FC[k];
+      if (c === 3) break; if (c === 0 || c === 2 || c === 4 || c === 8) FC[k] = 9; } } })();   // (eastward to the car park's own tarmac)
   // (the yard south of the WC block, between it and the Maths block: at Level B1 under a deck at Level 00 - the B1 sheet's
   //  Circulation LB1_012 opens onto it at the foot of Staircore 6, the Level 00 sheet's doors 0015/0016 onto the deck above)
   function courtyard(x, z) {
@@ -285,17 +287,18 @@
   var PHE_T = 2.0, PHE_X0 = 19.71, PHE_PX = 21.25, PHE_ZN = -26.75, PHE_SE = 6, PHE_ZB = -22, PHE_SB = 6.5;   // (the area from the wall to 21.25, its wall to 21.65; the slopes' widths; the lawn's back edge)
   function pheXE(z) { return 26 + (-6 - z) * 0.36; }   // (the car park's footway along the lawn's east side, at the slope's foot: data/fine.js)
   // the flat: the tarmac in front of the east pavilion out past its corner, and the road down the house's side; from its edge the
-  //  ground fades off down into the car park - over 6 m by the front corner, widening to the footway's edge further back (v454: the
-  //  flat had run on across a lawn to a steep bank)
-  var PHE_P = [[14, 1], [25.15, 1], [25.15, -40], [19.5, -40], [19.5, -6.2], [14, -6.2]];
+  //  tarmac fades off down into the car park, reaching its level at the first row of bays (v454-v455: the flat had run on across a
+  //  lawn to a steep bank); towards the front over 6 m
+  var PHE_P = [[15.5, 1], [25.15, 1], [25.15, -40], [19.5, -40], [19.5, -6.2], [15.5, -6.2]];
+  function pheToe(z) { return 35.4 + Math.max(0, -8.9 - z) * 0.323; }   // (half a metre short of the westmost row of bays: js/dressing.js)
   function pheFade(t) { return t <= 0 ? 1 : t >= 1 ? 0 : 1 - (0.5 * t + 0.5 * t * t * (3 - 2 * t)); }   // (rounding off from the flat)
   function phEastH(x, z, h) {
     if (x >= 10.26 && x < 21.5 && z >= PHE_ZN && z < -3.5 && (x >= 19.5 || z > -6.2)) return 0;   // (the floors of the basement area along the front and down the side - the step in the ground under the middle of their walls)
-    var W = Math.max(PHE_SE, pheXE(Math.min(z, -3)) - 0.5 - 25.15);   // (the fall's foot half a metre short of the footway: its paving lies flat)
-    var f = Math.min(pheFade(polyDist(x, z, PHE_P) / W), pheFade((PHE_ZB - z) / PHE_SB));
+    var ws = Math.max(PHE_SE, pheToe(z) - 25.15), kf = Math.max(0, Math.min(1, (1 - z) / 5)), W = PHE_SE + (ws - PHE_SE) * kf;   // (the front's 6 m blending into the side's)
+    var f = pheFade(polyDist(x, z, PHE_P) / W) * pheFade((PHE_ZB - z) / PHE_SB);   // (the two falls meeting in a rounded corner, not a crease)
     return f > 0 ? h + (PHE_T - h) * f : h; }
   // (its heights kept on a quarter-metre grid, so its walls' edges are sharp - not the 1 m grid's slopes - for walking and drawing)
-  var PHG = null, PHB = [9, -31, 40, 9];
+  var PHG = null, PHB = [9, -31, 44, 9];
   function phgAt(x, z) {
     if (x <= PHB[0] || x >= PHB[2] || z <= PHB[1] || z >= PHB[3]) return null;
     if (!PHG) { if (RGD === null) return null; var s = 0.25, w = Math.round((PHB[2] - PHB[0]) / s) + 1, hh = Math.round((PHB[3] - PHB[1]) / s) + 1, a = new Float32Array(w * hh);
@@ -309,7 +312,7 @@
     for (var kf = 0; kf < FLAT.length; kf++) { var ff = FLAT[kf]; if (ff[3] !== 'final') continue; var fb = ff.box; if (x < fb[0] || x > fb[2] || z < fb[1] || z > fb[3]) continue; h = bank(h, ff[1], polyDist(x, z, ff[0]), ff[2]); }
     if (x > 12 && x < 36 && z > -36 && z < -6) {   // (v269: no mound east of Portora House - the survey's heap; the ground stays at the school's level to x 27.5 and falls from there to the field)
       var capH = x <= 27.5 ? 0 : -(x - 27.5) * 0.28, kE = Math.max(0, Math.min(1, Math.min(x - 12, 36 - x, z + 36, -6 - z) / 3)); h = h + (Math.min(h, capH) - h) * kE; }   // (a pad the roads may not undo)
-    if (x > 9 && x < 40 && z > -31 && z < 9) h = phEastH(x, z, h);   // (v453: Portora House's east side - above)
+    if (x > 9 && x < 44 && z > -31 && z < 9) h = phEastH(x, z, h);   // (v453: Portora House's east side - above)
     if (key >= 0) TMEMO.set(key, h);
     return h;
   }
@@ -2784,7 +2787,11 @@
           for (var k = 1; k + 1 < O.length; k++) tri0(O[0], O[k], O[k + 1], col, mat, nn); }
         function tri0(a, b, c, col, mat, nn) { var n = nn;
           if (!n) { var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];   // (lit as the slope it lies on - flat-lit paving on the banks showed as loose shards)
-            n = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx]; var ln = Math.hypot(n[0], n[1], n[2]) || 1; if (n[1] < 0) ln = -ln; n = [n[0] / ln, n[1] / ln, n[2] / ln]; if (!(n[1] > 0.2)) n = [0, 1, 0]; } T.v(a[0], a[1], a[2], n[0], n[1], n[2], col[0], col[1], col[2], 0, mat); T.v(b[0], b[1], b[2], n[0], n[1], n[2], col[0], col[1], col[2], 0, mat); T.v(c[0], c[1], c[2], n[0], n[1], n[2], col[0], col[1], col[2], 0, mat); }
+            n = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx]; var ln = Math.hypot(n[0], n[1], n[2]) || 1; if (n[1] < 0) ln = -ln; n = [n[0] / ln, n[1] / ln, n[2] / ln]; if (!(n[1] > 0.2)) n = [0, 1, 0];
+            if (a[0] > PHB[0] && a[0] < PHB[2] && a[2] > PHB[1] && a[2] < PHB[3]) { var na = sN(a), nb = sN(b), nc = sN(c);   // (v455: on Portora House's east side, where the tarmac rounds off down into the car park, lit smoothly across its curve - not in bands)
+              T.v(a[0], a[1], a[2], na[0], na[1], na[2], col[0], col[1], col[2], 0, mat); T.v(b[0], b[1], b[2], nb[0], nb[1], nb[2], col[0], col[1], col[2], 0, mat); T.v(c[0], c[1], c[2], nc[0], nc[1], nc[2], col[0], col[1], col[2], 0, mat); return; } }
+          T.v(a[0], a[1], a[2], n[0], n[1], n[2], col[0], col[1], col[2], 0, mat); T.v(b[0], b[1], b[2], n[0], n[1], n[2], col[0], col[1], col[2], 0, mat); T.v(c[0], c[1], c[2], n[0], n[1], n[2], col[0], col[1], col[2], 0, mat); }
+        function sN(p) { var e = 0.5; return BC.norm([(meshH(p[0] - e, p[2]) - meshH(p[0] + e, p[2])) / (2 * e), 1, (meshH(p[0], p[2] - e) - meshH(p[0], p[2] + e)) / (2 * e)]); }
         // (a whole 2 m square of the ground's own grid covered all over: two triangles on the ground's own two, not thirty-two)
         var DONE = new Uint8Array(NW * NH), TS = Math.round(2 / R0);
         for (var tj = 0; tj + TS <= NH; tj += TS) for (var ti = 0; ti + TS <= NW; ti += TS) {
