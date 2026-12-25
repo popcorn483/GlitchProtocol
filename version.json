@@ -1,10 +1,9 @@
 {
- "version": "v455",
+ "version": "v456",
  "date": "2026-12-23",
  "notes": [
-  "Portora House's east side is tarmac all the way from the railings to the car park: no grass strip, no footway between",
-  "Flat at the front's level beside the house, then the tarmac slopes down into the car park, levelling out at the first row of bays",
-  "The sloping tarmac is lit smoothly (no bands) and the corner where it falls both ways is rounded",
+  "Pressing E next to someone your quest needs now talks to them, even with pupils crowding round (in reception you could end up chatting to a pupil instead of Mr Butler)",
+  "When a tracked infected area has had all its malware deleted, the arrow now leads to its threat file, then its network node, then the famous malware - not to the empty middle of the area",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

@@ -1404,7 +1404,7 @@
     // (v452) nothing going on: full health, not hurt for a while, no malware close by - the health bar fades away then (js/play.js)
     calm: function () { var g = G(), p = A.player; if (!g || !p) return true; if (g.hp < maxHp() - 0.5 || Date.now() - (atk.hurtAt || 0) < 4000 || atk.dead > 0) return false;
       for (var i = 0; i < enemies.length; i++) { var e = enemies[i]; if (e.alive && Math.abs(e.x - p.x) < 30 && Math.abs(e.z - p.z) < 30) return false; } return true; },
-    enemies: function () { return enemies; }, zones: function () { return zones; }, zoneAlive: zoneAlive, zoneMix: zoneMix, zoneBoss: zoneBoss, sug: sugOf, types: TYPES, kinds: KIND, summon: summon,
+    enemies: function () { return enemies; }, hit: function (e, d) { if (e && e.alive) hurtEnemy(e, d || 1e6, 0, 0); }, /* (v456: for the checks - one blow, as a weapon would land it) */ zones: function () { return zones; }, zoneAlive: zoneAlive, zoneMix: zoneMix, zoneBoss: zoneBoss, sug: sugOf, types: TYPES, kinds: KIND, summon: summon,
     famous: function (id) { var F = FAMOUS[id]; return F ? { nm: F[0], yr: F[1], model: F[2], kind: F[3], fact: F[4], say: F[5] } : null; }, famousIds: function () { return Object.keys(FAMOUS); }, infected: function () { return infected(); }, nodes: function () { return zones.map(function (z) { return z.node && { zone: z.name, kind: z.node.kind, icon: z.node.icon, hp: Math.round(z.node.hp), inf: z.node.inf, x: z.node.x, z: z.node.z, attacked: !z.secured && !z.node.inf && zoneAlive(z) > 0 }; }).filter(Boolean); }, TYPES: TYPES, WEAPONS: WEAPONS, atk: atk, maxHp: maxHp
   };
 })();

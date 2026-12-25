@@ -1042,7 +1042,12 @@
     if (D && D.person && staffOnly(D.person)) { G.guide = null; save(); toast('🔒 <b>' + esc(D.person.name) + ' is in a staff area</b><small>Pupils can’t go there - ask at Reception.</small>', 3400); return; }
     if (D && D.person) { toast('🧭 Guiding you to <b>' + esc(D.name) + '</b><small>Follow the arrow at the top.</small>', 3000); return; }
     if (D) toast('🧭 Guiding you to <b>' + esc(D.name) + '</b><small>Follow the arrow at the top - it keeps to the corridors and the stairs.</small>', 3400); }
-  function target() { if (!G) return null; if (RACE) { var rg = RACE.rings[RACE.i]; if (rg) return [rg.x, rg.gy, rg.z]; } if (G.guide) { var gw = guideStep(); if (gw) return [gw.x, gw.y, gw.z]; } var tz = trackedZone(); if (tz) return [tz.cx, W.groundAt(tz.cx, tz.cz), tz.cz]; return targetOf(tracked()); }
+  function target() { if (!G) return null; if (RACE) { var rg = RACE.rings[RACE.i]; if (rg) return [rg.x, rg.gy, rg.z]; } if (G.guide) { var gw = guideStep(); if (gw) return [gw.x, gw.y, gw.z]; } var tz = trackedZone(); if (tz) return zoneAim(tz) || [tz.cx, W.groundAt(tz.cx, tz.cz), tz.cz]; return targetOf(tracked()); }
+  // (v456) a tracked area whose ordinary malware is all deleted: the arrow goes where the next step is - its threat file in the school, then
+  //  its network node for the scan, then the famous one itself - not to the empty middle of the area (after one area was cleared the next
+  //  was tracked, and if that one was waiting on its file the arrow left you standing in an empty field)
+  function zoneAim(z) { if (!z || !z.awaitBoss || !z.fam) return null; var b = BC.Combat.zoneBoss(z); if (b) return [b.x, b.y, b.z];
+    var st = threatState(z.id), o = threatOf(z.id); if (st === 'file' && o) return [o.x, o.y, o.z]; if (st === 'found' && z.node) return [z.node.x, z.node.y, z.node.z]; return null; }
   function pendingAll(id) { if (!G) return []; return activeQuests().filter(function (Q) { var s = stepOf(Q); return s && s.npc === id; }); }
   function pendingFor(id) { if (!G) return null; var list = activeQuests(); for (var i = 0; i < list.length; i++) { var s = stepOf(list[i]); if (s && s.npc === id) return list[i]; } return null; }
   function npcVisible(n) { if (n.kind === 'pupil' && !n.named) return false;   // (only pupils named from the CTF's list)
@@ -1825,7 +1830,7 @@
     //  little less than people and quests, so a crowded room no longer hands you the wrong one)
     var best = null, bd = 1e9, HY = me.fly ? 3.5 : 0, fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw);
     function S(x, z, d) { var dx = x - me.x, dz = z - me.z, L = Math.hypot(dx, dz); if (L < 0.35) return d; return d + 1.5 * (1 - (dx * fx + dz * fz) / L); }
-    NPCS.forEach(function (n) { if (!npcVisible(n)) return; var d = Math.hypot(n.x - me.x, n.z - me.z); var sN = S(n.x, n.z, d); if (d < 3.4 && Math.abs(n.y - me.y) < 1.5 + HY && sN < bd) { bd = sN; var q = pendingFor(n.id);
+    NPCS.forEach(function (n) { if (!npcVisible(n)) return; var d = Math.hypot(n.x - me.x, n.z - me.z); var sN = S(n.x, n.z, d) - (d < 3.4 && pendingFor(n.id) ? 1.2 : 0);   /* (v456: someone your quest is waiting on wins over a pupil passing between you - in the crowd at reception you got a chat with a pupil, not Mr Butler) */ if (d < 3.4 && Math.abs(n.y - me.y) < 1.5 + HY && sN < bd) { bd = sN; var q = pendingFor(n.id);
       best = { k: 'npc', o: n, label: (n.object ? 'Use the ' : 'Talk to ') + n.name + (q ? ' · ' + (stepOf(q).kind === 'game' ? '🎮 ' : '💬 ') + q.title : n.cadet && !G.flags['cadx_' + n.id] ? ' · 🚩 squad challenge' : n.kind === 'pupil' && !G.citizens[n.id] ? ' · ❓ a question' : n.cadet ? ' · 🚩 Cadet Squad' : '') }; } });
     SCAFS.forEach(function (q) { if (G.flags['scaf_' + q.id]) return; var d = Math.hypot(q.x - me.x, q.z - me.z); var sQ = S(q.x, q.z, d); if (d < 2.2 && Math.abs(q.y - me.y) < 1.4 && sQ < bd) { bd = sQ; best = { k: 'cache', o: q, label: '📦 Open the data cache · ' + q.name + ' scaffold climb' }; } });
     (BC.BOARDS || []).forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z); var sB = S(o.x, o.z, d) + 0.3; if (d < 2.3 && Math.abs(o.y - me.y) < 1.5 + HY && sB < bd) { bd = sB; var k = boardKey(o);
