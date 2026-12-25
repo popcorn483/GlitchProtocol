@@ -956,7 +956,10 @@
     if (s.kind === 'trials') return near(TRIALS.filter(function (t) { return !(G.trials || {})[t.id]; }));
     if (s.kind === 'packets') return near(SHARDS.filter(function (o) { return !G.packets[o.i]; }));
     if (s.kind === 'citizens') return near(PUPILS.filter(function (o) { return o.named && !G.citizens[o.id]; }));
-    if (s.kind === 'stations') return near(openStations().filter(function (o) { return !(G.arcade[o.id] && G.arcade[o.id].done); }));
+    if (s.kind === 'stations') { var stL = openStations().filter(function (o) { return !(G.arcade[o.id] && G.arcade[o.id].done); }), stB = null, stD = 1e9;
+      stL.forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z) + Math.abs(o.y - me.y) * 3; if (d < stD) { stD = d; stB = o; } });
+      if (stB && stB.corrupt && !stB.corrupt.dead) return [stB.corrupt.x, stB.corrupt.y, stB.corrupt.z];   // (v458: a station a glitch bot is corrupting will not start - the arrow goes to the bot to debug first)
+      return stB ? [stB.x, stB.y, stB.z] : null; }
     if (s.kind === 'eggs') return near(EGGS.filter(function (o) { return !G.flags['egg_' + o.id]; }));
     if (s.kind === 'links') return near(NPCS.filter(function (o) { return S.SUBJECT_LINKS[o.id] && !G.flags['link_' + o.id]; }));
     if (s.kind === 'ctf') { var b = npc('board'); return b ? [b.x, b.y, b.z] : null; }

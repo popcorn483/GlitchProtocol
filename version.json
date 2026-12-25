@@ -1,10 +1,8 @@
 {
- "version": "v457",
+ "version": "v458",
  "date": "2026-12-23",
  "notes": [
-  "The finale can now be finished: ADA appears at the top of Portora Castle as soon as THE GLITCH is beaten (before, the last step - talking to ADA - could never happen, because she only appeared after the finale was over)",
-  "A threat file you still have to read wins the E press over a teacher or pupil standing beside it",
-  "Fixed 'Look at the The ...' on Easter eggs, and the Data Types Dojo now says Mr Hodgson is in the PE Classroom",
+  "For the Arcade Ace quests, when the nearest ICT station is being corrupted by a glitch bot (so it won't start), the arrow now leads to the glitch bot to debug first",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }
