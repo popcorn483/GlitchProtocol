@@ -78,6 +78,7 @@
   setInterval(function () { if (FP.hidden || !BC.perf) return; var px = BC.perf.px(); FP.textContent = Math.round(BC.perf.fps()) + ' fps' + (BC.perf.cap ? ' / ' + BC.perf.cap : '') + ' · ' + px[0] + '×' + px[1]; }, 330);
   // ---- applied once the game is running ----
   function applyPerf() { if (BC.setCap) BC.setCap(S.cap); if (BC.setQuality) BC.setQuality(S.q); }
+  BC.settingsQ = function (q) { S.q = q; save(); if (BC.setQuality) BC.setQuality(q); try { if (EL && !EL.hidden) render(); } catch (e) { } };   // (v460: the frame-rate guard in js/app.js steps a chosen quality down - remembered as if picked here)
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: function () { applyPerf(); addBtn(); } });
   // ---- the panel (v316): sections, and in each a row per setting ----
   var EL = null, TAB = 'gfx';

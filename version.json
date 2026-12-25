@@ -1,8 +1,8 @@
 {
- "version": "v459",
- "date": "2026-12-23",
+ "version": "v460",
+ "date": "2026-12-25",
  "notes": [
-  "The story's activities are now labelled 'Challenge' - only the ICT station games say 'ICT station'",
+  "Frame-rate guard: if the game runs under 18 frames a second for eight seconds of play, the detail steps down a level (Ultra to High, High to Medium, Medium to Low) and tells you - whether it was set to Auto or picked in Settings. It never steps back up by itself",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

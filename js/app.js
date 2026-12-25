@@ -418,7 +418,7 @@
     R.finish();
     // keep it smooth: when frames run slow for a second the picture drops to fewer pixels (and smaller shadows), and comes back
     // up when there is time to spare. (dt is capped at 50 ms, so the raw clock is used here)
-    var raw = (now - pnow) / 1000; pnow = now; if (raw > 0 && raw < 1.5) { ftA += (raw - ftA) * 0.05; deviceCheck(raw); }   // (v253: up to 1.5 s - a machine managing two frames a second is slow, not paused; a hidden tab pauses for longer)
+    var raw = (now - pnow) / 1000; pnow = now; if (raw > 0 && raw < 1.5) { ftA += (raw - ftA) * 0.05; deviceCheck(raw); fpsGuard(raw); }   // (v253: up to 1.5 s - a machine managing two frames a second is slow, not paused; a hidden tab pauses for longer)
     perfT += dt;
     // (it settles: it steps down after two slow checks running, and back up only after five quick ones - and after stepping down
     // twice it stays put - so the picture does not keep changing sharpness, which reads as a judder)
@@ -597,6 +597,19 @@
     BC.device.fps = Math.round(fps); BC.device.checked = true;
     if (j !== i) { BC.device.tier = TIERS[j]; tierApply(TIERS[j]); if (BC.game && BC.game.toast) BC.game.toast('🖥️ <b>Detail set to ' + TIERS[j][0].toUpperCase() + TIERS[j].slice(1) + '</b><small>' + (j < i ? 'Your device was working hard, so the detail has come down a step.' : 'Your device has power to spare, so the detail has gone up a step.') + ' Change it in ⚙️ Settings.</small>', 5200); }
     devSave(); }
+  // (v460) the frame-rate guard: whatever the quality - chosen in Settings or Auto's - if the game runs under 18 frames a second for
+  //  eight seconds of play (no film, no menu open), the detail steps down one level and says so; and again eight seconds later if it
+  //  still can't keep up, down to Low. It never steps back up by itself. (A phone set to Ultra had been drawing 2.4 million pixels at
+  //  5 frames a second - it stayed as chosen however slow it got.)
+  var FG = { t: 0, n: 0, sum: 0, off: /[?&]fg=0\b/.test(location.search) };   // (?fg=0: off, for the checks' renders)
+  function fpsGuard(raw) {
+    if (FG.off || BC.stepMode || BC.cineQ || (BC.uiBusy && BC.uiBusy()) || !BC.gameOn || document.hidden || raw > 0.7) { FG.t = FG.n = FG.sum = 0; return; }
+    FG.t += raw; FG.n++; FG.sum += raw; if (FG.t < 8) return;
+    var fps = FG.n / Math.max(0.01, FG.sum); FG.t = FG.n = FG.sum = 0; if (fps >= 18) return;
+    var q = BC.perf.quality, nq = null;
+    if (q === 'auto') { var i = TIERS.indexOf(BC.device.tier); if (i <= 0) return; BC.device.tier = TIERS[i - 1]; BC.device.max = Math.min(BC.device.max, i - 1); devSave(); tierApply(BC.device.tier); nq = BC.device.tier; }
+    else { var k = TIERS.indexOf(q); if (k <= 0) return; nq = TIERS[k - 1]; if (BC.settingsQ) BC.settingsQ(nq); else BC.setQuality(nq); }
+    if (BC.game && BC.game.toast) BC.game.toast('🖥️ <b>Detail lowered to ' + nq[0].toUpperCase() + nq.slice(1) + '</b><small>The game was running at ' + Math.round(fps) + ' frames a second, so the detail has come down to speed it up. You can change it in Settings.</small>', 6000); }
   BC.setQuality = function (q) { if (!R) { BC.perf.quality = q; return; }
     var QP = { low: [0.6e6, 1024, 0, 1.5], medium: [1.2e6, 2048, 1, 2], high: [2.4e6, 2048, 1, 2], ultra: [6.0e6, 4096, 1, 3] }, mt = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048;
     if (!QP[q]) q = 'auto'; BC.perf.quality = q; slowN = fastN = 0; downs = 0;
