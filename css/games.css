@@ -206,7 +206,7 @@ table.ss { border-collapse: collapse; margin: 6px 0 10px; font-size: 14px; } .ss
   background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); background-size: 28px 28px; mask-image: linear-gradient(180deg, #000, transparent 60%); }
 .mg-head { position: relative; background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 30%, #111a30), #141d36 60%); border-bottom: 1px solid rgba(255,255,255,.08); padding: 14px 20px; }
 .mg-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: linear-gradient(90deg, transparent, var(--acc), transparent); box-shadow: 0 0 14px var(--acc); }
-.mg-hl { display: flex; flex-direction: column; } .mg-hl::before { content: '◆ ICT STATION'; font: 700 10px var(--body); letter-spacing: .2em; color: var(--acc); opacity: .9; margin-bottom: 2px; }
+.mg-hl { display: flex; flex-direction: column; } .mg-arcade .mg-hl::before { content: '◆ ICT STATION'; } .mg-hl::before { content: '◆ CHALLENGE'; font: 700 10px var(--body); letter-spacing: .2em; color: var(--acc); opacity: .9; margin-bottom: 2px; }
 .mg-title { font: 700 21px var(--brand); letter-spacing: .03em; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
 .mg-sub { color: rgba(233,238,251,.7); font-size: 12px; letter-spacing: .04em; }
 .mg-prog i { height: 7px; width: 26px; background: rgba(255,255,255,.12); } .mg-prog i.done { background: var(--acc); box-shadow: 0 0 10px var(--acc); } .mg-prog i.now { background: #fff; }

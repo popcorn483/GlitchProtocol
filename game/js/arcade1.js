@@ -9,7 +9,7 @@
   // ---------- shared wrapper ----------
   function arcade(o, play) {
     return new Promise(function (resolve) {
-      var m = K.Modal(o.title, o.sub, o.accent), best = null, stopTimer = null;
+      var m = K.Modal(o.title, o.sub, o.accent), best = null, stopTimer = null; if (m.root) m.root.classList.add('mg-arcade');   // (v459: only these are ICT stations - the story's activities are labelled as such)
       m.onAbort = function () { if (stopTimer) stopTimer(); resolve(best); };
       m.timer = function (secs, onEnd) {
         var t0 = performance.now(), bar = el('div', 'ar-timer', '<i></i><span></span>'), alive = true;

@@ -1,8 +1,8 @@
 {
- "version": "v458",
+ "version": "v459",
  "date": "2026-12-23",
  "notes": [
-  "For the Arcade Ace quests, when the nearest ICT station is being corrupted by a glitch bot (so it won't start), the arrow now leads to the glitch bot to debug first",
+  "The story's activities are now labelled 'Challenge' - only the ICT station games say 'ICT station'",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }
