@@ -1,8 +1,9 @@
 {
- "version": "v460",
+ "version": "v461",
  "date": "2026-12-25",
  "notes": [
-  "Frame-rate guard: if the game runs under 18 frames a second for eight seconds of play, the detail steps down a level (Ultra to High, High to Medium, Medium to Low) and tells you - whether it was set to Auto or picked in Settings. It never steps back up by itself",
+  "Portora House's green railings and basement area now carry on round the back: down the east side, round the back corner and along the back wall to where the back steps in behind the middle block",
+  "The ground behind the house is at the front's level too, falling away only further back towards the courtyard",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

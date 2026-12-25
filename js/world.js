@@ -284,21 +284,23 @@
   //  along its east side, and down to the paving behind the house at its back; the tarmac at the house's front corner kept up at the
   //  same level, sloping down into the car park beyond the corner. (v269 had laid all this at Level 00, taking the survey's level for a
   //  heap: the house's side stood in a dip, and the front's railings stood on a wall above the drive at the corner.)
-  var PHE_T = 2.0, PHE_X0 = 19.71, PHE_PX = 21.25, PHE_ZN = -26.75, PHE_SE = 6, PHE_ZB = -22, PHE_SB = 6.5;   // (the area from the wall to 21.25, its wall to 21.65; the slopes' widths; the lawn's back edge)
+  var PHE_T = 2.0, PHE_X0 = 19.71, PHE_PX = 21.25, PHE_ZN = -25.5, PHE_SE = 6, PHE_ZB = -28.5, PHE_SB = 4.5, PHE_BZ = -23.6, PHE_XW = -4.6;   // (the area from the wall to 21.25, its wall to 21.65; the slopes' widths; the lawn's back edge)
   function pheXE(z) { return 26 + (-6 - z) * 0.36; }   // (the car park's footway along the lawn's east side, at the slope's foot: data/fine.js)
   // the flat: the tarmac in front of the east pavilion out past its corner, and the road down the house's side; from its edge the
   //  tarmac fades off down into the car park, reaching its level at the first row of bays (v454-v455: the flat had run on across a
   //  lawn to a steep bank); towards the front over 6 m
-  var PHE_P = [[15.5, 1], [25.15, 1], [25.15, -40], [19.5, -40], [19.5, -6.2], [15.5, -6.2]];
+  var PHE_P = [[15.5, 1], [25.15, 1], [25.15, -40], [PHE_XW, -40], [PHE_XW, -23], [19.5, -23], [19.5, -6.2], [15.5, -6.2]];   // (v461: and round the back of the house, from the east corner to where its back steps in behind the middle block)
   function pheToe(z) { return 35.4 + Math.max(0, -8.9 - z) * 0.323; }   // (half a metre short of the westmost row of bays: js/dressing.js)
   function pheFade(t) { return t <= 0 ? 1 : t >= 1 ? 0 : 1 - (0.5 * t + 0.5 * t * t * (3 - 2 * t)); }   // (rounding off from the flat)
   function phEastH(x, z, h) {
     if (x >= 10.26 && x < 21.5 && z >= PHE_ZN && z < -3.5 && (x >= 19.5 || z > -6.2)) return 0;   // (the floors of the basement area along the front and down the side - the step in the ground under the middle of their walls)
+    if (x >= PHE_XW - 0.2 && x < 21.5 && z >= PHE_ZN && z < PHE_BZ + 0.2) return 0;   // (v461: and along the back)
     var ws = Math.max(PHE_SE, pheToe(z) - 25.15), kf = Math.max(0, Math.min(1, (1 - z) / 5)), W = PHE_SE + (ws - PHE_SE) * kf;   // (the front's 6 m blending into the side's)
+    if (x < PHE_XW) W = 5;   // (v461: falling away west of the back's flat, into the yard behind the middle block, over 5 m)
     var f = pheFade(polyDist(x, z, PHE_P) / W) * pheFade((PHE_ZB - z) / PHE_SB);   // (the two falls meeting in a rounded corner, not a crease)
     return f > 0 ? h + (PHE_T - h) * f : h; }
   // (its heights kept on a quarter-metre grid, so its walls' edges are sharp - not the 1 m grid's slopes - for walking and drawing)
-  var PHG = null, PHB = [9, -31, 44, 9];
+  var PHG = null, PHB = [-11, -35, 44, 9];
   function phgAt(x, z) {
     if (x <= PHB[0] || x >= PHB[2] || z <= PHB[1] || z >= PHB[3]) return null;
     if (!PHG) { if (RGD === null) return null; var s = 0.25, w = Math.round((PHB[2] - PHB[0]) / s) + 1, hh = Math.round((PHB[3] - PHB[1]) / s) + 1, a = new Float32Array(w * hh);
@@ -312,7 +314,7 @@
     for (var kf = 0; kf < FLAT.length; kf++) { var ff = FLAT[kf]; if (ff[3] !== 'final') continue; var fb = ff.box; if (x < fb[0] || x > fb[2] || z < fb[1] || z > fb[3]) continue; h = bank(h, ff[1], polyDist(x, z, ff[0]), ff[2]); }
     if (x > 12 && x < 36 && z > -36 && z < -6) {   // (v269: no mound east of Portora House - the survey's heap; the ground stays at the school's level to x 27.5 and falls from there to the field)
       var capH = x <= 27.5 ? 0 : -(x - 27.5) * 0.28, kE = Math.max(0, Math.min(1, Math.min(x - 12, 36 - x, z + 36, -6 - z) / 3)); h = h + (Math.min(h, capH) - h) * kE; }   // (a pad the roads may not undo)
-    if (x > 9 && x < 44 && z > -31 && z < 9) h = phEastH(x, z, h);   // (v453: Portora House's east side - above)
+    if (x > -11 && x < 44 && z > -35 && z < 9) h = phEastH(x, z, h);   // (v453: Portora House's east side - above)
     if (key >= 0) TMEMO.set(key, h);
     return h;
   }
@@ -2328,27 +2330,30 @@
           bx(x - 0.045, x + 0.045, GND + 1.1, GND + 1.17, FZ + 0.08, AZ + 0.17, RAILC, MT.metal); bx(x - 0.045, x + 0.045, GND + 0.15, GND + 0.21, FZ + 0.08, AZ + 0.17, RAILC, MT.metal);
           cols.add(x, (FZ + AZ) / 2, 0.08, (AZ - FZ) / 2, 0, GND, GND + 1.17, 1); });
       });
-      // (v453) the house's east side, the side nearest the river: the ground stays at the front's level round the corner (js/world.js
-      //  phEastH, above). The basement area turns the corner and runs back along the east wall - its floor paved, its retaining wall and
-      //  green railings carried on from the front's - and opens onto the paving behind the house at its back end, where the lawn
-      //  beside it slopes down: there its wall's top and the railings on it step down with the lawn
+      // (v453-v461) the house's east side and back: the ground stays at the front's level round the house (js/world.js phEastH, above).
+      //  The basement area turns the front's corner, runs back along the east wall, turns again and runs along the back wall to where
+      //  the back steps in behind the middle block - its floor paved, its retaining wall and green railings carried on from the front's,
+      //  ended with a short return to the house like the front's ends. (v461: it had stopped at the back corner, and the ground behind
+      //  the house had sat down at the basement's level)
       (function () {
-        var WALLC = hex('#8a857b'), PR = PHE_PX + 0.2, ZS = PHE_ZB + 0.25;
-        AREAS.push([PHE_X0, PHE_ZN, PHE_PX, FZ]);
-        bx(PHE_X0, PHE_PX, -0.3, -0.02, PHE_ZN, FZ, hex('#b9ab92'), MT.paving, 3);
-        bx(PHE_PX, PHE_PX + 0.4, -0.3, GND, ZS, AZ, WALLC, MT.render, 1);   // (along the flat)
-        for (var rz = AZ; rz >= ZS - 0.01; rz -= 0.25) bx(PR - 0.025, PR + 0.025, GND, GND + 1.15, rz - 0.025, rz + 0.025, RAILC, MT.metal);
-        for (var pz = AZ - 2.5; pz >= ZS; pz -= 2.5) bx(PR - 0.05, PR + 0.05, GND, GND + 1.3, pz - 0.05, pz + 0.05, RAILC, MT.metal);
-        bx(PR - 0.045, PR + 0.045, GND + 1.1, GND + 1.17, ZS, AZ + 0.17, RAILC, MT.metal); bx(PR - 0.045, PR + 0.045, GND + 0.15, GND + 0.21, ZS, AZ + 0.17, RAILC, MT.metal);
-        cols.add(PR, (AZ + ZS) / 2, 0.08, (AZ - ZS) / 2, 0, GND, GND + 1.17, 1);
-        // (down the slope: in quarter-metre lengths, each topped at the lawn's height beside it)
-        for (var z1 = ZS; z1 > PHE_ZN + 0.01; z1 -= 0.25) { var z0 = Math.max(PHE_ZN, z1 - 0.25), y = Math.max(0.35, terrain(PHE_PX + 0.55, (z0 + z1) / 2) + 0.03);
-          bx(PHE_PX, PHE_PX + 0.4, -0.3, y, z0, z1, WALLC, MT.render, 1);
-          bx(PR - 0.025, PR + 0.025, y, y + 1.15, z0 - 0.025, z0 + 0.025, RAILC, MT.metal);
-          bx(PR - 0.045, PR + 0.045, y + 1.1, y + 1.17, z0, z1 + 0.01, RAILC, MT.metal); bx(PR - 0.045, PR + 0.045, y + 0.15, y + 0.21, z0, z1 + 0.01, RAILC, MT.metal);
-          cols.add(PR, (z0 + z1) / 2, 0.08, (z1 - z0) / 2 + 0.01, 0, y, y + 1.17, 1); }
-        var ye = Math.max(0.35, terrain(PHE_PX + 0.55, PHE_ZN + 0.1) + 0.03);
-        bx(PR - 0.05, PR + 0.05, ye, ye + 1.3, PHE_ZN + 0.02, PHE_ZN + 0.12, RAILC, MT.metal);   // (its end post)
+        var WALLC = hex('#8a857b'), PR = PHE_PX + 0.2, ZO = PHE_ZN, RZL = ZO - 0.2, XW = PHE_XW, RXL = XW - 0.2;
+        AREAS.push([PHE_X0, ZO, PHE_PX, FZ]); AREAS.push([XW, ZO, PHE_X0, PHE_BZ]);
+        bx(PHE_X0, PHE_PX, -0.3, -0.02, ZO, FZ, hex('#b9ab92'), MT.paving, 3); bx(XW, PHE_X0, -0.3, -0.02, ZO, PHE_BZ, hex('#b9ab92'), MT.paving, 3);
+        bx(PHE_PX, PHE_PX + 0.4, -0.3, GND, ZO - 0.4, AZ, WALLC, MT.render, 1);          // (down the east side)
+        bx(XW - 0.4, PHE_PX, -0.3, GND, ZO - 0.4, ZO, WALLC, MT.render, 1);              // (along the back)
+        bx(XW - 0.4, XW, -0.3, GND, ZO, PHE_BZ, WALLC, MT.render, 1);                    // (its west end, back to the house)
+        // the railings: bars every quarter metre, a post every 2.5 m, top and bottom rails, on the wall's middle line
+        function railX(x, z0, z1) { var a0 = Math.min(z0, z1), a1 = Math.max(z0, z1);
+          for (var rz = a1; rz >= a0 - 0.01; rz -= 0.25) bx(x - 0.025, x + 0.025, GND, GND + 1.15, rz - 0.025, rz + 0.025, RAILC, MT.metal);
+          for (var pz = a1; pz >= a0 - 0.01; pz -= 2.5) bx(x - 0.05, x + 0.05, GND, GND + 1.3, pz - 0.05, pz + 0.05, RAILC, MT.metal);
+          bx(x - 0.045, x + 0.045, GND + 1.1, GND + 1.17, a0, a1, RAILC, MT.metal); bx(x - 0.045, x + 0.045, GND + 0.15, GND + 0.21, a0, a1, RAILC, MT.metal);
+          cols.add(x, (a0 + a1) / 2, 0.08, (a1 - a0) / 2, 0, GND, GND + 1.17, 1); }
+        function railZ(z, x0, x1) { var a0 = Math.min(x0, x1), a1 = Math.max(x0, x1);
+          for (var rx = a0; rx <= a1 + 0.01; rx += 0.25) bx(rx - 0.025, rx + 0.025, GND, GND + 1.15, z - 0.025, z + 0.025, RAILC, MT.metal);
+          for (var px = a0; px <= a1 + 0.01; px += 2.5) bx(px - 0.05, px + 0.05, GND, GND + 1.3, z - 0.05, z + 0.05, RAILC, MT.metal);
+          bx(a0, a1, GND + 1.1, GND + 1.17, z - 0.045, z + 0.045, RAILC, MT.metal); bx(a0, a1, GND + 0.15, GND + 0.21, z - 0.045, z + 0.045, RAILC, MT.metal);
+          cols.add((a0 + a1) / 2, z, (a1 - a0) / 2, 0.08, 0, GND, GND + 1.17, 1); }
+        railX(PR, RZL, AZ + 0.17); railZ(RZL, RXL, PR); railX(RXL, RZL, PHE_BZ);
       })();
       // blue plaques: Oscar Wilde on the west pavilion's corner by the portico, Samuel Beckett on the east pavilion's front
       [[PAVW[1] - 0.75, G0 + 2.7], [17.5, G0 + 2.9]].forEach(function (q) {
