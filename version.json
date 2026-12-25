@@ -1,9 +1,8 @@
 {
- "version": "v461",
+ "version": "v462",
  "date": "2026-12-25",
  "notes": [
-  "Portora House's green railings and basement area now carry on round the back: down the east side, round the back corner and along the back wall to where the back steps in behind the middle block",
-  "The ground behind the house is at the front's level too, falling away only further back towards the courtyard",
+  "Low detail now draws no shadows at all - the shadow pass draws everything round you a second time - so slower phones run faster on Low (and the frame-rate guard reaches it if they need it)",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

@@ -1483,7 +1483,7 @@
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.sRb);
     var ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    if (!ok) this.shadowsOn = false;
+    this.shadowsOK = ok; if (!ok) this.shadowsOn = false;
   };
   Renderer.prototype.beginShadow = function (cx, cy, cz, half, t) {
     if (!this.settled) this.settle();
