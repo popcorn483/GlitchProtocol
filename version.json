@@ -1,9 +1,10 @@
 {
- "version": "v456",
+ "version": "v457",
  "date": "2026-12-23",
  "notes": [
-  "Pressing E next to someone your quest needs now talks to them, even with pupils crowding round (in reception you could end up chatting to a pupil instead of Mr Butler)",
-  "When a tracked infected area has had all its malware deleted, the arrow now leads to its threat file, then its network node, then the famous malware - not to the empty middle of the area",
+  "The finale can now be finished: ADA appears at the top of Portora Castle as soon as THE GLITCH is beaten (before, the last step - talking to ADA - could never happen, because she only appeared after the finale was over)",
+  "A threat file you still have to read wins the E press over a teacher or pupil standing beside it",
+  "Fixed 'Look at the The ...' on Easter eggs, and the Data Types Dojo now says Mr Hodgson is in the PE Classroom",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

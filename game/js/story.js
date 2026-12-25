@@ -458,7 +458,7 @@
   q('k_types', {
     title: 'Data Types Dojo', ch: 6, main: true, spec: 'Unit 4 · Data types, operators & data structures', after: 'k_algo',
     steps: [
-      { kind: 'game', npc: 'dojo', game: 'types', hint: 'Train with Mr Hodgson in the lab building.' }
+      { kind: 'game', npc: 'dojo', game: 'types', hint: 'Train with Mr Hodgson in the PE Classroom.' }
     ],
     reward: { bits: 50, xp: 80, codex: ['datatypes'] }
   });
