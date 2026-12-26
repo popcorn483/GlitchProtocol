@@ -109,6 +109,14 @@
     return [11.53, 12.62];                                                                  // the top storey's short sashes
   }
   BC.phWin = phWin;
+  // (v469) Steele Hall's windows at the heights its drawings give them (elevation B on the west, section D-D on the east; the floor
+  //  inside is left at Level 00): round-headed, [foot of the glass, crown of the arch]. And its tall upstairs windows, which the upper
+  //  sheet leaves out (it draws the walls whole), where those drawings put them: [x0, x1 through the wall, z centre, width]
+  function shWin(Ly) { return Ly < 1 ? [0.15, 2.15] : [4.6, 7.25]; }
+  var SH_UPWIN = [[-60.5, -59.58, -33.55, 1.3], [-60.5, -59.58, -30.6, 1.3], [-60.5, -59.58, -28.35, 1.3], [-60.5, -59.58, -22.1, 1.3], [-60.5, -59.58, -19.25, 1.3],
+    [-60.5, -59.58, -10.95, 1.3], [-67.0, -66.64, -14.85, 1.3], [-50.95, -50.03, -11.95, 1.3], [-50.95, -50.03, -13.99, 1.3], [-50.95, -50.03, -19.78, 1.3], [-50.95, -50.03, -21.81, 1.3]];
+  BC.SH_UPWIN = SH_UPWIN;   // (js/steele.js breaks the hall's plaster at them)
+  function shUpWin(x, z, m) { m = m || 0; return SH_UPWIN.some(function (q) { return x > q[0] - 0.3 - m && x < q[1] + 0.3 + m && Math.abs(z - q[2]) < q[3] / 2 + m; }); }
   // the school plateau (from the site plan's developed area): Level 00 round the new build, rising to the ground floor of Portora
   // House in front of it
   // (its north-west edge from the turning circle to the sports platform's corner: beyond it the street runs down the hill and the
@@ -870,6 +878,19 @@
           return m; }
         // (Portora House's porticoes: the plan draws each column as a little wall; the columns are built with the front instead)
         var WL = L.walls; if (part.id === 'ph' && Math.abs(y - 3.43) < 0.01) WL = porchClip(L.walls);
+        if (part.id === 'sh' && Math.abs(y - 4.15) < 0.01) {   // (v469: Steele Hall's upstairs windows - the wall cut, the glazing in)
+          // (first the long walls made whole: the upper sheet leaves gaps in them - here the elevations draw plain wall or a window)
+          [[-60.498, -59.583, [[-35.12, -17.188], [-12.667, -8.755]], 1], [-50.947, -50.033, [[-27.551, -8.755]], 2]].forEach(function (fc) {
+            var on = WL.filter(function (w) { return Math.min(w[2], fc[1]) - Math.max(w[0], fc[0]) > 0.3 && w[3] - w[1] > w[2] - w[0]; }).map(function (w) { return [w[1], w[3]]; }).sort(function (p, q) { return p[0] - q[0]; });
+            fc[2].forEach(function (rg) { var z = rg[0]; on.concat([[rg[1], rg[1]]]).forEach(function (iv) { var e = Math.min(iv[0], rg[1]); if (e - z > 0.05) WL = WL.concat([[fc[0], z, fc[1], e, fc[3], 'v469 fill']]); z = Math.max(z, iv[1]); }); }); });
+          var WL2 = []; WL.forEach(function (w) { var pcs = [w];
+            SH_UPWIN.forEach(function (q) { var z0 = q[2] - q[3] / 2, z1 = q[2] + q[3] / 2, nx = [];
+              pcs.forEach(function (p) { if (!(p[0] < q[1] - 0.05 && p[2] > q[0] + 0.05 && p[3] - p[1] > p[2] - p[0] - 0.01 && p[1] < z1 && p[3] > z0)) { nx.push(p); return; }
+                if (z0 - p[1] > 0.02) nx.push([p[0], p[1], p[2], z0].concat(p.slice(4))); if (p[3] - z1 > 0.02) nx.push([p[0], z1, p[2], p[3]].concat(p.slice(4))); });
+              pcs = nx; });
+            WL2 = WL2.concat(pcs); });
+          WL = WL2; var shGlass = (L.glass || []).concat(SH_UPWIN.map(function (q) { return [q[0], q[2] - q[3] / 2, q[1], q[2] + q[3] / 2, 1]; }));
+        }
         // (v322) the Steele Hall is double height south of its gallery: the upper sheet's line of the gallery front (drawn across the
         //  hall as a wall, with a doorway and its lintel) and the stubs of the posts on its side walls are not walls standing in the
         //  hall's air - js/steele.js builds the gallery's front, the posts and the walls' plaster
@@ -993,7 +1014,7 @@
         //  excepted), a wall no thicker than 7 cm and under a metre long, a bit of glazing under 0.4 m - with nothing else (wall,
         //  glazing or doorway) within 0.25 m of it, is not built: the drawings' stray marks, and the ends of lines cut by openings
         (function () {
-          var GLS = L.glass || [], DRS = L.doors || [], items = WL.map(function (w) { return [w, 0]; }).concat(GLS.map(function (g) { return [g, 1]; })), n = items.length, par = [];
+          var GLS = (typeof shGlass !== 'undefined' && shGlass) || L.glass || [], DRS = L.doors || [], items = WL.map(function (w) { return [w, 0]; }).concat(GLS.map(function (g) { return [g, 1]; })), n = items.length, par = [];
           for (var i = 0; i < n; i++) par.push(i);
           function find(i) { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; }
           function gap(a, b) { return Math.max(0, Math.max(a[0], b[0]) - Math.min(a[2], b[2]), Math.max(a[1], b[1]) - Math.min(a[3], b[3])); }
@@ -1169,6 +1190,7 @@
         function phOpen(g, t) { var x = (g[0] + g[2]) / 2, z = (g[1] + g[3]) / 2, q = phWin(y, h, x, z), hd = q[1];
           if (y > 5 && y < 9 && x > -27.69 && x < 10.51 && !(x > -20.83 && x < 4.27) && z < -8.9 && z > -9.8) hd -= Math.min(g[2] - g[0], 1.45) / 2;
           return [q[0], Math.min(t - 0.02, hd)]; }
+        function shOpen(g, t) { var q = shWin(y), w = Math.min(Math.max(g[2] - g[0], g[3] - g[1]), 1.45); return [q[0], Math.min(t - 0.02, q[1] - w / 2)]; }   // (v469: to the arch's springing)
         var DRB =(L.doors || []).filter(function (d) { var w = d[2] - d[0], h = d[3] - d[1]; return Math.max(w, h) >= 0.6 && Math.max(w, h) <= 3.2; });
         function inDoorBox(g) { var ga = (g[2] - g[0]) * (g[3] - g[1]); if (ga <= 0 || Math.min(g[2] - g[0], g[3] - g[1]) > 0.2) return false;   // (v235: a pane lying in a door's own opening - its leaf, drawn as glass - would shut the door)
           return DRB.some(function (d) { var ox = Math.min(g[2], d[2] + 0.05) - Math.max(g[0], d[0] - 0.05), oz = Math.min(g[3], d[3] + 0.05) - Math.max(g[1], d[1] - 0.05); return ox > 0 && oz > 0 && ox * oz >= 0.6 * ga; }); }
@@ -1223,7 +1245,7 @@
               return (onAnyFloor(a[0], a[1]) && privAt(a[0], a[1], y)) || (onAnyFloor(b[0], b[1]) && privAt(b[0], b[1], y)); })()) {
             entr = false; }
           var nbw = part.kind === 'nb' && !hall && !entr && (top - y > 2.6 || !!gsp);   // (a classroom window, nbWin)
-          var head = part.kind === 'nb' ? (hall ? top - 0.4 : entr ? Math.min(top, y + 3.0) : nbw ? Math.min(top - 0.12, y + 3.75) : Math.min(top, y + 2.75)) : (part.id === 'ph' ? phOpen(g, top)[1] : Math.max(y + 2.4, top - 0.75)), vert = (g[3] - g[1]) > (g[2] - g[0]);   // tall sash windows in the old houses
+          var head = part.kind === 'nb' ? (hall ? top - 0.4 : entr ? Math.min(top, y + 3.0) : nbw ? Math.min(top - 0.12, y + 3.75) : Math.min(top, y + 2.75)) : (part.id === 'ph' ? phOpen(g, top)[1] : part.id === 'sh' ? shOpen(g, top)[1] : Math.max(y + 2.4, top - 0.75)), vert = (g[3] - g[1]) > (g[2] - g[0]);   // tall sash windows in the old houses
           if (gsp) head = Math.min(top, y + gsp[3]);
           var cx0 = vert ? (g[0] + g[2]) / 2 - 0.03 : g[0], cx1 = vert ? (g[0] + g[2]) / 2 + 0.03 : g[2];
           var cz0 = vert ? g[1] : (g[1] + g[3]) / 2 - 0.03, cz1 = vert ? g[3] : (g[1] + g[3]) / 2 + 0.03;
@@ -1238,7 +1260,7 @@
           function wallBit(y0b, y1b) { if (!oldSkin) { box(B, g[0], g[1], g[2], g[3], y0b, y1b, PC, PM, false, 0, PRIMS.topSides); return; }
             box(B, g[0], g[1], g[2], g[3], y0b, y1b, COL.plaster, MT.plaster, false, 0, PRIMS.topSides); box(B, oldSkin[0], oldSkin[1], oldSkin[2], oldSkin[3], y0b, y1b, EC, EM, false, 0, PRIMS.topSides); }
           if (top - head > 0.05) wallBit(head, top);
-          var sill = part.kind === 'nb' ? (hall ? Math.max(0.9, head - 2.0 - y) : entr ? 0.08 : nbw ? 0.45 : 0.9) : (part.id === 'ph' ? phOpen(g, top)[0] - y : 0.85);   // the old houses' sash windows sit on a sill
+          var sill = part.kind === 'nb' ? (hall ? Math.max(0.9, head - 2.0 - y) : entr ? 0.08 : nbw ? 0.45 : 0.9) : (part.id === 'ph' ? phOpen(g, top)[0] - y : part.id === 'sh' ? shOpen(g, top)[0] - y : 0.85);   // the old houses' sash windows sit on a sill
           if (gsp) sill = gsp[0];
           if (big && !nbw) { box(B, g[0], g[1], g[2], g[3], y + sill - 0.08, y + sill, COL.frame, MT.metal, false, 0, PRIMS.topSides); box(B, g[0], g[1], g[2], g[3], head - 0.08, head, COL.frame, MT.metal, false, 0, PRIMS.sides); }
           var sb = ZN.length && nearZone(g, 0.6) ? ylow : y;
@@ -2228,6 +2250,7 @@
         for (var c = 1; c < 3; c++) q(x - w / 2 + w * c / 3 - 0.025, x - w / 2 + w * c / 3 + 0.025, y, y + h, 0.08, 0.12, SASHC, MT.paint);
         q(x - w / 2 - 0.25, x + w / 2 + 0.25, y - 0.22, y - 0.02, 0, 0.35, ARCH, MT.render);
         if (round && o.ax === 'z') { B.add(HALF.disc, M4.trs(x, y + h, o.face + 0.06, 0, w, w, 1), GLC, MT.glass); B.add(HALF.ring, M4.trs(x, y + h, o.face + 0.07, 0, w + 0.36, w + 0.36, 1), ARCH, MT.render); }
+        if (round && o.ax === 'x') { B.add(HALF.disc, M4.trs(o.face + o.sgn * 0.06, y + h, x, Math.PI / 2, w, w, 1), GLC, MT.glass); B.add(HALF.ring, M4.trs(o.face + o.sgn * 0.07, y + h, x, Math.PI / 2, w + 0.36, w + 0.36, 1), ARCH, MT.render); }
       }
       function quoins(x, y0, y1) { for (var y = y0, k = 0; y < y1 - 0.3; y += 0.5, k++) { var w = k % 2 ? 0.6 : 0.95; bx(x - w / 2, x + w / 2, y + 0.03, y + 0.47, F0 - 0.05, F0 + 0.06, DRESS, MT.render); } }
       function inSpan(g, sp) { var c = (g[0] + g[2]) / 2; return c > sp[0] && c < sp[1]; }
@@ -2266,16 +2289,18 @@
       });
       // Steele Hall (architects' renders): the same render, white sashes in every outside window, both storeys
       var shp = BC.SCHOOL.parts.filter(function (q) { return q.id === 'sh'; })[0];
+      // (v469: round-headed, at the drawings' heights - js/world.js shWin - and the tall upstairs ones the upper sheet leaves out)
       shp.levels.forEach(function (L) {
-        var head = Math.max(L.y + 2.4, L.y + L.h - 0.75), sill = L.y + 0.85;
+        var q0 = shWin(L.y), sill = q0[0], crown = q0[1];
         function onF(x, z) { return L.floor.some(function (f) { return x > f[0] && x < f[2] && z > f[1] && z < f[3]; }); }
-        L.glass.forEach(function (g) {
-          var w = g[2] - g[0], dz = g[3] - g[1], alx = w >= dz, len = alx ? w : dz, cx = (g[0] + g[2]) / 2, cz2 = (g[1] + g[3]) / 2;
+        (L.glass || []).concat(L.y > 1 ? SH_UPWIN.map(function (q) { return [q[0], q[2] - q[3] / 2, q[1], q[2] + q[3] / 2, 1, q]; }) : []).forEach(function (g) {
+          var w = g[2] - g[0], dz = g[3] - g[1], alx = w >= dz, len = alx ? w : dz, cx = (g[0] + g[2]) / 2, cz2 = (g[1] + g[3]) / 2, wr = Math.min(len, 1.45);
           if (len < 0.6 || len > 2.6) return;
+          if (g[5]) { var east = g[0] > -55; sashW(cz2, sill, wr, crown - sill - wr / 2, 4, 0, true, { face: east ? g[2] + 0.05 : g[0] - 0.05, sgn: east ? 1 : -1, ax: 'x' }); return; }
           if (alx) { var oS = !onF(cx, g[3] + 0.8), oN = !onF(cx, g[1] - 0.8); if (oS === oN) return;
-            sashW(cx, sill, len, head - sill, L.y > 1 ? 4 : 3, 0, false, { face: oS ? g[3] + 0.05 : g[1] - 0.05, sgn: oS ? 1 : -1, ax: 'z' }); }
+            sashW(cx, sill, wr, crown - sill - wr / 2, L.y > 1 ? 4 : 3, 0, true, { face: oS ? g[3] + 0.05 : g[1] - 0.05, sgn: oS ? 1 : -1, ax: 'z' }); }
           else { var oE = !onF(g[2] + 0.8, cz2), oW = !onF(g[0] - 0.8, cz2); if (oE === oW) return;
-            sashW(cz2, sill, len, head - sill, L.y > 1 ? 4 : 3, 0, false, { face: oE ? g[2] + 0.05 : g[0] - 0.05, sgn: oE ? 1 : -1, ax: 'x' }); }
+            sashW(cz2, sill, wr, crown - sill - wr / 2, L.y > 1 ? 4 : 3, 0, true, { face: oE ? g[2] + 0.05 : g[0] - 0.05, sgn: oE ? 1 : -1, ax: 'x' }); }
         });
       });
       // centre: a third storey (above the plans' levels, outside only) with its own row of sashes, quoins, string course, cornice
@@ -2477,9 +2502,16 @@
         var alongX = (r[2] - r[0]) > (r[3] - r[1]), D = alongX ? r[3] - r[1] : r[2] - r[0];
         prism(p.W, p.ang, r[0], r[1], r[2], r[3], r[4], D / 2 * Math.tan(0.45), alongX, SLATE, MT.slate, true);
       });
-      // Steele Hall: a slate roof pitched from its long sides, gable ends to the street and the north (photograph)
-      (function () { var q = info.parts.sh; prism(q.W, q.ang, -60.8, -35.3, -49.75, -8.4, 11.35 + 0.35, 5.5 * Math.tan(0.6), false, SLATE, MT.slate, false);
-        prism(q.W, q.ang, -67.3, -17.45, -60.5, -12.3, 11.35 + 0.35, 2.6 * Math.tan(0.6), true, SLATE, MT.slate, false); })();   // its west wing, a lower ridge
+      // Steele Hall: a slate roof pitched from its long sides, gable ends to the street and the north (photograph) - v469: at the
+      //  drawings' heights, eaves 8.4 and ridge 11.85 (elevation B, sections C-C and D-D); the entrance bay's gable to the west, its
+      //  ridge 9.75, run on into the main roof; the gables themselves in the walls' render, not slate
+      (function () { var q = info.parts.sh, SHR = COL.shRender;
+        prism(q.W, q.ang, -60.8, -35.3, -49.75, -8.4, 8.4, 3.45, false, SLATE, MT.slate, false);
+        prism(q.W, q.ang, -67.3, -17.45, -58.4, -12.3, 8.4, 1.35, true, SLATE, MT.slate, false);
+        face([[-60.8, 8.4, -35.33], [-49.75, 8.4, -35.33], [-55.275, 11.85, -35.33]], [0, 0, -1], SHR, MT.ashlar);
+        face([[-60.8, 8.4, -8.37], [-49.75, 8.4, -8.37], [-55.275, 11.85, -8.37]], [0, 0, 1], SHR, MT.ashlar);
+        face([[-67.33, 8.4, -17.45], [-67.33, 8.4, -12.3], [-67.33, 9.75, -14.875]], [-1, 0, 0], SHR, MT.ashlar);
+        bx(-60.8, -49.75, 8.35, 8.42, -35.3, -8.4, SHR, MT.ashlar); bx(-67.3, -60.5, 8.35, 8.42, -17.45, -12.3, SHR, MT.ashlar); })();   // (the wall heads under the eaves)
       // (v468) the chimney stacks as elevation A draws them - where, how wide, the cap and the pots' tops - each from inside the roof
       //  it stands on: [x, z, width, depth, foot, top of the stack, top of the cap, pots, top of the pots] (the depths, and where the
       //  roof plan does not mark a stack how far back it stands, are not drawn)
@@ -2505,6 +2537,7 @@
     if (BC.SEAL && !/[?&]seal=0/.test(location.search)) BC.SEAL.forEach(function (q) {
       var F = q[0], Hh = q[1], cx = q[2], cz = q[3], L = q[4], T = q[5], a = q[6], gl = q[7], out = q[8], y0 = F - 0.02, y1 = F + Hh;
       if (F > 4.1 && F < 9 && cx > -59.95 && cx < -50.4 && cz > -27.95 && cz < -8.9) return;   // (v322: no stone piers or jambs in the Steele Hall's air over its floor - js/steele.js plasters its upper walls)
+      if (F > 4.1 && F < 4.2 && shUpWin(cx, cz, 0.05)) return;   // (v469: nor across its upstairs windows)
       if (gl && out && Hh > 3) {   // (v276) in an outside wall: a window as the elevations have them - wall to the cill, the glass, a louvre, wall over
         var Tw = Math.max(T, 0.2), M4s = BC.M4; function band(b0, b1, col, mat, th, gls) { (gls ? G : B).add(BC.P.box(), M4s.trs(cx, (b0 + b1) / 2, cz, a, L, b1 - b0, th), col, mat); }
         sealWall(cx, cz, a, L, Tw, y0, F + 0.45, 1); band(F + 0.4, F + 0.45, COL.frame, MT.metal, Tw + 0.04);

@@ -9,7 +9,7 @@
   var M4 = BC.M4, P = BC.P;
   BC.buildSteele = function (ctx) {
     var B = ctx.B, cols = ctx.cols, hex = ctx.hex, MT = ctx.MT, PR = ctx.PRIMS;
-    var XW = -59.55, XE = -50.85, CX = (XW + XE) / 2, HW = (XE - XW) / 2, YS = 9.2, RISE = 4.6, Z0 = -35.05, Z1 = -8.95;
+    var XW = -59.55, XE = -50.85, CX = (XW + XE) / 2, HW = (XE - XW) / 2, YS = 8.0, RISE = 2.6, Z0 = -35.05, Z1 = -8.95;   // (v469: under the roof the drawings give it - eaves 8.35, ridge 11.85 (elevation B, sections C-C and D-D): the vault springs at the wall plates, its crown 10.6)
     var OAK = hex('#7a4a26'), PINE = hex('#b88a55'), PLASTER = hex('#e9e2d3'), PANEL = hex('#8a5a33'), RED = hex('#7d1622'), BOARD = hex('#3d2414'), GOLD = hex('#c9a646');
     function arcPt(t) { var a = Math.PI * t; return [CX - HW * Math.cos(a), YS + RISE * Math.sin(a)]; }   // (t 0..1 west to east, an ellipse)
     function bx(x, y, z, sx, sy, sz, ry, col, mat) { B.add(PR.topSides || P.box(), M4.trs(x, y, z, ry || 0, sx, sy, sz), col, mat); }
@@ -34,7 +34,7 @@
     [0.18, 0.36, 0.64, 0.82].forEach(function (t) { var p = arcPt(t); bx(p[0], p[1] - 0.12, (Z0 + Z1) / 2, 0.18, 0.2, Z1 - Z0, 0, OAK, MT.wood); });
     bx(CX, YS + RISE - 0.12, (Z0 + Z1) / 2, 0.24, 0.2, Z1 - Z0, 0, OAK, MT.wood);   // (the ridge piece)
     // the gables above the walls' tops, plastered up to the vault, and the wall plates the vault springs from
-    [Z0 - 0.12, Z1 + 0.12].forEach(function (z) { for (var y = 11.35; y < YS + RISE; y += 0.2) { var f = (y + 0.1 - YS) / RISE, hw = HW * Math.sqrt(Math.max(0, 1 - f * f)); if (hw > 0.05) bx(CX, y + 0.1, z, hw * 2 + 0.2, 0.21, 0.2, 0, PLASTER, MT.plaster); } });
+    [Z0 - 0.12, Z1 + 0.12].forEach(function (z) { for (var y = 8.35; y < YS + RISE; y += 0.2) { var f = (y + 0.1 - YS) / RISE, hw = HW * Math.sqrt(Math.max(0, 1 - f * f)); if (hw > 0.05) bx(CX, y + 0.1, z, hw * 2 + 0.2, 0.21, 0.2, 0, PLASTER, MT.plaster); } });
     [XW, XE].forEach(function (x) { bx(x, YS - 0.1, (Z0 + Z1) / 2, 0.3, 0.2, Z1 - Z0, 0, OAK, MT.wood); });
     // the gallery's front: a panelled timber balustrade along its edge, its handrail, solid to walk into
     var GZ = -27.55, GW = -59.786, GE = -50.744, GC = (GW + GE) / 2;   // (v322: wall to wall - the upper sheet's walls stand back from the posts here)
@@ -75,7 +75,11 @@
       //  0.2 m further in than the lower one's, stepped at its posts: one plain face, the posts in front of it), and a moulded string
       //  course along the step at the gallery's floor, so nothing is left open underneath
       var fi = sg > 0 ? -59.555 : -50.975;
-      fb(Math.min(f, fi), Math.max(f, fi), 4.15, YS - 0.1, -27.55, -9.4, PLASTER, MT.plaster);
+      // (v469: broken at the tall upstairs windows - BC.SH_UPWIN - not run across them)
+      var WN = (BC.SH_UPWIN || []).filter(function (q) { return sg > 0 ? q[0] < -59 : q[0] > -52; }).map(function (q) { return [q[2] - q[3] / 2, q[2] + q[3] / 2]; }).sort(function (p, q) { return p[0] - q[0]; });
+      var zA = -27.55; WN.concat([[-9.4, -9.4]]).forEach(function (r) { var zB = Math.min(r[0], -9.4); if (zB - zA > 0.02) fb(Math.min(f, fi), Math.max(f, fi), 4.15, YS - 0.1, zA, zB, PLASTER, MT.plaster);
+        if (r[1] > zA && r[0] < -9.4) { fb(Math.min(f, fi), Math.max(f, fi), 4.15, 4.52, Math.max(zA, r[0]), Math.min(-9.4, r[1]), PLASTER, MT.plaster); fb(Math.min(f, fi), Math.max(f, fi), 7.3, YS - 0.1, Math.max(zA, r[0]), Math.min(-9.4, r[1]), PLASTER, MT.plaster); }
+        zA = Math.max(zA, r[1]); });
       fb(Math.min(f - sg * 0.02, fi + sg * 0.06), Math.max(f - sg * 0.02, fi + sg * 0.06), 4.02, 4.26, -27.55, -9.4, PLASTER, MT.plaster);
       fb(Math.min(f, fi + sg * 0.1), Math.max(f, fi + sg * 0.1), 4.26, 4.32, -27.55, -9.4, PLASTER, MT.plaster);
       fb(Math.min(f, fi + sg * 0.03), Math.max(f, fi + sg * 0.03), 3.94, 4.02, -27.55, -9.4, PLASTER, MT.plaster); });
