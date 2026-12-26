@@ -1,12 +1,10 @@
 {
- "version": "v471",
+ "version": "v472",
  "date": "2026-12-26",
  "notes": [
-  "Teaching wings' roofs rebuilt to the roof plan and elevations C and D: 30-degree tiled roofs over the outer classrooms only, flat roofs behind on the courtyard side",
-  "Ridge at 83.867 and eaves at 80.66 AOD as drawn (the old roofs spanned each whole wing and stood 2.5 m too high)",
-  "Brick gables at each end rising above the tiles; the east wing in two lengths with the flat-roofed link between",
-  "Three-pane rooflights in the slopes where the roof plan draws them; the made-up ridge monitors removed",
-  "Ridge tiles and gutters along the eaves",
+  "Title screen: a slow panning tour of the school behind the menu - Portora House, the pitches, the east wing, the boathouse, the courtyard, the castle, a classroom, the north wing, Steele Hall and a computer room - dipping through black between places",
+  "Title screen's backdrop lightened so the tour shows, the menu on its own panel",
+  "Loading screen: a slideshow of all the location photos, each slowly panning a different way, the next fading in over it, its place named in the corner",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

@@ -35,7 +35,7 @@
   #load .ld-bg.on { opacity: 1; }
   #load .ld-where { position: absolute; right: max(28px, env(safe-area-inset-right)); top: calc(max(22px, env(safe-area-inset-top)) + 20px); font: 600 11px/1.2 system-ui, sans-serif; letter-spacing: .08em;
     text-transform: uppercase; color: rgba(238, 244, 250, .72); text-shadow: 0 1px 6px rgba(0, 0, 0, .6); opacity: 0; transition: opacity 1.2s ease; }
-  #load .ld-bg.on ~ .ld-where { opacity: 1; }
+  #load .ld-where.on { opacity: 1; }
   #load .ld-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5, 9, 16, .86) 0%, rgba(5, 9, 16, .55) 38%, rgba(5, 9, 16, .08) 70%),
     linear-gradient(0deg, rgba(5, 9, 16, .95) 0%, rgba(5, 9, 16, .6) 22%, transparent 48%), linear-gradient(180deg, rgba(5, 9, 16, .55) 0%, transparent 18%); }
   #load .ld-top { position: absolute; left: max(28px, env(safe-area-inset-left)); top: max(22px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px;
@@ -81,7 +81,7 @@
 <div id="top"><div id="where">Loading…</div><button id="run">🏃 Run</button><button id="view">👁 1st person</button><button id="mode">🚁 Drone</button><button id="fs" hidden title="Full screen">⛶</button><button id="inst" hidden title="Install Byte City as an app">⬇<span class="tx"> Install</span></button></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="vert"><button id="up">▲</button><button id="down">▼</button></div>
-<div id="load"><div class="ld-bg" id="ldBg"></div><div class="ld-shade"></div><div class="ld-where" id="ldWhere"></div>
+<div id="load"><div class="ld-bg" id="ldBg"></div><div class="ld-bg" id="ldBg2"></div><div class="ld-shade" id="ldShade"></div><div class="ld-where" id="ldWhere"></div>
   <div class="ld-top"><i></i>ERGS · BYTE CITY</div><div class="ld-ver" id="ldVer"></div>
   <div class="ld-hero"><div class="ld-kick">Enniskillen Royal Grammar School</div>
     <div class="ld-title">The Glitch <span>Protocol</span></div>
@@ -99,9 +99,20 @@
   //  front, a computer room and a classroom - one at random, never the same twice running; its place named in the corner
   var bg = document.getElementById('ldBg'), im = new Image(), LP = [['pitches', 'The rugby pitches'], ['boathouse', 'Northridge Boathouse'], ['portora', 'Portora House'], ['ictroom', 'ICT Classroom'], ['classroom', 'Classroom']], li = Math.floor(Math.random() * LP.length);
   try { var lw = +localStorage.getItem('bc.loadPic'); if (lw === li) li = (li + 1 + Math.floor(Math.random() * (LP.length - 1))) % LP.length; localStorage.setItem('bc.loadPic', String(li)); } catch (e) { }
-  var lsrc = 'data/load/' + LP[li][0] + (matchMedia('(max-width: 900px), (max-height: 520px)').matches ? '_s' : '') + '.jpg';
-  im.onload = function () { bg.style.backgroundImage = 'url(' + lsrc + ')'; bg.classList.add('on'); }; im.src = lsrc;
-  document.getElementById('ldWhere').textContent = LP[li][1];
+  // (v472) then a slideshow of them all while it loads, from that one on: each picture panning slowly - across, in or out, a different
+  //  way each time - for 7 seconds, the next fading in over it, its place named in the corner; round again if the load is long
+  var SMALL = matchMedia('(max-width: 900px), (max-height: 520px)').matches, STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var BGS = [bg, document.getElementById('ldBg2')], SHD = document.getElementById('ldShade'), WH = document.getElementById('ldWhere'), side = 0, LT = null, SL = 7000;
+  var PANS = [[1.06, -2.2, 0.6, 1.13, 2.2, -0.6], [1.13, 2.4, -0.8, 1.05, -2.4, 0.8], [1.04, 0, 1.2, 1.14, 0.8, -1.2], [1.14, -1.6, -1, 1.06, 1.8, 1], [1.05, 2.6, 0.4, 1.13, -1.4, -0.8]];
+  function slide(n) { if (L.classList.contains('ld-out')) return; var j = (li + n) % LP.length, src = 'data/load/' + LP[j][0] + (SMALL ? '_s' : '') + '.jpg', im2 = n ? new Image() : im;
+    im2.onload = function () { if (L.classList.contains('ld-out')) return; var el = BGS[side], old = BGS[1 - side], p = PANS[(li + n) % PANS.length]; side = 1 - side;
+      L.insertBefore(el, SHD); el.style.backgroundImage = 'url(' + src + ')';   // (laid over the last one, which stays put under it until this has faded in)
+      if (el.animate && !STILL) { if (el._pan) el._pan.cancel(); el._pan = el.animate([{ transform: 'scale(' + p[0] + ') translate3d(' + p[1] + '%,' + p[2] + '%,0)' }, { transform: 'scale(' + p[3] + ') translate3d(' + p[4] + '%,' + p[5] + '%,0)' }], { duration: SL + 1400, easing: 'ease-in-out', fill: 'both' }); }
+      void el.offsetWidth; el.classList.add('on'); setTimeout(function () { old.classList.remove('on'); }, 1300);
+      WH.classList.remove('on'); setTimeout(function () { WH.textContent = LP[j][1]; WH.classList.add('on'); }, n ? 450 : 0);
+      LT = setTimeout(function () { slide(n + 1); }, SL); };
+    im2.src = src; }
+  slide(0);
   var STG = [[0, 'Loading'], [0.15, 'Loading the engine'], [0.4, 'Loading the school plans'], [0.7, 'Loading the people and places'], [0.92, 'Getting ready']];
   var BUILD = ['Laying out the grounds', 'Raising the walls', 'Glazing the windows', 'Fitting out the classrooms', 'Furnishing the rooms', 'Putting up the signs', 'Opening the doors'];
   var BCL = window.BC_LOAD = { done: false, built: false };

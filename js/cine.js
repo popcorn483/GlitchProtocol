@@ -198,7 +198,44 @@
     var cb = onEnd; onEnd = null; SH = null; if (cb) cb();
   }
   function enter(s) { if (s.end && ui && !RENDER) setTimeout(function () { if (on && SH && SH[cur] === s) ui.cineFade.className = 'out'; }, Math.max(0, s.d - 1.3) * 1000); caption(s.cap || ''); if (s.cap || s.say) { if (!(s.vo && !RENDER && voPlay(s.vo, T - t0s))) say(s.say || s.cap); } if (s.gate === 'open') gateAnim = [T, 0, 1, 2.2]; if (s.gate === 'shut') gateAnim = [T, 1, 0, 1.6]; }
+  // ---- (v472) behind the title screen: a slow tour of the school - a slideshow of its places, each a steady pan of 8.5 s (across,
+  //      along or in), dipping through black from one to the next, round and round until the title is closed ----
+  var TT = null, TD = 8.5, TTP = false;   // (TTP: asked for before the world was ready - begun when it is)
+  function tourShots() {
+    function G(x, h, z) { return [x, g(x, z) + h, z]; }
+    function S(e0, e1, t0, t1, fov, fy) { return { e0: e0, e1: e1, t0: t0, t1: t1, fov: fov || 0.95, fy: fy }; }
+    var L = [
+      S(G(30, 8, 18), G(13, 7, 23), [-6, 4.5, -8], [-12, 5, -8]),                                   // Portora House's front, across the lawn
+      S(G(48, 3, -40), G(46, 3.6, -64), [24, 7, -58], [24, 7, -84]),                                // the east wing, from the lawn beside it
+      S([131, -19.6, 52], [126.5, -18.8, 46.5], [140.3, -24.0, 40.3], [141.5, -23.6, 38]),         // Northridge Boathouse, by the water
+      S(G(-18, 2.4, -72), G(-7, 2.8, -66), [20, 6, -82], [20, 6, -70]),                             // the courtyard of the new school
+      S([15.5, 2.1, -42.5], [15.1, 2.1, -45.4], [8.8, 0.5, -48.6], [8.4, 0.6, -51.2], 1.05, 0),     // a classroom
+      S(G(10, 3.2, -152), G(-13, 3.2, -158), [-5, 6, -128], [-23, 6, -134]),                        // the north wing, from the road
+      S(G(-84, 2.2, -38), G(-84, 2.6, -13), [-60, 6, -27], [-60, 6, -17]),                          // Steele Hall's west side
+      S([15.3, 6.25, -35.8], [15.0, 6.25, -38.6], [9.0, 4.55, -43.0], [8.4, 4.6, -45.4], 1.05, 4.15) // a computer room
+    ];
+    var P = BC.PITCHES && BC.PITCHES[2]; if (P) { var c = Math.cos(P.a), sn = Math.sin(P.a), pp = function (lx, ly) { return [P.x + c * ly + sn * lx, P.z - sn * ly + c * lx]; };   // the rugby pitches, along the touchline
+      var a0 = pp(P.X - 7, P.Z - 6), a1 = pp(P.X - 7, P.Z * 0.15), b0 = pp(-P.X * 0.3, -P.Z * 0.45), b1 = pp(-P.X * 0.3, -P.Z * 0.8);
+      L.splice(1, 0, S(G(a0[0], 7, a0[1]), G(a1[0], 6, a1[1]), [b0[0], g(b0[0], b0[1]), b0[1]], [b1[0], g(b1[0], b1[1]), b1[1]])); }
+    var CS = BC.ESTATE_SITES && BC.ESTATE_SITES.castle; if (CS) { var cg = g(CS.x, CS.z);   // Portora Castle, the camera coming round it
+      L.splice(5, 0, S([CS.x + Math.sin(2.3) * 34, cg + 6, CS.z + Math.cos(2.3) * 34], [CS.x + Math.sin(2.8) * 30, cg + 10, CS.z + Math.cos(2.8) * 30], [CS.x, cg + 8, CS.z - 6], [CS.x, cg + 10, CS.z - 6])); }
+    return L; }
+  function tour(go) {
+    TTP = !!go && !W; if (go) { if (TT || on || !W) return; var me = BC.replica && BC.replica.me; var fd = document.createElement('div'); fd.id = 'cineTour';
+      fd.style.cssText = 'position:fixed;inset:0;z-index:29;background:#000;opacity:1;pointer-events:none'; document.body.appendChild(fd);
+      var L = tourShots(); TT = { L: L, i0: Math.floor(Math.random() * L.length), t: 0, pre: {}, fade: fd, me0: me ? [me.x, me.y, me.z, me.yaw, me.pitch] : null }; return; }
+    if (!TT) return; var q = TT; TT = null; if (q.fade.parentNode) q.fade.parentNode.removeChild(q.fade);
+    var m = BC.replica && BC.replica.me; if (m && q.me0) { m.x = q.me0[0]; m.y = q.me0[1]; m.z = q.me0[2]; m.yaw = q.me0[3]; m.pitch = q.me0[4]; m.vy = 0; } }
+  function tourUpdate(me, dt) {
+    var nw = performance.now(); TT.t += TT.tw ? Math.min(0.25, (nw - TT.tw) / 1000) : 0; TT.tw = nw; var i = Math.floor(TT.t / TD), el = TT.t - i * TD, u = el / TD, n = TT.L.length, s = TT.L[(TT.i0 + i) % n];
+    TT.fade.style.opacity = String(Math.max(0, Math.min(1, Math.max(1 - el / 0.8, 1 - (TD - el) / 0.7))));   // (black in and out at each cut)
+    if (TD - el < 2.5 && !TT.pre[i] && BC.grassAhead) { TT.pre[i] = 1; var nx = TT.L[(TT.i0 + i + 1) % n]; BC.grassAhead(nx.t0[0], nx.t0[2]); }   // (the next place's grass made ready before the cut)
+    var e = lerp(s.e0, s.e1, u), t = lerp(s.t0, s.t1, u), cam = BC.replica.cam;
+    if (cam) { cam.eye[0] = e[0]; cam.eye[1] = e[1]; cam.eye[2] = e[2]; cam.target[0] = t[0]; cam.target[1] = t[1]; cam.target[2] = t[2]; cam.fov = s.fov; }
+    me.x = t[0]; me.z = t[2]; me.y = s.fy != null ? s.fy : g(t[0], t[2]); me.vy = 0;   // (the player - unseen - where the camera looks, for the shadows and near detail)
+  }
   function update(me, dt) {
+    if (TT && !on) { tourUpdate(me, dt); return; }
     if (!on || !SH || VIDEO) return; if (!RENDER) T += dt;
     // (each shot runs its length; one marked 'wait' runs on - up to 5 s more - until the narrator has finished its line)
     if (cur < 0) { cur = 0; t0s = 0; enter(SH[0]); }
@@ -336,6 +373,7 @@
     renderAt: function (t) { frameAt(t); },
     renderEnd: function () { RENDER = false; finish(); if (BC.stepOff) BC.stepOff(); },
     shotTimes: function () { var a = 0; return (SH || shots()).map(function (q) { var r = [a, q.d, q.cap || '', q.say || q.cap || '']; a += q.d; return r; }); },
+    tour: tour, get touring() { return !!TT; },
     zoneCleared: zoneCleared, titleCard: titleCard, pixelTitle: pixelTitle, skip: finish,   // (the tests; in the game: the Skip intro button, Esc, Enter or Space - v237)
     seek: function (t) { if (!on || !SH) return; hush(); var a = 0, k = 0; while (k < SH.length - 1 && t >= a + SH[k].d) { a += SH[k].d; k++; } T = t; t0s = a; cur = k; enter(SH[k]); if (gateAnim) gateAnim[0] = a; },   // (for the tests: the shots at their own lengths)
     entrance: [-40.06, -30.6],
@@ -343,6 +381,6 @@
   };
   window.addEventListener('keydown', function (e) { if (!on) return; if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); } }, true);   // (the keys do nothing meanwhile)
   BC.hooks = BC.hooks || [];
-  BC.hooks.push({ ready: function (rp) { RP = rp; W = rp.W; R = rp.R; var ub = BC.uiBusy; BC.uiBusy = function () { return on || (ub ? ub() : false); }; },
+  BC.hooks.push({ ready: function (rp) { RP = rp; W = rp.W; R = rp.R; if (TTP) setTimeout(function () { if (TTP) tour(true); }, 0); var ub = BC.uiBusy; BC.uiBusy = function () { return on || (ub ? ub() : false); }; },
     update: update, draw: function (R2) { drawCar(R2, false); }, shadow: function (R2) { drawCar(R2, true); } });
 })(window.BC = window.BC || {});

@@ -17,10 +17,10 @@
 
   // ---------------- page ----------------
   var css = '' +
-    'body.game #where{display:none}#gTitle{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,rgba(22,33,58,.86),rgba(8,12,20,.96));color:#eef3f8;overflow:auto}' +
+    'body.game #where{display:none}#gTitle{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,rgba(8,12,20,.22),rgba(8,12,20,.6));color:#eef3f8;overflow:auto}' +
     '.gt-sty{margin-top:12px;display:flex;flex-direction:column;gap:6px}.gt-sty span{display:flex;flex-wrap:wrap;gap:6px}.gt-sty button{font-size:12px;padding:6px 9px;background:#2a3646;color:#fff;border-radius:8px;border:1px solid transparent}.gt-sty button.on{border-color:#39ff9e;background:#1f4a3a}' +
     '#gTitle[hidden],#gHud[hidden],#gDlg[hidden],#gQz[hidden],#gJ[hidden],#gPrompt[hidden],#gArrow[hidden]{display:none}' +
-    '.gt-in{max-width:620px;padding:26px 22px;text-align:center}.gt-in small{letter-spacing:.18em;text-transform:uppercase;color:#9fb3c8;font-size:12px}' +
+    '.gt-in{max-width:620px;padding:26px 22px;text-align:center;margin:14px;background:rgba(9,14,24,.8);border:1px solid rgba(255,255,255,.08);border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.45)}.gt-in small{letter-spacing:.18em;text-transform:uppercase;color:#9fb3c8;font-size:12px}' +
     '.gt-in h1{margin:.25em 0 .1em;font-size:clamp(30px,7vw,52px);letter-spacing:.04em;color:#39ff9e;text-shadow:0 0 18px rgba(57,255,158,.35)}' +
     '.gt-in p{color:#c9d6e3;line-height:1.5;margin:.6em 0 1.2em}.gt-lv{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0 0 16px}' +
     '.gt-lv button{background:#1d2a3d;border:2px solid #2c3e57;border-radius:14px;padding:12px;text-align:left;color:#eef3f8}.gt-lv button b{display:block;font-size:17px}' +
@@ -2084,6 +2084,7 @@
   var selLevel = 'y11';
   function showTitle() {
     titleOpen = true; UI.title.hidden = false; var sv = load(); if (sv) selLevel = sv.level;
+    if (!started && BC.cine && BC.cine.tour) BC.cine.tour(true);   // (v472: a slow tour of the school's places behind the title)
     if (BC.cine && BC.cine.preload && !sv && !BC.tourOnly && !(G && G.flags && G.flags.introSeen)) setTimeout(function () { BC.cine.preload(); }, 400);   // (v215: a new player's opening film fetched while the title is read)
     UI.title.innerHTML = '<div class="gt-in"><small>Byte City · Enniskillen Royal Grammar School</small><h1>THE GLITCH PROTOCOL</h1>' +
       '<p>The new school’s AI, ADA, has been infected by NullSec’s worm and become THE GLITCH. Learn from every department, fight the malware loose in the grounds, and climb Portora Castle to restore ADA: Byte City’s whole story, in the real building.</p>' +
@@ -2107,7 +2108,7 @@
     if ($('gtFilm')) $('gtFilm').onclick = function () { closeTitle(); achieve('film'); var b0 = [me.x, me.y, me.z, me.yaw, me.pitch]; BC.cine.intro(function () { me.x = b0[0]; me.y = b0[1]; me.z = b0[2]; me.yaw = b0[3]; me.pitch = b0[4]; me.vy = 0; }); };
     $('gtTour').onclick = function () { closeTitle(); if (started) { save(); } started = false; setGame(false); RP.setFly(true); toast('🚁 Drone tour: fly anywhere. NPCs, tasks and scaffolding are switched off. <b>🎮 Menu</b> to play.'); };
   }
-  function closeTitle() { titleOpen = false; UI.title.hidden = true; }
+  function closeTitle() { titleOpen = false; UI.title.hidden = true; if (BC.cine && BC.cine.tour) BC.cine.tour(false); }
   function setGame(on) { gameOn = on; BC.gameOn = on; BC.jumpV = on ? 4.8 : 4.2; BC.speedMul = on ? 1.2 : 1; document.body.classList.toggle('game', on); UI.hud.hidden = !on; UI.arrow.hidden = !on; UI.mark.hidden = true; if (!on) { UI.prompt.hidden = true; UI.labels.innerHTML = ''; } }
   function begin(save0) {
     G = save0; closeTitle(); started = true; AIMED = null; SCAFS.forEach(function (q) { q.done = !!(G.flags && G.flags['scaf_' + q.id]); });
