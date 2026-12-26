@@ -2506,20 +2506,27 @@
       //  its apex; east 13.18 to 15.84)
       prism(p.W, p.ang, -35.38, -30.65, -28.78, FZ - 0.55, CORW[1], 2.35, false, SLATE, MT.slate, true);
       prism(p.W, p.ang, 11.27, -23.0, 18.89, FZ - 0.55, CORE[1], 2.66, false, SLATE, MT.slate, true);
-      // the ranges behind the porticoes: up from the bay's cornice (13.20) 40 degrees to a lead flat at 14.60, down again to their
-      //  back wall; built up solid between the first floor's ceiling and the roof
-      [[PORW, -31.25], [PORE, -23.6]].forEach(function (q) { var x0 = q[0][0], x1 = q[0][1], zf = RZ + 0.35, zb = q[1] + 0.3, y0 = 13.2, y1 = 14.6, d = (y1 - y0) / Math.tan(0.7);
-        bx(x0, x1, RNG, y0, q[1], RZ, STONE, MT.render, 4);
-        face([[x0, y0, zf], [x1, y0, zf], [x1, y1, zf - d], [x0, y1, zf - d]], [0, 1, 1], SLATE, MT.slate);
-        face([[x0, y1, zf - d], [x1, y1, zf - d], [x1, y1, zb + d], [x0, y1, zb + d]], [0, 1, 0], LEADF, MT.render);
-        face([[x0, y1, zb + d], [x1, y1, zb + d], [x1, y0, zb], [x0, y0, zb]], [0, 1, -1], SLATE, MT.slate);
-        [[x0, -1], [x1, 1]].forEach(function (e) { face([[e[0], y0, zf], [e[0], y1, zf - d], [e[0], y1, zb + d], [e[0], y0, zb]], [e[1], 0, 0], STONE, MT.render); });
-        cols.add((x0 + x1) / 2, (zf + zb) / 2, (x1 - x0) / 2, (zf - zb) / 2, 0, y0, y1, 4); });
-      // the wings behind (no drawing of them shows their roofs above the front's): as they were
-      [[PORW[1], -31.25, -17.3, BACKC, PY], [-4.6, -23.6, PORE[0], BACKC, PY]].forEach(function (r) {
-        var alongX = (r[2] - r[0]) > (r[3] - r[1]), D = alongX ? r[3] - r[1] : r[2] - r[0];
-        prism(p.W, p.ang, r[0], r[1], r[2], r[3], r[4], D / 2 * Math.tan(0.45), alongX, SLATE, MT.slate, true);
-      });
+      // (v474) the roofs either side of the centre and behind it, as the conservation architects' second floor plan (PD28) draws them
+      //  in plan - and the roof plan 1403 with it - not a lead flat run from the front to the back as v468 had: on each side, behind the
+      //  portico, a slate roof pitched from the bay's cornice (13.20) up to a ridge along the front at z -12.8, 14.58 (section C-C), and
+      //  behind it a range running back, its ridge north-south, pitched down to the valley along the pavilion and to the centre; the
+      //  west one runs on behind the centre's west end to the extension, the east one hipped at the back (PD28's V); a glazed valley
+      //  light between the west range and the pavilion, tapering to the back (PD28). Each a solid of slate, the ones beside it run
+      //  into it, so where two meet the valley is where the drawings have it
+      var RG = 14.58, ZR = -12.8, ZF = RZ - 0.35;
+      [[-28.78, -17.25, -30.65, ZR, CORW[1], true], [2.3, PAVE[0] + 0.76, -22.8, ZR, CORE[1], true]].forEach(function (q) {   // the ranges behind, ridge N-S
+        bx(q[0], q[1], RNG, q[4], q[2], q[3], STONE, MT.render, 4);                                                           // (the wall heads under the eaves)
+        prism(p.W, p.ang, q[0], q[2], q[1], q[3], q[4], RG - q[4], false, SLATE, MT.slate, q[5]); });
+      [[-31.05, -19.4, CORW[1]], [2.9, 13.3, CORE[1]]].forEach(function (q) {                                                  // behind the porticoes, ridge E-W
+        var zb = ZR - (ZR - ZF);   // (as deep behind the ridge as before it)
+        bx(Math.max(q[0], PORW[0]) * (q[0] < 0 ? 1 : 0) + (q[0] < 0 ? 0 : PORE[0]), q[0] < 0 ? PORW[1] : PORE[1], RNG, 13.2, zb, ZF, STONE, MT.render, 4);
+        prism(p.W, p.ang, q[0], zb, q[1], ZF, 13.2, RG - 13.2, true, SLATE, MT.slate, false); });
+      (function () { var T = (RG - CORW[1]) / ((-17.25 + 28.78) / 2), xc = (-28.78 - 17.25) / 2;   // the glazed valley light on the west range's west slope
+        function on(x, z) { return [x, CORW[1] + (x + 28.78) * T + 0.04, z]; }
+        var A = [[-28.2, -15.3], [-25.9, -15.3], [-26.95, -29.6], [-27.25, -29.6]], pts = A.map(function (a) { return on(a[0], a[1]); });
+        face(pts, [-T, 1, 0], COL.glass, MT.glass);
+        for (var k = 0; k < 7; k++) { var z = -15.3 - k * 2.05, w0 = 2.3 - k * 0.3; var a0 = on(-28.2 + k * 0.17, z), a1 = on(-28.2 + k * 0.17 + w0, z);
+          B.add(P.box(), M4.trs((a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2 + 0.02, z, 0, w0, 0.05, 0.08, 0, Math.atan(T)), hex('#2a2d31'), MT.metal); } })();
       // Steele Hall: a slate roof pitched from its long sides, gable ends to the street and the north (photograph) - v469: at the
       //  drawings' heights, eaves 8.4 and ridge 11.85 (elevation B, sections C-C and D-D); the entrance bay's gable to the west, its
       //  ridge 9.75, run on into the main roof; the gables themselves in the walls' render, not slate
@@ -2535,7 +2542,8 @@
       //  roof plan does not mark a stack how far back it stands, are not drawn)
       [[-12.66, -16.0, 0.8, 0.8, 14.6, 16.75, 16.89, 1, 17.29], [-7.98, -13.1, 2.79, 1.2, 14.0, 16.67, 16.77, 4, 17.07], [-4.14, -16.0, 0.8, 0.8, 14.6, 16.77, 16.9, 1, 17.31],
        [-31.9, -13.0, 3.13, 0.9, 14.2, 16.01, 16.14, 3, 16.55], [-22.53, -15.0, 2.01, 0.9, 14.3, 15.45, 15.58, 2, 15.99],
-       [15.31, -12.0, 3.88, 1.0, 14.6, 16.45, 16.65, 6, 17.02], [12.2, -16.0, 0.5, 0.5, 13.6, 15.75, 15.85, 1, 16.06]].forEach(function (c) {
+       [15.31, -14.7, 3.88, 1.0, 14.6, 16.45, 16.65, 6, 17.02], [12.2, -16.0, 0.5, 0.5, 13.6, 15.75, 15.85, 1, 16.06],
+       [-32.0, -30.35, 1.6, 1.0, 12.9, 16.0, 16.13, 2, 16.5], [-22.1, -30.35, 1.85, 1.0, 12.9, 15.6, 15.73, 3, 16.1]].forEach(function (c) {   // (v474: the two stacks at the back of the west roofs, PD28)
         var w = c[2], d = c[3], pw = Math.min(0.42, w / c[7] * 0.7);
         bx(c[0] - w / 2, c[0] + w / 2, c[4], c[5], c[1] - d / 2, c[1] + d / 2, STONE, MT.ashlar);
         bx(c[0] - w / 2 - 0.08, c[0] + w / 2 + 0.08, c[5], c[6], c[1] - d / 2 - 0.08, c[1] + d / 2 + 0.08, DRESS, MT.ashlar);

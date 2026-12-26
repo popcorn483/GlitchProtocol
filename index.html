@@ -69,7 +69,7 @@
   @media (max-width: 640px) { #load .ld-hero { top: 22%; } #load .ld-fact { font-size: 13px; margin-bottom: 16px; } #load .ld-fact b { display: none; }
     #load .ld-shade { background: linear-gradient(0deg, rgba(5, 9, 16, .96) 0%, rgba(5, 9, 16, .7) 35%, rgba(5, 9, 16, .35) 70%, rgba(5, 9, 16, .6) 100%); } }
   @media (max-height: 460px) { #load .ld-hero { top: 16%; } #load .ld-title { font-size: clamp(28px, 9vh, 44px); margin: 6px 0 8px; } #load .ld-sub { display: none; } #load .ld-fact { margin-bottom: 10px; } }
-  @media (prefers-reduced-motion: reduce) { #load .ld-bg, #load .ld-bar s { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { #load .ld-bar s { animation: none !important; } }
   @media (hover: hover) { #stick { display: none; } }
 </style>
 <link rel="stylesheet" href="css/games.css">
@@ -104,9 +104,8 @@
   var SMALL = matchMedia('(max-width: 900px), (max-height: 520px)').matches, STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var BGS = [bg, document.getElementById('ldBg2')], SHD = document.getElementById('ldShade'), WH = document.getElementById('ldWhere'), side = 0, LT = null, SL = 7000;
   // (v473: twice the travel, and at an even speed from the first moment - eased in, a load of a few seconds showed it all but standing
-  //  still; with the device set to reduce motion, the same pans at a third of the travel)
+  //  still; v474: the same whatever the device's motion setting)
   var PANS = [[1.12, -4, 1, 1.22, 4, -1], [1.22, 4.5, -1.5, 1.12, -4.5, 1.5], [1.1, 0, 2.5, 1.24, 1.5, -2.5], [1.24, -3.5, -2, 1.12, 3.5, 2], [1.12, 5, 1, 1.22, -3, -1.5]];
-  if (STILL) PANS = PANS.map(function (q) { return [1.06, q[1] / 3, q[2] / 3, 1.09, q[4] / 3, q[5] / 3]; });
   function slide(n) { if (L.classList.contains('ld-out')) return; var j = (li + n) % LP.length, src = 'data/load/' + LP[j][0] + (SMALL ? '_s' : '') + '.jpg', im2 = n ? new Image() : im;
     im2.onload = function () { if (L.classList.contains('ld-out')) return; var el = BGS[side], old = BGS[1 - side], p = PANS[(li + n) % PANS.length]; side = 1 - side;
       L.insertBefore(el, SHD); el.style.backgroundImage = 'url(' + src + ')';   // (laid over the last one, which stays put under it until this has faded in)
@@ -144,7 +143,14 @@
   try { var tch = !!(window.matchMedia && matchMedia('(hover: none)').matches) && typeof navigator.deviceMemory === 'number' && navigator.deviceMemory < 4;
     [['data/props_atlas_s.jpg', 'image'], [tch ? 'data/photo_a_s.jpg' : 'data/photo_a.jpg', 'image'], [tch ? 'data/photo_d_s.jpg' : 'data/photo_d.jpg', 'image'], ['data/land.jpg', 'image'], ['data/wildlife.js', 'script']].forEach(function (q) {
       var l = document.createElement('link'); l.rel = 'preload'; l.as = q[1]; l.href = q[0]; if (q[1] === 'fetch') l.crossOrigin = 'anonymous'; document.head.appendChild(l); }); } catch (e) { }
-  try { fetch('version.json?l=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) { document.getElementById('ldVer').textContent = v.version || ''; }).catch(function () { }); } catch (e) { }
+  // (v474) the version this load is running - the stored copy's, asked of the service worker - and, when the site has a newer one,
+  //  that too: the newer one is stored in the background and js/gate.js reloads into it if that is done before you start
+  try { var VS = { run: null, net: null }, vEl = document.getElementById('ldVer');
+    function vShow() { var r = VS.run, n = VS.net; vEl.textContent = r && n && r !== n ? r + ' · updating to ' + n + '…' : (n || r || ''); }
+    fetch('version.json?l=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) { VS.net = v.version || null; vShow(); }).catch(function () { });
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) { navigator.serviceWorker.addEventListener('message', function (e) { var d = e.data || {}; if (d.type === 'VERSION' && d.version) { VS.run = String(d.version).replace(/^glitch-/, ''); vShow(); } });
+      navigator.serviceWorker.controller.postMessage({ type: 'VERSION' }); }
+  } catch (e) { }
 })();
 </script>
 <script src="js/winapp.js"></script>

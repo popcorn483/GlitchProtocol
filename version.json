@@ -1,9 +1,12 @@
 {
- "version": "v473",
+ "version": "v474",
  "date": "2026-12-26",
  "notes": [
-  "Loading screen: the photos now pan clearly - twice the travel, moving at a steady speed from the first moment instead of easing in, so even a short load shows it moving",
-  "With the device set to reduce motion, the pans still run but gentler",
+  "Portora House roofs either side of the centre and behind it rebuilt to the conservation architects' second floor plan (PD28) and the roof plan: slate roofs pitched up behind each portico to a ridge, and ranges running back with their ridges north-south - no more lead flats running front to back or stone blocks at the back",
+  "The glazed valley light between the west range and the pavilion, tapering to the back, as drawn",
+  "The east pavilion's chimney stack moved to where the plan has it, and the two stacks at the back of the west roofs added",
+  "Loading screen: the photos pan whatever the device's motion setting",
+  "A new version stored while the loading screen or title is up now loads straight away, so you start on the latest - the corner shows the version running, and 'updating to' while a newer one is stored",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }
