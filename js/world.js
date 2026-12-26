@@ -101,7 +101,7 @@
   //  wings behind) the old rule: 0.85 m up, to 0.75 m under the ceiling
   function phWin(Ly, Lh, x, z) {
     var pavW = x < -27.69, pavE = x > 10.51, cen = x > -20.83 && x < 4.27, rec = !cen && !pavW && !pavE && z < -8.9 && z > -9.8;
-    if (Ly < 0.1) return [Ly + 0.85, Math.max(Ly + 2.4, Ly + Lh - 0.75)];                 // the basement, onto the area
+    if (Ly < 0.1) return [Ly + 0.85, 2.35];                                                 // the basement, onto the area
     if (Ly < 5) return pavW ? [3.69, 6.32] : pavE ? [3.66, 6.35] : [3.66, 6.37];         // the ground floor
     if (Ly < 9) { if (cen && z > -20.4) return [8.08, 10.45]; if (pavW) return [9.15, 11.48]; if (pavE) return [8.72, 11.01];
       if (rec) return [8.64, 11.68];                                                        // (to the crown of the arch)
@@ -554,29 +554,32 @@
     S.parts.forEach(function (part) {
       var ang = part.ang || 0, ca = Math.cos(ang), sa = Math.sin(ang);
       function W(x, z) { return [x * ca + z * sa, -x * sa + z * ca]; }
-      part.levels.forEach(function (L) { var y = L.y;
+      part.levels.forEach(function (L) { var y = L.y, yd = y;
           var DP = [], DC = [];
+          // (v468) the floor a doorway stands on: a re-levelled room's (Portora House's west half, 0.88 m under its storey)
+          var ZD = (S.zones || []).filter(function (t) { return t[0] === part.id && Math.abs(t[1] - y) < 0.01; });
+          function floorOf(lx, lz) { for (var q = 0; q < ZD.length; q++) { var t = ZD[q]; if (lx > t[2] && lx < t[4] && lz > t[3] && lz < t[5]) return t[6]; } return y; }
           function sideOK(lx, lz) {   // somewhere to stand at this level: a floor (this wing's or another's), a stair's head or foot, the ground
             if (L.floor.some(function (f) { return lx > f[0] && lx < f[2] && lz > f[1] && lz < f[3]; })) return true;
             var wc = W(lx, lz);
-            if ((S.stairs || []).some(function (st) { if (!st.r || (Math.abs(st.y1 - y) > 0.45 && Math.abs(st.y0 - y) > 0.45)) return false; var r = st.r;
+            if ((S.stairs || []).some(function (st) { if (!st.r || (Math.abs(st.y1 - yd) > 0.45 && Math.abs(st.y0 - yd) > 0.45)) return false; var r = st.r;
               return st.part === part.id && lx > r[0] - 0.1 && lx < r[2] + 0.1 && lz > r[1] - 0.1 && lz < r[3] + 0.1; })) return true;
             if (S.parts.some(function (q) { if (q === part) return false; var a2 = q.ang || 0, c2 = Math.cos(a2), s2 = Math.sin(a2), qx = wc[0] * c2 - wc[1] * s2, qz = wc[0] * s2 + wc[1] * c2;
               return q.levels.some(function (M) { return Math.abs(M.y - y) < 0.1 && (M.floor || []).some(function (f) { return f && qx > f[0] && qx < f[2] && qz > f[1] && qz < f[3]; }); }); })) return true;
-            var t = groundAt(wc[0], wc[1]); return t > y - 0.45 && t < y + 0.3; }
+            var t = groundAt(wc[0], wc[1]); return t > yd - 0.45 && t < yd + 0.3; }
           (L.doors || []).forEach(function (d) { var w = d[2] - d[0], h = d[3] - d[1], along = w >= h, len = along ? w : h;
             if (len < 0.6 || len > 3.2 || Math.min(w, h) > (part.kind === 'nb' ? 0.8 : 1.5)) return;   // (v235: a doorway through the old houses' thick masonry - Portora House, Steele Hall - is a doorway too)
-            var cx = (d[0] + d[2]) / 2, cz = (d[1] + d[3]) / 2, n = along ? [0, 1] : [1, 0], o = Math.min(w, h) / 2 + 0.75;
+            var cx = (d[0] + d[2]) / 2, cz = (d[1] + d[3]) / 2, n = along ? [0, 1] : [1, 0], o = Math.min(w, h) / 2 + 0.75; yd = floorOf(cx, cz);
             // (a few points each side: the plans' floors come in strips, and a single point can fall between two)
           function sideAny(sg) { return [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.15], [0, -0.15]].some(function (e) { var t = n[1] ? [e[0], e[1]] : [e[1], e[0]];
             return sideOK(cx + n[0] * sg * o + t[0] * (n[1] ? 1 : 0) + (n[0] ? 0 : 0), cz + n[1] * sg * o + t[1]) || sideOK(cx + n[0] * sg * o + e[1], cz + n[1] * sg * o + e[0]); }); }
           var okA = sideAny(1), okB = sideAny(-1);
-          ALLD.push({ part: part, y: y, r: d, c: W(cx, cz), qa: W(cx + n[0] * o, cz + n[1] * o), qb: W(cx - n[0] * o, cz - n[1] * o), ang: ang });
+          ALLD.push({ part: part, y: y, yf: yd, r: d, c: W(cx, cz), qa: W(cx + n[0] * o, cz + n[1] * o), qb: W(cx - n[0] * o, cz - n[1] * o), ang: ang });
           if (okA !== okB) {   // a doorway from a floor out over a drop (a door to something not built - a balcony, a fire stair): glazed, no leaf
             var q = okA ? [cx - n[0] * o, cz - n[1] * o] : [cx + n[0] * o, cz + n[1] * o], wq = W(q[0], q[1]);
-            if (groundAt(wq[0], wq[1]) < y - 1.0 || (y > -0.1 && inLWell(wq[0], wq[1]))) DROPS.push({ part: part, y: y, r: d, c: W(cx, cz), q: wq, ang: ang });   // (v270: the light well's doors at the ground floor look down into it)
+            if (groundAt(wq[0], wq[1]) < yd - 1.0 || (y > -0.1 && inLWell(wq[0], wq[1]))) DROPS.push({ part: part, y: y, yf: yd, r: d, c: W(cx, cz), q: wq, ang: ang });   // (v270: the light well's doors at the ground floor look down into it)
           }
-          if (!okA && !okB) DEAD.push({ y: y, c: W(cx, cz), qa: W(cx + n[0] * o, cz + n[1] * o), qb: W(cx - n[0] * o, cz - n[1] * o) });
+          if (!okA && !okB) DEAD.push({ y: y, yf: yd, c: W(cx, cz), qa: W(cx + n[0] * o, cz + n[1] * o), qb: W(cx - n[0] * o, cz - n[1] * o) });
           if (!okA || !okB) return;
             DP.push(along ? [d[0] + 0.12, cz - 0.95, d[2] - 0.12, cz + 0.95] : [cx - 0.95, d[1] + 0.12, cx + 0.95, d[3] - 0.12]);
             DC.push({ r: along ? [d[0] + 0.05, -1e9, d[2] - 0.05, 1e9] : [-1e9, d[1] + 0.05, 1e9, d[3] - 0.05], c: [cx, cz], along: along, n: o, len: len }); });
@@ -753,8 +756,11 @@
         // (v468) and under a storey that starts below this one's top - Portora House's second floor, +83.17 m on the architects'
         //  sections, inside the 4.6 m of the first floor's ranges and pavilions: under it the first floor's walls stop at its floor
         if (NL && NL.y < top - 0.01) (NL.extent || []).forEach(function (r) { ZUP.push([part.id, NL.y, r[0], r[1], r[2], r[3], NL.y]); });
+        // (v468) and where the drawings stop a lower storey short of the next floor (S.caps) - under Portora House's east portico, whose
+        //  floor is 0.45 m under the hall's
+        if (NL) (S.caps || []).forEach(function (t) { if (t[0] === part.id && Math.abs(t[1] - NL.y) < 0.01) ZUP.push(t); });
         function capTop(r, t0) { var x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2;
-          for (var q = 0; q < ZUP.length; q++) { var t = ZUP[q]; if (x > t[2] && x < t[4] && z > t[3] && z < t[5]) return Math.min(t0, t[6]); } return t0; }
+          for (var q = 0; q < ZUP.length; q++) { var t = ZUP[q]; if (x > t[2] && x < t[4] && z > t[3] && z < t[5]) return Math.min(t0, t[6] - 0.003); } return t0; }   // (v468: 3 mm under the floor above - level with it, a wall's top showed through it in patches)
         function topAt(r, m) { var x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2; m = m || 0;
           for (var q = 0; q < TZ.length; q++) { var t = TZ[q]; if (x > t[2] - m && x < t[4] + m && z > t[3] - m && z < t[5] + m && !covered(x, z)) return y + t[6]; } return capTop(r, top); }
         function porchClip(ws) {   // drop what the plan draws inside the porches along the column line (z -7.6..-6.95), between their side walls
@@ -782,7 +788,7 @@
           rest.forEach(function (q) { var pcs = [q];   // (and under a re-levelled room above: that part stops at the room's floor)
             ZUP.forEach(function (t) { var zr = [t[2], t[3], t[4], t[5]], nx = [];
               pcs.forEach(function (p) { var ix = [Math.max(p[0], zr[0]), Math.max(p[1], zr[1]), Math.min(p[2], zr[2]), Math.min(p[3], zr[3])];
-                if (ix[2] - ix[0] > 0.01 && ix[3] - ix[1] > 0.01 && t[6] < top) { out.push([ix.concat(p.slice(4)), t[6], null]);
+                if (ix[2] - ix[0] > 0.01 && ix[3] - ix[1] > 0.01 && t[6] < top) { out.push([ix.concat(p.slice(4)), t[6] - 0.003, null]);
                   cutRects([p.slice(0, 4)], [zr]).forEach(function (c) { if (c[2] - c[0] > 0.01 && c[3] - c[1] > 0.01) nx.push(c.concat(p.slice(4))); }); }
                 else nx.push(p); });
               pcs = nx; });
@@ -863,7 +869,7 @@
           for (var s = 0; s <= 4; s++) { var u = s / 4, c = W(al ? r[0] + (r[2] - r[0]) * u : (r[0] + r[2]) / 2, al ? (r[1] + r[3]) / 2 : r[1] + (r[3] - r[1]) * u); m = Math.min(m, terrain(c[0], c[1])); }
           return m; }
         // (Portora House's porticoes: the plan draws each column as a little wall; the columns are built with the front instead)
-        var WL = L.walls; if (part.id === 'ph' && Math.abs(y - 2.81) < 0.01) WL = porchClip(L.walls);
+        var WL = L.walls; if (part.id === 'ph' && Math.abs(y - 3.43) < 0.01) WL = porchClip(L.walls);
         // (v322) the Steele Hall is double height south of its gallery: the upper sheet's line of the gallery front (drawn across the
         //  hall as a wall, with a doorway and its lintel) and the stubs of the posts on its side walls are not walls standing in the
         //  hall's air - js/steele.js builds the gallery's front, the posts and the walls' plaster
@@ -1072,11 +1078,12 @@
             var F4 = faces4(w);
             if (!(F4.px && F4.nx && F4.pz && F4.nz)) {
               box(B, w[0], w[1], w[2], w[3], yb, top, EC, EM, true, 1, PRIMS.topSides);
-              var t4 = 0.015, yl = Math.max(yb, y);
-              if (F4.px) box(B, w[2], w[1], w[2] + t4, w[3], yl, top, COL.plaster, MT.plaster, false, 0, PRIMS.px);
-              if (F4.nx) box(B, w[0] - t4, w[1], w[0], w[3], yl, top, COL.plaster, MT.plaster, false, 0, PRIMS.nx);
-              if (F4.pz) box(B, w[0], w[3], w[2], w[3] + t4, yl, top, COL.plaster, MT.plaster, false, 0, PRIMS.pz);
-              if (F4.nz) box(B, w[0], w[1] - t4, w[2], w[1], yl, top, COL.plaster, MT.plaster, false, 0, PRIMS.nz);
+              // (v468: each face plastered from its own room's floor - in Portora House's west half that is 0.88 m under the storey's)
+              var t4 = 0.015, wcx4 = (w[0] + w[2]) / 2, wcz4 = (w[1] + w[3]) / 2, yl = function (px, pz) { return Math.max(yb, zoneY(px, pz)); };
+              if (F4.px) box(B, w[2], w[1], w[2] + t4, w[3], yl(w[2] + 0.3, wcz4), top, COL.plaster, MT.plaster, false, 0, PRIMS.px);
+              if (F4.nx) box(B, w[0] - t4, w[1], w[0], w[3], yl(w[0] - 0.3, wcz4), top, COL.plaster, MT.plaster, false, 0, PRIMS.nx);
+              if (F4.pz) box(B, w[0], w[3], w[2], w[3] + t4, yl(wcx4, w[3] + 0.3), top, COL.plaster, MT.plaster, false, 0, PRIMS.pz);
+              if (F4.nz) box(B, w[0], w[1] - t4, w[2], w[1], yl(wcx4, w[1] - 0.3), top, COL.plaster, MT.plaster, false, 0, PRIMS.nz);
               return; } }
           if (!f && (w[5] === 'gapfill' || w[5] === 'seal')) {   // (an outer-wall opening closed - here or by the seal pass: the outside finish, not white plaster)
             var wl = Math.max(w[2] - w[0], w[3] - w[1]), wax = (w[2] - w[0]) >= (w[3] - w[1]), th = Math.min(w[2] - w[0], w[3] - w[1]);
@@ -1096,7 +1103,8 @@
             var fl = onAnyFloor;
             if (Math.max(w[2] - w[0], w[3] - w[1]) > 0.4 && !(wAx ? fl(wcx, wcz + wth) && fl(wcx, wcz - wth) : fl(wcx + wth, wcz) && fl(wcx - wth, wcz)) && (wAx ? fl(wcx, wcz + wth) || fl(wcx, wcz - wth) : fl(wcx + wth, wcz) || fl(wcx - wth, wcz))) {
               box(B, w[0], w[1], w[2], w[3], yb, top, EC, EM, true, 1, PRIMS.topSides); return; } }
-          if (!f) { if (yb < y - 0.05) { box(B, w[0], w[1], w[2], w[3], yb, y, EC, EM, true, 1, PRIMS.topSides); yb = y; }
+          // (v468: an inside wall's footing in stone only below the lowest floor beside it - not a band of stone round Portora House's west rooms)
+          if (!f) { var zf0 = (ZN.length && nearZone(w, 0.6)) ? ylow : y; if (yb < zf0 - 0.05) { box(B, w[0], w[1], w[2], w[3], yb, zf0, EC, EM, true, 1, PRIMS.topSides); yb = zf0; }
             var st = y + h;   // (an inside wall risen with a hall shows its outside face above the roofs round it)
             if (top > st + 0.05) { box(B, w[0], w[1], w[2], w[3], yb, st, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); box(B, w[0], w[1], w[2], w[3], st, top, EC, EM, true, 1, PRIMS.topSides); return; }
             box(B, w[0], w[1], w[2], w[3], yb, top, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
@@ -1104,7 +1112,7 @@
           // another's, a stair - on both sides it is inside the building, plastered both faces, not brick in a classroom; with a
           // floor on one side only, its lining goes on that side, whichever face the drawings put it on)
           f = faceFix(w, f);
-          if (f === -1) { if (yb < y - 0.05) { box(B, w[0], w[1], w[2], w[3], yb, y, EC, EM, true, 1, PRIMS.topSides); yb = y; }
+          if (f === -1) { var zf0 = (ZN.length && nearZone(w, 0.6)) ? ylow : y; if (yb < zf0 - 0.05) { box(B, w[0], w[1], w[2], w[3], yb, zf0, EC, EM, true, 1, PRIMS.topSides); yb = zf0; }
             box(B, w[0], w[1], w[2], w[3], yb, top, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
           box(B, w[0], w[1], w[2], w[3], yb, top, EC, EM, true, 1, PRIMS.topSides);
           var t = 0.015;   // plaster lining on the inside face
@@ -1142,11 +1150,12 @@
           d.fill = FILL;
           return d; }
         (L.lintels || []).forEach(function (d0) { if (shVoid(d0)) return; var hb = typeof d0[4] === 'number' ? d0[4] : 2.15;   // (v267: a lintel may give its own soffit height - the stage's proscenium, the doors onto it)
+          var zy = zoneY((d0[0] + d0[2]) / 2, (d0[1] + d0[3]) / 2);   // (v468: its own floor - Portora House's west rooms are 0.88 m under the storey's)
           d0 = lintelReach(d0);
-          (d0.fill || []).forEach(function (r) { box(B, r[0], r[1], r[2], r[3], y, y + hb, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); });   // (v325: the jamb beside its door)
-          zsplit(d0, 0.3).forEach(function (pc) { var d = pc[0], t2 = pc[1]; if (pc[2]) RAISED.push([d, pc[2]]); if (t2 - (y + hb) <= 0.05) return;
+          (d0.fill || []).forEach(function (r) { box(B, r[0], r[1], r[2], r[3], zy, zy + hb, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); });   // (v325: the jamb beside its door)
+          zsplit(d0, 0.3).forEach(function (pc) { var d = pc[0], t2 = pc[1]; if (pc[2]) RAISED.push([d, pc[2]]); if (t2 - (zy + hb) <= 0.05) return;
           // (in an outside wall - a wall either side of the opening faces out - the lintel is the outside finish, lined inside)
-          var nb = WL.filter(function (w) { return w[4] && w[0] < d[2] + 0.08 && w[2] > d[0] - 0.08 && w[1] < d[3] + 0.08 && w[3] > d[1] - 0.08; })[0], f = nb ? nb[4] : 0, yb = y + hb, t = 0.015;
+          var nb = WL.filter(function (w) { return w[4] && w[0] < d[2] + 0.08 && w[2] > d[0] - 0.08 && w[1] < d[3] + 0.08 && w[3] > d[1] - 0.08; })[0], f = nb ? nb[4] : 0, yb = zy + hb, t = 0.015;
           if (f) f = faceFix(d, f);
           if (!f || f === -1) { box(B, d[0], d[1], d[2], d[3], yb, t2, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
           box(B, d[0], d[1], d[2], d[3], yb, t2, EC, EM, true, 1, PRIMS.topSides);
@@ -1167,7 +1176,7 @@
           if (stairAt(L, g0) || inShaft(L, g0) || inPassage(g0, 0.4) || inDoorBox(g0)) return;
           if (y < 0.1) { var gq = W((g0[0] + g0[2]) / 2, (g0[1] + g0[3]) / 2); if (onCySteps(gq[0], gq[1])) return; }
           if (Math.min(g0[2] - g0[0], g0[3] - g0[1]) <= 0.2 && Math.max(g0[2] - g0[0], g0[3] - g0[1]) < 2.5) { var gc = W((g0[0] + g0[2]) / 2, (g0[1] + g0[3]) / 2); if (inGP(gc[0], gc[1], y)) return; }
-          if (part.id === 'ph' && Math.abs(y - 2.81) < 0.01 && g0[1] > -9.32 && g0[3] < -6.8 && ((g0[0] > -27.7 && g0[2] < -20.7) || (g0[0] > 3.95 && g0[2] < 10.85))) return;   // (door swings drawn in the porches)
+          if (part.id === 'ph' && Math.abs(y - 3.43) < 0.01 && g0[1] > -9.32 && g0[3] < -6.8 && ((g0[0] > -27.7 && g0[2] < -20.7) || (g0[0] > 3.95 && g0[2] < 10.85))) return;   // (door swings drawn in the porches)
           zsplit(g0, 0.45).forEach(function (pc) { var g = pc[0], top = pc[1]; if (pc[2]) RAISED.push([g, pc[2]]);
           if (g0[5] === 'full') {   // (a screen glazed floor to ceiling - the Dining Room's side over the sports hall and gymnasium: mullions every 1.5 m)
             var fv = (g[3] - g[1]) > (g[2] - g[0]), fl = fv ? g[3] - g[1] : g[2] - g[0], fn = Math.max(1, Math.round(fl / 1.5));
@@ -1282,7 +1291,10 @@
         L.glass.concat(L.doors || []).forEach(function (r) { if (li > 0 && builtBelow(r)) return; var rq = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2); if (y < 0.1 && onCySteps(rq[0], rq[1])) return; var t = tmin(r);
           if (t < y - 0.2) box(B, r[0], r[1], r[2], r[3], t - 0.3, y - 0.26, EC, EM, true, 1, PRIMS.topSides); });
         // floor slab (ceiling of the storey below underneath), with the stairwells left open
-        var FL = cutRects(L.floor, holes[y]), FZ = [];
+        // (v468: and over a stair that climbs to a re-levelled room's floor - the A2 stair to Portora House's west half, at +74.70 m)
+        var FL = cutRects(L.floor, (holes[y] || []).concat([].concat.apply([], ZN.map(function (t) { return holes[t[4]] || []; })))), FZ = [];
+        // (v468) the east portico's floor is its own landing and steps (S.stairs): the plan's strips of floor inside it would stand 0.45 m proud
+        if (part.id === 'ph' && Math.abs(y - 3.43) < 0.01) FL = cutRects(FL, [[4.01, -9.31, 10.77, -5.8]]);
         ZN.forEach(function (t) {   // the re-levelled rooms: their part of each slab, set at the new level
           FL.forEach(function (f) { var q = [Math.max(f[0], t[0]), Math.max(f[1], t[1]), Math.min(f[2], t[2]), Math.min(f[3], t[3])]; if (q[2] - q[0] > 0.02 && q[3] - q[1] > 0.02) FZ.push([q, t[4]]); });
           FL = cutRects(FL, [t.slice(0, 4)]);
@@ -1345,6 +1357,7 @@
         // roofs over this storey where nothing stands above it
         function atGround(r, t) { var c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2); return terrain(c[0], c[1]) > t - 0.6; }   // a 'roof' at ground level is paving
         var roofHoles = []; Object.keys(holes).forEach(function (k) { if (Math.abs(+k - (L.y + L.h)) < 0.3) roofHoles = roofHoles.concat(holes[k]); });   // (no roof over a stairwell)
+        ZUP.forEach(function (t) { var hk = holes[t[6]]; if (hk && Math.abs(t[6] - (L.y + L.h)) >= 0.3) roofHoles = roofHoles.concat(hk); });   // (v468: nor under a re-levelled room's stairwell)
         function overFloor(r) { var cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2; return L.floor.some(function (f) { return cx > f[0] && cx < f[2] && cz > f[1] && cz < f[3]; }); }
         // (where an outside landing is the roof of the storey below - Portora House's east portico - the landing is all there is)
         function underLanding(r, t) { var cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2;
@@ -1484,7 +1497,7 @@
               else wallRail(0, y0 + rise / n0, Lr, y1, sd[0], -sd[1]); });
             // indoors, the opening it climbs through is guarded on the floor above: a rail along each side and across its foot end,
             // wherever that floor runs up to the opening (in pieces, leaving any doorway's way through)
-            if (!st.ext) { var LU = part.levels.filter(function (M) { return Math.abs(M.y - y1) < 0.05; })[0];
+            if (!st.ext && !st.norail) { var LU = part.levels.filter(function (M) { return Math.abs(M.y - y1) < 0.05; })[0];   // (v468: not the steps through Portora House's spine wall - the floor they climb from is the floor beside them)
               var flAt = function (p) { return LU && LU.floor.some(function (f) { return p[0] > f[0] - 0.05 && p[0] < f[2] + 0.05 && p[1] > f[1] - 0.05 && p[1] < f[3] + 0.05; }); };
               var rail = function (u0, u1, v0, v1, nu, nv) { var N = Math.max(1, Math.round(Math.max(u1 - u0, v1 - v0) / 0.5));
                 for (var q2 = 0; q2 < N; q2++) { var a0 = u0 + (u1 - u0) * q2 / N, a1 = u0 + (u1 - u0) * (q2 + 1) / N, b0 = v0 + (v1 - v0) * q2 / N, b1 = v0 + (v1 - v0) * (q2 + 1) / N;
@@ -2190,7 +2203,7 @@
       // (v468) heights off the architects' south elevation (sheet 1450, elevation A) and sections (sheet 1500; zone A2): the second
       //  floor +83.17 m (11.02 up), the centre's cornice 13.14-13.50, the pavilions' 12.58-12.96 (west) and 12.84-13.18 (east), the
       //  bays over the porticoes' 12.62-13.23, the ranges' first floor to 12.18
-      var GND = 2.0, G0 = 2.81, F1 = 7.58, T1 = 11.0, TOPC = 13.5, RZ = -9.31, BACKC = -20.15, RNG = 12.18;
+      var GND = 2.0, G0 = 3.43, F1 = 7.58, T1 = 11.0, TOPC = 13.5, RZ = -9.31, BACKC = -20.15, RNG = 12.18;
       var CORC = [13.14, 13.5], CORW = [12.58, 12.96], CORE = [12.84, 13.18], CORP = [12.62, 13.23];
       var PAVW = [-36.48, -27.69], PORW = [-27.69, -20.83], CEN = [-20.83, 4.27], PORE = [4.27, 10.51], PAVE = [10.51, 19.71];
       var HALF = (function () {
@@ -2301,7 +2314,7 @@
       // (column centres as the plan draws them, evened out: 0.59 m in from the porch's left wall, 0.35-0.45 m from its right)
       var COLX = [[-27.05, -25.11, -23.17, -21.235], [4.57, 6.52, 8.47, 10.415]], PIN = [[-27.64, -20.78], [4.01, 10.77]];
       [PORW, PORE].forEach(function (Lp, pi) {
-        var w = Lp[1] - Lp[0], AT = 6.33, D = 0.5;   // (AT: top of the abaci, underside of the architrave - v468: 6.33, the elevation's)
+        var w = Lp[1] - Lp[0], AT = 6.33, D = 0.5, PF = pi ? 2.98 : 2.57;   // (AT: top of the abaci, underside of the architrave - v468: 6.33, the elevation's; PF: its floor - the east portico's 0.4 m higher, as drawn)
         for (var c = 0; c < 4; c++) { var px = COLX[pi][c], y = PF;
           sbx(px - 0.4, px + 0.4, y, y + 0.46, CZ - 0.4, CZ + 0.4, SAND);                                         // plinth
           B.add(P.torus(28, 0.22), M4.trs(px, y + 0.52, CZ, 0, 0.64, 0.12 / 0.44, 0.64), SAND, MT.render);        // torus
@@ -2408,8 +2421,9 @@
       // the front door in each porch's back wall, in the opening the plans leave there (which they run up to the storey top): as
       // photographed, a green panelled door in a dressed stone architrave under a plain frieze and cornice, the wall made good
       // above it, a lantern beside it. The door stands open into the hall (the way in), its leaf back against the inside wall
-      [[-25.05, -23.47, -9.92, -9.31], [6.65, 8.23, -10.02, -9.2]].forEach(function (o) {
-        var o0 = o[0], o1 = o[1], zi = o[2], zf = o[3], DH = G0 + 2.45, GRN = hex('#1f5f3a'), FR = 0.2;
+      // (v468: each on its own floor - the west hall at +74.70 m, the east at +75.58 - its head where the elevation draws it)
+      [[-25.05, -23.47, -9.92, -9.31, 2.55, 5.3], [6.65, 8.23, -10.02, -9.2, 3.43, 5.56]].forEach(function (o) {
+        var G0 = o[4], o0 = o[0], o1 = o[1], zi = o[2], zf = o[3], DH = o[5], GRN = hex('#1f5f3a'), FR = 0.2, PH3 = (DH - G0 - 0.25) / 3;
         bx(o0, o1, DH + 0.2, F1, zi, zf, STONE, MT.render, 1);                                                    // wall over the door
         bx(o0, o1, DH + 0.2, F1, zi - 0.015, zi, COL.plaster, MT.plaster);
         obx(o0, o1, DH, DH + 0.2, zi, zf, DRESS);                                                                 // the door head
@@ -2420,8 +2434,8 @@
         obx(o0 - 0.3, o1 + 0.3, DH + 0.62, DH + 0.76, zf, zf + 0.22, DRESS);                                      // cornice
         var lw = o1 - o0 - 2 * FR, hx = o0 + FR, zl = zi - 0.02;                                                  // the leaf, open
         bx(hx, hx + 0.055, G0 + 0.01, DH - 0.01, zl - lw, zl, GRN, MT.paint);
-        for (var pr = 0; pr < 3; pr++) [0.28, 0.72].forEach(function (u) { var py0 = G0 + 0.15 + pr * 0.78;    // its six panels
-          bx(hx + 0.055, hx + 0.07, py0, py0 + 0.66, zl - lw * u - lw * 0.17, zl - lw * u + lw * 0.17, hex('#184d2f'), MT.paint); });
+        for (var pr = 0; pr < 3; pr++) [0.28, 0.72].forEach(function (u) { var py0 = G0 + 0.15 + pr * PH3;    // its six panels
+          bx(hx + 0.055, hx + 0.07, py0, py0 + PH3 - 0.12, zl - lw * u - lw * 0.17, zl - lw * u + lw * 0.17, hex('#184d2f'), MT.paint); });
         bx(o0 - 0.62, o0 - 0.48, G0 + 2.0, G0 + 2.32, zf, zf + 0.12, hex('#1c1c1c'), MT.metal);                   // lantern
         bx(o0 - 0.6, o0 - 0.5, G0 + 2.04, G0 + 2.28, zf + 0.12, zf + 0.22, hex('#e9dcae', 0.35), MT.paint);
         bx((o0 + o1) / 2 - 0.22, (o0 + o1) / 2 + 0.22, DH + 0.95, DH + 1.45, zf, zf + 0.04, hex('#d9cfae'), MT.paint);   // the crest
@@ -2552,13 +2566,14 @@
     function standAt(q, y) { var t = groundAt(q[0], q[1]); if (t > y - 0.45 && t < y + 0.45) return true;
       return cols.near(q[0], q[1]).some(function (k) { if ((k.kind !== 3 && k.kind !== 4 && k.kind !== 5) || k.y1 < y - (k.kind === 5 ? 1.2 : 0.45) || k.y1 > y + 0.45) return false;   // (a stair's head: its treads a little below)
         var l = cols.local(k, q[0], q[1]); return Math.abs(l[0]) <= k.hw + 0.1 && Math.abs(l[1]) <= k.hd + 0.1; }); }
-    DEAD = DEAD.filter(function (dd) { return !standAt(dd.qa, dd.y) && !standAt(dd.qb, dd.y); });   // (a tag with nowhere to stand either side: no leaf)
+    function fy(dd) { return dd.yf != null ? dd.yf : dd.y; }   // (v468: a doorway's own floor - a re-levelled room's)
+    DEAD = DEAD.filter(function (dd) { return !standAt(dd.qa, fy(dd)) && !standAt(dd.qb, fy(dd)); });   // (a tag with nowhere to stand either side: no leaf)
     // (and any other tagged doorway that, as built, has somewhere to stand on one side only - over a stairwell, say)
     ALLD.forEach(function (dd) { if (DROPS.some(function (e) { return e.r === dd.r; })) return;
-      var sa = standAt(dd.qa, dd.y), sb = standAt(dd.qb, dd.y); if (sa === sb) return;
-      DROPS.push({ part: dd.part, y: dd.y, r: dd.r, c: dd.c, q: sa ? dd.qb : dd.qa, ang: dd.ang }); });
+      var sa = standAt(dd.qa, fy(dd)), sb = standAt(dd.qb, fy(dd)); if (sa === sb) return;
+      DROPS.push({ part: dd.part, y: dd.y, yf: dd.yf, r: dd.r, c: dd.c, q: sa ? dd.qb : dd.qa, ang: dd.ang }); });
     var PHSHUT = [];
-    DROPS = DROPS.filter(function (dd) { var y = dd.y, q = dd.q;
+    DROPS = DROPS.filter(function (dd) { var y = fy(dd), q = dd.q;
       if (standAt(q, y)) return false;
       var r = dd.r, al = (r[2] - r[0]) >= (r[3] - r[1]), L2 = al ? r[2] - r[0] : r[3] - r[1], a2 = dd.ang + (al ? 0 : -Math.PI / 2), c = dd.c;
       // (v286) Portora House's doors that lead nowhere as built (a basement door against the bank, a ground-floor door over the area):

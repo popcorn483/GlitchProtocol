@@ -417,13 +417,14 @@
     function forcedStore(fit, y) { for (var i = 0; i < FORCED.length; i++) { var f = FORCED[i]; if (Math.abs(f[2] - y) < 0.3 && Math.hypot(fit.x - f[0], fit.z - f[1]) < 0.7) return { name: f[3], side: sideToward(fit, f[4], f[5]), busy: !!f[6], music: f[6] === 'music' }; } return null; }
     function sideToward(fit, tx, tz) { var nx = Math.sin(fit.a), nz = Math.cos(fit.a); return ((tx - fit.x) * nx + (tz - fit.z) * nz) > 0 ? 1 : -1; }
     var DOORS = [];
+    function zFloor(part, Ly, lx, lz) { var Z = S.zones || []; for (var q = 0; q < Z.length; q++) { var t = Z[q]; if (t[0] === part.id && Math.abs(t[1] - Ly) < 0.01 && lx > t[2] && lx < t[4] && lz > t[3] && lz < t[5]) return t[6]; } return Ly; }
     var CIRCN = /circulation|foyer|corridor|lobby|landing|stair|street|concourse|atrium|lift/i;
     function roomBoxAt(x, z, y) { var best = null, ba = 1e9; (S.rooms || []).forEach(function (r) { var b = r[4]; if (!b || Math.abs(r[2] - y) > 0.4 || CIRCN.test(r[3] || '')) return;
       if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) { var a = (b[2] - b[0]) * (b[3] - b[1]); if (a < ba) { ba = a; best = r; } } }); return best; }
     S.parts.forEach(function (part) { var W = info.parts[part.id].W, pa = part.ang || 0;
       part.levels.forEach(function (L) { (L.doors || []).forEach(function (d) {
         var w = d[2] - d[0], h = d[3] - d[1], along = w >= h, len = along ? w : h; if (len < 0.6 || len > 3.2 || Math.min(w, h) > (part.kind === 'nb' ? 0.8 : 1.5)) return;   // (v235: thick old walls too)
-        var c = W((d[0] + d[2]) / 2, (d[1] + d[3]) / 2), a = pa + (along ? 0 : -Math.PI / 2), y = L.y + (part.id === 'ph' && L.y > 2 && L.y < 3 ? -0.26 : 0) + (typeof d[4] === 'number' ? d[4] : 0);   // (v267: a door may stand above its storey's floor - onto the stage)
+        var c = W((d[0] + d[2]) / 2, (d[1] + d[3]) / 2), a = pa + (along ? 0 : -Math.PI / 2), y = zFloor(part, L.y, (d[0] + d[2]) / 2, (d[1] + d[3]) / 2) + (typeof d[4] === 'number' ? d[4] : 0);   // (v468: on its own floor - S.zones)   // (v267: a door may stand above its storey's floor - onto the stage)
         if (info.dropDoor && info.dropDoor(c[0], c[1], L.y)) stats.dropped = (stats.dropped || 0) + 1;   // (a door out over a drop - onto steps - is still a door: its leaf goes in)
         // (where no clean doorway is found round the plans' door - a jamb missing, glazing beside it - the leaf still goes in, exactly
         //  on the door as the data gives it: a doorway without its door is a way through)
@@ -698,7 +699,7 @@
     // (v232) the finishing trims that make a room read as built: a skirting board along the foot of every wall where a floor meets it,
     //  and under every window a window board inside and a stone sill outside - not glass meeting bare plaster
     (function trims() {
-      var SK = hex('#7d8389'), WB = hex('#f2f0ea'), SS = hex('#b7b3aa'), LV = [-4.15, 0, 2.81, 4.15, 7.58], nSk = 0, nWb = 0, GM = MT.gloss || MT.paint;
+      var SK = hex('#7d8389'), WB = hex('#f2f0ea'), SS = hex('#b7b3aa'), LV = [-4.15, 0, 2.55, 3.43, 4.15, 7.58], nSk = 0, nWb = 0, GM = MT.gloss || MT.paint;
       function floorBy(x, z, y) { return cols.near(x, z).some(function (c) { if ((c.kind !== 3 && c.kind !== 5 && c.kind !== 4) || Math.abs(c.y1 - y) > 0.08) return false; var l = cols.local(c, x, z); return Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd; }); }
       function run(c, L, ux, uz, nx, nz, s, off, y, h, d, col, mat) { var n = Math.ceil(L / 2.8), sl = L / n, ry = Math.atan2(-uz, ux);
         for (var k = 0; k < n; k++) { var u = -L / 2 + sl * (k + 0.5); FB.add(PRIMS.topSides, M4.trs(c.cx + ux * u + nx * s * off, y, c.cz + uz * u + nz * s * off, ry, sl, h, d), col, mat); } }
@@ -717,7 +718,7 @@
       // (v281) Portora House's rooms finished as a Georgian house's are: its thick walls get what the new build's thin ones do and
       //  more - a tall painted skirting, a dado rail, the walls painted a colour of their own room's (sage in the offices, a deep red
       //  in the boardroom, duck-egg in the common rooms, cream in the halls and corridors), a picture rail and a moulded cornice
-      var PHB = [-37.5, -32.5, 21, -3.5], PHL = [[0, 2.81], [2.81, 4.77], [7.58, 4.6], [11, 2.5]], PL = (BC.PH_LABELS || []), WH = hex('#f4f1e8'), nPh = 0;
+      var PHB = [-37.5, -32.5, 21, -3.5], PHL = [[0, 3.43], [2.55, 5.03], [3.43, 4.15], [7.58, 4.6], [11, 2.5]], PL = (BC.PH_LABELS || []), WH = hex('#f4f1e8'), nPh = 0;
       var PAL = [[/board/i, '#8a3c3a'], [/principal|vice|office|secretary|careers/i, '#9db39a'], [/common|study|seats|tea|kitchenette/i, '#a8c5c2'], [/library|av|ict/i, '#5d7a63'],
         [/music|recording|practice/i, '#b4a6c8'], [/stair|lobby|corridor|hall|landing|entrance/i, '#e6d9bd'], [/wc|toilet|shower/i, '#dfe6e3'], [/store|plant|switch/i, '#d9d4c7']];
       function seen(x0, z0, x1, z1, y) { var d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 0.25);   // (no wall between the wall's foot and the room's label)

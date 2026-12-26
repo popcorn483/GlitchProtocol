@@ -43,8 +43,8 @@
   BC.deptById = function (id) { for (var i = 0; i < DEPTS.length; i++) if (DEPTS[i].id === id) return DEPTS[i]; return null; };
 
   // ---- the grid ----
-  var X0 = -96, Z0 = -152, NX = 152, NZ = 158, N = NX * NZ, LV = [-4.15, 0, 2.81, 4.15, 7.58], FAR = 65535;
-  var LVNAME = { '-4.15': ['Level B1', 'Lower Ground'], '0': ['Level 00', 'Ground Floor'], '2.81': ['Level 01', 'First Floor'], '4.15': ['Level 01', 'First Floor'], '7.58': ['Level 02', 'Second Floor'], '11': ['Level 03', 'Third Floor'] };
+  var X0 = -96, Z0 = -152, NX = 152, NZ = 158, N = NX * NZ, LV = [-4.15, 0, 2.55, 3.43, 4.15, 7.58], FAR = 65535;
+  var LVNAME = { '-4.15': ['Level B1', 'Lower Ground'], '0': ['Level 00', 'Ground Floor'], '2.55': ['Level 01', 'First Floor'], '3.43': ['Level 01', 'First Floor'], '4.15': ['Level 01', 'First Floor'], '7.58': ['Level 02', 'Second Floor'], '11': ['Level 03', 'Third Floor'] };
   function inPH(x, z) { return x > -45 && x < 25 && z > -36 && z < 0; }   // (Portora House, with its own storey heights)
   var ZG = null;
   function mkZG() { return { lv: [], X0: X0, Z0: Z0, NX: NX, NZ: NZ, LV: LV, FAR: FAR, LVNAME: LVNAME, cellOf: cellOf, cx: cx, cz: cz, inPH: inPH }; }

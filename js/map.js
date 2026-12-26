@@ -6,7 +6,7 @@
    go straight there. The grounds tab keeps to the places worth going; the infected areas have their own tab. */
 (function (BC) {
   'use strict';
-  var STOREYS = [[[-4.15], 'B1', 'Lower ground'], [[0], '00', 'Ground floor'], [[4.15, 2.81], '01', 'First floor'], [[7.58], '02', 'Portora House top floor'], [999, '🌳', 'Grounds & estate'], [998, '🦠', 'Infected areas']];
+  var STOREYS = [[[-4.15], 'B1', 'Lower ground'], [[0], '00', 'Ground floor'], [[4.15, 3.43, 2.55], '01', 'First floor'], [[7.58], '02', 'Portora House top floor'], [999, '🌳', 'Grounds & estate'], [998, '🦠', 'Infected areas']];
   var INF = 5, EST = 4;
   // the grounds and the estate: [label, x, z, y (null: the ground there), icon]
   var ESTATE = [

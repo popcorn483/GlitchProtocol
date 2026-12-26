@@ -324,7 +324,7 @@
     var CURROOM = null, CURKIND = null, CHSTYLE = null;   // (v269: the offices' chairs are task chairs on castors)
     // (v287) Portora House's rooms by its own tags (data/ph_rooms.js) - most of its first floor's east rooms, the bedrooms, the sick
     //  room, the kitchen, the offices, are on no sheet's furniture plan: those (and only those) go through the ordinary layouts
-    function phDrawn(lab) { if (lab[2] > 10) return false; var F = BC.PH_FURN && BC.PH_FURN[lab[2] > 6 ? '7.58' : '2.81']; return !!F && F.some(function (it) { return Math.hypot(it[1] - lab[0], it[2] - lab[1]) < 3; }); }
+    function phDrawn(lab) { if (lab[2] > 10) return false; var F = BC.PH_FURN && BC.PH_FURN[lab[2] > 6 ? '7.58' : lab[2] < 3 ? '2.55' : '3.43']; return !!F && F.some(function (it) { return Math.hypot(it[1] - lab[0], it[2] - lab[1]) < 3; }); }
     (BC.PH_LABELS || []).forEach(function (q) { if (q[2] < 2 || !kindOf(q[4])) return;
       if (LAB.some(function (l) { return Math.abs(l[2] - q[2]) < 0.5 && Math.hypot(l[0] - q[0], l[1] - q[1]) < 2; })) return;
       if (phDrawn([q[0], q[1], q[2]])) return; LAB.push([q[0], q[1], q[2], q[3], q[4], q[5] || 0]); });
@@ -1556,7 +1556,7 @@
     // (v285) Portora House's chimneypieces, where its sheets write FIREPLACE (the word sits just off each breast): a white marble
     //  surround - two pilasters, a frieze, a mantel shelf - round a black cast-iron firebox and grate, a slate hearth, a gilt-framed
     //  mirror over it. Each finds its wall by stepping back from the word, so it sits flush whatever the wall's thickness.
-    [[-0.47, -13.24, 2.81], [15.76, -14.59, 2.81], [-22.63, -30.34, 7.58], [-2.55, -13.25, 7.58], [-8.78, -12.06, 7.58]].forEach(function (q) {
+    [[-0.47, -13.24, 3.43], [15.76, -14.59, 3.43], [-22.63, -30.34, 7.58], [-2.55, -13.25, 7.58], [-8.78, -12.06, 7.58]].forEach(function (q) {
       var x = q[0], z0 = q[1] + 0.35, y = q[2], t, hit = false;
       for (t = 0; t < 2.4; t += 0.02) if (solid(x, z0 - t, y, false)) { hit = true; break; }
       if (!hit) return;
