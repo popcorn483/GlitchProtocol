@@ -1,9 +1,11 @@
 {
- "version": "v466",
+ "version": "v467",
  "date": "2026-12-26",
  "notes": [
-  "The visitor entrance's canopy, over where you start, no longer shows a black hole overhead - its soffit is a grey metal panel lit by the paving below.",
-  "Soffits, eaves and the undersides of things now catch the light thrown up off the sunlit ground, as they do on a bright day.",
+  "Loading screen: a different in-game photo each time - the rugby pitches, Northridge Boathouse, Portora House's front, an ICT classroom or a classroom - taken at an angle, with the place named in the corner.",
+  "Portora House's east side and back now follow the drawings' levels instead of a guess: the topographic survey's spot levels and the drainage layout's proposed car park levels. The road down the side stays at the front's level out to its far kerb, and the bank down to the Main Car Park is now about 1.5 m instead of 3.6 m (the car park is laid at the drainage layout's levels).",
+  "The green railings round the basement area keep one height all the way and close off against the house at its back corner, as the architects' Level 00 sheet draws them.",
+  "Behind the house: the raised area behind the east end is railed along its west and north sides, as on the plan; behind the middle of the house the ground is at the new courtyard's level right up to the house - the steep ridge there has gone.",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

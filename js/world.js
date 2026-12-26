@@ -140,7 +140,8 @@
               // the Main Car Park east of Portora House, dead level (its own outline off the landscape drawing, at the ground's middle
               //  height across it - it had followed the hillside's 4 m cross-fall, and the parked cars rocked into the tarmac), the ground
               //  built up round its low east side and falling away over 10 m
-              [[[67.25, -79.25], [57.75, -81.25], [51.25, -76.25], [30.25, -10.25], [23.25, -0.25], [49.75, -0.25], [54.75, -15.75], [60.25, -16.75], [75.75, -65.25], [71.25, -74.75]], -1.7, 10]
+              //  (v467: at y 0.4 - the drainage layout's proposed cover levels in it, +72.34 and +72.70 - not -1.7; and kept off the front drive)
+              [[[67.25, -79.25], [57.75, -81.25], [51.25, -76.25], [30.25, -10.25], [30.25, -0.25], [49.75, -0.25], [54.75, -15.75], [60.25, -16.75], [75.75, -65.25], [71.25, -74.75]], 0.4, 14]
 ].concat(BC.ESTATE_PADS || []);   // (and the estate's level pads, js/estate.js; Portora House's basement area has its own floor)
   // (each pad's reach - its outline grown by its blend distance - as a box: points beyond it are not measured against the pad)
   FLAT.forEach(function (f) { var xs = f[0].map(function (p) { return p[0]; }), zs = f[0].map(function (p) { return p[1]; });
@@ -276,29 +277,29 @@
   // (v215: remembered - the build asks for the same corners many times over, each piece sharing its corners with its neighbours, and
   //  each height costs a walk over the pads, the roads and the plateau's outline: on the quarter-metre lattice, kept in a map)
   var TMEMO = new Map();
-  // (v453) Portora House's east side - the side nearest the river - as it is now (it stays as it is: the new school leaves the house's
-  //  surroundings alone) and as the survey's spot levels have it (tools/civ_levels.json: +74.0 to +74.3 from the house out towards the
-  //  car park, +72.5 down along the wall) and the maps show it: the ground stays at the front's level round the corner. A flat lawn at
-  //  the front's height (y 2.0, where the front's railings stand) beside the house - over the basement area along the wall, its green
-  //  railings turning the corner from the front's (built with the house's front, below) - then a grass slope down into the car park
-  //  along its east side, and down to the paving behind the house at its back; the tarmac at the house's front corner kept up at the
-  //  same level, sloping down into the car park beyond the corner. (v269 had laid all this at Level 00, taking the survey's level for a
-  //  heap: the house's side stood in a dip, and the front's railings stood on a wall above the drive at the corner.)
-  var PHE_T = 2.0, PHE_X0 = 19.71, PHE_PX = 21.25, PHE_ZN = -25.5, PHE_SE = 6, PHE_ZB = -28.5, PHE_SB = 4.5, PHE_BZ = -23.6, PHE_XW = -4.6;   // (the area from the wall to 21.25, its wall to 21.65; the slopes' widths; the lawn's back edge)
-  function pheXE(z) { return 26 + (-6 - z) * 0.36; }   // (the car park's footway along the lawn's east side, at the slope's foot: data/fine.js)
-  // the flat: the tarmac in front of the east pavilion out past its corner, and the road down the house's side; from its edge the
-  //  tarmac fades off down into the car park, reaching its level at the first row of bays (v454-v455: the flat had run on across a
-  //  lawn to a steep bank); towards the front over 6 m
-  var PHE_P = [[15.5, 1], [25.15, 1], [25.15, -40], [PHE_XW, -40], [PHE_XW, -23], [19.5, -23], [19.5, -6.2], [15.5, -6.2]];   // (v461: and round the back of the house, from the east corner to where its back steps in behind the middle block)
-  function pheToe(z) { return 35.4 + Math.max(0, -8.9 - z) * 0.323; }   // (half a metre short of the westmost row of bays: js/dressing.js)
+  // (v467) Portora House's east side and back, from the drawings' levels rather than by eye:
+  //  - the topographic survey's spot levels on the civil engineers' drainage layout (tools/civ_levels.json: y = level - 72.15):
+  //    the road down the house's east side +74.0 to +74.3 out to its far kerb (x 30.8), the basement area along the east wall
+  //    +72.5, the ground behind the east end +74.1 to +74.3, falling past the new block's east end to +72.3 at z -39;
+  //  - the drainage layout's proposed manhole cover levels in the Main Car Park: +72.34 at its west edge, +72.70 at its east (y 0.2
+  //    to 0.55) - so the car park is laid at y 0.4 (below), and the bank from the road down to it is about 1.5 m, not 3.6;
+  //  - the architects' Level 00 sheet (Portora House's lower ground floor in true position): the basement area's railing comes
+  //    down the east side and closes off against the house at its back corner; behind the east end, the raised area at the road's
+  //    level, railed along its west and north sides; west of it, behind the middle of the house, the ground at the new courtyard's
+  //    level, up to the house's lower ground floor ('existing connection retained for new access for courtyard').
+  var PHE_T = 2.0, PHE_X0 = 19.71, PHE_PX = 21.25, PHE_ZN = -23.6, PHE_BZ = -23.6, PHE_RW = 13.5, PHE_RN = -30.7, PHE_RE = 21.1, PHE_NB = -33.7;
+  // the road at the front's level: the front corner, down the east side to its far kerb, behind the east end to the railed edges
+  var PHE_P = [[15.5, 1.5], [22, 1.5], [27.5, 1], [30.5, -2.5], [31.3, -8], [30.8, -27], [33.5, -46], [26.6, -46], [26.6, PHE_NB], [PHE_RE, PHE_NB], [PHE_RE, PHE_RN], [PHE_RW, PHE_RN], [PHE_RW, PHE_BZ], [19.5, PHE_BZ], [19.5, -6.2], [15.5, -6.2]];
   function pheFade(t) { return t <= 0 ? 1 : t >= 1 ? 0 : 1 - (0.5 * t + 0.5 * t * t * (3 - 2 * t)); }   // (rounding off from the flat)
+  function pheTop(x, z) { return PHE_T - 1.6 * smooth(-27, -40, z) * smooth(25, 28, x); }   // (past the new block's east end the road falls north to the car park's level, as the survey has it)
   function phEastH(x, z, h) {
-    if (x >= 10.26 && x < 21.5 && z >= PHE_ZN && z < -3.5 && (x >= 19.5 || z > -6.2)) return 0;   // (the floors of the basement area along the front and down the side - the step in the ground under the middle of their walls)
-    if (x >= PHE_XW - 0.2 && x < 21.5 && z >= PHE_ZN && z < PHE_BZ + 0.2) return 0;   // (v461: and along the back)
-    var ws = Math.max(PHE_SE, pheToe(z) - 25.15), kf = Math.max(0, Math.min(1, (1 - z) / 5)), W = PHE_SE + (ws - PHE_SE) * kf;   // (the front's 6 m blending into the side's)
-    if (x < PHE_XW) W = 5;   // (v461: falling away west of the back's flat, into the yard behind the middle block, over 5 m)
-    var f = pheFade(polyDist(x, z, PHE_P) / W) * pheFade((PHE_ZB - z) / PHE_SB);   // (the two falls meeting in a rounded corner, not a crease)
-    return f > 0 ? h + (PHE_T - h) * f : h; }
+    if (x >= 10.26 && x < 21.5 && z >= PHE_BZ && z < -3.5 && (x >= 19.5 || z > -6.2)) return 0;   // (the floors of the basement area along the front and down the side - the step in the ground under the middle of their walls)
+    // (behind the middle of the house and in front of the new block's doors: the courtyard's level, right up to the house)
+    if (z < -18 && z > -40 && ((x > -33 && x < PHE_RW && (x > -28.5 || z < -30.8)) || (x >= PHE_RW && x < PHE_RE && z < PHE_RN))) { var kw = x < -28.5 ? smooth(-33, -28.5, x) : 1; return h + (0 - h) * kw; }
+    var d = polyDist(x, z, PHE_P), top = pheTop(x, z);
+    if (d <= 0) return top;
+    var f = pheFade(d / 5);   // (and from its edges down to the car park, the drive and the lawns over 5 m - about 1 in 3, as the survey's bank is)
+    return f > 0 ? h + (top - h) * f : h; }
   // (its heights kept on a quarter-metre grid, so its walls' edges are sharp - not the 1 m grid's slopes - for walking and drawing)
   var PHG = null, PHB = [-11, -35, 44, 9];
   function phgAt(x, z) {
@@ -312,9 +313,8 @@
     if (RGD !== null && qx === Math.round(qx) && qz === Math.round(qz) && qx > -8000 && qx < 8000 && qz > -8000 && qz < 8000) { key = (qx + 8000) * 16000 + qz + 8000; var hv = TMEMO.get(key); if (hv !== undefined) return hv; }
     var h = terrainOwn(x, z); if (courtyard(x, z) === null) h = roadGraded(x, z, h);   // (the survey stands where it reaches; the OS roads graded in)
     for (var kf = 0; kf < FLAT.length; kf++) { var ff = FLAT[kf]; if (ff[3] !== 'final') continue; var fb = ff.box; if (x < fb[0] || x > fb[2] || z < fb[1] || z > fb[3]) continue; h = bank(h, ff[1], polyDist(x, z, ff[0]), ff[2]); }
-    if (x > 12 && x < 36 && z > -36 && z < -6) {   // (v269: no mound east of Portora House - the survey's heap; the ground stays at the school's level to x 27.5 and falls from there to the field)
-      var capH = x <= 27.5 ? 0 : -(x - 27.5) * 0.28, kE = Math.max(0, Math.min(1, Math.min(x - 12, 36 - x, z + 36, -6 - z) / 3)); h = h + (Math.min(h, capH) - h) * kE; }   // (a pad the roads may not undo)
-    if (x > -11 && x < 44 && z > -35 && z < 9) h = phEastH(x, z, h);   // (v453: Portora House's east side - above)
+    // (v269's cap east of Portora House - it took the survey's levels there for a heap - is gone: they are the road's, v467)
+    if (x > -34 && x < 48 && z > -52 && z < 10) h = phEastH(x, z, h);   // (v453/v467: Portora House's east side and back - above)
     if (key >= 0) TMEMO.set(key, h);
     return h;
   }
@@ -2333,18 +2333,17 @@
           bx(x - 0.045, x + 0.045, GND + 1.1, GND + 1.17, FZ + 0.08, AZ + 0.17, RAILC, MT.metal); bx(x - 0.045, x + 0.045, GND + 0.15, GND + 0.21, FZ + 0.08, AZ + 0.17, RAILC, MT.metal);
           cols.add(x, (FZ + AZ) / 2, 0.08, (AZ - FZ) / 2, 0, GND, GND + 1.17, 1); });
       });
-      // (v453-v461) the house's east side and back: the ground stays at the front's level round the house (js/world.js phEastH, above).
-      //  The basement area turns the front's corner, runs back along the east wall, turns again and runs along the back wall to where
-      //  the back steps in behind the middle block - its floor paved, its retaining wall and green railings carried on from the front's,
-      //  ended with a short return to the house like the front's ends. (v461: it had stopped at the back corner, and the ground behind
-      //  the house had sat down at the basement's level)
+      // (v453-v467) the house's east side and back, as the architects' Level 00 sheet draws them: the basement area turns the front's
+      //  corner and runs back along the east wall to the house's back corner, where its retaining wall and green railings - one height
+      //  all the way, as the front's - turn and close off against the house (v461 had run them on along the back). Behind the east
+      //  end, the raised area at the road's level is railed along its west side, from the house, and its north side; and on along the
+      //  new block's side of the road to its wall - below those railings, the ground at the courtyard's level (js/world.js phEastH)
       (function () {
-        var WALLC = hex('#8a857b'), PR = PHE_PX + 0.2, ZO = PHE_ZN, RZL = ZO - 0.2, XW = PHE_XW, RXL = XW - 0.2;
-        AREAS.push([PHE_X0, ZO, PHE_PX, FZ]); AREAS.push([XW, ZO, PHE_X0, PHE_BZ]);
-        bx(PHE_X0, PHE_PX, -0.3, -0.02, ZO, FZ, hex('#b9ab92'), MT.paving, 3); bx(XW, PHE_X0, -0.3, -0.02, ZO, PHE_BZ, hex('#b9ab92'), MT.paving, 3);
-        bx(PHE_PX, PHE_PX + 0.4, -0.3, GND, ZO - 0.4, AZ, WALLC, MT.render, 1);          // (down the east side)
-        bx(XW - 0.4, PHE_PX, -0.3, GND, ZO - 0.4, ZO, WALLC, MT.render, 1);              // (along the back)
-        bx(XW - 0.4, XW, -0.3, GND, ZO, PHE_BZ, WALLC, MT.render, 1);                    // (its west end, back to the house)
+        var WALLC = hex('#8a857b'), PR = PHE_PX + 0.2, ZE = PHE_BZ, RZE = ZE - 0.2;
+        AREAS.push([PHE_X0, ZE, PHE_PX, FZ]);
+        bx(PHE_X0, PHE_PX, -0.3, -0.02, ZE, FZ, hex('#b9ab92'), MT.paving, 3);
+        bx(PHE_PX, PHE_PX + 0.4, -0.3, GND, ZE - 0.4, AZ, WALLC, MT.render, 1);          // (down the east side)
+        bx(PHE_X0, PHE_PX, -0.3, GND, ZE - 0.4, ZE, WALLC, MT.render, 1);                // (its end at the back corner, against the house)
         // the railings: bars every quarter metre, a post every 2.5 m, top and bottom rails, on the wall's middle line
         function railX(x, z0, z1) { var a0 = Math.min(z0, z1), a1 = Math.max(z0, z1);
           for (var rz = a1; rz >= a0 - 0.01; rz -= 0.25) bx(x - 0.025, x + 0.025, GND, GND + 1.15, rz - 0.025, rz + 0.025, RAILC, MT.metal);
@@ -2356,7 +2355,13 @@
           for (var px = a0; px <= a1 + 0.01; px += 2.5) bx(px - 0.05, px + 0.05, GND, GND + 1.3, z - 0.05, z + 0.05, RAILC, MT.metal);
           bx(a0, a1, GND + 1.1, GND + 1.17, z - 0.045, z + 0.045, RAILC, MT.metal); bx(a0, a1, GND + 0.15, GND + 0.21, z - 0.045, z + 0.045, RAILC, MT.metal);
           cols.add((a0 + a1) / 2, z, (a1 - a0) / 2, 0.08, 0, GND, GND + 1.17, 1); }
-        railX(PR, RZL, AZ + 0.17); railZ(RZL, RXL, PR); railX(RXL, RZL, PHE_BZ);
+        railX(PR, RZE, AZ + 0.17); railZ(RZE, PHE_X0 + 0.05, PR);
+        // the raised area behind the east end: its retaining walls, on the low side, and their railings
+        var RW = PHE_RW, RN = PHE_RN, RE = PHE_RE, NB = PHE_NB;
+        bx(RW - 0.3, RW, -0.3, GND, RN - 0.3, ZE, WALLC, MT.render, 1);                  // (its west side, from the house's back wall)
+        bx(RW - 0.3, RE + 0.3, -0.3, GND, RN - 0.3, RN, WALLC, MT.render, 1);            // (its north side)
+        bx(RE, RE + 0.3, -0.3, GND, NB, RN - 0.3, WALLC, MT.render, 1);                  // (and along the road to the new block's wall)
+        railX(RW - 0.15, RN - 0.15, ZE); railZ(RN - 0.15, RW - 0.15, RE + 0.15); railX(RE + 0.15, NB, RN - 0.15);
       })();
       // blue plaques: Oscar Wilde on the west pavilion's corner by the portico, Samuel Beckett on the east pavilion's front
       [[PAVW[1] - 0.75, G0 + 2.7], [17.5, G0 + 2.9]].forEach(function (q) {

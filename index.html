@@ -30,10 +30,12 @@
   #load { position: fixed; inset: 0; overflow: hidden; z-index: 60; color: #eef4fa; background: #070b12; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     transition: opacity .6s ease; }
   #load.ld-out { opacity: 0; pointer-events: none; }
-  #load .ld-bg { position: absolute; inset: -3%; background: #0c1422 url(data/loading.jpg) center 42% / cover no-repeat; will-change: transform;
+  #load .ld-bg { position: absolute; inset: -3%; background: #0c1422 center 50% / cover no-repeat; will-change: transform;
     animation: ldDrift 40s ease-out both; opacity: 0; transition: opacity 1.2s ease; }
   #load .ld-bg.on { opacity: 1; }
-  @media (max-width: 900px), (max-height: 520px) { #load .ld-bg { background-image: url(data/loading_s.jpg); } }
+  #load .ld-where { position: absolute; right: max(28px, env(safe-area-inset-right)); top: calc(max(22px, env(safe-area-inset-top)) + 20px); font: 600 11px/1.2 system-ui, sans-serif; letter-spacing: .08em;
+    text-transform: uppercase; color: rgba(238, 244, 250, .72); text-shadow: 0 1px 6px rgba(0, 0, 0, .6); opacity: 0; transition: opacity 1.2s ease; }
+  #load .ld-bg.on ~ .ld-where { opacity: 1; }
   #load .ld-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5, 9, 16, .86) 0%, rgba(5, 9, 16, .55) 38%, rgba(5, 9, 16, .08) 70%),
     linear-gradient(0deg, rgba(5, 9, 16, .95) 0%, rgba(5, 9, 16, .6) 22%, transparent 48%), linear-gradient(180deg, rgba(5, 9, 16, .55) 0%, transparent 18%); }
   #load .ld-top { position: absolute; left: max(28px, env(safe-area-inset-left)); top: max(22px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px;
@@ -79,7 +81,7 @@
 <div id="top"><div id="where">Loading…</div><button id="run">🏃 Run</button><button id="view">👁 1st person</button><button id="mode">🚁 Drone</button><button id="fs" hidden title="Full screen">⛶</button><button id="inst" hidden title="Install Byte City as an app">⬇<span class="tx"> Install</span></button></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="vert"><button id="up">▲</button><button id="down">▼</button></div>
-<div id="load"><div class="ld-bg" id="ldBg"></div><div class="ld-shade"></div>
+<div id="load"><div class="ld-bg" id="ldBg"></div><div class="ld-shade"></div><div class="ld-where" id="ldWhere"></div>
   <div class="ld-top"><i></i>ERGS · BYTE CITY</div><div class="ld-ver" id="ldVer"></div>
   <div class="ld-hero"><div class="ld-kick">Enniskillen Royal Grammar School</div>
     <div class="ld-title">The Glitch <span>Protocol</span></div>
@@ -93,8 +95,13 @@
    this device last time (kept in bc.buildMs; a first guess before that), with the build's steps fading one into the next on that clock.
    BC_LOAD.finish() fills it, waits for the first picture of the game, and fades the screen away. */
 (function () { var N = 69, bar = document.getElementById('ldBar'), st = document.getElementById('ldStage'), pc = document.getElementById('ldPct'), L = document.getElementById('load');
-  var bg = document.getElementById('ldBg'), im = new Image(); im.onload = function () { bg.classList.add('on'); };
-  im.src = (matchMedia('(max-width: 900px), (max-height: 520px)').matches ? 'data/loading_s.jpg' : 'data/loading.jpg');
+  // (v467) a different picture of the school each time: in-game photographs - the rugby pitches, the boathouse, Portora House's
+  //  front, a computer room and a classroom - one at random, never the same twice running; its place named in the corner
+  var bg = document.getElementById('ldBg'), im = new Image(), LP = [['pitches', 'The rugby pitches'], ['boathouse', 'Northridge Boathouse'], ['portora', 'Portora House'], ['ictroom', 'ICT Classroom'], ['classroom', 'Classroom']], li = Math.floor(Math.random() * LP.length);
+  try { var lw = +localStorage.getItem('bc.loadPic'); if (lw === li) li = (li + 1 + Math.floor(Math.random() * (LP.length - 1))) % LP.length; localStorage.setItem('bc.loadPic', String(li)); } catch (e) { }
+  var lsrc = 'data/load/' + LP[li][0] + (matchMedia('(max-width: 900px), (max-height: 520px)').matches ? '_s' : '') + '.jpg';
+  im.onload = function () { bg.style.backgroundImage = 'url(' + lsrc + ')'; bg.classList.add('on'); }; im.src = lsrc;
+  document.getElementById('ldWhere').textContent = LP[li][1];
   var STG = [[0, 'Loading'], [0.15, 'Loading the engine'], [0.4, 'Loading the school plans'], [0.7, 'Loading the people and places'], [0.92, 'Getting ready']];
   var BUILD = ['Laying out the grounds', 'Raising the walls', 'Glazing the windows', 'Fitting out the classrooms', 'Furnishing the rooms', 'Putting up the signs', 'Opening the doors'];
   var BCL = window.BC_LOAD = { done: false, built: false };
