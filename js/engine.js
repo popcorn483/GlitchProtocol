@@ -772,6 +772,11 @@
     '  } else if (m == 39.0) {', // (v333) a model from a free library (js/props.js): its own texture, from the models' atlas; how it shines in blue (0 matt .. 1 glossy, over 0.5 metal)
     '    vec4 tx = uAtCOn > 0.5 ? texture2D(uAtC, vC.rg) : vec4(0.6, 0.6, 0.6, 1.0); if (tx.a < 0.45) discard; base = toLin(tx.rgb); flat0 = base;',
     '    float g = clamp(vC.b, 0.0, 1.0); spec = mix(0.05, 1.0, g); shin = mix(8.0, 80.0, g); refl = g > 0.5 ? 0.14 * (g - 0.5) * 2.0 : 0.0; wrap = mix(0.25, 0.05, g);',
+    // (v464) a car (js/props.js marks its parts in blue over 1.5): 2 its paint - a real clear coat, the sky, the clouds and the skyline
+    //  sliding over it, a tight bright highlight; 3 its glass, lamps and brightwork above the waist - glossier still; 4 below the waist:
+    //  tyres, grille, sills - a dull satin; 5 the ground in under it, in the car's own shade
+    '    if (vC.b > 1.5) { float ck = floor(vC.b + 0.5); if (ck < 2.5) { spec = 1.15; shin = 160.0; refl = 0.5; wrap = 0.02; } else if (ck < 3.5) { spec = 1.3; shin = 220.0; refl = 0.55; wrap = 0.0; base *= 0.85; }',
+    '      else if (ck < 4.5) { spec = 0.16; shin = 12.0; refl = 0.0; wrap = 0.1; } else { base = vec3(0.012, 0.012, 0.013); flat0 = base; spec = 0.0; refl = 0.0; wrap = 0.0; ao = 0.25; } }',
     '  } else if (m == 35.0) {', // a mirror: silvered glass - a crisp highlight and the room in it
     '    base = toLin(vec3(0.3, 0.32, 0.33)); flat0 = base; spec = 1.5; shin = 260.0; refl = 1.0; wrap = 0.0;',
     '  } else {',
@@ -836,7 +841,8 @@
     '  if (abs(n.y) < 0.6 && m != 10.0 && m != 8.0 && (m < 27.5 || m > 29.5)) { vec2 sd = normalize(uSun.xz + vec2(0.0001, 0.0)); amb *= 0.86 + 0.28 * (dot(normalize(n.xz + vec2(0.0001, 0.0)), sd) * 0.5 + 0.5); }',
     '  if (m == 5.0 || m == 21.0 || m == 22.0 || inF > 0.5) amb = mix(amb, vec3(dot(amb, vec3(0.333))) * vec3(1.05, 1.0, 0.92), 0.55);',   // (indoors the light is the LED panels\' neutral white, not the blue of the sky)   // (v232: walls facing the light's side brighter than the ones turned away - the room reads in 3D, not as one flat white)
     '  amb = mix(amb, vec3(dot(amb, vec3(0.333))) * vec3(1.06, 1.0, 0.9), 0.55 * uToon * (1.0 - uCool));',
-    '  amb = mix(amb, amb * vec3(0.86, 0.93, 1.12), uCool * (m == 2.0 ? 0.35 : 1.0));',   // (tarmac in shade stays grey, not blue)   // (painted adventure look: shade is cool blue-violet, sunlight warm)   // (cartoon: warm, neutral shade - no cold blue cast indoors)
+    '  amb = mix(amb, amb * vec3(0.86, 0.93, 1.12), uCool * (m == 2.0 ? 0.35 : 1.0));',
+    '  if (m == 2.0 && n.y > 0.7) amb = mix(amb, vec3(dot(amb, vec3(0.333))) * vec3(1.03, 1.0, 0.95), 0.4 * uReal);',   // (v464: tarmac grey under the sky, as it is - not blue)   // (tarmac in shade stays grey, not blue)   // (painted adventure look: shade is cool blue-violet, sunlight warm)   // (cartoon: warm, neutral shade - no cold blue cast indoors)
     '  if (m == 22.0 || m == 23.0) amb = mix(uSky, vec3(dot(uSky, vec3(0.33))), 0.6) * 1.25 * ao;',
     // (v263, photo-real: indoors the rooms' own light - a warm-neutral bounce off floor, walls and ceiling, the LED panels overhead -
     //  and the corners and edges of every room a little darker, the ground darker at the foot of the walls outside: js/realism.js)
@@ -893,7 +899,7 @@
     '  if (refl > 0.0) { vec3 r = reflect(-v, inF > 0.5 ? vec3(0.0, 1.0, 0.0) : n);',
     '    if (m == 10.0) { vec2 pid = vec2(floor(p.y / 1.35), floor((p.x + p.z) / 1.1)); r = normalize(r + vec3(h21(pid) - 0.5, 0.0, h21(pid + 7.7) - 0.5) * 0.05); }',   // (v341: no two panes quite flat or quite in line - the reflections step from pane to pane)
     '    vec3 rc = skyCol(vec3(r.x, abs(r.y), r.z));',
-    '    if ((m == 8.0 || m == 10.0 || m == 25.0 || m == 26.0 || m == 35.0 && inF < 0.5 || ((m == 2.0 || m == 3.0) && refl > 0.3)) && r.y > 0.0) { vec2 cq = r.xz / (r.y + 0.08) * 1.6 + vec2(uCTf*0.012, uCTf*0.004); float cr = fbm(cq)*1.1 + fbm(cq*2.3 + 4.0)*0.35;',   // (v327: the clouds mirrored too - the water had shown a clear blue sky under a cloudy one)
+    '    if ((m == 8.0 || m == 10.0 || m == 25.0 || m == 26.0 || m == 35.0 && inF < 0.5 || ((m == 2.0 || m == 3.0) && refl > 0.3) || (m == 39.0 && vC.b > 1.5 && vC.b < 3.5)) && r.y > 0.0) { vec2 cq = r.xz / (r.y + 0.08) * 1.6 + vec2(uCTf*0.012, uCTf*0.004); float cr = fbm(cq)*1.1 + fbm(cq*2.3 + 4.0)*0.35;',   // (v327: the clouds mirrored too - the water had shown a clear blue sky under a cloudy one)
     '      float cc = smoothstep(0.55 - uCloud*0.25, 0.95, cr) * smoothstep(0.0, 0.18, r.y), th = smoothstep(0.85, 1.35, cr); rc = mix(rc, mix(vec3(0.97, 0.97, 1.0), uFog*0.85, 0.3) * (1.0 - 0.32*th) * (1.0 - 0.6*uNight), cc*0.85); }',
     '    float az = atan(r.z, r.x);',
     '    float sky = smoothstep(0.02 + 0.16*n2(vec2(az*9.0, 1.0)) * (0.6 + 0.4*n2(vec2(az*31.0, 3.0))), 0.25, r.y);',   // a skyline of trees and buildings
@@ -912,7 +918,9 @@
     '#ifdef GMASK',   // (v353) the street lamps' warm pools of light on the drive, the paths and the grass at night
     '  if (uNight > 0.01 && inA < 0.5) { float lmp = texture2D(uGM, (p.xz - uGMB.xy) / uGMB.z).r; col += base * vec3(1.0, 0.72, 0.42) * lmp * uNight * 2.2 * (0.25 + 0.75 * max(n.y, 0.0)) * ao * step(0.5, 1.0 - step(0.9, -n.y)); }',
     '#endif',
-    '  col += fres * uSky * (0.12 + wrap*0.5*(1.0 - tl)) * ao * (1.0 - 0.6*tl) + emis;',
+    // (v464) rough ground - tarmac, concrete, gravel - takes little of the sky's sheen at a glance, and that grey: a car park had looked navy blue
+    '  float rgh = (m == 2.0 || m == 16.0 || m == 7.0) && n.y > 0.7 ? 1.0 : 0.0;',
+    '  col += fres * mix(uSky, vec3(dot(uSky, vec3(0.333))), rgh * 0.6) * (1.0 - 0.6 * rgh) * (0.12 + wrap*0.5*(1.0 - tl)) * ao * (1.0 - 0.6*tl) + emis;',
     '  col = mix(col, col * vec3(0.9, 0.95, 1.08), uCool * (1.0 - lit) * ((m == 2.0 || m == 3.0 || m == 16.0) ? 0.2 : 0.45));',
     '  col += uRim * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16 * ao * (1.0 - abs(n.y)) * (vec3(0.9) + uSky);',
     '  col += ct * pow(1.0 - max(dot(n, v), 0.0), 2.4) * 0.38 * ao * (vec3(0.85, 0.9, 1.0) + uSky*0.6) * (0.55 + 0.45*sh);',   // (their rim of light)   // (a soft rim light on the edges of things)
@@ -1336,7 +1344,7 @@
     sky: [0.29, 0.38, 0.55], sunCol: [1.92, 1.74, 1.5], zenith: [0.2, 0.41, 0.78], fog: [0.7, 0.78, 0.88], haze: [230, 1900] });
   // (v263) the default now: photo-real - the natural daylight look with the rooms lit by their own LED ceilings, a soft darkening into
   //  every corner and edge and at the foot of the walls outside (js/realism.js's maps), a neutral filmic tone curve, less glow
-  BC.STYLES.push({ id: 9, name: 'Photo-real', d: 'As close to real as it gets: rooms lit by their ceiling lights, soft shading in corners, natural colour and tone', toon: 0, flat: 0, rim: 0.02, ink: 0, sat: 1.12, bloom: 0.26, vig: 0.3, cool: 0.18, paint: 0, real: 1,
+  BC.STYLES.push({ id: 9, name: 'Photo-real', d: 'As close to real as it gets: rooms lit by their ceiling lights, soft shading in corners, natural colour and tone', toon: 0, flat: 0, rim: 0.02, ink: 0, sat: 1.05, bloom: 0.26, vig: 0.3, cool: 0.18, paint: 0, real: 1,   /* (v464: a touch less saturation - photographic, not a postcard) */
     sky: [0.29, 0.38, 0.55], sunCol: [1.95, 1.78, 1.55], zenith: [0.22, 0.43, 0.8], fog: [0.72, 0.79, 0.88], haze: [260, 2100] });
   BC.STYLE_DEFAULT = 9;
   Renderer.prototype.setStyle = function (n) { var st = BC.STYLES.filter(function (q) { return q.id === n; })[0] || BC.STYLES[0], e = this.env;

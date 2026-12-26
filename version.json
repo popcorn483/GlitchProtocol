@@ -1,12 +1,11 @@
 {
- "version": "v463",
+ "version": "v464",
  "date": "2026-12-26",
  "notes": [
-  "Faster start: the 3D models (7.4 MB) are no longer all downloaded before play - each one is fetched as you come near it, nearest first, with its simpler shape standing in until it arrives.",
-  "Faster start: the models' picture comes at half size first; on a computer the full-size one swaps in once you are playing.",
-  "Faster start: the ICT station and interactive board games load just after the school is built (or at once if you walk up to one first).",
-  "First visit: storing the whole game for offline play now waits until you have been playing for a little, so the start has the connection to itself.",
-  "Offline: the models are read from the stored copy a piece at a time, so a stored game still loads only what it draws.",
+  "Cars look real: their paint is a glossy clear coat with the sky, clouds and skyline sliding over it, the glass and lights glossier still, the tyres and grilles dull.",
+  "Cars sit on the ground: the tarmac in under each parked car is in its own deep shade.",
+  "Tarmac is grey under the sky, as it really is - the car parks and drive had looked navy blue.",
+  "Photo-real look: a touch less saturation, for a more photographic picture.",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

@@ -24,23 +24,37 @@
     near: function (key, touch, desk) { NEARK[key] = TOUCH ? touch : desk; },   // (how near a kind shows its model rather than its simpler shape)
     load: function (key) { if (!(key in Q)) Q[key] = []; }   // (load a model with none placed - drawn by whoever asks for its mesh)
   };
+  // (v464) the cars: each part marked for the shader - its paint (the picture cells its other colours swap), its glass, lamps and
+  //  brightwork above the waist, its tyres, grille and sills below - and a dark patch of ground in under it, in its own shade
+  var PREP = false;
+  function prepCars() { if (PREP) return; PREP = true; var PM = BC.PROPMODELS || {};
+    for (var k in PM) { var o = PM[k]; if (!o || typeof o !== 'object') continue;
+      if (/^(car_(sedan|suv|hatch|old)|van)/.test(k) && !/^car_hatchw/.test(k)) { var b0 = o.of ? PM[o.of] : o; if (b0) { b0.coat = 1; if (o.swap) (b0._pc = b0._pc || []).push.apply(b0._pc, o.swap.map(function (w) { return w.slice(0, 4); })); } } } }
   function decode(P0, textured, BIN, base) {   // (base: where BIN starts in data/props.bin - 0 for the whole file, a model's own offset for its bytes alone)
     // (a second colour of a model shares its mesh: its paint recoloured, or its paint's picture cells swapped for its own)
-    var P = P0.of ? BC.PROPMODELS[P0.of] : P0, PAINT = P0.paint, SW = P0.swap || [];
+    prepCars(); var P = P0.of ? BC.PROPMODELS[P0.of] : P0, PAINT = P0.paint, SW = P0.swap || [], CT = !!P.coat, PC = P._pc || [];
     var u8 = new Uint8Array(BIN, P.off - (base || 0), P.len), i;
     var dv = new DataView(BIN, P.off - (base || 0), P.len), nv = dv.getUint32(4, true), ni = dv.getUint32(8, true), bb = [], o = 12; for (i = 0; i < 6; i++) { bb.push(dv.getFloat32(o, true)); o += 4; }
     var ST = 17, vo = o; o += nv * ST; o += (4 - o % 4) % 4; var big = nv >= 65536, fin = P.finish == null ? 0.3 : P.finish;
-    var p = new Float32Array(ni * 3), n = new Float32Array(ni * 3), c = new Float32Array(ni * 4), m = new Float32Array(ni);
+    var UND = CT && Math.abs(bb[1]) < 0.06 && P.size, NT = ni + (UND ? 6 : 0), nTx = 0, nPt = 0, HF = CT ? new Float32Array(ni).fill(-1) : null;   // (the patch under it: only where the model's wheels stand on its own floor)
+    var p = new Float32Array(NT * 3), n = new Float32Array(NT * 3), c = new Float32Array(NT * 4), m = new Float32Array(NT);
     for (var k = 0; k < ni; k++) { var v = big ? dv.getUint32(o + k * 4, true) : dv.getUint16(o + k * 2, true), b = vo + v * ST;
       for (var a = 0; a < 3; a++) { p[k * 3 + a] = bb[a] + dv.getUint16(b + a * 2, true) / 65535 * (bb[a + 3] - bb[a]); n[k * 3 + a] = dv.getInt8(b + 6 + a) / 127; }
       var fl = u8[b + 16];   // (1: its own texture; 2: car paint, glossy; 0: plain, satin)
-      if (textured && fl === 1) { var tu = dv.getUint16(b + 9, true) / 65535, tv = dv.getUint16(b + 11, true) / 65535;
+      if (textured && fl === 1) { var tu = dv.getUint16(b + 9, true) / 65535, tv = dv.getUint16(b + 11, true) / 65535, tu0 = tu, tv0 = tv;
         for (var q = 0; q < SW.length; q++) { var w = SW[q]; if (tu >= w[0] - 1e-4 && tu <= w[0] + w[2] + 1e-4 && tv >= w[1] - 1e-4 && tv <= w[1] + w[3] + 1e-4) { tu += w[4] - w[0]; tv += w[5] - w[1]; break; } }
-        c[k * 4] = tu; c[k * 4 + 1] = tv; c[k * 4 + 2] = fin; m[k] = 39; }
+        var ck = fin; if (CT) { var hf = (p[k * 3 + 1] - bb[1]) / Math.max(0.01, bb[4] - bb[1]), pt = false;
+          for (var w2 = 0; w2 < PC.length; w2++) { var W2 = PC[w2]; if (tu0 >= W2[0] - 1e-4 && tu0 <= W2[0] + W2[2] + 1e-4 && tv0 >= W2[1] - 1e-4 && tv0 <= W2[1] + W2[3] + 1e-4) { pt = true; break; } }
+          ck = pt || (!PC.length && hf > 0.3) ? 2 : hf > 0.5 ? 3 : 4; nTx++; if (pt) nPt++; HF[k] = hf; }
+        c[k * 4] = tu; c[k * 4 + 1] = tv; c[k * 4 + 2] = ck; m[k] = 39; }
       else if (fl === 2 && PAINT) { c[k * 4] = PAINT[0]; c[k * 4 + 1] = PAINT[1]; c[k * 4 + 2] = PAINT[2]; m[k] = BC.MAT.gloss || 33; }
       else { c[k * 4] = u8[b + 13] / 255; c[k * 4 + 1] = u8[b + 14] / 255; c[k * 4 + 2] = u8[b + 15] / 255; m[k] = fl === 2 ? (BC.MAT.gloss || 33) : fl === 1 ? (fin > 0.5 ? 9 : 33) : 33; }
       c[k * 4 + 3] = 0; }
-    return { p: p, n: n, c: c, m: m, count: ni }; }
+    if (CT && PC.length && nPt > 0.95 * nTx) for (var q1 = 0; q1 < ni; q1++) if (HF[q1] >= 0) c[q1 * 4 + 2] = HF[q1] > 0.3 ? 2 : 4;   // (its whole picture is one swapped cell - its paint told apart by height alone)
+    if (UND) { var u0 = 0, v0 = 0; for (var q0 = 0; q0 < ni; q0++) if (m[q0] === 39) { u0 = c[q0 * 4]; v0 = c[q0 * 4 + 1]; break; }   // (a texel of its own picture - the shader drops a see-through one before it gets to the patch)
+      var ix = (bb[3] - bb[0]) / 2 - 0.2, iz = (bb[5] - bb[2]) / 2 - 0.14, mx = (bb[0] + bb[3]) / 2, mz = (bb[2] + bb[5]) / 2, yy = bb[1] + 0.035;
+      [[-1, -1], [1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]].forEach(function (q, j) { var t = ni + j; p[t * 3] = mx + q[0] * ix; p[t * 3 + 1] = yy; p[t * 3 + 2] = mz + q[1] * iz; n[t * 3 + 1] = 1; c[t * 4] = u0; c[t * 4 + 1] = v0; c[t * 4 + 2] = 5; m[t] = 39; }); }
+    return { p: p, n: n, c: c, m: m, count: NT }; }
   // (v333) outside: by the doors out of the school, benches with a bin beside them on the paving, two rows of Sheffield cycle stands,
   //  a set of wheelie bins against a back wall, and picnic tables out on the lawns - each only on open, level ground of the right kind,
   //  clear of the doorway's approach, of anything standing there and of the water; each gets its own collider
