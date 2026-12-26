@@ -1,11 +1,12 @@
 {
- "version": "v467",
+ "version": "v468",
  "date": "2026-12-26",
  "notes": [
-  "Loading screen: a different in-game photo each time - the rugby pitches, Northridge Boathouse, Portora House's front, an ICT classroom or a classroom - taken at an angle, with the place named in the corner.",
-  "Portora House's east side and back now follow the drawings' levels instead of a guess: the topographic survey's spot levels and the drainage layout's proposed car park levels. The road down the side stays at the front's level out to its far kerb, and the bank down to the Main Car Park is now about 1.5 m instead of 3.6 m (the car park is laid at the drainage layout's levels).",
-  "The green railings round the basement area keep one height all the way and close off against the house at its back corner, as the architects' Level 00 sheet draws them.",
-  "Behind the house: the raised area behind the east end is railed along its west and north sides, as on the plan; behind the middle of the house the ground is at the new courtyard's level right up to the house - the steep ridge there has gone.",
+  "Portora House rebuilt to the architects' drawings (south elevation and building sections): the second floor is at +83.17 m, 1.2 m lower than before, so the centre's top row of short sashes, its cornice (now 13.1-13.5 m up) and its roof all come down to where they really are.",
+  "Every front window is at the height the elevation draws it - the centre's three rows, each pavilion's own (the east pavilion's first-floor window is lower than the west's), and the round-headed windows over the porticoes.",
+  "The roofs as drawn: the centre's is a hipped roof round a hollow, ridges at 16.07 m round a lead flat; the pavilions have no attic storey any more - a plain blocking course and cornice, then a hipped roof; the ranges behind the porticoes rise from their own cornice to a flat at 14.6 m.",
+  "The chimneys are the seven stacks the elevation shows, at their widths and heights, with the right number of pots - no more 5 m stacks.",
+  "The porticoes' columns and entablature are at the drawing's height (the entablature 6.3-7.2 m up, about a metre lower than before), and the green area railings are 0.95 m high, as drawn.",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

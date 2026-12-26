@@ -95,6 +95,20 @@
     return (v(i, j) * (1 - tx) + v(i + 1, j) * tx) * (1 - tz) + (v(i, j + 1) * (1 - tx) + v(i + 1, j + 1) * tx) * tz;
   }
   function smooth(e0, e1, x) { var t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }
+  // (v468) Portora House's sash windows at the heights the architects' south elevation draws them (sheet 1450, elevation A, at
+  //  1:200: ground +74.00 at the porch steps) - [foot of the glass, head of the glass], absolute, by storey and by part of the front:
+  //  the centre block, the end pavilions (each its own), the round-headed windows of the bays over the porticoes. Elsewhere (the
+  //  wings behind) the old rule: 0.85 m up, to 0.75 m under the ceiling
+  function phWin(Ly, Lh, x, z) {
+    var pavW = x < -27.69, pavE = x > 10.51, cen = x > -20.83 && x < 4.27, rec = !cen && !pavW && !pavE && z < -8.9 && z > -9.8;
+    if (Ly < 0.1) return [Ly + 0.85, Math.max(Ly + 2.4, Ly + Lh - 0.75)];                 // the basement, onto the area
+    if (Ly < 5) return pavW ? [3.69, 6.32] : pavE ? [3.66, 6.35] : [3.66, 6.37];         // the ground floor
+    if (Ly < 9) { if (cen && z > -20.4) return [8.08, 10.45]; if (pavW) return [9.15, 11.48]; if (pavE) return [8.72, 11.01];
+      if (rec) return [8.64, 11.68];                                                        // (to the crown of the arch)
+      return [Ly + 0.85, Math.max(Ly + 2.4, Ly + Lh - 0.75)]; }
+    return [11.53, 12.62];                                                                  // the top storey's short sashes
+  }
+  BC.phWin = phWin;
   // the school plateau (from the site plan's developed area): Level 00 round the new build, rising to the ground floor of Portora
   // House in front of it
   // (its north-west edge from the turning circle to the sports platform's corner: beyond it the street runs down the hill and the
@@ -736,6 +750,9 @@
         // under a re-levelled room on the storey above (Portora House's west rooms, lowered or raised to 74.70 m): this storey's
         //  walls, lintels and glazing stop at that room's floor, not at the storey's own top (they stood 26 cm proud of it as ridges)
         var ZUP = NL ? (S.zones || []).filter(function (t) { return t[0] === part.id && Math.abs(t[1] - NL.y) < 0.01; }) : [];
+        // (v468) and under a storey that starts below this one's top - Portora House's second floor, +83.17 m on the architects'
+        //  sections, inside the 4.6 m of the first floor's ranges and pavilions: under it the first floor's walls stop at its floor
+        if (NL && NL.y < top - 0.01) (NL.extent || []).forEach(function (r) { ZUP.push([part.id, NL.y, r[0], r[1], r[2], r[3], NL.y]); });
         function capTop(r, t0) { var x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2;
           for (var q = 0; q < ZUP.length; q++) { var t = ZUP[q]; if (x > t[2] && x < t[4] && z > t[3] && z < t[5]) return Math.min(t0, t[6]); } return t0; }
         function topAt(r, m) { var x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2; m = m || 0;
@@ -1138,7 +1155,12 @@
           else if (f === 3) box(B, d[0], d[3], d[2], d[3] + t, yb, t2, COL.plaster, MT.plaster, false, 0, PRIMS.pz);
           else box(B, d[0], d[1] - t, d[2], d[1], yb, t2, COL.plaster, MT.plaster, false, 0, PRIMS.nz); }); });
         // glazing: a frame at the floor and head, the pane between; spandrel panel to the floor above
-        var DRB = (L.doors || []).filter(function (d) { var w = d[2] - d[0], h = d[3] - d[1]; return Math.max(w, h) >= 0.6 && Math.max(w, h) <= 3.2; });
+        // (v468) a Portora House window's opening: its sash's foot and head (phWin), under the storey's ceiling; a round-headed
+        //  window's opening stops at the springing of its arch - the arch is built on the front (below)
+        function phOpen(g, t) { var x = (g[0] + g[2]) / 2, z = (g[1] + g[3]) / 2, q = phWin(y, h, x, z), hd = q[1];
+          if (y > 5 && y < 9 && x > -27.69 && x < 10.51 && !(x > -20.83 && x < 4.27) && z < -8.9 && z > -9.8) hd -= Math.min(g[2] - g[0], 1.45) / 2;
+          return [q[0], Math.min(t - 0.02, hd)]; }
+        var DRB =(L.doors || []).filter(function (d) { var w = d[2] - d[0], h = d[3] - d[1]; return Math.max(w, h) >= 0.6 && Math.max(w, h) <= 3.2; });
         function inDoorBox(g) { var ga = (g[2] - g[0]) * (g[3] - g[1]); if (ga <= 0 || Math.min(g[2] - g[0], g[3] - g[1]) > 0.2) return false;   // (v235: a pane lying in a door's own opening - its leaf, drawn as glass - would shut the door)
           return DRB.some(function (d) { var ox = Math.min(g[2], d[2] + 0.05) - Math.max(g[0], d[0] - 0.05), oz = Math.min(g[3], d[3] + 0.05) - Math.max(g[1], d[1] - 0.05); return ox > 0 && oz > 0 && ox * oz >= 0.6 * ga; }); }
         (L.__glassBuilt || L.glass).forEach(function (g0) {
@@ -1192,7 +1214,7 @@
               return (onAnyFloor(a[0], a[1]) && privAt(a[0], a[1], y)) || (onAnyFloor(b[0], b[1]) && privAt(b[0], b[1], y)); })()) {
             entr = false; }
           var nbw = part.kind === 'nb' && !hall && !entr && (top - y > 2.6 || !!gsp);   // (a classroom window, nbWin)
-          var head = part.kind === 'nb' ? (hall ? top - 0.4 : entr ? Math.min(top, y + 3.0) : nbw ? Math.min(top - 0.12, y + 3.75) : Math.min(top, y + 2.75)) : (part.id === 'ph' && y > 12 ? y + 2.07 : Math.max(y + 2.4, top - 0.75)), vert = (g[3] - g[1]) > (g[2] - g[0]);   // tall sash windows in the old houses
+          var head = part.kind === 'nb' ? (hall ? top - 0.4 : entr ? Math.min(top, y + 3.0) : nbw ? Math.min(top - 0.12, y + 3.75) : Math.min(top, y + 2.75)) : (part.id === 'ph' ? phOpen(g, top)[1] : Math.max(y + 2.4, top - 0.75)), vert = (g[3] - g[1]) > (g[2] - g[0]);   // tall sash windows in the old houses
           if (gsp) head = Math.min(top, y + gsp[3]);
           var cx0 = vert ? (g[0] + g[2]) / 2 - 0.03 : g[0], cx1 = vert ? (g[0] + g[2]) / 2 + 0.03 : g[2];
           var cz0 = vert ? g[1] : (g[1] + g[3]) / 2 - 0.03, cz1 = vert ? g[3] : (g[1] + g[3]) / 2 + 0.03;
@@ -1207,7 +1229,7 @@
           function wallBit(y0b, y1b) { if (!oldSkin) { box(B, g[0], g[1], g[2], g[3], y0b, y1b, PC, PM, false, 0, PRIMS.topSides); return; }
             box(B, g[0], g[1], g[2], g[3], y0b, y1b, COL.plaster, MT.plaster, false, 0, PRIMS.topSides); box(B, oldSkin[0], oldSkin[1], oldSkin[2], oldSkin[3], y0b, y1b, EC, EM, false, 0, PRIMS.topSides); }
           if (top - head > 0.05) wallBit(head, top);
-          var sill = part.kind === 'nb' ? (hall ? Math.max(0.9, head - 2.0 - y) : entr ? 0.08 : nbw ? 0.45 : 0.9) : (part.id === 'ph' && y > 12 ? 0.27 : 0.85);   // the old houses' sash windows sit on a sill
+          var sill = part.kind === 'nb' ? (hall ? Math.max(0.9, head - 2.0 - y) : entr ? 0.08 : nbw ? 0.45 : 0.9) : (part.id === 'ph' ? phOpen(g, top)[0] - y : 0.85);   // the old houses' sash windows sit on a sill
           if (gsp) sill = gsp[0];
           if (big && !nbw) { box(B, g[0], g[1], g[2], g[3], y + sill - 0.08, y + sill, COL.frame, MT.metal, false, 0, PRIMS.topSides); box(B, g[0], g[1], g[2], g[3], head - 0.08, head, COL.frame, MT.metal, false, 0, PRIMS.sides); }
           var sb = ZN.length && nearZone(g, 0.6) ? ylow : y;
@@ -2165,7 +2187,11 @@
     (function () {
       // (photographs: smooth grey render, sandstone quoins and columns, paler architraves, white sashes, green railings and doors)
       var FZ = -5.85, F0 = FZ + 0.05, STONE = COL.phRender, DRESS = hex('#a29b8e'), ARCH = hex('#aaa396'), COLS = hex('#b0a99c'), SASHC = hex('#f4f1ea'), GLC = hex('#2b3a48'), LEAD = hex('#7d8790'), RAILC = hex('#1a3a2a');
-      var GND = 2.0, G0 = 2.81, F1 = 7.58, T1 = 12.18, TOPC = 15.1, TOPP = 13.6, RZ = -9.31, BACKC = -20.15;
+      // (v468) heights off the architects' south elevation (sheet 1450, elevation A) and sections (sheet 1500; zone A2): the second
+      //  floor +83.17 m (11.02 up), the centre's cornice 13.14-13.50, the pavilions' 12.58-12.96 (west) and 12.84-13.18 (east), the
+      //  bays over the porticoes' 12.62-13.23, the ranges' first floor to 12.18
+      var GND = 2.0, G0 = 2.81, F1 = 7.58, T1 = 11.0, TOPC = 13.5, RZ = -9.31, BACKC = -20.15, RNG = 12.18;
+      var CORC = [13.14, 13.5], CORW = [12.58, 12.96], CORE = [12.84, 13.18], CORP = [12.62, 13.23];
       var PAVW = [-36.48, -27.69], PORW = [-27.69, -20.83], CEN = [-20.83, 4.27], PORE = [4.27, 10.51], PAVE = [10.51, 19.71];
       var HALF = (function () {
         function mk(r0) { var o = { p: [], n: [] }, N = 20, Fn = [0, 0, 1], Bk = [0, 0, -1];
@@ -2191,25 +2217,23 @@
         if (round && o.ax === 'z') { B.add(HALF.disc, M4.trs(x, y + h, o.face + 0.06, 0, w, w, 1), GLC, MT.glass); B.add(HALF.ring, M4.trs(x, y + h, o.face + 0.07, 0, w + 0.36, w + 0.36, 1), ARCH, MT.render); }
       }
       function quoins(x, y0, y1) { for (var y = y0, k = 0; y < y1 - 0.3; y += 0.5, k++) { var w = k % 2 ? 0.6 : 0.95; bx(x - w / 2, x + w / 2, y + 0.03, y + 0.47, F0 - 0.05, F0 + 0.06, DRESS, MT.render); } }
-      function cornice(x0, x1, y) { bx(x0 - 0.4, x1 + 0.4, y - 0.27, y + 0.28, F0 - 0.15, F0 + 0.55, DRESS, MT.render); }
       function inSpan(g, sp) { var c = (g[0] + g[2]) / 2; return c > sp[0] && c < sp[1]; }
       // the windows of the front wall, where the plans put them
       var ph = BC.SCHOOL.parts.filter(function (q) { return q.id === 'ph'; })[0], centreBays = [];
       ph.levels.forEach(function (L) {
-        var head = Math.max(L.y + 2.4, L.y + L.h - 0.75), sill = L.y + 0.85;
-        if (L.y > 12) { head = L.y + 2.07; sill = L.y + 0.27; }   // (v289: the top storey's short sashes, 1.8 m from 0.27 m up)
         L.glass.forEach(function (g) {
+          var pw = phWin(L.y, L.h, (g[0] + g[2]) / 2, (g[1] + g[3]) / 2), sill = pw[0], head = pw[1];   // (v468: as the elevation draws them)
           var w = g[2] - g[0], front = g[3] > FZ - 0.9 && g[1] > FZ - 1.4 && w > g[3] - g[1], recess = g[1] > RZ - 0.9 && g[3] < RZ + 0.4 && w > g[3] - g[1];
           if (front && w > 0.6) {
             var x = (g[0] + g[2]) / 2;
             if (L.y < 0.1) { sashW(x, sill, w, head - sill, 2); return; }   // basement, onto the area
             if (w > 2.2) {   // the pavilions' tripartite window under a bracketed hood
               var wc = w - 1.9; sashW(x, sill, wc, head - sill, 3); sashW(g[0] + 0.45, sill, 0.7, head - sill, 3); sashW(g[2] - 0.45, sill, 0.7, head - sill, 3);
-              [-1, 1].forEach(function (e) { bx(x + e * (w / 2 + 0.25) - 0.15, x + e * (w / 2 + 0.25) + 0.15, head + 0.05, head + 0.75, F0, F0 + 0.45, ARCH, MT.render); });
-              bx(g[0] - 0.4, g[2] + 0.4, head + 0.75, head + 1.1, F0, F0 + 0.75, ARCH, MT.render); return;
+              [-1, 1].forEach(function (e) { bx(x + e * (w / 2 + 0.25) - 0.15, x + e * (w / 2 + 0.25) + 0.15, head + 0.05, head + 0.5, F0, F0 + 0.45, ARCH, MT.render); });
+              bx(g[0] - 0.4, g[2] + 0.4, head + 0.5, head + 0.62, F0, F0 + 0.62, ARCH, MT.render); bx(g[0] - 0.46, g[2] + 0.46, head + 0.62, head + 0.8, F0, F0 + 0.75, ARCH, MT.render); return;
             }
-            sashW(x, sill, w, head - sill, L.y > 12 ? 2 : 3);
-            if (L.y > 2 && L.y < 3 && inSpan(g, CEN)) {   // ground floor of the centre: a hood on brackets
+            sashW(x, sill, w, head - sill, L.y > 10.5 ? 2 : 3);
+            if (L.y > 2 && L.y < 5 && inSpan(g, CEN)) {   // ground floor of the centre: a hood on brackets
               centreBays.push([x, w]);
               bx(x - 1.2, x + 1.2, head + 0.3, head + 0.6, F0, F0 + 0.55, ARCH, MT.render);
               [-1, 1].forEach(function (e) { bx(x + e * 1.05 - 0.12, x + e * 1.05 + 0.12, head - 0.1, head + 0.3, F0, F0 + 0.4, ARCH, MT.render); });
@@ -2246,11 +2270,19 @@
       //  under the hipped roof, its plastered ceiling)
       B.add(PRIMS.topSides, M4.trs((CEN[0] + CEN[1]) / 2, TOPC + 0.06, (BACKC + FZ) / 2, 0, CEN[1] - CEN[0] - 0.1, 0.12, FZ - BACKC - 0.1), COL.ceiling, MT.plaster);
       cols.add((CEN[0] + CEN[1]) / 2, (BACKC + FZ) / 2, (CEN[1] - CEN[0]) / 2, (FZ - BACKC) / 2, 0, TOPC, TOPC + 0.12, 4);
-      quoins(CEN[0] + 0.48, GND, TOPC); quoins(CEN[1] - 0.48, GND, TOPC); cornice(CEN[0], CEN[1], TOPC - 0.15);
-      // the end pavilions: a parapeted attic storey to their cornice, quoins
-      [[PAVW, -31.25], [PAVE, -23.6]].forEach(function (q) { var Pv = q[0];
-        bx(Pv[0], Pv[1], T1, TOPP, q[1], FZ, STONE, MT.render, 1);   // parapet over the first floor
-        quoins(Pv[0] + 0.48, GND, TOPP); quoins(Pv[1] - 0.48, GND, TOPP); cornice(Pv[0], Pv[1], TOPP - 0.2);
+      // (v468) a moulded cornice from yb to yt along the front - bed moulding, corona, cymatium, each further out (proj: the
+      //  cymatium's) - turning each end's corner and running back along that side to z = zW / zE (none where 0)
+      function corn(x0, x1, yb, yt, proj, zW, zE) { var H = yt - yb;
+        [[0, 0.28, 0.35], [0.28, 0.72, 0.85], [0.72, 1, 1]].forEach(function (q) { var y0 = yb + H * q[0], y1 = yb + H * q[1], o = proj * q[2];
+          bx(x0 - (zW ? o : 0), x1 + (zE ? o : 0), y0, y1, F0 - 0.15, F0 + o, DRESS, MT.render);
+          if (zW) bx(x0 - o, x0 + 0.15, y0, y1, zW, F0 - 0.15, DRESS, MT.render);
+          if (zE) bx(x1 - 0.15, x1 + o, y0, y1, zE, F0 - 0.15, DRESS, MT.render); }); }
+      quoins(CEN[0] + 0.48, GND, CORC[0]); quoins(CEN[1] - 0.48, GND, CORC[0]); corn(CEN[0], CEN[1], CORC[0], CORC[1], 0.45, RZ, RZ);
+      // the end pavilions: no attic storey - their first floors (to 12.18) under a plain blocking course to the cornice, quoins at
+      //  both corners up to it, the cornice turning both corners (the west's back along the wing to its end)
+      [[PAVW, -31.25, CORW, -31.25, RZ], [PAVE, -23.6, CORE, RZ, -23.6]].forEach(function (q) { var Pv = q[0], C2 = q[2];
+        bx(Pv[0], Pv[1], RNG, C2[1], q[1], FZ, STONE, MT.render, 1);
+        quoins(Pv[0] + 0.48, GND, C2[0]); quoins(Pv[1] - 0.48, GND, C2[0]); corn(Pv[0], Pv[1], C2[0], C2[1], 0.42, q[3], q[4]);
       });
       // porticoes (measured off the photographs, front and three-quarter): four slender Tuscan columns along the FRONT of each porch,
       // evenly spaced, the end ones close to the walls; each on a plain square plinth (1.6 diameters wide, 0.9 high) at the head of
@@ -2269,12 +2301,12 @@
       // (column centres as the plan draws them, evened out: 0.59 m in from the porch's left wall, 0.35-0.45 m from its right)
       var COLX = [[-27.05, -25.11, -23.17, -21.235], [4.57, 6.52, 8.47, 10.415]], PIN = [[-27.64, -20.78], [4.01, 10.77]];
       [PORW, PORE].forEach(function (Lp, pi) {
-        var w = Lp[1] - Lp[0], AT = 7.3, D = 0.5;   // (AT: top of the abaci, underside of the architrave)
+        var w = Lp[1] - Lp[0], AT = 6.33, D = 0.5;   // (AT: top of the abaci, underside of the architrave - v468: 6.33, the elevation's)
         for (var c = 0; c < 4; c++) { var px = COLX[pi][c], y = PF;
           sbx(px - 0.4, px + 0.4, y, y + 0.46, CZ - 0.4, CZ + 0.4, SAND);                                         // plinth
           B.add(P.torus(28, 0.22), M4.trs(px, y + 0.52, CZ, 0, 0.64, 0.12 / 0.44, 0.64), SAND, MT.render);        // torus
           ring(px, y + 0.58, CZ, 0.56, 0.03, SAND);                                                               // fillet
-          var s0 = y + 0.61, s1 = 6.975, H = s1 - s0;
+          var s0 = y + 0.61, s1 = AT - 0.325, H = s1 - s0;
           var dia = function (f) { return D * (f < 1 / 3 ? 1 : 1 - 0.14 * Math.pow((f - 1 / 3) * 1.5, 1.4)); };
           frustum(px, s0, s0 + 0.06, CZ, 0.56, D, SAND);                                                          // apophyge
           // drums: six, of uneven height, each its own shade of the stone, the joints as fine dark lines
@@ -2294,26 +2326,30 @@
         // (the porch runs between its side walls - not quite the plan's bay lines - and the stonework is built 5 cm into them)
         var E0 = PIN[pi][0] - 0.05, E1 = PIN[pi][1] + 0.05;
         // entablature along the front: architrave in two fasciae, a fillet, a plain frieze, the cornice; the porch ceiling behind
-        obx(E0, E1, AT, AT + 0.15, CZ - 0.27, CZ + 0.27, SAND);
-        obx(E0, E1, AT + 0.15, AT + 0.32, CZ - 0.29, CZ + 0.29, SAND);
-        obx(E0, E1, AT + 0.32, AT + 0.36, CZ - 0.32, CZ + 0.32, SANDD);
-        obx(E0, E1, AT + 0.36, AT + 0.56, CZ - 0.29, CZ + 0.29, SAND);                                       // frieze
-        obx(E0, E1, AT + 0.56, AT + 0.62, CZ - 0.36, CZ + 0.36, SANDD);                                      // bed moulding
-        obx(E0, E1, AT + 0.62, AT + 0.76, CZ - 0.42, CZ + 0.52, SAND);                                       // cornice
-        obx(E0, E1, AT + 0.36, AT + 0.76, RZ - 0.15, CZ - 0.29, ARCH);                                      // ceiling and roof deck
+        // (v468: as the elevation draws it - architrave 6.33-6.59, frieze to 6.88, cornice to 7.22)
+        obx(E0, E1, AT, AT + 0.12, CZ - 0.27, CZ + 0.27, SAND);
+        obx(E0, E1, AT + 0.12, AT + 0.26, CZ - 0.29, CZ + 0.29, SAND);
+        obx(E0, E1, AT + 0.26, AT + 0.29, CZ - 0.32, CZ + 0.32, SANDD);
+        obx(E0, E1, AT + 0.29, AT + 0.55, CZ - 0.29, CZ + 0.29, SAND);                                       // frieze
+        obx(E0, E1, AT + 0.55, AT + 0.62, CZ - 0.36, CZ + 0.36, SANDD);                                      // bed moulding
+        obx(E0, E1, AT + 0.62, AT + 0.89, CZ - 0.42, CZ + 0.52, SAND);                                       // cornice
+        obx(E0, E1, AT + 0.29, AT + 0.89, RZ - 0.15, CZ - 0.29, ARCH);                                      // ceiling and roof deck
         // lead roof: from the back of the cornice up to the set-back bay, under its window sills
-        var yf = AT + 0.78, yb = 8.32, zf = CZ + 0.5, zb = RZ, dz = zf - zb, dy = yb - yf, th = Math.atan2(dy, dz), Ll = Math.hypot(dz, dy);
+        var yf = AT + 0.91, yb = 8.38, zf = CZ + 0.5, zb = RZ, dz = zf - zb, dy = yb - yf, th = Math.atan2(dy, dz), Ll = Math.hypot(dz, dy);
         B.add(PRIMS.topSides, M4.trs((E0 + E1) / 2, (yf + yb) / 2 - 0.06, (zf + zb) / 2, 0, E1 - E0, 0.12, Ll, th), LEAD, MT.render);
-        bx(E0, E1, AT + 0.76, AT + 0.86, zf - 0.08, zf + 0.04, LEAD, MT.render);                              // its roll at the front
+        bx(E0, E1, AT + 0.89, AT + 0.99, zf - 0.08, zf + 0.04, LEAD, MT.render);                              // its roll at the front
         cols.add((E0 + E1) / 2, (RZ + CZ + 0.52) / 2, (E1 - E0) / 2, (CZ + 0.52 - RZ) / 2, 0, AT, yb, 4);
-        obx(E0 - 0.2, E1 + 0.2, T1 - 0.2, T1 + 0.35, RZ - 0.05, RZ + 0.6, ARCH);                            // cornice over the set-back bay
+        // (v468) the set-back bay to its cornice (12.62-13.23): a plain frieze over the first floor's 12.18, the cornice turning
+        //  both ends back to the pavilion and the centre; the range behind it built up to the cornice's top under its roof
+        bx(E0, E1, RNG - 0.05, CORP[0], RZ - 0.3, RZ + 0.08, STONE, MT.render);
+        [[0, 0.28, 0.12], [0.28, 0.72, 0.36], [0.72, 1, 0.45]].forEach(function (q) { var H = CORP[1] - CORP[0]; obx(E0, E1, CORP[0] + H * q[0], CORP[0] + H * q[1], RZ - 0.3, RZ + 0.08 + q[2], DRESS); });
         // Doric pilasters on the set-back bay: at its ends and between its round-headed windows
         var PH_ = S.parts.filter(function (q) { return q.id === 'ph'; })[0], L1 = PH_ && PH_.levels.filter(function (q) { return Math.abs(q.y - 7.58) < 0.01; })[0];
         var wx = L1 ? L1.glass.filter(function (g) { var cx = (g[0] + g[2]) / 2, cz = (g[1] + g[3]) / 2; return cx > Lp[0] + 0.3 && cx < Lp[1] - 0.3 && Math.abs(cz - RZ) < 0.6 && g[2] - g[0] > 0.5; })
           .map(function (g) { return (g[0] + g[2]) / 2; }).sort(function (p, q) { return p - q; }) : [];
         var px2 = [E0 + 0.22, E1 - 0.22]; for (var m = 0; m < wx.length - 1; m++) if (wx[m + 1] - wx[m] > 1.2) px2.push((wx[m] + wx[m + 1]) / 2);
-        px2.forEach(function (x) { bx(x - 0.17, x + 0.17, yb - 0.05, T1 - 0.45, RZ, RZ + 0.22, ARCH, MT.render);
-          bx(x - 0.22, x + 0.22, T1 - 0.45, T1 - 0.2, RZ, RZ + 0.27, DRESS, MT.render); bx(x - 0.21, x + 0.21, yb - 0.05, yb + 0.17, RZ, RZ + 0.26, DRESS, MT.render); });
+        px2.forEach(function (x) { bx(x - 0.17, x + 0.17, yb - 0.05, 12.28, RZ, RZ + 0.22, ARCH, MT.render);
+          bx(x - 0.22, x + 0.22, 12.28, 12.45, RZ, RZ + 0.27, DRESS, MT.render); bx(x - 0.21, x + 0.21, yb - 0.05, yb + 0.17, RZ, RZ + 0.26, DRESS, MT.render); });
       });
       // the basement area along the centre and the east pavilion: retaining wall, green railings on it, the area floor below
       var AZ = FZ + 2.2;
@@ -2322,15 +2358,15 @@
         bx(A[0] - 0.25, AX1 + (EW ? 0.4 : 0.25), -0.3, GND, AZ, AZ + 0.25, hex('#8a857b'), MT.render, 1);
         [A[0] - 0.25].concat(EW ? [] : [A[1]]).forEach(function (x) { bx(x, x + 0.25, -0.3, GND, FZ, AZ, hex('#8a857b'), MT.render, 1); });
         bx(A[0], AX1, -0.3, -0.02, FZ, AZ, hex('#6d6a63'), MT.concrete, 3);
-        for (var rx = A[0]; rx <= RE + 0.01; rx += 0.25) bx(rx - 0.025, rx + 0.025, GND, GND + 1.15, AZ + 0.1, AZ + 0.15, RAILC, MT.metal);
-        for (var px2 = A[0]; px2 <= RE + 0.01; px2 += 2.5) bx(px2 - 0.05, px2 + 0.05, GND, GND + 1.3, AZ + 0.07, AZ + 0.18, RAILC, MT.metal);
-        bx(A[0], RE, GND + 1.1, GND + 1.17, AZ + 0.08, AZ + 0.17, RAILC, MT.metal); bx(A[0], RE, GND + 0.15, GND + 0.21, AZ + 0.08, AZ + 0.17, RAILC, MT.metal);
+        for (var rx = A[0]; rx <= RE + 0.01; rx += 0.25) bx(rx - 0.025, rx + 0.025, GND, GND + 0.93, AZ + 0.1, AZ + 0.15, RAILC, MT.metal);
+        for (var px2 = A[0]; px2 <= RE + 0.01; px2 += 2.5) bx(px2 - 0.05, px2 + 0.05, GND, GND + 1.05, AZ + 0.07, AZ + 0.18, RAILC, MT.metal);
+        bx(A[0], RE, GND + 0.88, GND + 0.95, AZ + 0.08, AZ + 0.17, RAILC, MT.metal); bx(A[0], RE, GND + 0.12, GND + 0.18, AZ + 0.08, AZ + 0.17, RAILC, MT.metal);
         cols.add((A[0] + RE) / 2, AZ + 0.12, (RE - A[0]) / 2, 0.08, 0, GND, GND + 1.17, 1);
         // (and the railings turn at each end and run back along the area's side walls to the house - the east pavilion's only at its west end)
         [A[0] - 0.125].concat(EW ? [] : [A[1] + 0.125]).forEach(function (x) {
-          for (var rz = FZ + 0.2; rz <= AZ + 0.01; rz += 0.25) bx(x - 0.025, x + 0.025, GND, GND + 1.15, rz - 0.025, rz + 0.025, RAILC, MT.metal);
-          bx(x - 0.05, x + 0.05, GND, GND + 1.3, AZ + 0.07, AZ + 0.18, RAILC, MT.metal);
-          bx(x - 0.045, x + 0.045, GND + 1.1, GND + 1.17, FZ + 0.08, AZ + 0.17, RAILC, MT.metal); bx(x - 0.045, x + 0.045, GND + 0.15, GND + 0.21, FZ + 0.08, AZ + 0.17, RAILC, MT.metal);
+          for (var rz = FZ + 0.2; rz <= AZ + 0.01; rz += 0.25) bx(x - 0.025, x + 0.025, GND, GND + 0.93, rz - 0.025, rz + 0.025, RAILC, MT.metal);
+          bx(x - 0.05, x + 0.05, GND, GND + 1.05, AZ + 0.07, AZ + 0.18, RAILC, MT.metal);
+          bx(x - 0.045, x + 0.045, GND + 0.88, GND + 0.95, FZ + 0.08, AZ + 0.17, RAILC, MT.metal); bx(x - 0.045, x + 0.045, GND + 0.12, GND + 0.18, FZ + 0.08, AZ + 0.17, RAILC, MT.metal);
           cols.add(x, (FZ + AZ) / 2, 0.08, (AZ - FZ) / 2, 0, GND, GND + 1.17, 1); });
       });
       // (v453-v467) the house's east side and back, as the architects' Level 00 sheet draws them: the basement area turns the front's
@@ -2344,16 +2380,17 @@
         bx(PHE_X0, PHE_PX, -0.3, -0.02, ZE, FZ, hex('#b9ab92'), MT.paving, 3);
         bx(PHE_PX, PHE_PX + 0.4, -0.3, GND, ZE - 0.4, AZ, WALLC, MT.render, 1);          // (down the east side)
         bx(PHE_X0, PHE_PX, -0.3, GND, ZE - 0.4, ZE, WALLC, MT.render, 1);                // (its end at the back corner, against the house)
-        // the railings: bars every quarter metre, a post every 2.5 m, top and bottom rails, on the wall's middle line
+        // the railings: bars every quarter metre, a post every 2.5 m, top and bottom rails, on the wall's middle line (v468: 0.95 m
+        //  high, as elevation A draws them; what stops you is still 1.17 m, as it was)
         function railX(x, z0, z1) { var a0 = Math.min(z0, z1), a1 = Math.max(z0, z1);
-          for (var rz = a1; rz >= a0 - 0.01; rz -= 0.25) bx(x - 0.025, x + 0.025, GND, GND + 1.15, rz - 0.025, rz + 0.025, RAILC, MT.metal);
-          for (var pz = a1; pz >= a0 - 0.01; pz -= 2.5) bx(x - 0.05, x + 0.05, GND, GND + 1.3, pz - 0.05, pz + 0.05, RAILC, MT.metal);
-          bx(x - 0.045, x + 0.045, GND + 1.1, GND + 1.17, a0, a1, RAILC, MT.metal); bx(x - 0.045, x + 0.045, GND + 0.15, GND + 0.21, a0, a1, RAILC, MT.metal);
+          for (var rz = a1; rz >= a0 - 0.01; rz -= 0.25) bx(x - 0.025, x + 0.025, GND, GND + 0.93, rz - 0.025, rz + 0.025, RAILC, MT.metal);
+          for (var pz = a1; pz >= a0 - 0.01; pz -= 2.5) bx(x - 0.05, x + 0.05, GND, GND + 1.05, pz - 0.05, pz + 0.05, RAILC, MT.metal);
+          bx(x - 0.045, x + 0.045, GND + 0.88, GND + 0.95, a0, a1, RAILC, MT.metal); bx(x - 0.045, x + 0.045, GND + 0.12, GND + 0.18, a0, a1, RAILC, MT.metal);
           cols.add(x, (a0 + a1) / 2, 0.08, (a1 - a0) / 2, 0, GND, GND + 1.17, 1); }
         function railZ(z, x0, x1) { var a0 = Math.min(x0, x1), a1 = Math.max(x0, x1);
-          for (var rx = a0; rx <= a1 + 0.01; rx += 0.25) bx(rx - 0.025, rx + 0.025, GND, GND + 1.15, z - 0.025, z + 0.025, RAILC, MT.metal);
-          for (var px = a0; px <= a1 + 0.01; px += 2.5) bx(px - 0.05, px + 0.05, GND, GND + 1.3, z - 0.05, z + 0.05, RAILC, MT.metal);
-          bx(a0, a1, GND + 1.1, GND + 1.17, z - 0.045, z + 0.045, RAILC, MT.metal); bx(a0, a1, GND + 0.15, GND + 0.21, z - 0.045, z + 0.045, RAILC, MT.metal);
+          for (var rx = a0; rx <= a1 + 0.01; rx += 0.25) bx(rx - 0.025, rx + 0.025, GND, GND + 0.93, z - 0.025, z + 0.025, RAILC, MT.metal);
+          for (var px = a0; px <= a1 + 0.01; px += 2.5) bx(px - 0.05, px + 0.05, GND, GND + 1.05, z - 0.05, z + 0.05, RAILC, MT.metal);
+          bx(a0, a1, GND + 0.88, GND + 0.95, z - 0.045, z + 0.045, RAILC, MT.metal); bx(a0, a1, GND + 0.12, GND + 0.18, z - 0.045, z + 0.045, RAILC, MT.metal);
           cols.add((a0 + a1) / 2, z, (a1 - a0) / 2, 0.08, 0, GND, GND + 1.17, 1); }
         railX(PR, RZE, AZ + 0.17); railZ(RZE, PHE_X0 + 0.05, PR);
         // the raised area behind the east end: its retaining walls, on the low side, and their railings
@@ -2364,7 +2401,7 @@
         railX(RW - 0.15, RN - 0.15, ZE); railZ(RN - 0.15, RW - 0.15, RE + 0.15); railX(RE + 0.15, NB, RN - 0.15);
       })();
       // blue plaques: Oscar Wilde on the west pavilion's corner by the portico, Samuel Beckett on the east pavilion's front
-      [[PAVW[1] - 0.75, G0 + 2.7], [17.5, G0 + 2.9]].forEach(function (q) {
+      [[PAVW[1] - 0.75, 5.51], [17.5, 5.71]].forEach(function (q) {
         B.add(HALF.disc, M4.trs(q[0], q[1], F0 + 0.14, 0, 0.75, 0.75, 1), hex('#1e5fbf'), MT.paint); B.add(HALF.disc, M4.trs(q[0], q[1], F0 + 0.14, 0, 0.75, -0.75, 1), hex('#1e5fbf'), MT.paint);
         B.add(HALF.ring, M4.trs(q[0], q[1], F0 + 0.15, 0, 0.78, 0.78, 1), hex('#e8e8e8'), MT.paint); B.add(HALF.ring, M4.trs(q[0], q[1], F0 + 0.15, 0, 0.78, -0.78, 1), hex('#e8e8e8'), MT.paint);
       });
@@ -2390,21 +2427,55 @@
         bx((o0 + o1) / 2 - 0.22, (o0 + o1) / 2 + 0.22, DH + 0.95, DH + 1.45, zf, zf + 0.04, hex('#d9cfae'), MT.paint);   // the crest
         bx((o0 + o1) / 2 - 0.15, (o0 + o1) / 2 + 0.15, DH + 1.03, DH + 1.37, zf + 0.04, zf + 0.06, hex('#7a1f2b'), MT.paint);
       });
-      // hipped slate roofs: centre over its third storey, pavilions over their attics, the ranges behind the porticoes and the back
-      var p = info.parts.ph, PY = T1 + 0.35;
-      [[CEN[0] - 0.3, BACKC - 0.3, CEN[1] + 0.3, FZ + 0.3, TOPC + 0.3], [PAVW[0] - 0.3, -31.55, PAVW[1] + 0.3, FZ + 0.3, TOPP + 0.3], [PAVE[0] - 0.3, -23.9, PAVE[1] + 0.3, FZ + 0.3, TOPP + 0.3],
-       [PORW[0], -31.25, PORW[1], RZ, PY], [PORW[1], -31.25, -17.3, BACKC, PY], [PORE[0], -23.6, PORE[1], RZ, PY], [-4.6, -23.6, PORE[0], BACKC, PY]].forEach(function (r) {
+      // (v468) the roofs as the architects draw them (elevation A, section C-C, the roof plan 1403): slate, and none of them higher
+      //  than the drawings. A face is a flat polygon (convex, its corners in order), turned to face along 'up'
+      var p = info.parts.ph, PY = 12.53, ID = M4.trs(0, 0, 0, 0, 1, 1, 1), LEADF = hex('#5d6369');   // (the lead flats: dull, darker than the porches' new lead)
+      function face(pts, up, col, mat) { var a = pts[0], b = pts[1], c = pts[2], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        var n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(n[0], n[1], n[2]) || 1; n = [n[0] / l, n[1] / l, n[2] / l];
+        if (n[0] * up[0] + n[1] * up[1] + n[2] * up[2] < 0) { pts = pts.slice().reverse(); n = [-n[0], -n[1], -n[2]]; }
+        var m = { p: [], n: [] }; for (var i = 1; i < pts.length - 1; i++) { m.p.push(pts[0], pts[i], pts[i + 1]); m.n.push(n, n, n); }
+        B.add(m, ID, col, mat); }
+      // the centre: a hipped roof round a hollow (an M roof) - from the eaves on the cornice (13.50) up 40 degrees to a ring of ridges
+      //  at 16.07, and down inside to a lead flat at 14.24 (the roof plan's rectangles: ridges x -17.55..1.18, z -17.23..-9.00; the
+      //  flat x -14.57..-1.80, z -14.25..-12.01)
+      (function () { var O = [CEN[0] + 0.05, BACKC - 0.25, CEN[1] - 0.05, FZ + 0.25], R = [-17.55, -17.23, 1.18, -9.0], I = [-14.57, -14.25, -1.8, -12.01], yE = 13.47, yR = 16.07, yI = 14.24;
+        function P3(r, i, y) { return [[r[0], y, r[1]], [r[2], y, r[1]], [r[2], y, r[3]], [r[0], y, r[3]]][i]; }
+        // outer slopes: south, east, north, west (corner k of each rect: 0 NW, 1 NE, 2 SE, 3 SW)
+        [[3, 2, [0, 1, 1]], [2, 1, [1, 1, 0]], [1, 0, [0, 1, -1]], [0, 3, [-1, 1, 0]]].forEach(function (q) { face([P3(O, q[0], yE), P3(O, q[1], yE), P3(R, q[1], yR), P3(R, q[0], yR)], q[2], SLATE, MT.slate); });
+        [[3, 2, [0, 1, -1]], [2, 1, [-1, 1, 0]], [1, 0, [0, 1, 1]], [0, 3, [1, 1, 0]]].forEach(function (q) { face([P3(R, q[0], yR), P3(R, q[1], yR), P3(I, q[1], yI), P3(I, q[0], yI)], q[2], SLATE, MT.slate); });
+        face([P3(I, 0, yI), P3(I, 1, yI), P3(I, 2, yI), P3(I, 3, yI)], [0, 1, 0], LEADF, MT.render);
+        cols.add((O[0] + O[2]) / 2, (O[1] + O[3]) / 2, (O[2] - O[0]) / 2, (O[3] - O[1]) / 2, 0, yE, yE + 1.0, 4); })();
+      // the pavilions: hipped, 35 degrees, the hip's foot on the front set in from the cornice's ends (west eaves 12.96 to 15.31 at
+      //  its apex; east 13.18 to 15.84)
+      prism(p.W, p.ang, -35.38, -30.65, -28.78, FZ - 0.55, CORW[1], 2.35, false, SLATE, MT.slate, true);
+      prism(p.W, p.ang, 11.27, -23.0, 18.89, FZ - 0.55, CORE[1], 2.66, false, SLATE, MT.slate, true);
+      // the ranges behind the porticoes: up from the bay's cornice (13.20) 40 degrees to a lead flat at 14.60, down again to their
+      //  back wall; built up solid between the first floor's ceiling and the roof
+      [[PORW, -31.25], [PORE, -23.6]].forEach(function (q) { var x0 = q[0][0], x1 = q[0][1], zf = RZ + 0.35, zb = q[1] + 0.3, y0 = 13.2, y1 = 14.6, d = (y1 - y0) / Math.tan(0.7);
+        bx(x0, x1, RNG, y0, q[1], RZ, STONE, MT.render, 4);
+        face([[x0, y0, zf], [x1, y0, zf], [x1, y1, zf - d], [x0, y1, zf - d]], [0, 1, 1], SLATE, MT.slate);
+        face([[x0, y1, zf - d], [x1, y1, zf - d], [x1, y1, zb + d], [x0, y1, zb + d]], [0, 1, 0], LEADF, MT.render);
+        face([[x0, y1, zb + d], [x1, y1, zb + d], [x1, y0, zb], [x0, y0, zb]], [0, 1, -1], SLATE, MT.slate);
+        [[x0, -1], [x1, 1]].forEach(function (e) { face([[e[0], y0, zf], [e[0], y1, zf - d], [e[0], y1, zb + d], [e[0], y0, zb]], [e[1], 0, 0], STONE, MT.render); });
+        cols.add((x0 + x1) / 2, (zf + zb) / 2, (x1 - x0) / 2, (zf - zb) / 2, 0, y0, y1, 4); });
+      // the wings behind (no drawing of them shows their roofs above the front's): as they were
+      [[PORW[1], -31.25, -17.3, BACKC, PY], [-4.6, -23.6, PORE[0], BACKC, PY]].forEach(function (r) {
         var alongX = (r[2] - r[0]) > (r[3] - r[1]), D = alongX ? r[3] - r[1] : r[2] - r[0];
-        prism(p.W, p.ang, r[0], r[1], r[2], r[3], r[4], D / 2 * Math.tan(r[4] > TOPP - 0.1 && r[4] < TOPP + 0.5 ? 0.3 : 0.45), alongX, SLATE, MT.slate, true);
+        prism(p.W, p.ang, r[0], r[1], r[2], r[3], r[4], D / 2 * Math.tan(0.45), alongX, SLATE, MT.slate, true);
       });
       // Steele Hall: a slate roof pitched from its long sides, gable ends to the street and the north (photograph)
       (function () { var q = info.parts.sh; prism(q.W, q.ang, -60.8, -35.3, -49.75, -8.4, 11.35 + 0.35, 5.5 * Math.tan(0.6), false, SLATE, MT.slate, false);
         prism(q.W, q.ang, -67.3, -17.45, -60.5, -12.3, 11.35 + 0.35, 2.6 * Math.tan(0.6), true, SLATE, MT.slate, false); })();   // its west wing, a lower ridge
-      // chimney stacks with pots
-      [[-8.3, -13.0, TOPC], [-32.1, -25.0, TOPP], [11.6, -7.2, TOPP], [18.0, -19.5, TOPP]].forEach(function (c) {
-        bx(c[0] - 1.1, c[0] + 1.1, c[2], c[2] + 5.4, c[1] - 0.6, c[1] + 0.6, STONE, MT.ashlar);
-        bx(c[0] - 1.25, c[0] + 1.25, c[2] + 5.2, c[2] + 5.5, c[1] - 0.75, c[1] + 0.75, DRESS, MT.ashlar);
-        for (var q = 0; q < 3; q++) B.add(P.cyl(8, 1, 1, true), M4.trs(c[0] - 0.6 + q * 0.6, c[2] + 5.85, c[1], 0, 0.36, 0.7, 0.36), hex('#b5651d'), MT.brick);
+      // (v468) the chimney stacks as elevation A draws them - where, how wide, the cap and the pots' tops - each from inside the roof
+      //  it stands on: [x, z, width, depth, foot, top of the stack, top of the cap, pots, top of the pots] (the depths, and where the
+      //  roof plan does not mark a stack how far back it stands, are not drawn)
+      [[-12.66, -16.0, 0.8, 0.8, 14.6, 16.75, 16.89, 1, 17.29], [-7.98, -13.1, 2.79, 1.2, 14.0, 16.67, 16.77, 4, 17.07], [-4.14, -16.0, 0.8, 0.8, 14.6, 16.77, 16.9, 1, 17.31],
+       [-31.9, -13.0, 3.13, 0.9, 14.2, 16.01, 16.14, 3, 16.55], [-22.53, -15.0, 2.01, 0.9, 14.3, 15.45, 15.58, 2, 15.99],
+       [15.31, -12.0, 3.88, 1.0, 14.6, 16.45, 16.65, 6, 17.02], [12.2, -16.0, 0.5, 0.5, 13.6, 15.75, 15.85, 1, 16.06]].forEach(function (c) {
+        var w = c[2], d = c[3], pw = Math.min(0.42, w / c[7] * 0.7);
+        bx(c[0] - w / 2, c[0] + w / 2, c[4], c[5], c[1] - d / 2, c[1] + d / 2, STONE, MT.ashlar);
+        bx(c[0] - w / 2 - 0.08, c[0] + w / 2 + 0.08, c[5], c[6], c[1] - d / 2 - 0.08, c[1] + d / 2 + 0.08, DRESS, MT.ashlar);
+        for (var q = 0; q < c[7]; q++) B.add(P.cyl(8, 1, 1, true), M4.trs(c[0] - w / 2 + w * (q + 0.5) / c[7], (c[6] + c[8]) / 2, c[1], 0, pw, c[8] - c[6], pw), hex('#b5651d'), MT.brick);
       });
     })();
     // (v191) the gaps left in the walls and glazing, closed (data/seal.js): glazing as glazing, a wall in the outside wall's brick or
