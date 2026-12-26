@@ -1,10 +1,9 @@
 {
- "version": "v472",
+ "version": "v473",
  "date": "2026-12-26",
  "notes": [
-  "Title screen: a slow panning tour of the school behind the menu - Portora House, the pitches, the east wing, the boathouse, the courtyard, the castle, a classroom, the north wing, Steele Hall and a computer room - dipping through black between places",
-  "Title screen's backdrop lightened so the tour shows, the menu on its own panel",
-  "Loading screen: a slideshow of all the location photos, each slowly panning a different way, the next fading in over it, its place named in the corner",
+  "Loading screen: the photos now pan clearly - twice the travel, moving at a steady speed from the first moment instead of easing in, so even a short load shows it moving",
+  "With the device set to reduce motion, the pans still run but gentler",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }
