@@ -17,7 +17,12 @@
     var la = document.createElement('link'); la.rel = 'apple-touch-icon'; la.href = 'icons/apple-touch-icon.png'; document.head.appendChild(la);
     var mt = document.createElement('meta'); mt.name = 'apple-mobile-web-app-capable'; mt.content = 'yes'; document.head.appendChild(mt);
     [['mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-status-bar-style', 'black-translucent'], ['apple-mobile-web-app-title', 'Byte City']].forEach(function (m) { var e2 = document.createElement('meta'); e2.name = m[0]; e2.content = m[1]; document.head.appendChild(e2); });
-    if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () { }); });
+    // (v463) a first visit's store of the whole game (24 MB) waits until the school is built and you have been playing a little,
+    //  so the start has the connection to itself; a returning player's game is already stored, and checked for an update as it loads
+    if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', function () { var t0 = Date.now(), reg = false;
+      function go() { if (reg) return; reg = true; navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () { }); }
+      if (navigator.serviceWorker.controller) { go(); return; }
+      var iv = setInterval(function () { var B = window.BC_LOAD; if ((B && B.ready && Date.now() - B.ready > 15000) || Date.now() - t0 > 90000) { clearInterval(iv); go(); } }, 2000); });
   } catch (e) { }
   var installEv = null;
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEv = e; var b = document.getElementById('gateInstall'); if (b) b.hidden = false; appButtons(); });

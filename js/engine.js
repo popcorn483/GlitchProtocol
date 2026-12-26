@@ -1712,12 +1712,12 @@
   // (v330) the picture atlases (js/classroom.js): 0 = the touch screens' slides, 1 = the wall displays' prints - mipmapped, sharp at a slant
   Renderer.prototype.setAtlas = function (i, cv) {
     var gl = this.gl; try { if (gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 12 + Math.max(0, i - 1)) return false;
-      var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE10 + i); gl.bindTexture(gl.TEXTURE_2D, t);
+      var t = gl.createTexture(), t0 = this.atl && this.atl[i]; gl.activeTexture(gl.TEXTURE10 + i); gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       var an = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-      (this.atl = this.atl || [])[i] = t; } catch (e) { return false; } finally { gl.activeTexture(gl.TEXTURE0); } return true; };
+      (this.atl = this.atl || [])[i] = t; if (t0) gl.deleteTexture(t0); } catch (e) { return false; } finally { gl.activeTexture(gl.TEXTURE0); } return true; };
   Renderer.prototype.setMasks = function (a, b, w, h, r, c, cw, chh, r3) {
     var gl = this.gl, self = this; function tx(d, u, w, h) { var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);

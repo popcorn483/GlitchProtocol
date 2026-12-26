@@ -24,11 +24,11 @@
     near: function (key, touch, desk) { NEARK[key] = TOUCH ? touch : desk; },   // (how near a kind shows its model rather than its simpler shape)
     load: function (key) { if (!(key in Q)) Q[key] = []; }   // (load a model with none placed - drawn by whoever asks for its mesh)
   };
-  function decode(P0, textured, BIN) {
+  function decode(P0, textured, BIN, base) {   // (base: where BIN starts in data/props.bin - 0 for the whole file, a model's own offset for its bytes alone)
     // (a second colour of a model shares its mesh: its paint recoloured, or its paint's picture cells swapped for its own)
     var P = P0.of ? BC.PROPMODELS[P0.of] : P0, PAINT = P0.paint, SW = P0.swap || [];
-    var u8 = new Uint8Array(BIN, P.off, P.len), i;
-    var dv = new DataView(BIN, P.off, P.len), nv = dv.getUint32(4, true), ni = dv.getUint32(8, true), bb = [], o = 12; for (i = 0; i < 6; i++) { bb.push(dv.getFloat32(o, true)); o += 4; }
+    var u8 = new Uint8Array(BIN, P.off - (base || 0), P.len), i;
+    var dv = new DataView(BIN, P.off - (base || 0), P.len), nv = dv.getUint32(4, true), ni = dv.getUint32(8, true), bb = [], o = 12; for (i = 0; i < 6; i++) { bb.push(dv.getFloat32(o, true)); o += 4; }
     var ST = 17, vo = o; o += nv * ST; o += (4 - o % 4) % 4; var big = nv >= 65536, fin = P.finish == null ? 0.3 : P.finish;
     var p = new Float32Array(ni * 3), n = new Float32Array(ni * 3), c = new Float32Array(ni * 4), m = new Float32Array(ni);
     for (var k = 0; k < ni; k++) { var v = big ? dv.getUint32(o + k * 4, true) : dv.getUint16(o + k * 2, true), b = vo + v * ST;
@@ -106,25 +106,51 @@
     ready: function (rp) { try { R = rp.R; if (!R || !R.drawInst || !R.instX) return;
       // (the far shapes go up at once; the models when their pictures have loaded - or, if they can't, in their own colours)
       for (var f in FQ) if (FAR[f] && FQ[f].length) { FAR[f] = R.upload(FAR[f]); FINST[f] = R.uploadInst(FQ[f], cellOf(f.split('#')[0]), isOut(f.split('#')[0]) ? null : LVL); FINST[f].occ = !isOut(f.split('#')[0]); FINST[f].band = [0, 1e9]; FINST[f].maxD = TOUCH ? 90 : 160; }
-      var BINB = null, imgDone = false;
-      // (a kind with no simpler shape for further off: the model itself, out to 32 m on a phone, 64 m otherwise)
-      function done() { if (!BINB || !imgDone) return; for (var k in Q) { var P = BC.PROPMODELS && BC.PROPMODELS[k]; if (!BC.PROPSYS.has(k)) continue; try { MESH[k] = R.upload(decode(P, atlasOK, BINB)); if (!Q[k].length) continue; var nk = NEARK[k] || NEAR, hf = Object.keys(FINST).some(function (f) { return f.split('#')[0] === k; }); INST[k] = R.uploadInst(Q[k], cellOf(k), isOut(k) ? null : LVL); INST[k].occ = !isOut(k); INST[k].band = hf ? [0, nk] : [0, 1e9]; INST[k].maxD = hf ? nk + cellOf(k) : isOut(k) ? (TOUCH ? 60 : 110) : (TOUCH ? 32 : 64); } catch (e) { if (window.console) console.error('props', k, e); } }
-        for (var pk in BC.PROPMODELS) { var PP = BC.PROPMODELS[pk]; if (PP && PP.preload && !MESH[pk] && BC.PROPSYS.has(pk)) try { MESH[pk] = R.upload(decode(PP, atlasOK, BINB)); } catch (e) { } }   // (models drawn one at a time - the cars on the drive)
-        for (var f in FINST) { var fk = f.split('#')[0]; FINST[f].band = [MESH[fk] ? (NEARK[fk] || NEAR) : 0, 1e9]; }
-        BC.__props = { kinds: Object.keys(MESH), far: Object.keys(FINST), atlas: atlasOK, near: NEAR, count: BC.PROPSYS.count() }; }
+      // (v463) loaded as you come near, not all at the start: each model's own bytes fetched from data/props.bin (a byte range) when
+      //  you first come within reach of one - nearest first, six at a time - and set up there and then; until it comes, its simpler
+      //  shape stands in (or nothing, for the small things). A whole school's worth was 7.4 MB before anything could be drawn, most of
+      //  it for rooms you might never go into. If the server sends the whole file instead, or the range fails (the stored copy is then
+      //  read whole), every model is set up from that at once.
+      var imgDone = false, FULL = null, PENDK = {}, ACT = 0, QUE = [], lazyT = 0, RGOK = false;   // (RGOK: the server has answered a byte range - till then one at a time, so a server that sends the whole file sends it once)
+      function setup(k, BIN, base) { var P = BC.PROPMODELS && BC.PROPMODELS[k]; if (MESH[k] || !P || !BC.PROPSYS.has(k)) return; try { MESH[k] = R.upload(decode(P, atlasOK, BIN, base));
+          if (Q[k] && Q[k].length) { var nk = NEARK[k] || NEAR, hf = Object.keys(FINST).some(function (f) { return f.split('#')[0] === k; }); INST[k] = R.uploadInst(Q[k], cellOf(k), isOut(k) ? null : LVL); INST[k].occ = !isOut(k); INST[k].band = hf ? [0, nk] : [0, 1e9]; INST[k].maxD = hf ? nk + cellOf(k) : isOut(k) ? (TOUCH ? 60 : 110) : (TOUCH ? 32 : 64); }
+          for (var f in FINST) if (f.split('#')[0] === k) FINST[f].band = [NEARK[k] || NEAR, 1e9];
+        } catch (e) { if (window.console) console.error('props', k, e); }
+        BC.__props = { kinds: Object.keys(MESH), far: Object.keys(FINST), atlas: atlasOK, near: NEAR, count: BC.PROPSYS.count(), full: !!FULL }; }
+      function setupAll() { for (var k in Q) setup(k, FULL, 0); for (var pk in BC.PROPMODELS) { var PP = BC.PROPMODELS[pk]; if (PP && PP.preload) setup(pk, FULL, 0); } }
+      function wholeFile() { if (FULL) return; return fetch(PM._bin).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(function (b) { if (!FULL) { FULL = b; setupAll(); } }); }
+      var BUF = {};   // (bytes already here, by where they start - a second colour of a model shares its first's)
+      function pump() { while (ACT < (RGOK ? 6 : 1) && QUE.length && !FULL) { var k = QUE.shift(), P0 = BC.PROPMODELS[k], P = P0.of ? BC.PROPMODELS[P0.of] : P0; if (BUF[P.off]) { setup(k, BUF[P.off], P.off); continue; } ACT++;
+          PENDK[k] = 1; (function (k, a0, a1) { fetch(PM._bin, { headers: { Range: 'bytes=' + a0 + '-' + a1 } }).then(function (r) {
+              if (r.status === 206) return r.arrayBuffer().then(function (b) { if (b.byteLength === a1 - a0 + 1 && new Uint32Array(b, 0, 1)[0] === 0x334D4342) { RGOK = true; BUF[a0] = b; setup(k, b, a0); } else throw new Error('bad range'); });   // (the right length and the model's own mark, BCM3, or the whole file instead)
+              if (r.ok) return r.arrayBuffer().then(function (b) { if (!FULL) { FULL = b; setupAll(); } });   // (the whole file came)
+              throw new Error(r.status); })
+            .catch(function () { return wholeFile(); })
+            .catch(function (e) { if (window.console) console.error('props', e); })
+            .then(function () { ACT--; delete PENDK[k]; pump(); }); })(k, P.off, P.off + P.len - 1); } }
+      // (every second: the kinds with one within reach - their model's distance and a margin - and not yet here, nearest first)
+      function lazy(dt) { if (FULL || !imgDone || (lazyT -= dt) > 0) return; lazyT = 1; var me = BC.replica && BC.replica.me; if (!me) return; var cand = [];
+        for (var k in Q) { if (MESH[k] || PENDK[k] || !BC.PROPSYS.has(k) || !Q[k].length) continue; var reach = (NEARK[k] || NEAR) + (isOut(k) ? 70 : 40), best = 1e9, L = Q[k];
+          for (var i = 0; i < L.length; i++) { var d = Math.hypot(L[i][0] - me.x, L[i][2] - me.z) + Math.abs(L[i][1] - me.y) * 2; if (d < best) best = d; }
+          if (best < reach) cand.push([best, k]); }
+        for (var pk in BC.PROPMODELS) { var PP = BC.PROPMODELS[pk]; if (PP && PP.preload && !MESH[pk] && !PENDK[pk] && BC.PROPSYS.has(pk)) cand.push([0, pk]); }
+        cand.sort(function (a, b) { return a[0] - b[0]; }); QUE = cand.map(function (c) { return c[1]; }); pump(); }   // (the queue made afresh each time, nearest first - so after a long walk or a jump the things where you are now come first)
+      BC.PROPSYS.lazy = lazy;
+      function done() { lazyT = 0; lazy(1); }
       var PM = BC.PROPMODELS, A = PM && PM._atlas; ready = true; if (!PM || !PM._bin) return;
       try { BC.__outdoor = outdoor(rp.W || BC.replica.W); } catch (e) { if (window.console) console.error('props outdoor', e); }
-      fetch(PM._bin).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(function (b) { BINB = b; done(); }).catch(function (e) { if (window.console) console.error('props', e); });
       if (!A) { imgDone = true; done(); return; }
-      var img = new Image(), As = TOUCH && /\.jpg$/.test(A) ? A.replace(/\.jpg$/, '_s.jpg') : null;   // (v389: on a phone the atlas at half size, 2048 - a quarter of the download and of the memory to open it)
+      var img = new Image(), As = /\.jpg$/.test(A) ? A.replace(/\.jpg$/, '_s.jpg') : null;   // (v463: the half-size one first on a computer too, the full one swapped in once you are playing)   // (v389: on a phone the atlas at half size, 2048 - a quarter of the download and of the memory to open it)
       img.onload = function () { try { var src = img; if (TOUCH && img.width > 2048) { var cv = document.createElement('canvas'); cv.width = cv.height = img.width / 2; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); src = cv; }
           var mts = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE); if (src.width > mts) { var cv2 = document.createElement('canvas'); cv2.width = cv2.height = mts; cv2.getContext('2d').drawImage(src, 0, 0, mts, mts); src = cv2; }
-          atlasOK = R.setAtlas(2, src); } catch (e) { atlasOK = false; } imgDone = true; done(); };
+          atlasOK = R.setAtlas(2, src); } catch (e) { atlasOK = false; } imgDone = true; done();
+        if (atlasOK && !TOUCH && As && img.src.indexOf(As) >= 0) { var t1 = Date.now(), iv = setInterval(function () { var B = window.BC_LOAD; if (!(B && B.ready && Date.now() - B.ready > 6000) && Date.now() - t1 < 60000) return; clearInterval(iv);
+          var big = new Image(); big.onload = function () { try { var src2 = big, mts2 = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE); if (big.width > mts2) { var cv3 = document.createElement('canvas'); cv3.width = cv3.height = mts2; cv3.getContext('2d').drawImage(big, 0, 0, mts2, mts2); src2 = cv3; } R.setAtlas(2, src2); } catch (e) { } }; big.src = A; }, 1500); } };
       img.onerror = function () { if (As && img.src.indexOf(As) >= 0) { img.src = A; return; } atlasOK = false; imgDone = true; done(); }; img.src = As || A;
     } catch (e) { if (window.console) console.error('props', e); } },
     // (indoor pieces go no further than the game's own furniture does - on a phone out in the grounds that is 30 m - and, like it, cast no
     //  shadows; the things outside are seen from further off and do)
-    draw: function () { try { if (!ready) return; var fd = BC.__furnD || 75;
+    draw: function () { try { if (!ready) return; var fd = BC.__furnD || 75, tn = performance.now(); if (BC.PROPSYS.lazy) BC.PROPSYS.lazy(Math.min(0.5, (tn - (BC.__propsT || tn)) / 1000)); BC.__propsT = tn;
         for (var k in INST) { var I = INST[k]; if (!isOut(k)) I.maxD = I.band[1] > 1e8 ? Math.min(64, fd) : Math.min(I.band[1] + CELL, fd + CELL); R.drawInst(MESH[k], I); }
         for (var f in FINST) { var fk2 = f.split('#')[0]; FINST[f].maxD = isOut(fk2) ? (TOUCH ? 140 : 260) : fd; R.drawInst(FAR[f], FINST[f]); } } catch (e) { if (window.console) console.error('props', e); ready = false; } },
     shadow: function () { try { if (!ready) return; for (var k in INST) if (isOut(k)) R.drawInst(MESH[k], INST[k]); } catch (e) { ready = false; } } });

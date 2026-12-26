@@ -426,6 +426,7 @@
     var st = n.def.station, rec = (G.arcade = G.arcade || {})[st.game] || { best: 0, done: false };
     var c = await dialog([[n.id, '<b>' + esc(st.title) + '</b> · ' + esc(st.topic) + '<br>' + (rec.done ? '✅ Complete · ' : '') + 'Best score: <b>' + (rec.best || 0) + '</b> · Score ' + st.pass + ' to complete it.']], ['▶ Play', 'Not now']);
     if (c !== 0) return;
+    if (!BC.Arcade && BC.needLate) await BC.needLate();
     mode = 'game'; var sc = await BC.Arcade[st.game](); mode = 'play';
     if (sc === null || sc === undefined) return;
     var first = !rec.done && sc >= st.pass, better = sc > (rec.best || 0);

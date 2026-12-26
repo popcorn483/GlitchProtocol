@@ -7,7 +7,7 @@
    is kept. The film is left to the network (a <video> asks for byte ranges a stored whole file cannot answer); version.json,
    files.json and this file always come from the network, so a new version is seen at once. A new version is stored whole in the
    background, then takes over: the next load runs it whole, never half old and half new. */
-var VERSION = 'glitch-v462';
+var VERSION = 'glitch-v463';
 var CACHE = VERSION;
 var CORE = ['./', 'index.html', 'manifest.webmanifest', 'js/gate.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'version.json']
   .map(function (p) { return new URL(p, self.location).toString(); });
@@ -40,10 +40,17 @@ self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) { return Promise.all(keys.map(function (k) { if (k !== CACHE) return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('message', function (e) { var d = e.data || {}; if (d.type === 'VERSION' && e.source) e.source.postMessage({ type: 'VERSION', version: VERSION }); });
+var BINB = null;
+function binBlob() { if (BINB) return BINB; BINB = caches.open(CACHE).then(function (ch) { return ch.match(abs('data/props.bin')); }).then(function (r) { if (!r) { BINB = null; return null; } return r.blob(); }).catch(function () { BINB = null; return null; }); return BINB; }
 var LIVE = /\/(version\.json|files\.json|sw\.js)$/;
 self.addEventListener('fetch', function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  // (v463) the 3D models' data is asked for a model at a time (byte ranges, as you come near one): answered from the stored copy when
+  //  there is one, a slice of it - so a stored game reads only what it draws, and plays offline
+  if (req.headers.has('range') && /\/data\/props\.bin$/.test(url.pathname)) { var m = /bytes=(\d+)-(\d*)/.exec(req.headers.get('range') || '');
+    if (m) { e.respondWith(binBlob().then(function (b) { if (!b) return fetch(req); var a = +m[1], z = m[2] ? Math.min(+m[2], b.size - 1) : b.size - 1; if (a > z) return fetch(req);
+      return new Response(b.slice(a, z + 1), { status: 206, headers: { 'Content-Type': 'application/octet-stream', 'Content-Range': 'bytes ' + a + '-' + z + '/' + b.size, 'Content-Length': String(z - a + 1) } }); }).catch(function () { return fetch(req); })); return; } }
   if (req.headers.has('range') || /\.(mp4|webm)$/i.test(url.pathname) || LIVE.test(url.pathname)) return;   // (the network's own)
   e.respondWith(caches.open(CACHE).then(function (ch) {
     return ch.match(req, { ignoreSearch: true }).then(function (hit) {

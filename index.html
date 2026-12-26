@@ -108,7 +108,7 @@
     st.style.visibility = 'hidden'; pc.style.opacity = '0';
     var box = document.getElementById('ldSteps'), k = BUILD.length, seg = ms / k;
     box.innerHTML = BUILD.map(function (t, i) { return '<span style="animation:' + (i === k - 1 ? 'ldStepLast' : 'ldStep') + ' ' + Math.round(i === k - 1 ? seg * 3 : seg * 1.08) + 'ms linear ' + Math.round(i * seg) + 'ms both">' + t + '…</span>'; }).join(''); };
-  BCL.finish = function (buildMs) { try { if (buildMs > 300) localStorage.setItem('bc.buildMs', String(Math.round(buildMs))); } catch (e) { }
+  BCL.finish = function (buildMs) { BCL.ready = Date.now(); try { if (buildMs > 300) localStorage.setItem('bc.buildMs', String(Math.round(buildMs))); } catch (e) { }
     bar.style.transition = 'transform .35s ease-out'; set(1); var box = document.getElementById('ldSteps'); box.innerHTML = ''; st.style.visibility = ''; st.textContent = 'Ready'; pc.style.opacity = '1'; pc.textContent = '100%';
     var gone = false; function out() { if (gone) return; gone = true; L.classList.add('ld-out'); setTimeout(function () { L.style.display = 'none'; }, 650); }
     requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(out, 120); }); }); setTimeout(out, 1500); };
@@ -116,10 +116,12 @@
   // (facts about the school, from js/lore.js once it has arrived: a new one every few seconds until the build starts)
   var fi = setInterval(function () { if (BCL.done || L.style.display === 'none') { clearInterval(fi); return; } var f = document.getElementById('loadFact'), F = window.BC && BC.loreFacts;
     if (!f || !F || !F.length) return; f.style.opacity = '0'; setTimeout(function () { f.textContent = F[Math.floor(Math.random() * F.length)]; f.style.opacity = '1'; }, 400); }, 6500);
+  // (v463: the 3D models' data is no longer among them - each model is fetched as you come near one - and the models' picture comes
+  //  at half size first everywhere, the full one on a computer once you are playing)
   // (v386) the big downloads - the 3D models' data and their picture, the photo surfaces, the animals - start now, while the scripts
   //  arrive and the school is built, instead of after it: they were the last things to arrive, several seconds into the game
   try { var tch = !!(window.matchMedia && matchMedia('(hover: none)').matches) && typeof navigator.deviceMemory === 'number' && navigator.deviceMemory < 4;
-    [['data/props.bin', 'fetch'], [matchMedia('(hover: none)').matches ? 'data/props_atlas_s.jpg' : 'data/props_atlas.jpg', 'image'], [tch ? 'data/photo_a_s.jpg' : 'data/photo_a.jpg', 'image'], [tch ? 'data/photo_d_s.jpg' : 'data/photo_d.jpg', 'image'], ['data/land.jpg', 'image'], ['data/wildlife.js', 'script']].forEach(function (q) {
+    [['data/props_atlas_s.jpg', 'image'], [tch ? 'data/photo_a_s.jpg' : 'data/photo_a.jpg', 'image'], [tch ? 'data/photo_d_s.jpg' : 'data/photo_d.jpg', 'image'], ['data/land.jpg', 'image'], ['data/wildlife.js', 'script']].forEach(function (q) {
       var l = document.createElement('link'); l.rel = 'preload'; l.as = q[1]; l.href = q[0]; if (q[1] === 'fetch') l.crossOrigin = 'anonymous'; document.head.appendChild(l); }); } catch (e) { }
   try { fetch('version.json?l=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) { document.getElementById('ldVer').textContent = v.version || ''; }).catch(function () { }); } catch (e) { }
 })();
@@ -173,9 +175,14 @@
 <script src="js/saga.js"></script>
 <script src="js/chronicle.js"></script>
 <script src="game/js/games.js"></script>
-<script src="game/js/arcade1.js"></script>
-<script src="game/js/arcade2.js"></script>
-<script src="game/js/arcade3.js"></script>
+<script>
+/* (v463) the ICT stations' games and the interactive boards' rounds come once the school is built and you are playing, not before it:
+   BC.needLate() loads them (at once, if you walk up to one first) */
+(function () { var P = null; window.BC = window.BC || {};
+  BC.needLate = function () { if (P) return P; P = new Promise(function (res) { var L = ['game/js/arcade1.js', 'game/js/arcade2.js', 'game/js/arcade3.js', 'js/boardgames.js'], i = 0;
+      (function nx() { if (i >= L.length) { res(); return; } var s = document.createElement('script'); s.src = L[i++]; s.onload = s.onerror = nx; document.head.appendChild(s); })(); }); return P; };
+  var iv = setInterval(function () { var B = window.BC_LOAD; if (B && B.ready && Date.now() - B.ready > 1500) { clearInterval(iv); BC.needLate(); } }, 500); })();
+</script>
 <script src="js/combat.js"></script>
 <script src="js/learn.js"></script>
 <script src="js/babble.js"></script>
@@ -184,7 +191,6 @@
 <script src="js/play.js"></script>
 <script src="js/life.js"></script>
 <script src="js/online.js"></script>
-<script src="js/boardgames.js"></script>
 <script src="js/interact.js"></script>
 <script src="js/lore.js"></script>
 <script src="js/events.js"></script>

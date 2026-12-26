@@ -1694,6 +1694,7 @@
     return /^(maths|english|science|lang|hum|bus|td|art|music|he|pe)$/.test(id) ? id : id === 'dt' ? 'dt' : 'general'; }
   async function useBoard(o) {
     var subj = boardSubject(o);
+    if (subj !== 'dt' && !BC.BoardGames && BC.needLate) await BC.needLate();
     if (subj !== 'dt' && BC.BoardGames) { var k0 = boardKey(o), room = srName(o.x, o.y, o.z) || 'Classroom', sc = 0; G.boards = G.boards || {};
       busy++; try { sc = await BC.BoardGames.play(subj, room); } finally { busy--; }
       if (sc >= 5 && !G.boards[k0]) { G.boards[k0] = 1; reward(25, 10); toast('🖥️ Board complete: <b>' + esc(BC.BoardGames.title(subj)) + '</b> · ' + sc + ' · +25 XP +10 bits · ' + Object.keys(G.boards).length + ' boards used'); }
@@ -1707,6 +1708,7 @@
   }
   async function station(o) {
     if (o.corrupt && !o.corrupt.dead) { toast('🛑 <b>' + esc(o.name) + '</b> will not start - <b>' + esc(o.corrupt.name) + '</b>, a glitch bot, is corrupting it. Debug the bot first.', 5000); return; }
+    if (!BC.Arcade && BC.needLate) await BC.needLate();
     if (!BC.Arcade || !BC.Arcade[o.id]) { toast('This station is out of order.'); return; }
     busy++; var sc = 0; try { sc = await BC.Arcade[o.id](); } finally { busy--; }
     var a = G.arcade[o.id] || (G.arcade[o.id] = { best: 0, done: false }); sc = +sc || 0;

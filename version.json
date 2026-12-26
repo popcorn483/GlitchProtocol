@@ -1,8 +1,12 @@
 {
- "version": "v462",
- "date": "2026-12-25",
+ "version": "v463",
+ "date": "2026-12-26",
  "notes": [
-  "Low detail now draws no shadows at all - the shadow pass draws everything round you a second time - so slower phones run faster on Low (and the frame-rate guard reaches it if they need it)",
+  "Faster start: the 3D models (7.4 MB) are no longer all downloaded before play - each one is fetched as you come near it, nearest first, with its simpler shape standing in until it arrives.",
+  "Faster start: the models' picture comes at half size first; on a computer the full-size one swaps in once you are playing.",
+  "Faster start: the ICT station and interactive board games load just after the school is built (or at once if you walk up to one first).",
+  "First visit: storing the whole game for offline play now waits until you have been playing for a little, so the start has the connection to itself.",
+  "Offline: the models are read from the stored copy a piece at a time, so a stored game still loads only what it draws.",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }
