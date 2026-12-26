@@ -476,7 +476,7 @@
     return { topSides: mk(['px', 'nx', 'py', 'pz', 'nz']), bottom: mk(['ny']), sides: mk(['px', 'nx', 'pz', 'nz']), px: mk(['px']), nx: mk(['nx']), pz: mk(['pz']), nz: mk(['nz']), top: mk(['py']) };
   })();
   // the pitched (new build) and hipped (Portora House) roofs, part frame: [part, x0, z0, x1, z1]
-  var PITCH = [['nb0', 7.0, -112.6, 27.5, -34.3], ['nb1', -72.5, -130.5, 14.5, -109.5], ['ph', -36.8, -31.6, -17.3, -5.4], ['ph', -20.9, -23.6, 19.9, -5.4], ['sh', -60.6, -35.1, -49.95, -8.6], ['sh', -67.2, -17.4, -60.4, -12.4]];
+  var PITCH = [['nb0', 16.0, -106.2, 27.5, -66.1], ['nb0', 16.0, -62.2, 27.5, -36.1], ['nb1', -71.5, -129.8, 13.8, -118.3], ['ph', -36.8, -31.6, -17.3, -5.4], ['ph', -20.9, -23.6, 19.9, -5.4], ['sh', -60.6, -35.1, -49.95, -8.6], ['sh', -67.2, -17.4, -60.4, -12.4]];
   function underPitch(pid, r) { var x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2; return PITCH.some(function (p) { return p[0] === pid && x > p[1] - 0.6 && x < p[3] + 0.6 && z > p[2] - 0.6 && z < p[4] + 0.6; }); }
   function build(R) {
     var EXTS = [];
@@ -2090,15 +2090,33 @@
       cols.add(c[0], c[1], (x1 - x0) / 2, (z1 - z0) / 2, ang, y, y + rise * 0.5, 4);
     }
     var RCH = hex('#323337'), SLATE = hex('#3f434a');
-    [['nb0', [7.3, -112.3, 27.2, -34.6]], ['nb1', [-72.2, -130.2, 14.2, -109.8]]].forEach(function (q) {
-      var p = info.parts[q[0]], r = q[1], alongX = (r[2] - r[0]) > (r[3] - r[1]), D = alongX ? r[3] - r[1] : r[2] - r[0], rise = D / 2 * Math.tan(0.5), y = 4.15 + 4.0 + 0.35;
-      prism(p.W, p.ang, r[0] - 0.3, r[1] - 0.3, r[2] + 0.3, r[3] + 0.3, y, rise, alongX, RCH, MT.roof, false);   // (Wienerberger Rivius clay interlocking tiles, dark grey)
-      var L = alongX ? r[2] - r[0] : r[3] - r[1];
-      for (var t = 6; t < L - 5; t += 9.5) {   // monitor rooflights astride the ridge
-        var mx = alongX ? r[0] + t : (r[0] + r[2]) / 2, mz = alongX ? (r[1] + r[3]) / 2 : r[1] + t, c = p.W(mx, mz), ry = p.ang + (alongX ? 0 : Math.PI / 2);
-        B.add(P.box(), M4.trs(c[0], y + rise * 0.95, c[1], ry, 3.4, 1.1, 3.0), RCH, MT.metal);
-        [-1, 1].forEach(function (e) { var o = alongX ? p.W(mx, mz + e * 1.52) : p.W(mx + e * 1.52, mz); G.add(P.box(), M4.trs(o[0], y + rise * 0.95 + 0.25, o[1], ry, 3.0, 0.5, 0.06), COL.glass, MT.glass); });
-      }
+    // (v471: the two teaching wings as the Stage 4 roof plan (RF-1403) and elevations C and D draw them - not one roof over each whole
+    //  wing, as the consultation video had it, but a 30-degree roof of dark grey clay tiles over the outer classrooms only, 11.1 m
+    //  across, its eaves at 80.66 and ridge at 83.867 AOD (8.51 and 11.72 here), and flat roofs behind it on the courtyard side; brick
+    //  gables at each end rising 0.2 m over the tiles to 84.064 (11.91); the rooflights where the roof plan draws them, three-pane, in
+    //  the slope over the corridor side. The east wing in two lengths with the flat-roofed link between, the north wing one length.)
+    var EAV = 8.508, RID = 11.717, GTOP = 11.914, T30 = Math.tan(Math.PI / 6);
+    // [part, alongX, outer eaves, inner eaves, tiles from, tiles to, [gable from, gable to]..., rooflight centres along the ridge, their offset in from the inner eaves]
+    [['nb0', false, 27.33, 16.214, -105.58, -66.76, [[-106.12, -105.58], [-66.76, -66.18]], [-93.18, -78.15], 0.99],
+     ['nb0', false, 27.33, 16.214, -61.59, -36.72, [[-62.13, -61.59], [-36.72, -36.14]], [-54.31, -46.24], 0.99],
+     ['nb1', true, -129.62, -118.504, -70.9, 13.25, [[-71.45, -70.9], [13.25, 13.75]], [-57.96, -46.56, -34.5], 1.56]].forEach(function (q) {
+      var p = info.parts[q[0]], alongX = q[1], o = q[2], n = q[3], a0 = q[4], a1 = q[5], c0 = Math.min(o, n), c1 = Math.max(o, n), sg = n > o ? 1 : -1;
+      var rise = RID - EAV, ry = p.ang + (alongX ? 0 : Math.PI / 2), mid = (o + n) / 2;
+      function rect(u0, u1, v0, v1) { return alongX ? [u0, v0, u1, v1] : [v0, u0, v1, u1]; }   // (along the ridge u, across it v - to the part's x, z)
+      function at(u, v) { return alongX ? p.W(u, v) : p.W(v, u); }
+      var rr = rect(a0, a1, c0, c1); prism(p.W, p.ang, rr[0], rr[1], rr[2], rr[3], EAV, rise, alongX, RCH, MT.roof, false);
+      var cm = at((a0 + a1) / 2, mid), cg = at((a0 + a1) / 2, o + (o - n) / Math.abs(o - n) * 0.07);
+      B.add(P.box(), M4.trs(cm[0], RID + 0.04, cm[1], ry, a1 - a0, 0.12, 0.32), hex('#2a2b2e'), MT.roof);          // (the ridge tiles)
+      B.add(P.box(), M4.trs(cg[0], EAV - 0.07, cg[1], ry, a1 - a0, 0.15, 0.16), hex('#2b2d30'), MT.metal);          // (the gutter along the outer eaves)
+      q[6].forEach(function (g) {   // the gables, in the wing's brick, their tops 0.2 m over the tiles
+        var cgx = at((g[0] + g[1]) / 2, mid), fc = nbFacade(cgx[0], cgx[1], 8.6, 8.7)[0];
+        var gr = rect(g[0], g[1], c0, c1); prism(p.W, p.ang, gr[0], gr[1], gr[2], gr[3], EAV + 0.2, GTOP - EAV - 0.2, alongX, fc[2], fc[3], false);
+        B.add(P.box(), M4.trs(cgx[0], 8.15 + (EAV + 0.2 - 8.15) / 2, cgx[1], ry, g[1] - g[0], EAV + 0.2 - 8.15, c1 - c0), fc[2], fc[3]);
+        cols.add(cgx[0], cgx[1], (alongX ? g[1] - g[0] : c1 - c0) / 2, (alongX ? c1 - c0 : g[1] - g[0]) / 2, p.ang, 8.15, EAV + 0.2 + (GTOP - EAV - 0.2) * 0.5, 4); });
+      q[7].forEach(function (u) {   // the rooflights: a three-pane unit, 3.86 m along the slope's foot, 1.45 m up it (plan), in a dark frame
+        var d = q[8], v = n - sg * d, hy = EAV + d * T30, c = at(u, v), tilt = sg * Math.PI / 6;
+        B.add(P.box(), M4.trs(c[0], hy + 0.05, c[1], ry, 3.86, 0.14, 1.45 / Math.cos(Math.PI / 6), tilt), hex('#26282b'), MT.metal);
+        [-1.22, 0, 1.22].forEach(function (k) { var cp = at(u + k, v); G.add(P.box(), M4.trs(cp[0], hy + 0.145, cp[1], ry, 1.12, 0.04, 1.2, tilt), COL.glass, MT.glass); }); });
     });
     // ---- external steps from a door standing above the ground outside it: a landing at the door, then a flight along the wall down
     //      to the ground, its risers sized to meet it (Steele Hall's west door, over the lower ground on that side) ----
