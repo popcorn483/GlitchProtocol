@@ -1,9 +1,9 @@
 {
- "version": "v465",
+ "version": "v466",
  "date": "2026-12-26",
  "notes": [
-  "Lawns: the short mown grass no longer shows black specks - its blades are lit as the lawn under them is, and fade out further off where they were only stray dots (also a little quicker to draw).",
-  "Cars: a softer, truer clear coat - the clouds show in the glass, the paint carries the sky's gradient and the skyline.",
+  "The visitor entrance's canopy, over where you start, no longer shows a black hole overhead - its soffit is a grey metal panel lit by the paving below.",
+  "Soffits, eaves and the undersides of things now catch the light thrown up off the sunlit ground, as they do on a bright day.",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

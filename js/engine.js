@@ -844,6 +844,7 @@
     '  amb = mix(amb, amb * vec3(0.86, 0.93, 1.12), uCool * (m == 2.0 ? 0.35 : 1.0));',
     '  if (m == 2.0 && n.y > 0.7) amb = mix(amb, vec3(dot(amb, vec3(0.333))) * vec3(1.03, 1.0, 0.95), 0.4 * uReal);',   // (v464: tarmac grey under the sky, as it is - not blue)   // (tarmac in shade stays grey, not blue)   // (painted adventure look: shade is cool blue-violet, sunlight warm)   // (cartoon: warm, neutral shade - no cold blue cast indoors)
     '  if (m == 22.0 || m == 23.0) amb = mix(uSky, vec3(dot(uSky, vec3(0.33))), 0.6) * 1.25 * ao;',
+    '  if (n.y < -0.2) amb += vec3(0.3, 0.29, 0.25) * uSunCol * max(uSun.y, 0.0) * (-n.y) * 0.24 * ao * (1.0 - uNight);',   // (v464: the light thrown up off the sunlit ground into soffits, eaves and the undersides of things - they had been near black on a bright day)
     // (v263, photo-real: indoors the rooms' own light - a warm-neutral bounce off floor, walls and ceiling, the LED panels overhead -
     //  and the corners and edges of every room a little darker, the ground darker at the foot of the walls outside: js/realism.js)
     '  float inR = 0.0, inA = 0.0, cAO = 1.0, ledL = 0.0;',

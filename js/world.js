@@ -1764,6 +1764,9 @@
         var x0 = b[0], z0 = b[1], x1 = b[2], z1 = b[3], y0 = b[4], y1 = CAPY[bi], k = b[8], yv = y0 <= -0.9 ? -3 : y0;   // (built ground goes down out of sight)
         var bc = b[7], bm = MT[b[6]]; if (bc === '#1d1e20' && y1 > 6) { bc = '#bfae8e'; bm = MT.metal; }   // (the stair tower: (4) Prefa aluminium siding, bronze - the Upper Courtyard render)
         if (b[9] !== 'invisible') B.add(y0 > 0.5 ? P.box() : PRIMS.topSides, M4.trs((x0 + x1) / 2, (yv + y1) / 2, (z0 + z1) / 2, 0, x1 - x0, y1 - yv, z1 - z0), hex(bc), bm);   // (overhead pieces - the porch soffit, the link's roof - have undersides)
+        // (v464) a near-black overhead piece - the visitor entrance's canopy - had shown its underside as a black hole over the spawn:
+        //  its soffit is a mid-dark grey metal panel, lit by the paving below
+        if (b[9] !== 'invisible' && y0 > 0.5 && bc === '#1d1e20' && y1 - y0 < 1.5) B.add(PRIMS.bottom, M4.trs((x0 + x1) / 2, y0 - 0.004, (z0 + z1) / 2, 0, x1 - x0 - 0.02, 0.01, z1 - z0 - 0.02), hex('#5a5e63'), MT.metal);
         if (k) cols.add((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y0, b[5], k);
       });
       CT.slopes.forEach(function (sl) {   // a ramp: one sloping slab to look at, short level strips to walk on
