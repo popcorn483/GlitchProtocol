@@ -1041,6 +1041,8 @@
     if (w && w.arrived) { G.guide = null; GW = null; save(); toast('📍 <b>You’ve reached ' + esc(D.name) + '</b><small>The guide has switched off. Pick another place at any sign.</small>', 3200); sfx('ach'); return null; }
     if (!w) { var sp = BC.deptSpot(D.id, me.y); GW = sp ? { x: sp.x, y: sp.y, z: sp.z, d: Math.hypot(sp.x - me.x, sp.z - me.z), straight: true, D: D } : null; return GW; }
     w.D = D; GW = w; return w; }
+  function finalTarget() { if (!G || RACE || !G.guide) return null; var P = guidePerson(); if (P) return [P.x, P.y, P.z];   // (v475: where the guide is taking you, the place itself)
+    var D = guideDept(), sp = D && BC.deptSpot ? BC.deptSpot(D.id, me.y) : null; return sp ? [sp.x, sp.y, sp.z] : null; }
   function setGuide(id) { if (!G) return; G.guide = id || null; save(); GW = null; hudT = 0; var D = guideDept();
     if (D && D.person && staffOnly(D.person)) { G.guide = null; save(); toast('🔒 <b>' + esc(D.person.name) + ' is in a staff area</b><small>Pupils can’t go there - ask at Reception.</small>', 3400); return; }
     if (D && D.person) { toast('🧭 Guiding you to <b>' + esc(D.name) + '</b><small>Follow the arrow at the top.</small>', 3000); return; }
@@ -2331,25 +2333,29 @@
     var qsig = (Qt ? Qt.id + ':' + qs(Qt.id).s : '') + '|' + (TZ ? TZ.id : '') + '|' + (GD ? GD.name : ''), qn = performance.now();
     if (qsig !== HQ.sig) { HQ.sig = qsig; HQ.until = qn + 8000; }
     $('gQuest').classList.toggle('open', qn < HQ.until);
-    var tg = target(); TGNOW = tg && !me.fly ? tg : null; UI.arrow.hidden = !tg || me.fly; if (!tg || me.fly) UI.mark.hidden = true;
+    // (v475) the guide's next step along the corridors (tg) says which way to turn; the map's dot, the marker on screen and the distance
+    //  are the place itself, at the end of the way (fin) - not the next corner, a few metres off
+    var tg = target(), fin = finalTarget() || tg; TGNOW = fin && !me.fly ? fin : null; UI.arrow.hidden = !tg || me.fly; if (!tg || me.fly) UI.mark.hidden = true;
     if (tg) {
       // the pill at the top says it in words (ahead / turn left / turn right / behind you, how far, which way to change floor); a
       // marker on screen sits over the objective itself, or at the edge of the screen on the side to turn to
       var dx = tg[0] - me.x, dz = tg[2] - me.z, fwdx = -Math.sin(me.yaw), fwdz = -Math.cos(me.yaw), ang = Math.atan2(fwdx * dz - fwdz * dx, fwdx * dx + fwdz * dz);
       var dy = tg[1] - me.y, d = Math.hypot(dx, dz), deg = ang * 180 / Math.PI, side = deg > 0 ? 'right' : 'left';
+      var fdx = fin[0] - me.x, fdz = fin[2] - me.z, dF = Math.hypot(fdx, fdz), angF = Math.atan2(fwdx * fdz - fwdz * fdx, fwdx * fdx + fwdz * fdz), degF = angF * 180 / Math.PI;
+      var dShow = GW && G.guide && !RACE ? Math.max(dF, GW.straight ? 0 : GW.d) : dF;   // (the walk along the corridors when the guide has it, never less than straight there)
       var word = Math.abs(deg) < 20 ? 'Ahead' : Math.abs(deg) > 135 ? 'Behind you' : 'Turn ' + side;
       UI.arrow.firstChild.textContent = Math.abs(deg) < 20 ? '⬆' : Math.abs(deg) > 135 ? '⬇' : deg > 0 ? '➡' : '⬅';
-      if (GW && G.guide && !RACE) UI.arrow.lastChild.innerHTML = '🧭 ' + esc(GW.D.name) + ' · <b>' + word + '</b> · ' + Math.round(GW.straight ? d : GW.d) + ' m' + (GW.stairs ? ' · take the stairs <b>' + (GW.up ? 'up' : 'down') + '</b>' : '');
+      if (GW && G.guide && !RACE) UI.arrow.lastChild.innerHTML = '🧭 ' + esc(GW.D.name) + ' · <b>' + word + '</b> · ' + Math.round(dShow) + ' m' + (GW.stairs ? ' · take the stairs <b>' + (GW.up ? 'up' : 'down') + '</b>' : '');
       else UI.arrow.lastChild.innerHTML = (TZ ? '🦠 ' + esc(TZ.name) + ' · ' : '') + '<b>' + word + '</b> · ' + Math.round(d) + ' m' + (TZ ? '' : dy > 2.5 ? ' · go <b>up</b> a floor' : dy < -2.5 ? ' · go <b>down</b> a floor' : '');   // (an area outside: the ground's rise and fall is no floor to change)
       if (!me.fly) {
-        var p = R.project ? R.project(tg[0], tg[1] + 1.6, tg[2]) : null, W2 = innerWidth, H2 = innerHeight, m = 46, x, y, edge = false;
-        if (p && Math.abs(deg) < 90) { x = p[0]; y = p[1]; if (x < m || x > W2 - m || y < m + 40 || y > H2 - m) edge = true; x = Math.max(m, Math.min(W2 - m, x)); y = Math.max(m + 40, Math.min(H2 - m, y)); }
-        else { edge = true; x = deg > 0 ? W2 - m : m; y = H2 / 2; }
+        var p = R.project ? R.project(fin[0], fin[1] + 1.6, fin[2]) : null, W2 = innerWidth, H2 = innerHeight, m = 46, x, y, edge = false;
+        if (p && Math.abs(degF) < 90) { x = p[0]; y = p[1]; if (x < m || x > W2 - m || y < m + 40 || y > H2 - m) edge = true; x = Math.max(m, Math.min(W2 - m, x)); y = Math.max(m + 40, Math.min(H2 - m, y)); }
+        else { edge = true; x = degF > 0 ? W2 - m : m; y = H2 / 2; }
         if (TOUCHUI && edge && (x <= m + 1 || x >= W2 - m - 1)) y = Math.min(y, H2 * 0.42);   // (v314: on a touch screen, at the side, kept up above the thumbs' buttons)
         var MINI = !document.body.classList.contains('hud-no-mini');   // (v448: with the mini map on, the way round to something off screen is on the map - no arrow at the screen's edge)
         UI.mark.hidden = edge && MINI; UI.mark.style.left = x + 'px'; UI.mark.style.top = y + 'px'; UI.mark.classList.toggle('edge', edge);
-        UI.mark.firstChild.textContent = edge ? (x > W2 / 2 ? '▶' : x < W2 / 2 && Math.abs(deg) >= 90 ? '◀' : y < H2 / 2 ? '▲' : y > H2 / 2 + 1 ? '▼' : '◀') : '◆';
-        UI.mark.lastChild.textContent = Math.round(d) + ' m';
+        UI.mark.firstChild.textContent = edge ? (x > W2 / 2 ? '▶' : x < W2 / 2 && Math.abs(degF) >= 90 ? '◀' : y < H2 / 2 ? '▲' : y > H2 / 2 + 1 ? '▼' : '◀') : '◆';
+        UI.mark.lastChild.textContent = Math.round(dShow) + ' m';
       }
     }
   }

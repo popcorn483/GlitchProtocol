@@ -183,3 +183,13 @@ body.game:not(.hud-no-mini) #gRun { top: calc(max(10px, env(safe-area-inset-top)
   html body.game:not(.hud-no-mini):has(#gRun:not([hidden])) #gScore { top: calc(var(--st) + 90px) !important; }
   html body.game.fps-on:not(.hud-no-mini):has(#gRun:not([hidden])) #gScore { top: calc(var(--st) + 120px) !important; }
 }
+
+/* ===== (v475) the job, discreet: a small quiet line under the map, its words bright only for a few seconds when it changes and when
+   tapped; the score of a match beside you compact on a narrow screen - just the kits, the score and the clock ===== */
+html body #gQuest { background: rgba(10, 14, 22, 0.36) !important; border: 0 !important; box-shadow: none !important; padding: 2px 8px !important; max-width: 230px; opacity: 0.72;
+  transition: opacity .4s, background-color .4s; backdrop-filter: none !important; }
+html body #gQuest b { font-size: 11px !important; font-weight: 600 !important; color: #e6edf4 !important; }
+html body #gQuest::before { font-size: 9.5px !important; opacity: .8; }
+html body #gQuest small, html body #gQuest .gh-trk { font-size: 10.5px !important; }
+html body #gQuest.open { opacity: 1; background: rgba(10, 14, 22, 0.6) !important; }
+@media (max-width: 600px) { html body #gScore .nm { display: none; } html body #gScore { font-size: 11px !important; padding: 3px 8px !important; } html body #gScore b { font-size: 13px !important; margin: 0 4px !important; } }

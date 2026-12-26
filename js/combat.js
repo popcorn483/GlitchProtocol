@@ -187,14 +187,13 @@
     if (want && HOL.on) { HOL.why = HOL.want; renderAway(); return; }   // (still away: only the reason changed)
     if ((HOL.wt += dt) < 0.3) return;                                    // (a moment's grace, so a doorway or a passing pupil does not flicker it)
     HOL.on = want; HOL.why = HOL.want; HOL.wt = 0; atk.held = false; atk.swing = 0; atk.beam = null;
-    if (A.mode() === 'play') A.Audio.play('click');
-    if (want && !HOL.told) { HOL.told = 1; A.toast('🎒 <b>Weapons away</b> in school and around pupils<small>They come back out when you are outside and clear of people.</small>'); }
+    // (v475: quietly - no message and no click; the hotbar just dims while it is away)
     renderAway();
   }
   function renderAway() {
     var hb = document.getElementById('hotbar'); if (hb) hb.classList.toggle('away', HOL.on); document.body.classList.toggle('wpn-away', HOL.on);
     var nm = document.getElementById('hbName'), g = G();
-    if (nm && g && WBY[g.wpn]) nm.textContent = HOL.on ? '🎒 Weapons away · ' + (HOL.why === 'school' ? 'in school' : 'pupils about') : WBY[g.wpn].name;
+    if (nm && g && WBY[g.wpn]) nm.textContent = WBY[g.wpn].name;
   }
   function wet(x, z, m) { return A.W.inLough(x, z) || A.W.waterDist(x, z) < (m || 1.5); }   // (no malware in the river or the lough)
   function onRoad(x, z, m) { return A.W.nearRoad ? A.W.nearRoad(x, z, m) : false; }
