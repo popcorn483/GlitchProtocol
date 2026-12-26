@@ -537,10 +537,10 @@
     '        g *= 1.0 + (step(0.5, sb) * 2.0 - 1.0) * mix(1.0, se, 0.4) * (0.08 + 0.2 * uReal * dot(vdG.xz, vec2(uPit[i].w, uPit[i].z)) * grz); } } }',
     '    base = g; spec = 0.04; shin = 6.0; wrap = 0.15;',
     '  } else if (m == 17.0) {', // grass blades: dark roots, sunlit tips
-    '    float tip = clamp(p.y / 0.7, 0.0, 1.0);',
-    '    base *= mix(0.35, 1.15, tip) * (0.8 + 0.4*n2(p.xz*0.25));',
+    '    float tip = clamp(p.y / 0.7, 0.0, 1.0), bfd = smoothstep(5.0, 16.0, length(p - uCam));',   // (v464: further off, a blade is a pixel or two - its dark root no longer shown, or a lawn is speckled black)
+    '    base *= mix(mix(0.35, 1.15, tip), 0.92, bfd) * (0.8 + 0.4*n2(p.xz*0.25));',
     '    base = mix(base, base*vec3(1.25,1.1,0.55), smoothstep(0.55,0.8,fbm(p.xz*0.02+3.0))*0.6);',
-    '    spec = 0.05; ao = mix(0.55, 1.0, tip);',
+    '    spec = 0.05; ao = mix(mix(0.55, 1.0, tip), 0.95, bfd);',
     '  } else if (m == 2.0) {', // asphalt
     '    float g = n2(uv*3.0)*0.5 + mix(n2(uv*34.0)*0.6 + n2(uv*90.0)*0.4, 0.5, lodF)*0.5;',
     '    base *= 0.8 + 0.3*g; base += smoothstep(0.82, 0.9, n2(uv*70.0))*0.05*(1.0-lodF);',   // fine aggregate with the odd pale stone
@@ -775,7 +775,7 @@
     // (v464) a car (js/props.js marks its parts in blue over 1.5): 2 its paint - a real clear coat, the sky, the clouds and the skyline
     //  sliding over it, a tight bright highlight; 3 its glass, lamps and brightwork above the waist - glossier still; 4 below the waist:
     //  tyres, grille, sills - a dull satin; 5 the ground in under it, in the car's own shade
-    '    if (vC.b > 1.5) { float ck = floor(vC.b + 0.5); if (ck < 2.5) { spec = 1.15; shin = 160.0; refl = 0.5; wrap = 0.02; } else if (ck < 3.5) { spec = 1.3; shin = 220.0; refl = 0.55; wrap = 0.0; base *= 0.85; }',
+    '    if (vC.b > 1.5) { float ck = floor(vC.b + 0.5); if (ck < 2.5) { spec = 1.15; shin = 160.0; refl = 0.36; wrap = 0.02; } else if (ck < 3.5) { spec = 1.3; shin = 220.0; refl = 0.55; wrap = 0.0; base *= 0.85; }',
     '      else if (ck < 4.5) { spec = 0.16; shin = 12.0; refl = 0.0; wrap = 0.1; } else { base = vec3(0.012, 0.012, 0.013); flat0 = base; spec = 0.0; refl = 0.0; wrap = 0.0; ao = 0.25; } }',
     '  } else if (m == 35.0) {', // a mirror: silvered glass - a crisp highlight and the room in it
     '    base = toLin(vec3(0.3, 0.32, 0.33)); flat0 = base; spec = 1.5; shin = 260.0; refl = 1.0; wrap = 0.0;',
@@ -899,7 +899,7 @@
     '  if (refl > 0.0) { vec3 r = reflect(-v, inF > 0.5 ? vec3(0.0, 1.0, 0.0) : n);',
     '    if (m == 10.0) { vec2 pid = vec2(floor(p.y / 1.35), floor((p.x + p.z) / 1.1)); r = normalize(r + vec3(h21(pid) - 0.5, 0.0, h21(pid + 7.7) - 0.5) * 0.05); }',   // (v341: no two panes quite flat or quite in line - the reflections step from pane to pane)
     '    vec3 rc = skyCol(vec3(r.x, abs(r.y), r.z));',
-    '    if ((m == 8.0 || m == 10.0 || m == 25.0 || m == 26.0 || m == 35.0 && inF < 0.5 || ((m == 2.0 || m == 3.0) && refl > 0.3) || (m == 39.0 && vC.b > 1.5 && vC.b < 3.5)) && r.y > 0.0) { vec2 cq = r.xz / (r.y + 0.08) * 1.6 + vec2(uCTf*0.012, uCTf*0.004); float cr = fbm(cq)*1.1 + fbm(cq*2.3 + 4.0)*0.35;',   // (v327: the clouds mirrored too - the water had shown a clear blue sky under a cloudy one)
+    '    if ((m == 8.0 || m == 10.0 || m == 25.0 || m == 35.0 && inF < 0.5 || ((m == 2.0 || m == 3.0) && refl > 0.3) || (m == 39.0 && vC.b > 2.5 && vC.b < 3.5)) && r.y > 0.0) { vec2 cq = r.xz / (r.y + 0.08) * 1.6 + vec2(uCTf*0.012, uCTf*0.004); float cr = fbm(cq)*1.1 + fbm(cq*2.3 + 4.0)*0.35;',   // (v327: the clouds mirrored too - the water had shown a clear blue sky under a cloudy one)
     '      float cc = smoothstep(0.55 - uCloud*0.25, 0.95, cr) * smoothstep(0.0, 0.18, r.y), th = smoothstep(0.85, 1.35, cr); rc = mix(rc, mix(vec3(0.97, 0.97, 1.0), uFog*0.85, 0.3) * (1.0 - 0.32*th) * (1.0 - 0.6*uNight), cc*0.85); }',
     '    float az = atan(r.z, r.x);',
     '    float sky = smoothstep(0.02 + 0.16*n2(vec2(az*9.0, 1.0)) * (0.6 + 0.4*n2(vec2(az*31.0, 3.0))), 0.25, r.y);',   // a skyline of trees and buildings
@@ -953,7 +953,7 @@
     '    w = max(w, step(abs(abs(lz) - 10.0), hw) * dash((lx + X) / (2.0 * X), 2.0 * X));',
     '    float ax = abs(lx); if (abs(lz) < Z - 5.0) w = max(w, (step(abs(ax - X + 5.0), hw) + step(abs(ax - X + 15.0), hw)) * dash((lz + Z - 5.0) / (2.0 * Z - 10.0), 2.0 * Z - 10.0)); }',
     '  return min(w, 1.0); }',   // (v336: the patch's scale - the near layer is the same patch shrunk, its blades five times as thick on the ground - one pixel's width at 1 m, near layer or not)
-    'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT; varying float vF; varying float vCS; varying float vLm; uniform float uCloud; uniform vec3 uSunV;',
+    'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT; varying float vF; varying float vCS; varying float vLm; varying float vSh; uniform float uCloud; uniform vec3 uSunV;',
     'float hv(vec2 g){ vec4 c = texture2D(uHT, (g + 0.5) / 256.0); return (c.r*65280.0 + c.g*255.0) / 65535.0 * 128.0 - 64.0; }',
     'float hAt(vec2 p){ vec2 q = clamp((p - uHB.xy) / uHB.z, vec2(0.0), vec2(254.0)); vec2 g = floor(q); vec2 f = q - g;',   // (a 256-square of the ground's heights round you, re-laid as you go)
     '  float h0 = hv(g), h1 = hv(g + vec2(0.0,1.0)), h2 = hv(g + vec2(1.0,1.0)), h3 = hv(g + vec2(1.0,0.0));',
@@ -971,6 +971,7 @@
     '  float r1 = fract(aR.x*13.7), r2 = fract(aR.x*7.13), r3 = fract(aR.x*31.7 + aR.y*3.1), tall = mk.a;',
     // heights: in the stylised looks as they were; photo-real (v336), a mown lawn's 3-9 cm and the long grass 20-80 cm
     '  float H = mix((0.16 + 0.42*aR.y) * mix(0.42, 1.0, tall), mix(0.03 + 0.065*aR.y, 0.2 + 0.52*aR.y*aR.y + 0.08*r2, tall), uReal) * fade * on;',
+    '  H *= 1.0 - smoothstep(9.0, 14.0, length(root - uCam.xz)) * (1.0 - tall) * uReal;',   // (v464: a mown lawn\'s blades, a few centimetres tall, go out by 14 m in the photo-real look - past there each was a stray dark pixel; the lawn\'s own picture carries it)
     '  float a = aR.x * 6.2832; vec2 sd = vec2(cos(a), sin(a)); vec2 lean = vec2(-sd.y, sd.x) * (0.2 + 0.35*r1);',
     '  float t = aG.z, tip = max(step(1.001, abs(aG.w)), step(0.9, t));',   // (the blade's top triangle: its corners marked)
     '  float dc = length(root - uCam.xz) + 0.3;',
@@ -1008,7 +1009,7 @@
     '      p = vec3(root.x + bf.x + cos(ang)*hr, gy + Hf + (t > 0.9 ? 0.003 : 0.0), root.y + bf.y + sin(ang)*hr); vN = vec3(0.0, 1.0, 0.0); vF = 1.0;',
     '      g = (tall > 0.5 ? r1 < 0.3 : r1 >= 0.22) ? vec3(0.95, 0.94, 0.9) : vec3(0.97, 0.8, 0.12); }',
     '    else { float ws = max(0.0011, dc * uPx * 0.35); p = vec3(root.x + sd.x*ws*aG.w + bf.x, gy + Hf*ts, root.y + sd.y*ws*aG.w + bf.y); } }',
-    '  vW = p;',
+    '  vW = p; vSh = (1.0 - tall) * uReal;',   // (v464: a mown lawn\'s short blades, photo-real: lit as the lawn under them is)
     '  g *= mix(vec3(1.0), vec3(0.84, 0.85, 0.87), uReal); vCol = g*g;',
     '  vLP = uLPV * vec4(p + vec3(0.0, 0.1, 0.0), 1.0); vLm = mk.r;',
     '  vCS = 1.0; if (uReal > 0.0 && uSunV.y > 0.05) { vec2 cq = (p.xz + uSunV.xz * (1200.0 - p.y) / uSunV.y) / 1200.0 * 1.6 + vec2(uCTg*0.012, uCTg*0.004);',   // (v350: the cloud shadows, as on the ground)
@@ -1016,11 +1017,11 @@
     '  gl_Position = H > 0.001 ? uPV * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);',
     '}'].join('\n');
   var FSG = HP + ['uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform sampler2D uShadow; uniform float uShadowOn; uniform float uShadowTexel;',
-    'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT; varying float vF; varying float vCS; varying float vLm; uniform float uNightG; uniform float uMist; uniform float uFrostG;',
+    'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT; varying float vF; varying float vCS; varying float vLm; varying float vSh; uniform float uNightG; uniform float uMist; uniform float uFrostG;',
     'vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }',
     'float unpack(vec4 c){ return dot(c, vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)); }',
     'void main(){',
-    '  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; n = normalize(n * 0.6 + vec3(0.0, 0.8, 0.0));',
+    '  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; n = normalize(mix(n * 0.6 + vec3(0.0, 0.8, 0.0), vec3(0.0, 1.0, 0.0), vSh * 0.75));',
     '  float sh = 1.0;',
     '  if (uShadowOn > 0.5) { vec3 s = vLP.xyz / vLP.w * 0.5 + 0.5; if (s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0 && s.z < 1.0) { sh = 0.0;',
     '    for (int x = -1; x <= 1; x += 2) for (int y = -1; y <= 1; y += 2) sh += (s.z - 0.002 > unpack(texture2D(uShadow, s.xy + vec2(float(x), float(y)) * uShadowTexel * 0.7))) ? 0.0 : 0.25; } }',
@@ -1028,7 +1029,7 @@
     '  sh *= vCS;',
     '  float dif = max(dot(n, uSun), 0.0);',
     '  float trans = pow(max(dot(-v, uSun), 0.0), 4.0) * 0.5 * vT * (1.0 - vF);',   // sunlight through the blades
-    '  float ao = mix(mix(0.5, 1.0, vT), 1.0, vF);',
+    '  float ao = mix(mix(mix(0.5, 1.0, vT), 1.0, vF), 0.92, max(smoothstep(5.0, 15.0, length(uCam - vW)), vSh * 0.75));',   // (v464: further off a blade is a pixel or two - its dark root no longer shown, or a lawn is speckled black)
     '  vec3 amb = mix(uGround, uSky, 0.75) * ao;',
     '  vec3 col = vCol * (amb + uSunCol * (dif * 0.85 + trans) * sh * ao); col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(0.78, 0.88, 1.18), uNightG * 0.7);',   // (v368: by moonlight the eye sees little colour - the lawn a grey-blue, not green)
     '  col += vCol * vec3(1.0, 0.72, 0.42) * vLm * uNightG * 2.2 * ao;',

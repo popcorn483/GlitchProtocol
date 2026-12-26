@@ -1,11 +1,9 @@
 {
- "version": "v464",
+ "version": "v465",
  "date": "2026-12-26",
  "notes": [
-  "Cars look real: their paint is a glossy clear coat with the sky, clouds and skyline sliding over it, the glass and lights glossier still, the tyres and grilles dull.",
-  "Cars sit on the ground: the tarmac in under each parked car is in its own deep shade.",
-  "Tarmac is grey under the sky, as it really is - the car parks and drive had looked navy blue.",
-  "Photo-real look: a touch less saturation, for a more photographic picture.",
+  "Lawns: the short mown grass no longer shows black specks - its blades are lit as the lawn under them is, and fade out further off where they were only stray dots (also a little quicker to draw).",
+  "Cars: a softer, truer clear coat - the clouds show in the glass, the paint carries the sky's gradient and the skyline.",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }
