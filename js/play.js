@@ -1885,10 +1885,10 @@
   // ---------------- the journal (v317): one clean panel - its sections down the side (along the top on a phone), your level in the
   //  header, and in each section rows: a status mark, the name and a line under it, and what you can do with it on the right ----------------
   var JTAB = 'quests';
-  var JICON = { zones: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>', quests: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>', story: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>',
+  var JICON = { explore: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>', zones: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>', quests: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>', story: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>',
     codex: '<path d="M12 3l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4"/>', spec: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', notes: '<path d="M6 3h9l5 5v13H6z"/><path d="M14 3v6h6M9 13h7M9 17h5"/>',
     travel: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', ach: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>' };
-  var JTABS = [['quests', 'Quests'], ['zones', 'Zones'], ['story', 'Story'], ['codex', 'Codex'], ['spec', 'Specification'], ['notes', 'Notes'], ['travel', 'Fast travel'], ['ach', 'Achievements']];
+  var JTABS = [['quests', 'Quests'], ['zones', 'Zones'], ['explore', 'Explore'], ['story', 'Story'], ['codex', 'Codex'], ['spec', 'Specification'], ['notes', 'Notes'], ['travel', 'Fast travel'], ['ach', 'Achievements']];
   function jClose() { if (UI.jn.hidden) return; UI.jn.hidden = true; busy--; }
   function jRow(mark, title, sub, right, cls) { return '<div class="jr' + (cls ? ' ' + cls : '') + '"><span class="mk">' + mark + '</span><div class="jt"><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>' + (right ? '<div class="jx-r">' + right + '</div>' : '') + '</div>'; }
   var MK = { done: '<i class="m ok">✓</i>', on: '<i class="m on">▸</i>', lock: '<i class="m lk">•</i>', star: '<i class="m st">★</i>', job: '<i class="m jb">!</i>', pin: '<i class="m pn">◆</i>' };
@@ -1953,6 +1953,8 @@
             (left.length ? '<div class="zi">' + left.map(function (it) { var i = JZT.push(it) - 1, tr = !it.secret;
               return '<div class="zr"><span>' + ZK[it.k][0] + '</span><div><b>' + esc(it.name) + '</b><small>' + esc(it.sub || '') + '</small></div>' + (tr ? '<button class="jb" data-zt="' + i + '">' + (it.k === 'virus' ? '🎯 Track' : '🧭 Go') + '</button>' : '') + '</div>'; }).join('') + '</div>'
               : '<div class="zdone">' + (m.n ? '🏅 Everything here is done.' : 'Nothing to do here yet.') + '</div>') + '</details>'; }).join('') + '</div>';
+    } else if (tab === 'explore' && BC.Explore) {   // (v478: js/explore.js - places to discover, things to do, the spotter's card)
+      h += BC.Explore.html();
     } else if (tab === 'travel') {
       G.relays = G.relays || { court: true };
       h += '<h4>Fast travel</h4><p class="jp">Data relays you have found. Walk near a relay to add it.</p><div class="jl">' + RELAYS.map(function (r) { var ok = G.relays[r.id], jam = ok && r.corrupt && !r.corrupt.dead;
@@ -1970,6 +1972,7 @@
     UI.jn.querySelectorAll('button[data-tr]').forEach(function (b) { b.onclick = function () { G.track = b.getAttribute('data-tr'); G.trackZone = null; save(); journal('quests'); hudT = 0; }; });
     UI.jn.querySelectorAll('button[data-arm]').forEach(function (b) { b.onclick = function () { jClose(); if (BC.Combat) BC.Combat.armoury(); }; });
     UI.jn.querySelectorAll('button[data-zt]').forEach(function (b) { b.onclick = function () { var it = JZT[+b.getAttribute('data-zt')]; jClose(); zoneTrack(it); }; });
+    if (tab === 'explore' && BC.Explore) BC.Explore.bind(UI.jn.querySelector('.pane'), jClose);
   }
   window.addEventListener('keydown', function (e) { if (!UI.jn || UI.jn.hidden) return; if (e.code === 'Escape' || (e.code === 'KeyJ' && !e.repeat)) { e.preventDefault(); e.stopPropagation(); jClose(); } }, true);   // (v317: Esc or J closes it)
 
@@ -1998,7 +2001,16 @@
     { id: 'regular', i: '🧰', n: 'Part of the Furniture', d: 'Use 25 different things around the school - lockers, fountains, pianos, boards, benches...' },
     { id: 'rainbow', i: '🌈', n: 'Over the Rainbow', d: 'Look out at a rainbow over the school after a shower.' },
     { id: 'rain', i: '☔', n: 'Singing in the Rain', d: 'Defeat a piece of malware out in the pouring rain.' },
-    { id: 'snowman', i: '⛄', n: 'Snow Day', d: 'Find one of the pupils’ snowmen on the lawns after a snowfall.' }
+    { id: 'snowman', i: '⛄', n: 'Snow Day', d: 'Find one of the pupils’ snowmen on the lawns after a snowfall.' },
+    // (v478: js/explore.js)
+    { id: 'poi5', i: '📍', n: 'Out and About', d: 'Discover five places round Portora Hill.' },
+    { id: 'poiall', i: '🗺️', n: 'Local Historian', d: 'Discover every place round Portora Hill.' },
+    { id: 'kick', i: '🏉', n: 'Between the Posts', d: 'Kick a conversion on the rugby pitch.' },
+    { id: 'kick5', i: '🎯', n: 'Perfect Five', d: 'Land all five kicks at goal in one go.' },
+    { id: 'skim', i: '🪨', n: 'Ducks and Drakes', d: 'Skim a stone seven times on the Erne.' },
+    { id: 'orient', i: '🧭', n: 'Map Reader', d: 'Finish the orienteering course round the school.' },
+    { id: 'orient2', i: '⚡', n: 'Fast Feet', d: 'Finish the orienteering course under par.' },
+    { id: 'birds', i: '🔭', n: 'Spotter', d: 'Tick off every creature on the spotter’s card.' }
   ];
   function fmtT(t) { var m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
   function achieve(id) {

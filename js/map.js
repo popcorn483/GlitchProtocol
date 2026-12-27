@@ -26,6 +26,7 @@
     for (var d = 0; d <= 8; d += 0.3) { var n = d === 0 ? 1 : Math.max(8, Math.round(d * 6.283 / 0.3));
       for (var k = 0; k < n; k++) { var a = k / n * 6.283, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d; if (free(px, pz, y)) return [px, pz]; } }
     return null; }
+  function allPlaces() { var x = BC.Explore && BC.Explore.mapPlaces ? BC.Explore.mapPlaces() : []; return places.concat(x); }   // (v478: the things to do, and the places you have discovered - js/explore.js)
   function build() { S = BC.SCHOOL; Rp = BC.replica; places = ESTATE.map(function (e) { return { name: e[0], x: e[1], z: e[2], y: e[3] == null ? Rp.W.groundAt(e[1], e[2]) : e[3], icon: e[4], outside: true }; }); }
   function go(p) {
     var me = Rp.me, s = p.outside ? [p.x, p.z] : spot(p.x, p.z, p.y);
@@ -159,7 +160,7 @@
         g.fillStyle = z.secured ? 'rgba(57,255,158,.08)' : zcol + '55'; g.fill(); g.setLineDash(z.secured ? [5, 4] : []); g.lineWidth = z === TZ ? 3 : 2; g.strokeStyle = z === TZ ? '#ffd166' : z.secured ? '#39ff9e' : zcol; g.stroke(); g.setLineDash([]);
         if (!z.secured) ui._zp.push([c[0], c[1], z, r]);
         var zlt = BC.Combat.types && BC.Combat.types[z.lead]; LB.push([c[0], c[1] - r - 9, z.secured ? '🛡️ ' + z.name : z.awaitBoss ? '👑 ' + z.name + ' · Lv ' + (z.sug || z.lvl) : (zlt ? zlt.ic : '🦠') + ' ' + z.name + ' · Lv ' + (z.sug || z.lvl) + ' · ' + BC.Combat.zoneAlive(z) + ' left', z === TZ ? 900 : z.secured ? 10 : 200 - Math.hypot(z.cx - Rp.me.x, z.cz - Rp.me.z) / 10, null, '600 10px system-ui,sans-serif', null]); }); }
-    else places.forEach(function (p) { var s = P(p.x, p.z); g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], s[1], 4, 0, 6.283); g.fill(); g.strokeStyle = '#1b2430'; g.lineWidth = 2; g.stroke();
+    else allPlaces().forEach(function (p) { var s = P(p.x, p.z); g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], s[1], 4, 0, 6.283); g.fill(); g.strokeStyle = '#1b2430'; g.lineWidth = 2; g.stroke();
       LB.push([s[0], s[1] - 13, p.icon + ' ' + p.name, 100, '#2e7d5b', '600 11px system-ui,sans-serif', { place: p }]); });
     if (BC.gameOn && BC.zones && BC.zones.centers) {   // (v385) the zones out in the grounds: each one's name, and how much is left to do in it
       var SMz = BC.zones.summary(); BC.zones.centers().forEach(function (c) { var s = P(c.x, c.cz), m2 = SMz[c.z.id], lf = m2 ? m2.n - m2.d : 0;
@@ -171,7 +172,7 @@
   function legend() {
     var list = ui.querySelector('.mapList'), act = ui.querySelector('.mapAct'); list.innerHTML = ''; act.innerHTML = '';
     if (STOREYS[cur][0] === 998) { infList(); return; }
-    if (STOREYS[cur][0] === 999) { places.forEach(function (p) { var b = document.createElement('button'); b.textContent = p.icon + ' ' + p.name; b.onclick = function () { go(p); }; list.appendChild(b); }); return; }
+    if (STOREYS[cur][0] === 999) { allPlaces().forEach(function (p) { var b = document.createElement('button'); b.textContent = p.icon + ' ' + p.name; b.onclick = function () { go(p); }; list.appendChild(b); }); return; }
     var seen = {}; deptSpots().slice().sort(function (a, b) { return b.n - a.n; }).forEach(function (o) { if (seen[o.D.id]) return; seen[o.D.id] = 1;
       var b = document.createElement('button'); b.className = 'mapDept' + (SEL === o.D.id ? ' on' : ''); b.style.setProperty('--c', o.D.col); b.innerHTML = '<i></i>' + o.D.emo + ' ' + o.D.name;
       b.onclick = function () { select(SEL === o.D.id ? null : o.D.id, true); }; list.appendChild(b); });

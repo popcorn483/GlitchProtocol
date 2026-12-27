@@ -80,6 +80,7 @@
     // the malware near you
     if (C && C.enemies) C.enemies().forEach(function (e) { if (!e.alive || e.hidden || (e.t && e.t.minion)) return; var d = Math.hypot(e.x - me.x, e.z - me.z); if (d > reach || Math.abs(e.y - me.y) > 8) return;
       var c = P(e.x, e.z), big = e.mini || (e.t && e.t.boss); g.beginPath(); g.arc(c[0], c[1], big ? 4.5 : 2.8, 0, 6.283); g.fillStyle = big ? '#ffd166' : '#ff4d6d'; g.fill(); g.lineWidth = 1; g.strokeStyle = 'rgba(10,14,20,.9)'; g.stroke(); });
+    if (BC.Explore && BC.Explore.mini) BC.Explore.mini(g, P, reach, me.yaw);   // (v478: things to do near you, a place still to find, the next orienteering control)
     g.restore();
     // where you are going: a gold marker, on the rim if it is further than the map reaches, and a dotted line out to it
     var tg = BC.game && BC.game.target ? BC.game.target() : null;
