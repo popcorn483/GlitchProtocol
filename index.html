@@ -36,6 +36,8 @@
   #load .ld-where { position: absolute; right: max(28px, env(safe-area-inset-right)); top: calc(max(22px, env(safe-area-inset-top)) + 20px); font: 600 11px/1.2 system-ui, sans-serif; letter-spacing: .08em;
     text-transform: uppercase; color: rgba(238, 244, 250, .72); text-shadow: 0 1px 6px rgba(0, 0, 0, .6); opacity: 0; transition: opacity 1.2s ease; }
   #load .ld-where.on { opacity: 1; }
+  #load .ld-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
+  #load .ld-vid.on { opacity: 1; }
   #load .ld-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5, 9, 16, .86) 0%, rgba(5, 9, 16, .55) 38%, rgba(5, 9, 16, .08) 70%),
     linear-gradient(0deg, rgba(5, 9, 16, .95) 0%, rgba(5, 9, 16, .6) 22%, transparent 48%), linear-gradient(180deg, rgba(5, 9, 16, .55) 0%, transparent 18%); }
   #load .ld-top { position: absolute; left: max(28px, env(safe-area-inset-left)); top: max(22px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px;
@@ -81,7 +83,7 @@
 <div id="top"><div id="where">Loading…</div><button id="run">🏃 Run</button><button id="view">👁 1st person</button><button id="mode">🚁 Drone</button><button id="fs" hidden title="Full screen">⛶</button><button id="inst" hidden title="Install Byte City as an app">⬇<span class="tx"> Install</span></button></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="vert"><button id="up">▲</button><button id="down">▼</button></div>
-<div id="load"><div class="ld-bg" id="ldBg"></div><div class="ld-bg" id="ldBg2"></div><div class="ld-shade" id="ldShade"></div><div class="ld-where" id="ldWhere"></div>
+<div id="load"><div class="ld-bg" id="ldBg"></div><div class="ld-bg" id="ldBg2"></div><video class="ld-vid" id="ldVid" muted playsinline loop preload="none" aria-hidden="true"></video><div class="ld-shade" id="ldShade"></div><div class="ld-where" id="ldWhere"></div>
   <div class="ld-top"><i></i>ERGS · BYTE CITY</div><div class="ld-ver" id="ldVer"></div>
   <div class="ld-hero"><div class="ld-kick">Enniskillen Royal Grammar School</div>
     <div class="ld-title">The Glitch <span>Protocol</span></div>
@@ -106,15 +108,22 @@
   // (v473: twice the travel, and at an even speed from the first moment - eased in, a load of a few seconds showed it all but standing
   //  still; v474: the same whatever the device's motion setting)
   var PANS = [[1.12, -4, 1, 1.22, 4, -1], [1.22, 4.5, -1.5, 1.12, -4.5, 1.5], [1.1, 0, 2.5, 1.24, 1.5, -2.5], [1.24, -3.5, -2, 1.12, 3.5, 2], [1.12, 5, 1, 1.22, -3, -1.5]];
-  function slide(n) { if (L.classList.contains('ld-out')) return; var j = (li + n) % LP.length, src = 'data/load/' + LP[j][0] + (SMALL ? '_s' : '') + '.jpg', im2 = n ? new Image() : im;
+  function slide(n) { if (L.classList.contains('ld-out') || VON) return; var j = (li + n) % LP.length, src = 'data/load/' + LP[j][0] + (SMALL ? '_s' : '') + '.jpg', im2 = n ? new Image() : im;
     im2.onload = function () { if (L.classList.contains('ld-out')) return; var el = BGS[side], old = BGS[1 - side], p = PANS[(li + n) % PANS.length]; side = 1 - side;
-      L.insertBefore(el, SHD); el.style.backgroundImage = 'url(' + src + ')';   // (laid over the last one, which stays put under it until this has faded in)
+      L.insertBefore(el, VID || SHD); el.style.backgroundImage = 'url(' + src + ')';   // (laid over the last one, which stays put under it until this has faded in)
       if (el.animate) { if (el._pan) el._pan.cancel(); el._pan = el.animate([{ transform: 'scale(' + p[0] + ') translate3d(' + p[1] + '%,' + p[2] + '%,0)' }, { transform: 'scale(' + p[3] + ') translate3d(' + p[4] + '%,' + p[5] + '%,0)' }], { duration: SL + 1400, easing: 'linear', fill: 'both' }); }
       void el.offsetWidth; el.classList.add('on'); setTimeout(function () { old.classList.remove('on'); }, 1300);
       WH.classList.remove('on'); setTimeout(function () { WH.textContent = LP[j][1]; WH.classList.add('on'); }, n ? 450 : 0);
       LT = setTimeout(function () { slide(n + 1); }, SL); };
     im2.src = src; }
+  var VID = document.getElementById('ldVid'), VON = false;
   slide(0);
+  // (v476) and the main menu's tour itself, filmed (tools/film/tour.py): it fades in over the photos as soon as it is playing - the
+  //  photos carry on underneath until then, and stay if the video cannot play or the connection is set to save data
+  (function () { var c = navigator.connection; if (!VID || !VID.play || (c && (c.saveData || /2g/.test(c.effectiveType || '')))) return;
+    VID.muted = true; VID.src = 'media/tour.mp4?v=476';
+    VID.addEventListener('playing', function () { if (L.classList.contains('ld-out') || VON) return; VON = true; VID.classList.add('on'); WH.classList.remove('on'); clearTimeout(LT); });
+    try { var pr = VID.play(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { } })();
   var STG = [[0, 'Loading'], [0.15, 'Loading the engine'], [0.4, 'Loading the school plans'], [0.7, 'Loading the people and places'], [0.92, 'Getting ready']];
   var BUILD = ['Laying out the grounds', 'Raising the walls', 'Glazing the windows', 'Fitting out the classrooms', 'Furnishing the rooms', 'Putting up the signs', 'Opening the doors'];
   var BCL = window.BC_LOAD = { done: false, built: false };
@@ -130,7 +139,7 @@
     box.innerHTML = BUILD.map(function (t, i) { return '<span style="animation:' + (i === k - 1 ? 'ldStepLast' : 'ldStep') + ' ' + Math.round(i === k - 1 ? seg * 3 : seg * 1.08) + 'ms linear ' + Math.round(i * seg) + 'ms both">' + t + '…</span>'; }).join(''); };
   BCL.finish = function (buildMs) { BCL.ready = Date.now(); try { if (buildMs > 300) localStorage.setItem('bc.buildMs', String(Math.round(buildMs))); } catch (e) { }
     bar.style.transition = 'transform .35s ease-out'; set(1); var box = document.getElementById('ldSteps'); box.innerHTML = ''; st.style.visibility = ''; st.textContent = 'Ready'; pc.style.opacity = '1'; pc.textContent = '100%';
-    var gone = false; function out() { if (gone) return; gone = true; L.classList.add('ld-out'); setTimeout(function () { L.style.display = 'none'; }, 650); }
+    var gone = false; function out() { if (gone) return; gone = true; L.classList.add('ld-out'); setTimeout(function () { L.style.display = 'none'; try { var v = document.getElementById('ldVid'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } } catch (e) { } }, 650); }
     requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(out, 120); }); }); setTimeout(out, 1500); };
   var iv = setInterval(function () { if (L.style.display === 'none' || BCL.done) { clearInterval(iv); return; } tick(); }, 90); tick();
   // (facts about the school, from js/lore.js once it has arrived: a new one every few seconds until the build starts)

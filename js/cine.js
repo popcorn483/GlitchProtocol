@@ -227,7 +227,7 @@
     if (!TT) return; var q = TT; TT = null; if (q.fade.parentNode) q.fade.parentNode.removeChild(q.fade);
     var m = BC.replica && BC.replica.me; if (m && q.me0) { m.x = q.me0[0]; m.y = q.me0[1]; m.z = q.me0[2]; m.yaw = q.me0[3]; m.pitch = q.me0[4]; m.vy = 0; } }
   function tourUpdate(me, dt) {
-    var nw = performance.now(); TT.t += TT.tw ? Math.min(0.25, (nw - TT.tw) / 1000) : 0; TT.tw = nw; var i = Math.floor(TT.t / TD), el = TT.t - i * TD, u = el / TD, n = TT.L.length, s = TT.L[(TT.i0 + i) % n];
+    if (TT.fix != null) TT.t = TT.fix; else { var nw = performance.now(); TT.t += TT.tw ? Math.min(0.25, (nw - TT.tw) / 1000) : 0; TT.tw = nw; } var i = Math.floor(TT.t / TD), el = TT.t - i * TD, u = el / TD, n = TT.L.length, s = TT.L[(TT.i0 + i) % n];
     TT.fade.style.opacity = String(Math.max(0, Math.min(1, Math.max(1 - el / 0.8, 1 - (TD - el) / 0.7))));   // (black in and out at each cut)
     if (TD - el < 2.5 && !TT.pre[i] && BC.grassAhead) { TT.pre[i] = 1; var nx = TT.L[(TT.i0 + i + 1) % n]; BC.grassAhead(nx.t0[0], nx.t0[2]); }   // (the next place's grass made ready before the cut)
     var e = lerp(s.e0, s.e1, u), t = lerp(s.t0, s.t1, u), cam = BC.replica.cam;
@@ -374,6 +374,7 @@
     renderEnd: function () { RENDER = false; finish(); if (BC.stepOff) BC.stepOff(); },
     shotTimes: function () { var a = 0; return (SH || shots()).map(function (q) { var r = [a, q.d, q.cap || '', q.say || q.cap || '']; a += q.d; return r; }); },
     tour: tour, get touring() { return !!TT; },
+    tourAt: function (t) { if (!TT) tour(true); if (!TT) return 0; TT.i0 = 0; TT.fix = t; return TT.L.length * TD; },   // (v475: the loading screen's film, rendered shot by shot - tools/film/tour.py)
     zoneCleared: zoneCleared, titleCard: titleCard, pixelTitle: pixelTitle, skip: finish,   // (the tests; in the game: the Skip intro button, Esc, Enter or Space - v237)
     seek: function (t) { if (!on || !SH) return; hush(); var a = 0, k = 0; while (k < SH.length - 1 && t >= a + SH[k].d) { a += SH[k].d; k++; } T = t; t0s = a; cur = k; enter(SH[k]); if (gateAnim) gateAnim[0] = a; },   // (for the tests: the shots at their own lengths)
     entrance: [-40.06, -30.6],

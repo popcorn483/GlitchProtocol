@@ -1,11 +1,9 @@
 {
- "version": "v475",
- "date": "2026-12-26",
+ "version": "v476",
+ "date": "2026-12-27",
  "notes": [
-  "The map's dot and the marker on screen are now the place you're heading for, not the next corner a few metres away; the distance is the walk there along the corridors, never less than straight there",
-  "Match score no longer shows when you're indoors near a pitch; on a phone it's compact (kits, score, clock) so it doesn't cover the directions",
-  "No more 'Weapons away' message or click - the hotbar just dims while it's put away",
-  "The current quest line is smaller and quieter, brightening only for a few seconds when it changes or when you tap it",
+  "Loading screen: the main menu's moving tour of the school now plays there too - a one-minute film of the same panning shots (Portora House, the pitches, the boathouse, the courtyard, the castle, the classrooms, the wings, Steele Hall), fading in over the photos as soon as it plays",
+  "Behind Portora House's east end: the railings and retaining walls exactly as the Level 00 sheet draws them - down the raised area's west side to the back stair and along its north edge; the railing and wall run on along to the new block, which no drawing shows, removed",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

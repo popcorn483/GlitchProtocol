@@ -309,15 +309,19 @@
   //    down the east side and closes off against the house at its back corner; behind the east end, the raised area at the road's
   //    level, railed along its west and north sides; west of it, behind the middle of the house, the ground at the new courtyard's
   //    level, up to the house's lower ground floor ('existing connection retained for new access for courtyard').
-  var PHE_T = 2.0, PHE_X0 = 19.71, PHE_PX = 21.25, PHE_ZN = -23.6, PHE_BZ = -23.6, PHE_RW = 13.5, PHE_RN = -30.7, PHE_RE = 21.1, PHE_NB = -33.7;
+  var PHE_T = 2.0, PHE_X0 = 19.71, PHE_PX = 21.25, PHE_ZN = -23.6, PHE_BZ = -23.6, PHE_RW = 13.59, PHE_RN = -30.32, PHE_RE = 21.1, PHE_NB = -33.7, PHE_RNE = 19.44, PHE_RWS = -26.51;
+  // (v476: the raised area behind the east end exactly as the Level 00 sheet's Portora House inset draws its edges - the line down its
+  //  west side from its north edge to the back stair (z -30.32 to -26.51, at x 13.59), and along its north edge to x 19.44; v467's
+  //  railing and wall run on along x 21.1 to the new block, which no drawing shows, are gone, and past the north edge's end the
+  //  ground falls from the road's level to the courtyard's in a slope, as nothing is drawn there)
   // the road at the front's level: the front corner, down the east side to its far kerb, behind the east end to the railed edges
-  var PHE_P = [[15.5, 1.5], [22, 1.5], [27.5, 1], [30.5, -2.5], [31.3, -8], [30.8, -27], [33.5, -46], [26.6, -46], [26.6, PHE_NB], [PHE_RE, PHE_NB], [PHE_RE, PHE_RN], [PHE_RW, PHE_RN], [PHE_RW, PHE_BZ], [19.5, PHE_BZ], [19.5, -6.2], [15.5, -6.2]];
+  var PHE_P = [[15.5, 1.5], [22, 1.5], [27.5, 1], [30.5, -2.5], [31.3, -8], [30.8, -27], [33.5, -46], [26.6, -46], [26.6, PHE_NB], [PHE_RNE, PHE_RN], [PHE_RW, PHE_RN], [PHE_RW, PHE_BZ], [19.5, PHE_BZ], [19.5, -6.2], [15.5, -6.2]];
   function pheFade(t) { return t <= 0 ? 1 : t >= 1 ? 0 : 1 - (0.5 * t + 0.5 * t * t * (3 - 2 * t)); }   // (rounding off from the flat)
   function pheTop(x, z) { return PHE_T - 1.6 * smooth(-27, -40, z) * smooth(25, 28, x); }   // (past the new block's east end the road falls north to the car park's level, as the survey has it)
   function phEastH(x, z, h) {
     if (x >= 10.26 && x < 21.5 && z >= PHE_BZ && z < -3.5 && (x >= 19.5 || z > -6.2)) return 0;   // (the floors of the basement area along the front and down the side - the step in the ground under the middle of their walls)
     // (behind the middle of the house and in front of the new block's doors: the courtyard's level, right up to the house)
-    if (z < -18 && z > -40 && ((x > -33 && x < PHE_RW && (x > -28.5 || z < -30.8)) || (x >= PHE_RW && x < PHE_RE && z < PHE_RN))) { var kw = x < -28.5 ? smooth(-33, -28.5, x) : 1; return h + (0 - h) * kw; }
+    if (z < -18 && z > -40 && ((x > -33 && x < PHE_RW && (x > -28.5 || z < -30.8)) || (x >= PHE_RW && x < PHE_RNE && z < PHE_RN))) { var kw = x < -28.5 ? smooth(-33, -28.5, x) : 1; return h + (0 - h) * kw; }
     var d = polyDist(x, z, PHE_P), top = pheTop(x, z);
     if (d <= 0) return top;
     var f = pheFade(d / 5);   // (and from its edges down to the car park, the drive and the lawns over 5 m - about 1 in 3, as the survey's bank is)
@@ -2451,10 +2455,9 @@
         railX(PR, RZE, AZ + 0.17); railZ(RZE, PHE_X0 + 0.05, PR);
         // the raised area behind the east end: its retaining walls, on the low side, and their railings
         var RW = PHE_RW, RN = PHE_RN, RE = PHE_RE, NB = PHE_NB;
-        bx(RW - 0.3, RW, -0.3, GND, RN - 0.3, ZE, WALLC, MT.render, 1);                  // (its west side, from the house's back wall)
-        bx(RW - 0.3, RE + 0.3, -0.3, GND, RN - 0.3, RN, WALLC, MT.render, 1);            // (its north side)
-        bx(RE, RE + 0.3, -0.3, GND, NB, RN - 0.3, WALLC, MT.render, 1);                  // (and along the road to the new block's wall)
-        railX(RW - 0.15, RN - 0.15, ZE); railZ(RN - 0.15, RW - 0.15, RE + 0.15); railX(RE + 0.15, NB, RN - 0.15);
+        bx(RW - 0.3, RW, -0.3, GND, RN - 0.3, PHE_RWS, WALLC, MT.render, 1);             // (its west side, from its north edge to the back stair)
+        bx(RW - 0.3, PHE_RNE, -0.3, GND, RN - 0.3, RN, WALLC, MT.render, 1);             // (its north side, as far as the drawing's line)
+        railX(RW - 0.15, RN - 0.15, PHE_RWS); railZ(RN - 0.15, RW - 0.15, PHE_RNE);
       })();
       // blue plaques: Oscar Wilde on the west pavilion's corner by the portico, Samuel Beckett on the east pavilion's front
       [[PAVW[1] - 0.75, 5.51], [17.5, 5.71]].forEach(function (q) {
