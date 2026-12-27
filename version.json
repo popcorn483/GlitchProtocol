@@ -1,9 +1,11 @@
 {
- "version": "v476",
+ "version": "v477",
  "date": "2026-12-27",
  "notes": [
-  "Loading screen: the main menu's moving tour of the school now plays there too - a one-minute film of the same panning shots (Portora House, the pitches, the boathouse, the courtyard, the castle, the classrooms, the wings, Steele Hall), fading in over the photos as soon as it plays",
-  "Behind Portora House's east end: the railings and retaining walls exactly as the Level 00 sheet draws them - down the raised area's west side to the back stair and along its north edge; the railing and wall run on along to the new block, which no drawing shows, removed",
+  "Behind Portora House: the floating stone block and its glass box are gone - the plans have a sash window there (WC108), not a door",
+  "The little first-floor bay off the back stair is built as the plans draw it: stone walls, two sashes, a flat roof, on a corbelled base",
+  "The back stair tower's west wall closed up; white plaster strips that showed through its stonework fixed",
+  "The yard behind the east end sits level with the courtyard, held by its drawn walls - no more cliff edge under the fence",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

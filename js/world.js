@@ -309,19 +309,21 @@
   //    down the east side and closes off against the house at its back corner; behind the east end, the raised area at the road's
   //    level, railed along its west and north sides; west of it, behind the middle of the house, the ground at the new courtyard's
   //    level, up to the house's lower ground floor ('existing connection retained for new access for courtyard').
-  var PHE_T = 2.0, PHE_X0 = 19.71, PHE_PX = 21.25, PHE_ZN = -23.6, PHE_BZ = -23.6, PHE_RW = 13.59, PHE_RN = -30.32, PHE_RE = 21.1, PHE_NB = -33.7, PHE_RNE = 19.44, PHE_RWS = -26.51;
-  // (v476: the raised area behind the east end exactly as the Level 00 sheet's Portora House inset draws its edges - the line down its
-  //  west side from its north edge to the back stair (z -30.32 to -26.51, at x 13.59), and along its north edge to x 19.44; v467's
-  //  railing and wall run on along x 21.1 to the new block, which no drawing shows, are gone, and past the north edge's end the
-  //  ground falls from the road's level to the courtyard's in a slope, as nothing is drawn there)
+  var PHE_T = 2.0, PHE_X0 = 19.71, PHE_PX = 21.25, PHE_ZN = -23.6, PHE_BZ = -23.6, PHE_RW = 13.63, PHE_RN = -30.16, PHE_RE = 21.1, PHE_NB = -33.7, PHE_RNE = 19.52, PHE_RWS = -26.47, PHE_RD = 26.8, PHE_RS = -23.2;
+  // (v477: behind the east end exactly as the Level 00 sheet's Portora House inset draws it, read line by line at full size: the yard
+  //  behind the house and in front of the new block's south doors is all at the courtyard's level - the basement area's floor down the
+  //  east side runs straight out into it - held from the road by the sheet's two wall lines, along the road's north end beside the
+  //  house (z -23.2, x 21.25 to 26.8) and up its west side to the new block (x 26.8); the blue line is a fence on the flat round a paved
+  //  yard behind the back stair, down its west side (x 13.63, z -30.16 to -26.47) and along its north side to x 19.52, where it is open.
+  //  v476 had the yard raised to the road with walls under the fence, so where the fence stopped the raised ground stood out unwalled)
   // the road at the front's level: the front corner, down the east side to its far kerb, behind the east end to the railed edges
-  var PHE_P = [[15.5, 1.5], [22, 1.5], [27.5, 1], [30.5, -2.5], [31.3, -8], [30.8, -27], [33.5, -46], [26.6, -46], [26.6, PHE_NB], [PHE_RNE, PHE_RN], [PHE_RW, PHE_RN], [PHE_RW, PHE_BZ], [19.5, PHE_BZ], [19.5, -6.2], [15.5, -6.2]];
+  var PHE_P = [[15.5, 1.5], [22, 1.5], [27.5, 1], [30.5, -2.5], [31.3, -8], [30.8, -27], [33.5, -46], [PHE_RD, -46], [PHE_RD, PHE_RS], [19.5, PHE_RS], [19.5, -6.2], [15.5, -6.2]];
   function pheFade(t) { return t <= 0 ? 1 : t >= 1 ? 0 : 1 - (0.5 * t + 0.5 * t * t * (3 - 2 * t)); }   // (rounding off from the flat)
   function pheTop(x, z) { return PHE_T - 1.6 * smooth(-27, -40, z) * smooth(25, 28, x); }   // (past the new block's east end the road falls north to the car park's level, as the survey has it)
   function phEastH(x, z, h) {
     if (x >= 10.26 && x < 21.5 && z >= PHE_BZ && z < -3.5 && (x >= 19.5 || z > -6.2)) return 0;   // (the floors of the basement area along the front and down the side - the step in the ground under the middle of their walls)
     // (behind the middle of the house and in front of the new block's doors: the courtyard's level, right up to the house)
-    if (z < -18 && z > -40 && ((x > -33 && x < PHE_RW && (x > -28.5 || z < -30.8)) || (x >= PHE_RW && x < PHE_RNE && z < PHE_RN))) { var kw = x < -28.5 ? smooth(-33, -28.5, x) : 1; return h + (0 - h) * kw; }
+    if (z < -18 && z > -40 && ((x > -33 && x < PHE_RW && (x > -28.5 || z < -30.8)) || (x >= PHE_RW && x < PHE_RD && z < PHE_RS))) { var kw = x < -28.5 ? smooth(-33, -28.5, x) : 1; return h + (0 - h) * kw; }
     var d = polyDist(x, z, PHE_P), top = pheTop(x, z);
     if (d <= 0) return top;
     var f = pheFade(d / 5);   // (and from its edges down to the car park, the drive and the lawns over 5 m - about 1 in 3, as the survey's bank is)
@@ -492,6 +494,28 @@
     //  in the lobby by the B1 stair, no wall on one side of them: taken out (part, level, centre in the part's frame)
     if (!S.doorsDropped) { [['nb0', -4.15, 19.18, -109.35]].forEach(function (q) { S.parts.forEach(function (p) { if (p.id !== q[0]) return;
       p.levels.forEach(function (Lv) { if (Math.abs(Lv.y - q[1]) > 0.05 || !Lv.doors) return; Lv.doors = Lv.doors.filter(function (d) { return Math.hypot((d[0] + d[2]) / 2 - q[2], (d[1] + d[3]) / 2 - q[3]) > 0.3; }); }); }); }); S.doorsDropped = true; }
+    // (v477) Portora House's back, west of the stair tower, as the conservation architects' plans draw it (PD25 basement, PD26
+    //  ground, PD27 first, PD28 roofs) and the Level 01 sheet's PH_GA_Level_00/_01 insets: on the ground floor the opening the
+    //  extraction read as a door - its swing a fan of floor strips outside, a stone landing (S.stairs) under it standing in the air
+    //  over the yard - is a window, WC108, a sash like WC109 and WC110 along from it; and the tower's west wall runs on unbroken
+    //  there (the inset's "UP TO LEVEL 01" lettering had cut the line). On the first floor the same fan stood where PD27 draws a
+    //  small bay off the tower's landing, reached from the corridor through the back wall: its floor here, its walls, windows,
+    //  roof and the corbelling it stands out on with the house's back (below); the slab that stood in for it (S.stairs) goes
+    if (!S.phBackFixed) { S.phBackFixed = true;
+      S.stairs = (S.stairs || []).filter(function (st) { return !(st.part === 'ph' && st.type === 'flat' && st.r[0] === 12.15 && st.r[1] === -26.1); });
+      S.parts.forEach(function (p) { if (p.id !== 'ph') return;
+        function fan(f) { return f[0] > 11.9 && f[2] < 13.5 && f[1] > -24.45 && f[3] < -23.1 && f[3] - f[1] < 0.31; }
+        p.levels.forEach(function (Lv) {
+          if (Math.abs(Lv.y - 3.43) < 0.01) {
+            Lv.doors = (Lv.doors || []).filter(function (d) { return !(Math.abs(d[0] - 11.886) < 0.01 && Math.abs(d[1] + 23.073) < 0.01); });
+            Lv.floor = Lv.floor.filter(function (f) { return !fan(f) && !(Math.abs(f[0] - 13.5) < 0.01 && Math.abs(f[1] + 25.6) < 0.01); });
+            Lv.glass.push([11.886, -23.073, 13.257, -22.616, 1]);
+            Lv.walls = Lv.walls.filter(function (w) { return !(w[0] > 11.88 && w[2] < 13.26 && w[1] > -23.2 && w[3] < -22.2) &&   // (the door's lines across the window's reveal)
+                !(Math.abs(w[0] - 13.562) < 0.01 && w[1] > -26.18 && w[3] < -23.17); })   // (and the tower's west wall in short pieces - the stair's landing clearance took the short ones out - one wall)
+              .concat([[13.562, -26.2, 13.968, -23.124, 1]])
+              .map(function (w) { return Math.abs(w[0] - 10.666) < 0.01 && Math.abs(w[1] + 22.311) < 0.01 && Math.abs(w[2] - 13.257) < 0.01 ? [w[0], w[1], 11.886, w[3], w[4]] : w; }); }
+          if (Math.abs(Lv.y - 7.58) < 0.01) { Lv.floor = Lv.floor.filter(function (f) { return !fan(f); }).concat([[11.63, -25.2, 13.359, -23.124]]);
+            Lv.walls = Lv.walls.filter(function (w) { return !(w[0] > 11.6 && w[2] < 12.0 && w[1] > -23.24 && w[3] < -23.12); }); } }); }); }   // (the bay's wall's stub on the back wall: the bay is built whole)
     var RG_SHRUBS = [];   // (the rock garden's shrubs, planted with the beds')
     var WPANEL = hex('#3c4148'), WLOUV = hex('#2a2e34'), WSLAT = hex('#59606a');
     var PAR = [], B = new BC.Builder().splitDetail(), G = new BC.Builder(), FB = new BC.Builder().splitDetail(0.1), cols = new Cols(), info = { parts: {}, labels: S.labels };
@@ -2309,6 +2333,32 @@
           }
         });
       });
+      // (v477) the bay off the back stair tower's first-floor landing (PD27: x 11.63-13.47 out to z -25.2 from the back wall, thin
+      //  walls with a sash in its north and west sides, open to the tower; PD28: its flat roof below the eaves). The plans below it
+      //  (PD25, PD26) have nothing there - the basement door and the ground floor's window WC108 are under it - so it stands out on
+      //  a corbelled stone base off the tower and the back wall. Its floor is the storey's (the v477 note where the data are read)
+      (function () { var X0 = 11.63, XT = 13.53, Z0 = -25.2, ZB = -23.10, T = 0.3, YB = 7.23, YT = 11.0, SL = 8.45, HD = 10.45, BXP = BC.P;
+        function sb(x0, x1, y0, y1, z0, z1, col, mat, kind) { B.add(BXP.box(), M4.trs((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0, x1 - x0, y1 - y0, z1 - z0), col, mat);
+          if (kind) cols.add((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y0, y1, kind); }
+        function wallX(z0, z1, y0, y1) { sb(X0, X0 + T, y0, y1, z0, z1, STONE, MT.ashlar, 1); sb(X0 + T, X0 + T + 0.006, y0, y1, z0, z1, COL.plaster, MT.plaster); }   // (the west wall: stone out, plaster in)
+        function wallZ(x0, x1, y0, y1) { sb(x0, x1, y0, y1, Z0, Z0 + T, STONE, MT.ashlar, 1); sb(x0, x1, y0, y1, Z0 + T, Z0 + T + 0.006, COL.plaster, MT.plaster); }   // (the north wall)
+        var WZ = [-24.88, -23.35], WX = [11.97, 13.27];   // (the windows: west, along z; north, along x)
+        wallX(Z0, WZ[0], YB, YT); wallX(WZ[1], ZB, YB, YT); wallX(WZ[0], WZ[1], YB, SL); wallX(WZ[0], WZ[1], HD, YT);
+        wallZ(X0, WX[0], YB, YT); wallZ(WX[1], XT, YB, YT); wallZ(WX[0], WX[1], YB, SL); wallZ(WX[0], WX[1], HD, YT);
+        G.add(BXP.box(), M4.trs(X0 + T / 2, (SL + HD) / 2, (WZ[0] + WZ[1]) / 2, 0, 0.03, HD - SL, WZ[1] - WZ[0]), COL.glass, MT.glass); cols.add(X0 + T / 2, (WZ[0] + WZ[1]) / 2, 0.03, (WZ[1] - WZ[0]) / 2, 0, SL, HD, 2);
+        G.add(BXP.box(), M4.trs((WX[0] + WX[1]) / 2, (SL + HD) / 2, Z0 + T / 2, 0, WX[1] - WX[0], HD - SL, 0.03), COL.glass, MT.glass); cols.add((WX[0] + WX[1]) / 2, Z0 + T / 2, (WX[1] - WX[0]) / 2, 0.03, 0, SL, HD, 2);
+        sashW((WZ[0] + WZ[1]) / 2, SL, WZ[1] - WZ[0], HD - SL, 3, 0, false, { face: X0, sgn: -1, ax: 'x' });
+        sashW((WX[0] + WX[1]) / 2, SL, WX[1] - WX[0], HD - SL, 3, 0, false, { face: Z0, sgn: -1, ax: 'z' });
+        sb(X0 + T, XT - 0.06, YT - 0.15, YT, Z0 + T, ZB, COL.plaster, MT.plaster);   // the ceiling
+        sb(X0 + 0.1, XT, YT, YT + 0.12, Z0 + 0.1, ZB, LEAD, MT.render);   // the flat roof, leaded, inside a stone coping round its edge
+        sb(X0 - 0.08, XT, YT - 0.04, YT + 0.2, Z0 - 0.08, Z0 + 0.14, DRESS, MT.render); sb(X0 - 0.08, X0 + 0.14, YT - 0.04, YT + 0.2, Z0 + 0.14, ZB, DRESS, MT.render);
+        sb(X0, XT, YB, 7.56, Z0, ZB, STONE, MT.ashlar);   // the floor's slab (the floor itself is the storey's)
+        for (var k = 0; k < 3; k++) { var i0 = 0.1 * (k + 1), yy1 = YB - 0.16 * k, yy0 = yy1 - 0.16;   // the corbelling: three dressed courses, each set back
+          sb(X0 + i0, X0 + i0 + 0.32, yy0, yy1, Z0 + i0, ZB, DRESS, MT.render); sb(X0 + i0, XT, yy0, yy1, Z0 + i0, Z0 + i0 + 0.32, DRESS, MT.render); }
+        sb(X0 + 0.3, XT, YB - 0.5, YB - 0.46, Z0 + 0.3, ZB, STONE, MT.ashlar);   // (the soffit between, under the slab)
+        sb(X0, 13.37, YT + 0.12, 12.18, ZB - 0.06, ZB - 0.01, STONE, MT.ashlar);   // (the back wall over the bay's roof: outside again there, stone)
+        sb(13.37, 13.79, YT + 0.1, 12.18, -25.05, -23.1, STONE, MT.ashlar, 1); sb(13.79, 13.8, YT + 0.1, 12.18, -25.05, -23.1, COL.plaster, MT.plaster);   // (the tower's wall over its opening into the bay, above the bay's roof - the landing clearance took its short pieces there too)
+      })();
       // Steele Hall (architects' renders): the same render, white sashes in every outside window, both storeys
       var shp = BC.SCHOOL.parts.filter(function (q) { return q.id === 'sh'; })[0];
       // (v469: round-headed, at the drawings' heights - js/world.js shWin - and the tall upstairs ones the upper sheet leaves out)
@@ -2438,8 +2488,7 @@
         var WALLC = hex('#8a857b'), PR = PHE_PX + 0.2, ZE = PHE_BZ, RZE = ZE - 0.2;
         AREAS.push([PHE_X0, ZE, PHE_PX, FZ]);
         bx(PHE_X0, PHE_PX, -0.3, -0.02, ZE, FZ, hex('#b9ab92'), MT.paving, 3);
-        bx(PHE_PX, PHE_PX + 0.4, -0.3, GND, ZE - 0.4, AZ, WALLC, MT.render, 1);          // (down the east side)
-        bx(PHE_X0, PHE_PX, -0.3, GND, ZE - 0.4, ZE, WALLC, MT.render, 1);                // (its end at the back corner, against the house)
+        bx(PHE_PX, PHE_PX + 0.4, -0.3, GND, PHE_RS - 0.3, AZ, WALLC, MT.render, 1);     // (down the east side, to the road's north end - v477: open at the back, into the yard, as the sheet has it)
         // the railings: bars every quarter metre, a post every 2.5 m, top and bottom rails, on the wall's middle line (v468: 0.95 m
         //  high, as elevation A draws them; what stops you is still 1.17 m, as it was)
         function railX(x, z0, z1) { var a0 = Math.min(z0, z1), a1 = Math.max(z0, z1);
@@ -2452,12 +2501,14 @@
           for (var px = a0; px <= a1 + 0.01; px += 2.5) bx(px - 0.05, px + 0.05, GND, GND + 1.05, z - 0.05, z + 0.05, RAILC, MT.metal);
           bx(a0, a1, GND + 0.88, GND + 0.95, z - 0.045, z + 0.045, RAILC, MT.metal); bx(a0, a1, GND + 0.12, GND + 0.18, z - 0.045, z + 0.045, RAILC, MT.metal);
           cols.add((a0 + a1) / 2, z, (a1 - a0) / 2, 0.08, 0, GND, GND + 1.17, 1); }
-        railX(PR, RZE, AZ + 0.17); railZ(RZE, PHE_X0 + 0.05, PR);
+        railX(PR, PHE_RS - 0.15, AZ + 0.17);
         // the raised area behind the east end: its retaining walls, on the low side, and their railings
-        var RW = PHE_RW, RN = PHE_RN, RE = PHE_RE, NB = PHE_NB;
-        bx(RW - 0.3, RW, -0.3, GND, RN - 0.3, PHE_RWS, WALLC, MT.render, 1);             // (its west side, from its north edge to the back stair)
-        bx(RW - 0.3, PHE_RNE, -0.3, GND, RN - 0.3, RN, WALLC, MT.render, 1);             // (its north side, as far as the drawing's line)
-        railX(RW - 0.15, RN - 0.15, PHE_RWS); railZ(RN - 0.15, RW - 0.15, PHE_RNE);
+        // (v477) the road held up at the sheet's two wall lines - its north end beside the house, its west side up to the new block -
+        //  the walls standing 0.9 m over the road as a parapet; and the fence round the yard behind the back stair, on the flat
+        bx(PHE_PX, PHE_RD + 0.3, -0.3, pheTop(23, PHE_RS) + 0.9, PHE_RS - 0.3, PHE_RS, WALLC, MT.render, 1);
+        for (var wz = PHE_RS; wz > PHE_NB + 0.01; wz -= 1) { var wz1 = Math.max(PHE_NB, wz - 1);
+          bx(PHE_RD, PHE_RD + 0.3, -0.3, pheTop(PHE_RD + 0.3, (wz + wz1) / 2) + 0.9, wz1, wz, WALLC, MT.render, 1); }
+        var GND0 = GND; GND = 0; railX(PHE_RW, PHE_RN, PHE_RWS); railZ(PHE_RN, PHE_RW, PHE_RNE); GND = GND0;
       })();
       // blue plaques: Oscar Wilde on the west pavilion's corner by the portico, Samuel Beckett on the east pavilion's front
       [[PAVW[1] - 0.75, 5.51], [17.5, 5.71]].forEach(function (q) {
