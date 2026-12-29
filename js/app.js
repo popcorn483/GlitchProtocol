@@ -193,7 +193,7 @@
     el.textContent = CO.txt + '   ' + dir + ' ' + Math.round(deg) + '°   ' + lv + (rm && rm.name ? ' · ' + rm.name : '') + (me.fly ? ' · drone' : '');
   }
   var camD = 3.2, camClear = 0, avShow = true, vw = null, avRy = me.yaw + Math.PI, AV = { body: 'bot', eyes: 'two', pattern: 'uniform', hat: 'none', back: 'pack', trail: 'none', c1: '#1f3a73', c2: '#f5f6fa', c3: '#8e1b2f', iris: '#2e86de', scale: 0.69 };   // (about three quarters of a door's height, like everyone else)
-  BC.avatarLook = AV;
+  BC.avatarLook = AV; BC.avatarDefault = JSON.parse(JSON.stringify(AV));   // (v480: the look you start with - js/play.js tells a look you chose from it)
   function setView(tp) { TP = tp; try { localStorage.setItem('replica.view', tp ? 'third' : 'first'); } catch (e) {} var b = document.getElementById('view'); if (b) b.textContent = tp ? '👁 1st person' : '👁 3rd person'; }
   function blocked(x, y, z) {   // is this point inside anything solid (or under the ground)?
     if (y < W.groundAt(x, z) + 0.15) return true;
@@ -358,12 +358,15 @@
       avShow = avShow ? camD > 0.55 : camD > 0.75;
       third = avShow;
     }
+    // (v480) at the Wardrobe Mirror the camera is the mirror's view of you - in front, looking back - and you face it (js/play.js)
+    var MC = BC.mirrorCam ? BC.mirrorCam(vw, dt) : null;
+    if (MC) { eye = MC.eye; third = true; avRy = MC.ry; }
     me.third = third;
-    var tgt = [eye[0] + dir[0], eye[1] + dir[1], eye[2] + dir[2]];
+    var tgt = MC ? MC.target : [eye[0] + dir[0], eye[1] + dir[1], eye[2] + dir[2]];
     // (v326: a screen held upright - a tablet or phone in portrait - keeps the view nearly as wide as it is in landscape, taller instead:
     //  at the same height of view the sides were cut to a slot, and in third person the robot filled the screen)
     var fv0 = window.__fov || 1.15, cva = R.canvas && R.canvas.height ? R.canvas.width / R.canvas.height : 1.6;
-    var cam = { eye: eye, target: tgt, fov: cva >= 1 ? fv0 : Math.min(1.65, Math.max(fv0, 2 * Math.atan(Math.tan(fv0 / 2) * 0.92 / cva))) };
+    var cam = { eye: eye, target: tgt, fov: MC && MC.fov ? MC.fov : cva >= 1 ? fv0 : Math.min(1.65, Math.max(fv0, 2 * Math.atan(Math.tan(fv0 / 2) * 0.92 / cva))) };
     if (BC.replica) BC.replica.cam = cam;
     coordsTick(T);
     hook('update', me, dt, T);

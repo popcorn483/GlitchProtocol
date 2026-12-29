@@ -193,3 +193,66 @@ html body #gQuest::before { font-size: 9.5px !important; opacity: .8; }
 html body #gQuest small, html body #gQuest .gh-trk { font-size: 10.5px !important; }
 html body #gQuest.open { opacity: 1; background: rgba(10, 14, 22, 0.6) !important; }
 @media (max-width: 600px) { html body #gScore .nm { display: none; } html body #gScore { font-size: 11px !important; padding: 3px 8px !important; } html body #gScore b { font-size: 13px !important; margin: 0 4px !important; } }
+
+/* ---- the Wardrobe Mirror (v480): the mirror's view of you, the choices in a panel beside it - below on a phone held upright, to the
+   right when it is sideways or on a computer. While it is open the rest of the HUD steps aside. (js/play.js wardrobe) ---- */
+html body.wd-open #gHud, html body.wd-open #gBtns, html body.wd-open #gPrompt, html body.wd-open #gArrow, html body.wd-open #gMark, html body.wd-open #gLabels,
+html body.wd-open #gTouch, html body.wd-open #top, html body.wd-open #stick, html body.wd-open #vert, html body.wd-open #gClock, html body.wd-open #gMsgBtn,
+html body.wd-open #gMiniBox, html body.wd-open #wfChip, html body.wd-open #gSetBtn, html body.wd-open #gFps, html body.wd-open #coords, html body.wd-open #gCbt { visibility: hidden !important; }
+.wd { position: fixed; inset: 0; z-index: 24; pointer-events: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ui-tx); }
+.wd-spin { position: absolute; inset: 0; pointer-events: auto; cursor: grab; touch-action: none; background: radial-gradient(ellipse at 30% 45%, rgba(0, 0, 0, 0) 40%, rgba(4, 8, 14, 0.38) 100%); }
+.wd-spin:active { cursor: grabbing; }
+.wd-spin span { position: absolute; left: 30%; top: 14px; transform: translateX(-50%); font-size: 12px; font-weight: 600; color: #dfe8f2; background: rgba(15, 22, 34, 0.62); border: 1px solid var(--ui-bd); border-radius: 99px; padding: 5px 11px; transition: opacity .6s; white-space: nowrap; }
+.wd-spin.used span { opacity: 0; }
+.wd-panel { position: absolute; pointer-events: auto; display: flex; flex-direction: column; background: var(--ui-bg2); border: 1px solid var(--ui-bd); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  top: max(12px, env(safe-area-inset-top)); bottom: max(12px, env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-right)); width: min(420px, 44vw); border-radius: 18px; overflow: hidden; }
+.wd-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px 16px 8px; }
+.wd-hd b { display: block; font-size: 17px; font-weight: 700; color: #fff; letter-spacing: .01em; }
+.wd-hd small { display: block; color: var(--ui-mu); font-size: 12px; margin-top: 2px; }
+.wd-x { flex: none; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--ui-bd); background: rgba(255, 255, 255, 0.05); color: #dfe8f2; font-size: 15px; cursor: pointer; }
+.wd-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 4px 12px 10px; flex: none; }
+.wd-tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 5px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.12); background: transparent; color: #cfd9e4; font: 600 11.5px system-ui, sans-serif; cursor: pointer; min-width: 0; }
+.wd-tabs button i { font-style: normal; font-size: 17px; line-height: 1.1; }
+.wd-tabs button.on { background: var(--ui-acc2); border-color: var(--ui-acc2); color: #04140b; }
+.wd-body { flex: 1 1 auto; overflow-y: auto; padding: 2px 12px 12px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.wd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.wd-tile, .wd-sw .sw, .wd-tabs button { -webkit-tap-highlight-color: transparent; min-width: 0; }
+.wd-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 84px; padding: 10px 6px 8px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.035); color: #e9eef5; cursor: pointer; text-align: center; transition: background .15s, border-color .15s, transform .1s; }
+.wd-tile:hover { background: rgba(255, 255, 255, 0.07); }
+.wd-tile:active { transform: scale(0.97); }
+.wd-tile i { font-style: normal; font-size: 26px; line-height: 1; }
+.wd-tile b { font-size: 12.5px; font-weight: 600; line-height: 1.2; }
+.wd-tile small { font-size: 10.5px; color: var(--ui-mu); line-height: 1.2; }
+.wd-tile.on { background: rgba(43, 191, 126, 0.18); border-color: var(--ui-acc); box-shadow: inset 0 0 0 1px var(--ui-acc); }
+.wd-tile.on::after { content: "✓"; position: absolute; top: 5px; right: 7px; font-size: 11px; font-weight: 800; color: var(--ui-acc); }
+.wd-tile.lock { opacity: 0.55; }
+.wd-tile.lock i { filter: grayscale(1); }
+.wd-crow { margin: 4px 0 14px; }
+.wd-crow > span { display: block; font-size: 12px; font-weight: 650; color: #cfd9e4; letter-spacing: .04em; text-transform: uppercase; margin: 0 0 7px 2px; }
+.wd-sw { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.wd-sw .sw { position: relative; width: 100%; aspect-ratio: 1; min-height: 26px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.14); cursor: pointer; padding: 0; box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.25); }
+.wd-sw .sw.on { border-color: #fff; box-shadow: 0 0 0 2px var(--ui-acc), inset 0 -3px 6px rgba(0, 0, 0, 0.25); }
+.wd-sw .cust { display: grid; place-items: center; background: conic-gradient(#ff6b81, #feca57, #1dd1a1, #48dbfb, #5f27cd, #ff9ff3, #ff6b81); overflow: hidden; }
+.wd-sw .cust span { font-weight: 800; font-size: 16px; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); pointer-events: none; }
+.wd-sw .cust input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.wd-ft { flex: none; display: flex; gap: 8px; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--ui-bd); }
+.wd-ft button { border-radius: 12px; padding: 11px 12px; font: 650 13.5px system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+.wd-sec { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.14); color: #dfe8f2; }
+.wd-sec:disabled { opacity: 0.4; cursor: default; }
+.wd-pri { margin-left: auto; background: var(--ui-acc2); border: 1px solid var(--ui-acc2); color: #04140b; padding-left: 20px !important; padding-right: 20px !important; }
+/* a phone held upright: the panel is a sheet along the bottom, you above it */
+@media (max-aspect-ratio: 1/1) {
+  .wd-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 50vh; height: 50vh; border-radius: 20px 20px 0 0; border-bottom: 0; }
+  .wd-spin span { left: 50%; top: auto; bottom: calc(50vh + 10px); }
+  .wd-spin { background: radial-gradient(ellipse at 50% 26%, rgba(0, 0, 0, 0) 38%, rgba(4, 8, 14, 0.38) 100%); }
+  .wd-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .wd-tile { min-height: 76px; }
+}
+/* a phone on its side: everything a little smaller, to fit the short screen */
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) {
+  .wd-panel { width: min(400px, 48vw); top: max(8px, env(safe-area-inset-top)); bottom: max(8px, env(safe-area-inset-bottom)); }
+  .wd-hd { padding: 10px 12px 4px; } .wd-hd small { display: none; } .wd-tabs { padding: 4px 10px 8px; }
+  .wd-tabs button { padding: 4px 2px; font-size: 10.5px; } .wd-tabs button i { font-size: 15px; }
+  .wd-tile { min-height: 66px; padding: 7px 4px 6px; } .wd-tile i { font-size: 22px; }
+  .wd-ft { padding: 8px 10px max(8px, env(safe-area-inset-bottom)); } .wd-ft button { padding: 9px 10px; font-size: 12.5px; }
+}

@@ -1,11 +1,11 @@
 {
- "version": "v479",
+ "version": "v480",
  "date": "2026-12-29",
  "notes": [
-  "New: the robots are modelled properly - sculpted helmets with a brow, crest and vents, the visor set in its own socket, armoured limbs, jointed hands and real shoes",
-  "New: the ERGS blazer cut as one garment - lapels piped in red, shirt and striped tie in the V, crest, buttons, pocket flaps, folds at the elbows and knees, pleated skirts",
-  "New: material shading in the Photo-real look - painted shells under a clear coat, brushed metal, wool, cotton, polished leather, rubber soles and glass visors each catch the light as they really do",
-  "Far-off robots in a crowd keep their heads, arms and legs",
+  "New: the Wardrobe Mirror is a real cheval mirror now - an oval glass in a walnut frame on a turned stand - and it reflects you, and anyone near it",
+  "New: at the mirror the view turns round to face you, so every change shows as you make it. Tabs for body, face, head, back, style and colours; drag to turn round; Surprise me and Undo",
+  "Shop items and quest rewards show as locked until you have them (the jet pack and graduation cap were free to anyone before)",
+  "Fixed: if you have already chosen your look, Mr Butler notices instead of sending you back to the mirror - and a new game keeps your look",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

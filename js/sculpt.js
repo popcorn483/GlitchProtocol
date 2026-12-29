@@ -225,7 +225,37 @@
   // (the visors of the bot - visor(0, 1.78, 0.1, 0.74, 0.5, 0.62) on a head at 1.8 scaled 0.84, 0.7, 0.78 - and of the mech - visor(0, 2.15,
   //  0.08, 0.5, 0.26, 0.46) on a head at 2.16 scaled 0.56, 0.5, 0.54 - in their helmets' frames, and the windows cut for them)
   var BOTV = [-0.02 / 0.7, 0.1 / 0.78, 0.37 / 0.84, 0.25 / 0.7, 0.31 / 0.78, 0.4, 0.27], MECHV = [-0.01 / 0.5, 0.08 / 0.54, 0.25 / 0.56, 0.13 / 0.5, 0.23 / 0.54, 0.4, 0.2];
+  // THE WARDROBE MIRROR (v480) - a cheval glass on a turned walnut stand, in the foyer: an oval glass in a moulded frame, swung between
+  //  two posts on splayed feet; a thin light round the glass (Byte City's mirrors are smart ones). In the mirror's frame: x across,
+  //  y up, z out of the glass; the glass and frame about the pivots (MIR.PY up), the posts and feet from the floor.
+  var MIR = { PY: 1.04, GA: 0.29, GB: 0.7, N: 2.3, PX: 0.43 };
+  function ovalPt(a, k) { return [MIR.GA * k * sp(Math.sin(a), MIR.N), MIR.GB * k * sp(Math.cos(a), MIR.N)]; }
+  function ovalOut(a) { var e = 0.002, p0 = ovalPt(a - e, 1), p1 = ovalPt(a + e, 1), tx = p1[0] - p0[0], ty = p1[1] - p0[1], l = Math.hypot(tx, ty) || 1; return [-ty / l, tx / l]; }
+  function mirGlass(z, k, out) { return grid(56, 3, function (u, v) { var p = ovalPt(u * TAU, k * Math.sqrt(v)); return [p[0], p[1], z]; }, { out: out }); }
+  // the frame's moulding, round the glass: a lip over the glass's edge, a rounded crown, a bead at its outer edge, a flat back
+  var MOULD = [[-0.012, 0.004], [-0.006, 0.016], [0.012, 0.03], [0.03, 0.03], [0.044, 0.02], [0.054, 0.022], [0.062, 0.008], [0.06, -0.012], [0.05, -0.022], [0.0, -0.022], [-0.012, -0.006], [-0.012, 0.004]];
+  function mirFrame() { return grid(112, MOULD.length - 1, function (u, v) {
+    var a = u * TAU, b = ovalPt(a, 1), o = ovalOut(a), j = Math.round(v * (MOULD.length - 1)), q = MOULD[j];
+    return [b[0] + o[0] * q[0], b[1] + o[1] * q[0], q[1]]; }); }
+  function mirLed() { return grid(112, 1, function (u, v) { var a = u * TAU, b = ovalPt(a, 1), o = ovalOut(a), w = -0.012 + 0.006 * v; return [b[0] + o[0] * w, b[1] + o[1] * w, 0.0075]; }, { out: [0, 0, 1] }); }
+  // a turned post: a square foot block, the column with its beads and collars, a collar at the pivot, a ball finial
+  function mirPost() { return tube(1.39, 0.0, 18, 60, function (y) {
+    var r = 0.02, n = 2;
+    if (y < 0.13) { r = 0.034; n = 4.5; } else if (y < 0.16) r = 0.034 - (y - 0.13) / 0.03 * 0.01;
+    r += 0.008 * bump(y - 0.2, 0.012) + 0.006 * bump(y - 0.55, 0.01) + 0.006 * bump(y - 0.86, 0.01) + 0.012 * bump(y - MIR.PY, 0.03) - 0.004 * bump(y - 1.2, 0.02);
+    if (y > 1.27) { var t = (y - 1.33) / 0.06; r = y > 1.33 ? 0.036 * Math.sqrt(Math.max(0, 1 - t * t)) : Math.max(r, 0.036 * Math.sqrt(Math.max(0, 1 - Math.pow((1.33 - y) / 0.06, 2)))); }
+    return { rx: r, rz: r, n: n }; }, null, true); }
+  // a foot: a shaped bracket along the floor, highest under the post, its toes turned up a little
+  function mirFoot() { return grid(16, 30, function (u, v) {
+    var z = -0.22 + 0.52 * v, a = u * TAU, h = 0.022 + 0.05 * bump(z, 0.12) + 0.01 * bump(z - 0.28, 0.03) + 0.008 * bump(z + 0.2, 0.03), w = 0.022 - 0.004 * Math.abs(z) / 0.3;
+    if (v === 0 || v === 1) return [0, h / 2, z]; return [w * sp(Math.sin(a), 3.5), h / 2 + h / 2 * sp(Math.cos(a), 3.5), z]; }); }
+
   BC.Sculpt = {
+    // the Wardrobe Mirror's parts (js/play.js draws them, and what is in front of it in its glass)
+    mirror: function (R) { if (!R || R.meshCache.scMirGlass) return MIR;
+      var M = { scMirGlass: mirGlass(0.006, 1.0, [0, 0, 1]), scMirBack: mirGlass(-0.02, 1.06, [0, 0, -1]), scMirFrame: mirFrame(), scMirLed: mirLed(), scMirPost: mirPost(), scMirFoot: mirFoot() };
+      Object.keys(M).forEach(function (k) { R.prim(k, M[k]); }); return MIR; },
+    MIR: MIR,
     // the shapes, by name - each built the first time the renderer is set up (game/js/char.js's init)
     build: function (R) { if (!R) return; if (R.meshCache.scTorso) { BC.Sculpt.ok = true; return; }
       // (the uniform's parts are made in the rig's own heights, then moved into the torso's frame - its centre, 1.1 m up and 1 cm back -

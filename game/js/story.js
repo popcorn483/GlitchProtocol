@@ -100,7 +100,7 @@
         ['fx', 'flicker'],
         ['mrb', 'There! Did you see the lights? That’s the Glitch again. It’s getting stronger.'],
         ['mrb', 'I need a cadet who can learn fast and think like a defender. First things first — let’s get you kitted out. Head over to the Wardrobe Mirror and make yourself look the part.']
-      ] },
+      ], lookedSay: ['mrb', 'I need a cadet who can learn fast and think like a defender — and I see you’ve already been to the Wardrobe Mirror and kitted yourself out.'] },
       { kind: 'custom', target: 'wardrobe', hint: 'Use the Wardrobe Mirror on the west side of Portora House to create your look.' },
       { kind: 'talk', npc: 'mrb', hint: 'Show Mr Butler your new look.', say: [
         ['mrb', 'Looking sharp! Now, every cadet gets a companion. Meet PIXEL.'],

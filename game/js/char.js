@@ -654,11 +654,13 @@
   function draw(R, look, pose, x, y, z, ry) {
     // (v325: anyone out of the picture - behind you, off to the side, or so far off they would be a couple of pixels - is not drawn
     //  at all: on a phone by the pitches and Portora House a thousand draws a frame went on people who could not be seen)
-    if (R.pass !== 'shadow' && R.camEye && R.inView && (Math.abs(x - R.camEye[0]) > 190 || Math.abs(z - R.camEye[2]) > 190 || !R.inView(x, y + 0.9 * ((look && look.scale) || 1), z, 1.5 * ((look && look.scale) || 1)))) { pose.handW = null; pose.handMW = null; pose.handsW = null; return; }
+    // (v480: pose.preM - a matrix put in front of everything: the Wardrobe Mirror draws you in its glass by it, reflected)
+    var REF = !!(pose && pose.preM);
+    if (!REF && R.pass !== 'shadow' && R.camEye && R.inView && (Math.abs(x - R.camEye[0]) > 190 || Math.abs(z - R.camEye[2]) > 190 || !R.inView(x, y + 0.9 * ((look && look.scale) || 1), z, 1.5 * ((look && look.scale) || 1)))) { pose.handW = null; pose.handMW = null; pose.handsW = null; return; }
     if (look && look.human) {   // (people: no toy shading and no ink line - the realistic look)
       var shP = R.pass === 'shadow', dst = R.camEye ? Math.hypot(x - R.camEye[0], z - R.camEye[2]) : 0;
       pose.detail = !shP && dst < 30; pose.fine = dst < 12;
-      var lean2 = Math.min(0.12, (pose.walk || 0) * 0.07), W2 = M4.trs(x, y, z, ry, 1, 1, 1, lean2), H = humanParts(look, pose);
+      var lean2 = Math.min(0.12, (pose.walk || 0) * 0.07), W2 = M4.trs(x, y, z, ry, 1, 1, 1, lean2), H = humanParts(look, pose); if (REF) W2 = M4.mul(pose.preM, W2);
       if (!shP && dst > 38 && H.length > 9) H = H.map(function (q) { var m = q[1]; return [Math.hypot(m[0], m[1], m[2]) * Math.hypot(m[4], m[5], m[6]) * Math.hypot(m[8], m[9], m[10]), q]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 9).map(function (q) { return q[1]; });   // (v325: past 38 m, the nine biggest parts - the rest are a pixel each)
       for (var hi = 0; hi < H.length; hi++) { var hp = H[hi], hm = R.meshCache[hp[0]]; if (!hm) continue; TMP[0] = hp[2][0]; TMP[1] = hp[2][1]; TMP[2] = hp[2][2]; TMP[3] = 1; R.draw(hm, M4.mul(W2, hp[1]), TMP, hp[3], hp[4]); }
       pose.handW = null; pose.handMW = null; return; }
@@ -668,10 +670,10 @@
     // (a crowd - two rugby squads training, the Boat Club's crew - is drawn in full only for the nearest: the ten nearest robots get
     //  their detail and ink line, the four nearest their fine parts, the rest their plain shape. Two squads in view at once had cost
     //  over a thousand extra draws a frame by the pitches)
-    if (!shadowPass) { if (R.t !== CB.t) { var a0 = CB.cur.sort(function (p1, p2) { return p1 - p2; }); CB.thr = a0.length > 3 ? a0[2] + 0.01 : 1e9; CB.thrF = a0.length > 2 ? a0[1] + 0.01 : 1e9; CB.thrL = a0.length > 6 ? Math.max(5, a0[5] + 0.01) : 1e9; if (a0.length > 12) CB.thr = Math.min(CB.thr, 8); CB.cur = []; CB.t = R.t; }
+    if (!shadowPass && !REF) { if (R.t !== CB.t) { var a0 = CB.cur.sort(function (p1, p2) { return p1 - p2; }); CB.thr = a0.length > 3 ? a0[2] + 0.01 : 1e9; CB.thrF = a0.length > 2 ? a0[1] + 0.01 : 1e9; CB.thrL = a0.length > 6 ? Math.max(5, a0[5] + 0.01) : 1e9; if (a0.length > 12) CB.thr = Math.min(CB.thr, 8); CB.cur = []; CB.t = R.t; }
       CB.cur.push(dist); if (dist > CB.thr) pose.detail = false; if (dist > CB.thrF) pose.fine = false; }
     // (v240: and in a crowd - a class at its desks, the canteen at lunch - those past the eight nearest are drawn as their ten biggest parts)
-    var low = !shadowPass && dist > (CB.thrL || 1e9);
+    var low = !shadowPass && !REF && dist > (CB.thrL || 1e9);
     var lean = Math.min(0.22, (pose.walk || 0) * 0.16) - (pose.air || 0) * 0.04 + Math.max(-0.12, Math.min(0.18, (pose.slope || 0) * 0.35 * Math.min(1, (pose.walk || 0) * 2)));   // lean into hills
     pose.handM = null;
     var L = parts(look, pose);
@@ -684,6 +686,7 @@
     var wkB = pose.sit || pose.lie != null || pose.legs ? 0 : Math.min(1.2, pose.walk || 0), stB = (pose.t || 0) * 10.5, wvB = Math.max(0, Math.min(1, +pose.wave || 0));
     var yawB = Math.sin(stB) * 0.07 * wkB, rollB = Math.cos(stB) * 0.035 * wkB + (pose.sit || pose.legs || pose.arms ? 0 : (1 - Math.min(1, wkB * 3)) * 0.022 * Math.sin((pose.t || 0) * 0.42 + (pose.seed || 0) * 1.7)) + 0.03 * wvB * wvB * (3 - 2 * wvB);
     var W = pose.lie != null ? M4.mul(M4.trs(x, y + pose.lie + 0.36 * s, z, ry, s, s, s), M4.trs(0, 0, 0, 0, 1, 1, 1, -Math.PI / 2, 0)) : M4.trs(x, y + yo, z, ry + yawB, s, s, s, lean, rollB);
+    if (REF) W = M4.mul(pose.preM, W);
     if (pose.hands) pose.handsW = pose.hands.map(function (m) { var w = M4.mul(W, m); return [w[12], w[13], w[14]]; }); else pose.handsW = null;
     // (v479: a sculpted robot keeps the parts that make its shape - jacket, helmet, visor, legs, shoes, arms - its eyes and anything big it
     //  wears or carries; ranked by size alone, the lapels and the piping had won places over the legs)

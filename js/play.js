@@ -842,7 +842,7 @@
     var names = []; fresh.forEach(function (Q) { var n = npc(giverOf(Q)); if (n && names.indexOf(n.name) < 0) names.push(n.name); });
     setTimeout(function () { toast('❗ <b>' + (fresh.length > 1 ? fresh.length + ' new jobs' : 'A new job') + ' on offer</b><small>' + esc(names.slice(0, 3).join(', ')) + (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '') + ' - look for the ❗ over their heads</small>', 6000); }, 3200); save(); }
   function advanceQ(Q) {
-    var st = qs(Q.id); aqReset(); st.s++; while (st.s < Q.steps.length && !stepOK(Q.steps[st.s])) st.s++;   // (v272: the steps of a story that went another way)
+    var st = qs(Q.id); aqReset(); st.s++; while (st.s < Q.steps.length && (!stepOK(Q.steps[st.s]) || (Q.steps[st.s].kind === 'custom' && G.flags && G.flags.looked))) st.s++;   // (v272: the steps of a story that went another way; v480: choosing your look, once you have)
     if (st.s >= Q.steps.length) completeQuest(Q); else { sfx('good'); hudT = 0; }
     save();
   }
@@ -1112,12 +1112,16 @@
   function sayOK(L) { var c = L[2]; if (!c || typeof c !== 'object' || Array.isArray(c)) return true; var v = G.flags[c.f], ok = Array.isArray(c.v) ? c.v.indexOf(v) >= 0 : c.v === undefined ? !!v : v === c.v; return c.not ? !ok : ok; }
   function sayOf(a) { return (a || []).filter(sayOK).map(function (L) { return [L[0], L[1]]; }); }
   async function talkStep(Q, s) {
-    var r = await dialog(sayOf(s.say), s.choices || null);
+    // (v480) if you have chosen your look already, Mr Butler sees it rather than sending you to the mirror - and goes straight on
+    var lk = s.lookedSay && G.flags && G.flags.looked, s0 = qs(Q.id).s;
+    var r = await dialog(sayOf(lk ? s.say.slice(0, -1).concat([s.lookedSay]) : s.say), s.choices || null);
     if (s.quiz !== undefined) { if (r !== s.quiz) { sfx('bad'); await dialog(sayOf(s.wrong || [[s.npc, 'Not quite. Think it through and talk to me again.']])); return false; } sfx('good'); }
     if (s.set) Object.keys(s.set).forEach(function (k) { G.flags[k] = s.set[k]; });
     if (s.flag) { G.flags[s.flag] = r; if (s.reply && s.reply[r]) await dialog(sayOf(s.reply[r])); }
     else if (s.quiz !== undefined && s.right) await dialog(sayOf(s.right));
-    advanceQ(Q); return true;
+    advanceQ(Q);
+    if (lk && !done(Q.id) && qs(Q.id).s > s0 + 1) { var nx = stepOf(Q); if (nx && nx.kind === 'talk' && nx.npc === s.npc) return talkStep(Q, nx); }
+    return true;
   }
   function stepOK(st) { var c = st && st.when; if (!c) return true; return sayOK([0, 0, c]); }
   function gameIntro(g) {
@@ -1611,7 +1615,7 @@
       var offs = offersFor(n.id).filter(function (q) { return !q.job; }); if (offs.length) { await offerJob(n, offs[0]); return; }   // (v383: a teacher's own job is on their menu instead, so it never stands between you and their lesson)
       if (n.id === 'scrum' && done('x_sprint')) { var bst = G.flags.sprintBest; var cs = await dialog([['scrum', 'BACK FOR MORE? THE HOOPS ARE STILL OUT.' + (bst ? ' YOUR BEST: ' + bst.toFixed(1) + ' SECONDS.' : '')]], ['🏃 Run the Pitch Sprint again', 'Bye']); if (cs === 0) await startRace(n, null, { course: 'sprint', limit: 45 }); return; }
       if (n.duck) { await dialog([[n.id, esc(n.idle[Math.floor(Math.random() * n.idle.length)] || 'Quack.')]]); return; }
-      if (n.id === 'wardrobe') return wardrobe();
+      if (n.id === 'wardrobe') return wardrobe(n);
       if (n.id === 'shop') return shop(n);
       if (n.id === 'board') return noticeBoard();
       if (n.id === 'kiosk') return kioskQuiz();
@@ -1744,23 +1748,145 @@
     if (e.url && c === 0) window.open(e.url, '_blank');
     checkPassive(); save();
   }
-  // the Wardrobe Mirror: your look (what you can choose here; more from the Mod Shop and quests)
-  function owns(cat, o) { return !o.cost || G.owned[cat + ':' + o.id]; }
-  function wardrobe() {
-    var O = BC.Char && BC.Char.OPTIONS; if (!O) return;
-    busy++; var look = BC.avatarLook, box = el('div', { id: 'gWard', style: 'position:fixed;inset:0;z-index:24;display:grid;place-items:center;background:rgba(6,10,16,.6)' });
-    function render() {
-      var cats = ['body', 'eyes', 'hat', 'back', 'pattern'], names = { body: 'Body', eyes: 'Eyes', hat: 'Hat / hair', back: 'On your back', pattern: 'Pattern' };
-      box.innerHTML = '<div class="jn"><h2>🪞 Wardrobe Mirror</h2><small style="color:#9fb3c8">Choose your look. Shop items and quest rewards appear here once you have them.</small>' + cats.map(function (c) {
-        return '<h3>' + names[c] + '</h3><div style="display:flex;flex-wrap:wrap;gap:6px">' + (O[c] || []).filter(function (o) { return owns(c, o); }).map(function (o) { return '<button data-c="' + c + '" data-i="' + o.id + '" style="background:' + (look[c] === o.id ? '#2e7d5b' : '#25344a') + '">' + esc(o.name) + '</button>'; }).join('') + '</div>';
-      }).join('') + '<h3>Colours</h3><div style="display:flex;gap:12px;flex-wrap:wrap">' + [['c1', 'Body'], ['c2', 'Trim'], ['c3', 'Details']].map(function (k) { return '<label style="font-size:13px">' + k[1] + ' <input type="color" data-col="' + k[0] + '" value="' + (look[k[0]] || '#888888') + '"></label>'; }).join('') +
-        '</div><div style="margin-top:14px;text-align:right"><button id="gWdone" style="background:#2e7d5b">Done ✓</button></div></div>';
-      box.querySelectorAll('button[data-c]').forEach(function (b) { b.onclick = function () { look[b.dataset.c] = b.dataset.i; render(); }; });
-      box.querySelectorAll('input[data-col]').forEach(function (inp) { inp.oninput = function () { look[inp.dataset.col] = inp.value; }; });
-      box.querySelector('#gWdone').onclick = function () { box.remove(); busy--; G.look = Object.assign({}, look); sfx('good'); save();
-        var Q = tracked(); var s = stepOf(Q); if (s && s.kind === 'custom') advanceQ(Q); };
+  // ---------------- the Wardrobe Mirror (v480) ----------------
+  // You step up to the glass and the view turns to the mirror's view of you, so every change shows as you make it: your robot in the
+  //  top of the screen (a phone held upright) or to the left (sideways, or a computer), the choices in a panel by it - tabs for the body,
+  //  face, head, back, style and colours; tiles for each choice, with what you have still to buy or earn shown locked; swatches for
+  //  the colours and one to pick any colour. Drag to turn round. Surprise me, Undo, Done. In play, the glass reflects you and anyone
+  //  near it (mirrorReflect). The Prologue's step to choose your look counts once you have chosen it - before Mr Butler asks, or in an
+  //  earlier game on this device - and he notices rather than sending you back.
+  var MIRV = null, MIRS = {};
+  var WD_ICON = { body: { bot: '🤖', rover: '🚙', drone: '🛸', tank: '🚜', mech: '🦾', cube: '🧊' }, eyes: { two: '👀', one: '🔵', visor: '📟', sleepy: '😴', happy: '😊', cool: '😎' },
+    hat: { none: '⭕', quiff: '💇', spikes: '⚡', bun: '🍡', cap: '🧢', beanie: '🧶', tophat: '🎩', antenna: '📡', headphones: '🎧', crown: '👑', cone: '🚧', propeller: '🚁', halo: '😇', wizard: '🧙', grad: '🎓' },
+    back: { none: '⭕', pack: '🎒', cape: '🦸', wings: '🕊️', jet: '🚀' }, pattern: { belly: '📺', none: '⬜', stripes: '🏁', spots: '🔩', overalls: '🔋', uniform: '👔' } };
+  var WD_TABS = [['body', 'Body', '🤖'], ['eyes', 'Face', '👀'], ['hat', 'Head', '🎩'], ['back', 'Back', '🎒'], ['pattern', 'Style', '👔'], ['col', 'Colours', '🎨']];
+  var WD_COLS = [['c1', 'Body'], ['c2', 'Trim'], ['c3', 'Details'], ['iris', 'Eye glow']];
+  var WD_GLOW = ['#2e86de', '#54a0ff', '#48dbfb', '#00d2d3', '#1dd1a1', '#3df5a6', '#10ac84', '#b8f53d', '#feca57', '#ff9f43', '#e67e22', '#ee5253', '#c0392b', '#ff6b81', '#ff9ff3', '#c8a2ff', '#8e44ad', '#5f27cd', '#f5f6fa'];
+  function owns(cat, o) { return (!o.cost && !o.unlock) || !!(G && G.owned && G.owned[cat + ':' + o.id]); }   // (bought, or a quest's reward - the jet pack and the graduation cap had been free to anyone)
+  function wdPalette(k) { var O = BC.Char.OPTIONS; return k === 'iris' ? WD_GLOW : ['#1f3a73', '#8e1b2f', '#c8202f', '#e2b13c'].concat((O.colours || []).filter(function (c) { return c !== '#a0522d'; })); }   // (the school's navy, maroon, red and gold first; nineteen and one of your own - two even rows)
+  function wdSame(a, b) { return ['body', 'eyes', 'hat', 'back', 'pattern', 'c1', 'c2', 'c3', 'iris'].every(function (k) { return String(a[k]).toLowerCase() === String(b[k]).toLowerCase(); }); }
+  // a look carried into a new game keeps only what is free to wear in it
+  function wdClean(lk) { var O = BC.Char && BC.Char.OPTIONS, D = BC.avatarDefault || {}, o = Object.assign({}, D, lk || {}); if (!O) return o;
+    ['body', 'eyes', 'hat', 'back', 'pattern'].forEach(function (c) { var it = (O[c] || []).filter(function (x) { return x.id === o[c]; })[0]; if (!it || it.cost || it.unlock) o[c] = D[c] || (O[c][0] && O[c][0].id); }); return o; }
+  // the camera at the mirror (js/app.js asks each frame): in front of you, looking back; you framed clear of the panel
+  BC.mirrorCam = function (vw, dt) {
+    if (!MIRV) return null; var n = MIRV.n, ry = n.ry0 || 0, fx = Math.sin(ry), fz = Math.cos(ry);
+    if (!MIRV.drag && !MIRV.free) MIRV.spin = Math.sin((T - MIRV.t0) * 0.55) * 0.42;   // (a slow turn one way and the other, until you turn it yourself)
+    var asp = (window.innerWidth || 1) / (window.innerHeight || 1), port = asp < 1, fov = port ? 1.7 : 1.0, sx = port ? 0 : -0.38, sy = port ? 0.5 : 0.02;
+    var hgt = { mech: 1.8, drone: 1.6, rover: 1.45, tank: 1.35, cube: 1.15 }[BC.avatarLook.body] || 1.5, C = [vw[0], vw[1] + hgt * 0.5, vw[2]];
+    var room = (vw[0] - n.x) * fx + (vw[2] - n.z) * fz, dist = Math.max(0.9, Math.min(2.25, room + 0.25)),   /* (the camera where the glass is - the mirror's own view - or a step back into it: the mirror is left out while you use it) */ eye = [vw[0] - fx * dist, vw[1] + Math.min(1.2, hgt * 0.7), vw[2] - fz * dist];
+    var d = [C[0] - eye[0], C[1] - eye[1], C[2] - eye[2]], dl = Math.hypot(d[0], d[1], d[2]) || 1, rt = [-d[2], 0, d[0]], rl = Math.hypot(rt[0], rt[2]) || 1; rt = [rt[0] / rl, 0, rt[2] / rl];
+    var tv = Math.tan(fov / 2), th = tv * asp, ox = -sx * dl * th, oy = -sy * dl * tv;
+    return { eye: eye, target: [C[0] + rt[0] * ox, C[1] + oy, C[2] + rt[2] * ox], fov: fov, ry: ry + Math.PI + MIRV.spin };
+  };
+  function wardrobe(n) {
+    var O = BC.Char && BC.Char.OPTIONS; n = n || npc('wardrobe'); if (!O || !n || MIRV || !G) return;
+    busy++; var look = BC.avatarLook, look0 = JSON.parse(JSON.stringify(look)), tab = 'body';
+    // (step up to the glass - about two metres in front of it, facing it)
+    var ry = n.ry0 || 0, fx = Math.sin(ry), fz = Math.cos(ry);
+    //  (with room behind you too, where you can: closing the mirror, the camera comes back behind you - by a wall it would be in your head)
+    [true, false].some(function (wantBack) { return [1.9, 2.15, 1.65, 2.45, 1.4].some(function (k) { var x = n.x + fx * k, z = n.z + fz * k, y = floorAt(x, z, n.y + 0.3); if (Math.abs(y - n.y) > 0.3 || !clearAt(x, z, y, 0.28, null)) return false;
+      if (wantBack && !(clearAt(x + fx * 0.8, z + fz * 0.8, y, 0.15, null) && clearAt(x + fx * 1.4, z + fz * 1.4, y, 0.15, null))) return false;
+      me.x = x; me.y = y; me.z = z; me.vy = 0; if (me.view) { me.view[0] = x; me.view[1] = y; me.view[2] = z; } return true; }); });
+    me.yaw = ry; me.pitch = 0.04;
+    MIRV = { n: n, spin: 0, free: false, drag: null, t0: T }; document.body.classList.add('wd-open');
+    var box = el('div', { id: 'gWard', class: 'wd' }, '<div class="wd-spin"><span>↔ Drag to turn round</span></div><div class="wd-panel" role="dialog" aria-label="Wardrobe Mirror">' +
+      '<div class="wd-hd"><div><b>🪞 Wardrobe Mirror</b><small>Changes show straight away</small></div><button class="wd-x" data-a="done" aria-label="Done">✕</button></div>' +
+      '<div class="wd-tabs">' + WD_TABS.map(function (t) { return '<button data-t="' + t[0] + '"><i>' + t[2] + '</i>' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="wd-body"></div><div class="wd-ft"><button class="wd-sec" data-a="rand">🎲 Surprise me</button><button class="wd-sec" data-a="undo">↺ Undo</button><button class="wd-pri" data-a="done">Done ✓</button></div></div>');
+    var body = box.querySelector('.wd-body'), spin = box.querySelector('.wd-spin');
+    function tiles(c) {
+      var L = (O[c] || []).slice().sort(function (a, b) { return (owns(c, b) ? 1 : 0) - (owns(c, a) ? 1 : 0); });
+      return '<div class="wd-grid">' + L.map(function (o) { var own = owns(c, o), on = look[c] === o.id;
+        return '<button class="wd-tile' + (on ? ' on' : '') + (own ? '' : ' lock') + '" data-c="' + c + '" data-i="' + o.id + '"' + (on ? ' aria-pressed="true"' : '') + '><i>' + ((WD_ICON[c] || {})[o.id] || '•') + '</i><b>' + esc(o.name) + '</b>' +
+          (own ? '' : '<small>' + (o.cost ? '🔒 🪙 ' + o.cost + ' · Mod Shop' : '🔒 Quest reward') + '</small>') + '</button>'; }).join('') + '</div>';
     }
-    render();
+    function colours() {
+      return WD_COLS.map(function (k) { var cur = String(look[k[0]] || '#888888').toLowerCase(), pal = wdPalette(k[0]);
+        return '<div class="wd-crow"><span>' + k[1] + '</span><div class="wd-sw">' + pal.map(function (c) { return '<button class="sw' + (c.toLowerCase() === cur ? ' on' : '') + '" data-k="' + k[0] + '" data-v="' + c + '" style="background:' + c + '" aria-label="' + k[1] + ' ' + c + '"></button>'; }).join('') +
+          '<label class="sw cust' + (pal.map(function (c) { return c.toLowerCase(); }).indexOf(cur) < 0 ? ' on' : '') + '" title="Any colour"' + (pal.map(function (c) { return c.toLowerCase(); }).indexOf(cur) < 0 ? ' style="background:' + cur + '"' : '') + '><input type="color" data-k="' + k[0] + '" value="' + cur + '"><span>+</span></label></div></div>'; }).join('');
+    }
+    function paint(keep) {
+      box.querySelectorAll('.wd-tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === tab); });
+      var st = keep ? body.scrollTop : 0; body.innerHTML = tab === 'col' ? colours() : tiles(tab); body.scrollTop = st;
+      box.querySelector('[data-a="undo"]').disabled = wdSame(look, look0);
+    }
+    function finish() {
+      if (!MIRV) return; box.remove(); document.removeEventListener('keydown', onKey, true); document.body.classList.remove('wd-open'); MIRV = null; busy--;
+      G.look = Object.assign({}, look); G.flags.looked = 1; me.pitch = 0.04; sfx('good');
+      var adv = false; activeQuests().slice().forEach(function (Q) { var s0 = stepOf(Q); if (s0 && s0.kind === 'custom') { advanceQ(Q); adv = true; } });
+      if (!adv) toast('🪞 <b>Looking sharp!</b><small>Come back to the mirror any time to change your look.</small>');
+      save();
+    }
+    function onKey(e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish(); } }
+    document.addEventListener('keydown', onKey, true);
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b || !box.contains(b)) return;
+      if (b.dataset.t) { tab = b.dataset.t; sfx('click'); paint(); return; }
+      if (b.dataset.a === 'done') return finish();
+      if (b.dataset.a === 'undo') { Object.assign(look, look0); sfx('click'); paint(true); return; }
+      if (b.dataset.a === 'rand') { ['body', 'eyes', 'hat', 'back', 'pattern'].forEach(function (c) { var L = (O[c] || []).filter(function (o) { return owns(c, o); }); if (L.length) look[c] = L[Math.floor(Math.random() * L.length)].id; });
+        var pal = wdPalette('c1'), a = pal[Math.floor(Math.random() * pal.length)], c2 = pal[Math.floor(Math.random() * pal.length)]; if (c2 === a) c2 = '#f5f6fa';
+        look.c1 = a; look.c2 = c2; look.c3 = pal[Math.floor(Math.random() * pal.length)]; look.iris = WD_GLOW[Math.floor(Math.random() * WD_GLOW.length)]; sfx('coin'); paint(true); return; }
+      if (b.dataset.k) { look[b.dataset.k] = b.dataset.v; sfx('click'); paint(true); return; }
+      if (b.dataset.c) { var c = b.dataset.c, o = (O[c] || []).filter(function (x) { return x.id === b.dataset.i; })[0]; if (!o) return;
+        if (!owns(c, o)) { sfx('bad'); toast(o.cost ? '🛍️ <b>' + esc(o.name) + '</b> is in Modz’s Mod Shop<small>🪙 ' + o.cost + ' bits · buy it there, then wear it here</small>' : '🏆 <b>' + esc(o.name) + '</b> is a quest reward<small>Keep going with the story to earn it</small>'); return; }
+        look[c] = o.id; sfx('click'); paint(true); }
+    });
+    box.addEventListener('input', function (e) { var t = e.target; if (t && t.dataset && t.dataset.k) { look[t.dataset.k] = t.value; var lb = t.parentNode; if (lb) { lb.style.background = t.value; } box.querySelectorAll('.sw[data-k="' + t.dataset.k + '"]').forEach(function (x) { x.classList.remove('on'); }); if (lb) lb.classList.add('on'); box.querySelector('[data-a="undo"]').disabled = wdSame(look, look0); } });
+    spin.addEventListener('pointerdown', function (e) { MIRV.drag = { x: e.clientX, s: MIRV.spin }; MIRV.free = true; try { spin.setPointerCapture(e.pointerId); } catch (x) {} spin.classList.add('used'); e.preventDefault(); });
+    spin.addEventListener('pointermove', function (e) { if (MIRV && MIRV.drag) MIRV.spin = MIRV.drag.s + (e.clientX - MIRV.drag.x) * 0.012; });
+    ['pointerup', 'pointercancel'].forEach(function (k) { spin.addEventListener(k, function () { if (MIRV) MIRV.drag = null; }); });
+    paint();
+  }
+  // the mirror itself: a cheval glass on a turned walnut stand (js/sculpt.js), its glass lit round the edge - brighter as you come up
+  function mirrorModel(R, n) {
+    if (MIRV && MIRV.n === n && R.pass !== 'shadow') return;   // (you are looking out of it)
+    var mc = R.meshCache, MI = BC.Sculpt.mirror(R), W0 = M4.trs(n.x, n.y, n.z, n.ry0 || 0), WOOD = [0.3, 0.185, 0.105], WOOD2 = [0.2, 0.125, 0.07], BRASS = [0.82, 0.64, 0.33];
+    function at(m, x, y, z, sx, sy, sz, rx, rz) { return M4.mul(m, M4.trs(x, y, z, 0, sx === undefined ? 1 : sx, sy === undefined ? 1 : sy, sz === undefined ? 1 : sz, rx || 0, rz || 0)); }
+    [-1, 1].forEach(function (sd) {
+      R.draw(mc.scMirPost, at(W0, sd * MI.PX, 0, -0.03), WOOD, 0, 6); R.draw(mc.scMirFoot, at(W0, sd * MI.PX, 0, 0), WOOD, 0, 6);
+      R.draw(mc.cyl, at(W0, sd * (MI.PX - 0.05), MI.PY, -0.03, 0.022, 0.1, 0.022, 0, Math.PI / 2), BRASS, 0, 9);   // (the pivot)
+      R.draw(mc.sph, at(W0, sd * (MI.PX + 0.035), MI.PY, -0.03, 0.04, 0.04, 0.04), BRASS, 0, 9); });   // (its knob)
+    R.draw(mc.cyl, at(W0, 0, 0.17, -0.03, 0.024, 2 * MI.PX, 0.024, 0, Math.PI / 2), WOOD, 0, 6);   // (the stretcher)
+    var WA = at(W0, 0, MI.PY, -0.03, 1, 1, 1, -0.05);   // (the glass and its frame, leaning back a little on the pivots)
+    R.draw(mc.scMirFrame, WA, WOOD, 0, 6); R.draw(mc.scMirBack, WA, WOOD2, 0, 6); R.draw(mc.scMirGlass, WA, [0.8, 0.84, 0.86], 0, 35);
+    if (R.pass === 'shadow') return;
+    var nr = Math.hypot(me.x - n.x, me.z - n.z) < 3.4 && Math.abs(me.y - n.y) < 1.5;
+    R.draw(mc.scMirLed, WA, [0.4, 1, 0.78, 1], nr ? 0.75 + 0.2 * Math.sin(T * 3) : 0.4);
+    mirrorReflect(R, WA, n);
+  }
+  // what is in front of the glass, seen in it: drawn reflected through the glass's plane, only where the glass shows (the stencil)
+  //  and with nothing behind it in the way (the depth there set back to the far plane first, then put back) - you, and up to two others
+  function mirrorReflect(R, WA, mn) {
+    var gl = R.gl, mc = R.meshCache, e = R.camEye, cam = BC.replica && BC.replica.cam; if (!gl || !e || !BC.Char || !cam || MIRS.off) return;
+    var nl = Math.hypot(WA[8], WA[9], WA[10]) || 1, nv = [WA[8] / nl, WA[9] / nl, WA[10] / nl], p = [WA[8] * 0.006 + WA[12], WA[9] * 0.006 + WA[13], WA[10] * 0.006 + WA[14]];
+    function front(x, y, z) { return (x - p[0]) * nv[0] + (y - p[1]) * nv[1] + (z - p[2]) * nv[2]; }
+    if (front(e[0], e[1], e[2]) < 0.05) return;   // (from behind it: nothing to see)
+    var fw = [cam.target[0] - e[0], cam.target[1] - e[1], cam.target[2] - e[2]]; if ((p[0] - e[0]) * fw[0] + (p[1] - e[1]) * fw[1] + (p[2] - e[2]) * fw[2] <= 0 || Math.hypot(p[0] - e[0], p[2] - e[2]) > 14) return;   // (behind you, or too far to matter)
+    var L = [], v = me.view || [me.x, me.y, me.z];
+    if (started && !me.fly) { var fd = front(v[0], v[1] + 0.8, v[2]); if (fd > 0.15 && fd < 7 && Math.hypot(v[0] - p[0], v[2] - p[2]) < 8)
+      L.push([BC.avatarLook, { t: T, walk: MIRV ? 0 : Math.min(1.3, (me.speed || 0) / 2.6), seed: 1, air: me.onGround === false ? 1 : 0, sit: !!BC.sitLock, seat: BC.sitLock ? 0.46 : undefined }, v[0], v[1], v[2], me.third ? me.ry : me.yaw + Math.PI]); }
+    NPCS.filter(function (o) { if (o.object || o.duck || !o.look || !npcVisible(o) || Math.abs(o.y - mn.y) > 1.5) return false; o._mf = front(o.x, o.y + 0.8, o.z); o._md = Math.hypot(o.x - p[0], o.z - p[2]); return o._mf > 0.25 && o._md < 5; })
+      .sort(function (a, b) { return a._md - b._md; }).slice(0, 2).forEach(function (o) { L.push([o.look, { t: T + o.seed, walk: o.walk || 0, seed: o.seed, sit: !!o.sit, seat: o.sit && !(o.look && o.look.human) ? 0.47 : undefined, talk: !!o.talking }, o.x, o.y, o.z, o.ry]); });
+    if (!L.length) return;
+    if (MIRS.sb === undefined) { try { MIRS.sb = gl.getParameter(gl.STENCIL_BITS) || 0; } catch (x) { MIRS.sb = 0; } } if (!MIRS.sb) return;
+    var d2 = 2 * (p[0] * nv[0] + p[1] * nv[1] + p[2] * nv[2]), RM = [];
+    for (var c = 0; c < 3; c++) for (var r = 0; r < 4; r++) RM.push(r === 3 ? 0 : (r === c ? 1 : 0) - 2 * nv[r] * nv[c]);
+    RM.push(d2 * nv[0], d2 * nv[1], d2 * nv[2], 1);
+    try {
+      gl.enable(gl.STENCIL_TEST); gl.stencilMask(0xff); gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT);
+      gl.colorMask(false, false, false, false); gl.depthMask(false); gl.depthFunc(gl.LEQUAL); gl.stencilFunc(gl.ALWAYS, 1, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+      R.draw(mc.scMirGlass, WA, null, 0, 35);   // (1: where the glass shows)
+      gl.stencilFunc(gl.EQUAL, 1, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); gl.depthMask(true); gl.depthFunc(gl.ALWAYS); gl.depthRange(1, 1);
+      R.draw(mc.scMirGlass, WA, null, 0, 35); gl.depthRange(0, 1);   // (2: nothing behind it - the wall - in the way)
+      gl.colorMask(true, true, true, true); gl.depthFunc(gl.LESS); gl.frontFace(gl.CW);
+      L.forEach(function (q) { BC.Char.draw(R, q[0], Object.assign(q[1], { preM: RM }), q[2], q[3], q[4], q[5]); });   // (3: the reflections - turned over, so their faces wind the other way)
+    } finally {
+      gl.frontFace(gl.CCW); gl.colorMask(false, false, false, false); gl.depthFunc(gl.ALWAYS); gl.stencilFunc(gl.EQUAL, 1, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.ZERO); gl.depthMask(true);
+      R.draw(mc.scMirGlass, WA, null, 0, 35);   // (4: the glass's own depth back, and the stencil cleared)
+      gl.colorMask(true, true, true, true); gl.depthFunc(gl.LESS); gl.disable(gl.STENCIL_TEST);
+    }
   }
   function shop(n) {
     var O = BC.Char && BC.Char.OPTIONS; if (!O) return;
@@ -2115,7 +2241,7 @@
       UI.title.querySelectorAll('.gt-sty button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     UI.title.querySelectorAll('.gt-far button').forEach(function (b) { b.onclick = function () { BC.setFar(b.getAttribute('data-f')); UI.title.querySelectorAll('.gt-far button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     var armed = false;
-    $('gtNew').onclick = function () { if ((sv || started) && !armed) { armed = true; this.innerHTML = 'Start over at ' + L[selLevel].name + '? Tap again'; return; } begin(fresh(selLevel)); };
+    $('gtNew').onclick = function () { if ((sv || started) && !armed) { armed = true; this.innerHTML = 'Start over at ' + L[selLevel].name + '? Tap again'; return; } var f0 = fresh(selLevel); if (sv && sv.look && sv.flags && sv.flags.looked) { f0.look = wdClean(sv.look); f0.flags.looked = 1; } begin(f0); };   // (v480: your look comes with you into a new game)
     if ($('gtCont')) $('gtCont').onclick = function () { begin(sv); };
     if ($('gtRes')) $('gtRes').onclick = function () { closeTitle(); };
     if ($('gtSet')) $('gtSet').onclick = function () { closeTitle(); BC.settings.open(); };   // (v312: on a phone the ⚙️ lives here, to keep the top of the screen clear)
@@ -2128,6 +2254,10 @@
     G = save0; closeTitle(); started = true; AIMED = null; SCAFS.forEach(function (q) { q.done = !!(G.flags && G.flags['scaf_' + q.id]); });
     ['q', 'packets', 'citizens', 'codex', 'flags', 'arcade', 'owned', 'inv'].forEach(function (k) { if (!G[k]) G[k] = {}; }); if (!G.gallery) G.gallery = [];
     if (G.look && BC.avatarLook) Object.assign(BC.avatarLook, G.look);
+    // (v480) a look already chosen - in this game before the step asked for it (a save from before), or carried from the last game -
+    //  counts for the Prologue's step at the Wardrobe Mirror
+    if (!G.flags.looked && G.look && BC.avatarDefault && !wdSame(G.look, BC.avatarDefault)) G.flags.looked = 1;
+    if (G.flags.looked) activeQuests().slice().forEach(function (Q) { var s0 = stepOf(Q); if (s0 && s0.kind === 'custom') advanceQ(Q); });
     var mb0 = npc('mrb'); if (mb0 && mb0.recep && !done('p_arrive')) { mb0.x = mb0.recep[0]; mb0.y = mb0.recep[1]; mb0.z = mb0.recep[2]; mb0.ry = mb0.ry0 = Math.PI; }
     if (done('p_arrive')) { var mb = npc('mrb'); if (mb && mb.home) { mb.x = mb.home[0]; mb.y = mb.home[1]; mb.z = mb.home[2]; mb.ry = mb.ry0 = mb.home[3]; } }
     BOSS && (BOSS.hp = BOSS.max);
@@ -2635,7 +2765,7 @@
   function objectModel(R, n) {
     var mc = R.meshCache, w = M4.trs(n.x, n.y, n.z, n.ry0 || 0); if (!mc.box) return;
     function bx(x, y, z, sx, sy, sz, col, em) { R.draw(mc.box, M4.mul(w, M4.trs(x, y, z, 0, sx, sy, sz)), col, em || 0); }
-    if (n.id === 'wardrobe') { bx(0, 1.0, 0, 0.9, 2.0, 0.1, [0.42, 0.28, 0.16]); bx(0, 1.0, 0.06, 0.74, 1.8, 0.02, [0.75, 0.88, 0.95], 0.35); bx(0, 0.04, 0, 1.0, 0.08, 0.5, [0.35, 0.24, 0.14]); }
+    if (n.id === 'wardrobe') { if (BC.Sculpt && BC.Sculpt.mirror) mirrorModel(R, n); else { bx(0, 1.0, 0, 0.9, 2.0, 0.1, [0.42, 0.28, 0.16]); bx(0, 1.0, 0.06, 0.74, 1.8, 0.02, [0.75, 0.88, 0.95], 0.35); bx(0, 0.04, 0, 1.0, 0.08, 0.5, [0.35, 0.24, 0.14]); } }
     else if (n.id === 'board' && n.wall) {   // on the wall: the CTF board in its frame, a school notice board either side
       [[-2.2, 0], [0, 1], [2.2, 0]].forEach(function (q) { var x0 = q[0], z0 = -0.3, ctf = q[1];
         bx(x0, 1.45, z0 - 0.005, 1.5, 1.05, 0.03, [0.78, 0.8, 0.82]); bx(x0, 1.45, z0 + 0.012, 1.4, 0.95, 0.02, ctf ? [0.62, 0.45, 0.28] : [0.18, 0.3, 0.55]);   // (aluminium frame, cork / blue felt)
@@ -2935,5 +3065,5 @@
     job: function (id) { var Q = jobQ(id); if (!Q || !G) return null; var q = G.q[Q.id]; return { title: Q.title, state: q && q.done ? 'done' : q && q.started ? 'on' : offerable(Q) ? 'offer' : 'later' }; },
     jobTake: function (id) { var Q = jobQ(id), n = npc(id); if (!Q || !n || !offerable(Q)) return false; offerJob(n, Q); return true; },
     jobTrack: function (id) { var Q = jobQ(id); if (!Q || !G || done(Q.id)) return; G.track = Q.id; hudT = 0; save(); toast('📍 <b>' + esc(Q.title) + '</b><small>' + esc(hintOf(Q)) + '</small>', 5200); },
-    guide: function (id) { setGuide(id); }, guiding: function () { return G && G.guide; }, flags: function () { return G ? (G.flags = G.flags || {}) : null }, save: function () { save(); }, busy: function (d) { busy += d; } };
+    guide: function (id) { setGuide(id); }, wardrobe: function () { if (G && !busy) wardrobe(); }, mirrorOpen: function () { return !!MIRV; }, quest: function (id) { return G && G.q[id] ? JSON.parse(JSON.stringify(G.q[id])) : null; }, guiding: function () { return G && G.guide; }, flags: function () { return G ? (G.flags = G.flags || {}) : null }, save: function () { save(); }, busy: function (d) { busy += d; } };
 })(window.BC = window.BC || {});
