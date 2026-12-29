@@ -135,7 +135,7 @@
   // Materials (procedural textures in the shader):
   // 0 painted/plastic 1 grass 2 asphalt 3 paving 4 brick 5 plaster 6 wood 7 sand 8 water 9 metal
   // 10 glass 11 roof tiles 12 rock 13 foliage 14 bark 15 dark glossy tiles 16 concrete
-  var MAT = { porcelain: 41, safety: 42, carpetT: 43, cladding: 44, toy: 28, toyMetal: 29, stone: 27, chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 , veneer: 30, fabric: 31, steel: 32, plastic: 33, ceramic: 34, mirror: 35, print: 36, laminate: 37, screen: 38, model: 39, mesh: 40 };   // (v330: 36-38 read a picture from an atlas - js/classroom.js)
+  var MAT = { porcelain: 41, safety: 42, carpetT: 43, cladding: 44, toy: 28, toyMetal: 29, stone: 27, chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 , veneer: 30, fabric: 31, steel: 32, plastic: 33, ceramic: 34, mirror: 35, print: 36, laminate: 37, screen: 38, model: 39, mesh: 40, botPaint: 45, botMetal: 46, rubber: 47, wool: 48, cotton: 49, leather: 50, visor: 51 };   // (v479: 45-51 the characters' materials - js/sculpt.js, game/js/char.js)   // (v330: 36-38 read a picture from an atlas - js/classroom.js)
   // (v215: a builder's vertices kept in growable Float32Arrays, not plain arrays pushed one number at a time - the school's ten million
   //  corners went in four times faster, in half the memory, and go to the graphics card as they are. GA.push still takes any
   //  number of values, for the few places that add their own triangles)
@@ -331,7 +331,7 @@
   var VS = HP + [
     'attribute vec3 aP; attribute vec3 aN; attribute vec4 aC; attribute float aM; attribute vec4 aI; attribute vec2 aJ;',   // (aI, aJ: an instance's place and scale, turn and tint - Renderer.drawInst)
     'uniform mat4 uPV; uniform mat4 uM; uniform mat3 uNM; uniform mat4 uLPV; uniform float uTime; uniform float uMatO; uniform float uNOff; uniform float uInst;',
-    'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
+    'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM; varying vec3 vO;',   // (v479: vO - the point in the part's own frame, in metres: the characters' weave, flake and brushing stay on them as they move)
     'uniform vec3 uSunVS; uniform float uCloudVS; uniform float uRealVS; uniform float uCTv; varying float vCS;',   // (v359: the cloud shadows, worked out once a corner rather than once a pixel)
     'float vh(vec2 p){ p = fract(p*vec2(233.34, 851.73)); p += dot(p, p+23.45); return fract(p.x*p.y); }',
     'float vn2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(vh(i), vh(i+vec2(1.0,0.0)), f.x), mix(vh(i+vec2(0.0,1.0)), vh(i+vec2(1.0,1.0)), f.x), f.y); }',
@@ -346,7 +346,9 @@
     '    if (fm < -0.2 && fm > -0.4) { float pk = max(0.0, sin(uTime * 2.6 + aI.x * 2.1 + aI.z * 1.3)); pk = pk * pk * pk; p.y -= pk * 0.08 * aI.w; p.x += pk * 0.035 * aI.w; }',
     '    w = vec4(aI.xyz + vec3(p.x*ic + p.z*is, p.y, -p.x*is + p.z*ic), 1.0); nn = vec3(aN.x*ic + aN.z*is, aN.y, -aN.x*is + aN.z*ic); vC.rgb *= aJ.y; }',
     '  else { w = uM * vec4(aP,1.0); nn = uNM * aN; }',
+    '  vO = uInst > 0.5 ? aP * aI.w : aP * vec3(length(uM[0].xyz), length(uM[1].xyz), length(uM[2].xyz));',
     '  vM = uMatO >= 0.0 ? uMatO : aM; w.xyz = wind(w.xyz, vM); vW = w.xyz; vN = normalize(nn); vL = uLPV * vec4(w.xyz + vN * uNOff, 1.0); gl_Position = uPV * w;',
+    '  if (vM > 44.5 && vM < 51.5) vL.z -= 0.8 * length(vec3(uLPV[0][2], uLPV[1][2], uLPV[2][2]));',   // (v479: the characters' own materials look up the shadow from 0.8 m nearer the sun: the shade of a wall, a tree, a roof still falls on them, but a robot no longer shades itself in streaks from a shadow map far coarser than its plates and folds)
     '  vCS = 1.0; if (uRealVS > 0.0 && uSunVS.y > 0.05) { vec2 cq = (w.xz + uSunVS.xz * (1200.0 - w.y) / uSunVS.y) / 1200.0 * 1.6 + vec2(uCTv*0.012, uCTv*0.004);',
     '    float ccr = (vn2(cq * 1.7) * 0.55 + vn2(cq * 3.9 + 4.0) * 0.3 + vn2(cq * 9.1 + 9.0) * 0.15) * 1.18; vCS = 1.0 - 0.72 * smoothstep(0.5 - uCloudVS * 0.25, 0.85, ccr) * uRealVS; } }'
   ].join('\n');
@@ -370,9 +372,9 @@
   ].join('\n');
   // per-pixel footprint for anti-aliased procedural detail (OES_standard_derivatives where available)
   var DD_ON = '#extension GL_OES_standard_derivatives : enable\n';
-  var FWU_DD = '#define FWU(u) length(fwidth(u))\n#define DDB 1\n', FWU_NO = '#define FWU(u) (length(uCam - vW) * 0.0016)\n';
+  var FWU_DD = '#define FWU(u) length(fwidth(u))\n#define FWO(u) length(fwidth(u))\n#define DDB 1\n', FWU_NO = '#define FWU(u) (length(uCam - vW) * 0.0016)\n#define FWO(u) (length(uCam - vW) * 0.0016)\n';
   var FSMAIN = [
-    'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
+    'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM; varying vec3 vO;',
     'varying float vCS;',
     'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith; uniform float uCloud; uniform float uWet; uniform float uRain; uniform float uGustF; uniform float uSnow; uniform float uFrost; uniform float uCTf; uniform vec4 uPit[3]; uniform vec4 uPitX; uniform vec4 uPitY; uniform sampler2D uAtA; uniform sampler2D uAtB; uniform float uAtOn; uniform vec3 uClk; uniform vec3 uClkC; uniform sampler2D uAtC; uniform float uAtCOn;',
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip; uniform vec2 uFade; uniform float uMist; uniform float uNearF;',
@@ -600,6 +602,8 @@
     '    if (m == 26.0) { spec = mix(spec, 1.0, uReal); shin = mix(shin, 90.0, uReal); refl = mix(refl, 0.26, uReal); }',   // (v265: a real clear coat - tighter highlights, more of the room in it)
     '  } else if (m == 29.0) {', // the characters' polished joints and trims
     '    base *= 0.9 + 0.1*n2(uv*40.0); spec = 1.2; shin = 80.0; refl = 0.3; wrap = 0.2;',
+    '  } else if (m > 44.5 && m < 51.5) {',   // (v479) the characters' own materials: lit below, by their own model
+    '    spec = 0.0; refl = 0.0; wrap = (m == 48.0 || m == 49.0) ? 0.22 : 0.0;',
     '  } else if (m == 9.0) {', // corrugated metal
     '    float c = sin((abs(n.x) > abs(n.z) ? p.z : p.x)*14.0);',
     '    base *= 0.82 + 0.12*c + 0.08*n2(uv*2.0); base *= 1.0 - smoothstep(0.6,0.8,fbm(uv*1.5))*0.3;',
@@ -893,6 +897,39 @@
     '  float lit = d*sh; float tb = (smoothstep(0.03, 0.26, d)*0.7 + smoothstep(0.45, 0.72, d)*0.3) * sh; lit = mix(lit, tb, max(uToon, 0.6*ct));',
     '  amb *= 1.0 + 0.35*ct;',   // (cartoon: soft-edged light and shade bands)
     '  vec3 col = base*(amb*(1.0 + 0.55*uToon) + uSunCol*lit) + uSunCol*sp*(1.0 - 0.45*uToon);',
+    // (v479) the characters' materials, lit physically: a GGX highlight (its spread from the surface's roughness, its strength
+    //  from the Fresnel term, energy kept), the sky - or the room, indoors - in every surface at its own sharpness, and per material:
+    //  45 the robots' paint - a satin base coat under a clear coat; 46 bare metal, brushed, that
+    //  colours its own reflections; 47 rubber; 48 wool (the blazer, trousers, skirt) - no shine, a soft sheen at the edges, a fine
+    //  twill; 49 cotton (the shirt, socks) - softer, a little light through it; 50 polished leather (the shoes); 51 the visors' dark
+    //  coated glass. Patterns follow the part (vO), not the world, so they stay put as the characters move
+    '  if (m > 44.5 && m < 51.5) {',
+    '    float rgh = 0.5, mtl = 0.0, ccA = 0.0, ccR = 0.08, shn = 0.0; vec3 f0 = vec3(0.04); vec3 nB = n; float ow = FWO(vO) + 1e-5;',
+    '    if (m == 45.0) { rgh = 0.38; mtl = 0.2; ccA = 1.0; ccR = 0.05; }',
+    '    else if (m == 46.0) { rgh = 0.3; mtl = 1.0; float br = mix(0.5, n2(vec2(vO.x * 900.0 + vO.z * 900.0, vO.y * 6.0)), 1.0 - smoothstep(0.0008, 0.003, ow)); rgh = mix(0.22, 0.4, br); base *= 0.92 + 0.12 * br; }',
+    '    else if (m == 47.0) { rgh = 0.82; shn = 0.25; }',
+    '    else if (m == 48.0) { rgh = 0.92; shn = 1.0; float tw = abs(fract((vO.x + vO.y * 1.15 + vO.z) * 190.0) - 0.5) * 2.0, tk = 1.0 - smoothstep(0.0015, 0.005, ow); base *= 1.0 + (tw - 0.5) * 0.16 * tk; base *= 0.94 + 0.1 * n2(vO.xy * 60.0 + vO.z * 31.0); }',
+    '    else if (m == 49.0) { rgh = 0.78; shn = 0.55; float wv = (sin(vO.x * 2600.0) * sin(vO.y * 2600.0 + vO.z * 2600.0)) * 0.5 + 0.5, wk = 1.0 - smoothstep(0.0006, 0.002, ow); base *= 1.0 + (wv - 0.5) * 0.08 * wk; }',
+    '    else if (m == 50.0) { rgh = 0.34; ccA = 0.7; ccR = 0.12; base *= 0.95 + 0.08 * mix(0.5, n2(vO.xz * 120.0 + vO.y * 40.0), 1.0 - smoothstep(0.003, 0.01, ow)); }',
+    '    else { rgh = 0.05; f0 = vec3(0.2); }',
+    '    vec3 Lc = uSun; vec3 H = normalize(Lc + v); float NoV = max(dot(nB, v), 0.02), NoL = max(dot(nB, Lc), 0.0), NoLw = max((dot(n, Lc) + wrap) / (1.0 + wrap), 0.0), NoH = max(dot(nB, H), 0.0), VoH = max(dot(v, H), 0.0);',
+    '    float a = rgh * rgh, a2 = a * a, dd = NoH * NoH * (a2 - 1.0) + 1.0, Dg = a2 / (3.14159 * dd * dd + 1e-5), kk = (rgh + 1.0) * (rgh + 1.0) / 8.0, Gg = (NoV / (NoV * (1.0 - kk) + kk)) * (NoL / (NoL * (1.0 - kk) + kk));',
+    '    vec3 F0 = mix(f0, base, mtl), Fs = F0 + (1.0 - F0) * pow(1.0 - VoH, 5.0);',
+    '    vec3 spD = min(Dg * Gg * Fs * 3.14159 / (4.0 * NoV + 1e-3), vec3(40.0));',
+    '    vec3 kd = (1.0 - Fs) * (1.0 - mtl);',
+    '    vec3 rr = reflect(-v, nB); vec3 sk = skyCol(vec3(rr.x, abs(rr.y), rr.z)); float skl = smoothstep(0.02, 0.24, rr.y);',
+    '    sk = mix(mix(uGround * 0.4, vec3(0.06, 0.075, 0.06), smoothstep(-0.05, 0.05, rr.y)), sk, skl);',   // (the skyline of trees and buildings low in it, the ground below)
+    '    vec3 inE = mix(vec3(0.15, 0.145, 0.14), vec3(1.05, 1.03, 0.98), smoothstep(0.1, 0.75, rr.y)) * mix(1.0, 0.35, uNight * 0.6);',   // (indoors: the floor dark, the walls, the bright ceiling panels)
+    '    vec3 envS = mix(sk * (1.0 - 0.75 * uNight), inE, inA); vec3 envD = mix(uGround, uSky, rr.y * 0.5 + 0.5) * 0.9; envD = mix(envD, amb, inA);',
+    '    vec3 env = mix(envS, envD, smoothstep(0.1, 0.85, rgh));',
+    '    vec3 Fr = F0 + (max(vec3(1.0 - rgh), F0) - F0) * pow(1.0 - NoV, 5.0);',
+    '    vec3 c2 = kd * base * (amb + uSunCol * NoLw * sh) + uSunCol * spD * NoL * sh + env * Fr * ao * mix(1.0, 0.55, rgh);',
+    '    if (shn > 0.0) { float sf = pow(1.0 - NoV, 4.0), sb = pow(max(dot(-v, Lc), 0.0), 2.0); c2 += (base * 0.6 + 0.08) * shn * (sf * (amb * 0.9 + uSunCol * 0.35 * sh * NoLw) + sb * uSunCol * 0.12 * sh * (1.0 - NoV)); }',   // (the cloth's sheen: bright along its edges, and lit through from behind the sun)
+    '    if (m == 49.0) c2 += base * uSunCol * sh * max(dot(-n, Lc), 0.0) * 0.18;',   // (a little sun through the cotton)
+    '    if (ccA > 0.0) { float ca = ccR * ccR, ca2 = ca * ca, cd = max(dot(n, H), 0.0); cd = cd * cd * (ca2 - 1.0) + 1.0; float cD = ca2 / (3.14159 * cd * cd + 1e-5), cF = 0.04 + 0.96 * pow(1.0 - max(dot(n, v), 0.02), 5.0);',
+    '      vec3 rc2 = reflect(-v, n); vec3 sc2 = mix(mix(uGround * 0.4, vec3(0.06, 0.075, 0.06), smoothstep(-0.05, 0.05, rc2.y)), skyCol(vec3(rc2.x, abs(rc2.y), rc2.z)), smoothstep(0.02, 0.24, rc2.y)) * (1.0 - 0.75 * uNight);',
+    '      sc2 = mix(sc2, inE, inA); cF = max(cF, 0.06); c2 = c2 * (1.0 - cF * ccA) + ccA * (uSunCol * min(cD, 60.0) * 0.06 * max(dot(n, Lc), 0.0) * sh + sc2 * cF * 1.3 * ao); }',
+    '    col = c2; fres = 0.0; }',
     '  col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(0.78, 0.88, 1.18), uNight * 0.7 * uReal * (1.0 - inA));',   // (v368) night outdoors: moonlight and starlight leave the eye little colour - greys and blues; the rooms' own lights, lamps and windows keep theirs (added below)
     '  if (inR > 0.0 && m != 10.0) col += base * vec3(1.0, 0.975, 0.93) * ledL * 1.85 * inR * cAO * ao * mix(1.0, max(rmOn(qPr, p.y + (n.y < -0.6 ? -0.5 : 0.25)), 0.03), uNight);',
     '  if (inA > inR && m != 10.0) col += base * vec3(1.0, 0.965, 0.9) * (inA - inR) * (0.26 + 0.3 * max(n.y, 0.0)) * cAO * ao;',   // (Portora House and the rooms off the LED grid: their own lights, an even overhead light)
