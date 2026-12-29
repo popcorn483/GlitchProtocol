@@ -1,11 +1,12 @@
 {
- "version": "v480",
+ "version": "v481",
  "date": "2026-12-29",
  "notes": [
-  "New: the Wardrobe Mirror is a real cheval mirror now - an oval glass in a walnut frame on a turned stand - and it reflects you, and anyone near it",
-  "New: at the mirror the view turns round to face you, so every change shows as you make it. Tabs for body, face, head, back, style and colours; drag to turn round; Surprise me and Undo",
-  "Shop items and quest rewards show as locked until you have them (the jet pack and graduation cap were free to anyone before)",
-  "Fixed: if you have already chosen your look, Mr Butler notices instead of sending you back to the mirror - and a new game keeps your look",
+  "Fixed: you turn to face what you're shooting at - quickly - and the shot leaves the barrel of the weapon in your hand. No more firing out of your back",
+  "Better aim: it picks the malware nearest the middle of your view that you can actually see (not through walls), sticks with it, and leads moving targets. A crosshair shows where you're aiming - gold when it has a target",
+  "With a weapon out, the camera moves over your right shoulder so you can see the weapon and aim past yourself",
+  "Remodelled weapons, held properly in the right hand - the launcher and cannon in both hands. Muzzle flashes, bolts of light with trails, sparks where they hit",
+  "New weapon progression: weapons now come free as you level up (blade and blaster at 1, scanner 3, launcher 5, hammer 7, cannon 10). Each new one is properly stronger. Upgrades are much cheaper, and your damage now grows with your level. Bits you spent buying weapons have been refunded",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

@@ -166,7 +166,7 @@
   //  are in the Armoury - and what you are carrying: bits, data packets, the malware you've deleted, the bots you've debugged
   function inventory() { var W = BC.Combat && BC.Combat.weapons ? BC.Combat.weapons() : [], g = G() || {}, B = BC.game && BC.game.inv ? BC.game.inv() : {};
     var wh = W.map(function (w) { return '<div class="iv' + (w.on ? ' on' : '') + (w.own ? '' : ' lk') + '" style="--wc:' + w.col + '"><div class="ic">' + (w.own ? w.icon : '🔒') + '</div><div class="tx"><div class="nm">' + esc(w.name) + (w.lv > 1 ? ' <span class="st">★' + w.lv + '</span>' : '') + '</div><div class="sb">' +
-        (w.own ? esc(w.learn) : '🪙 ' + w.cost + ' bits at the Armoury') + '</div></div>' + (w.on ? '<span class="eq">✓ In hand</span>' : w.own ? '<button data-eq="' + w.id + '">Use</button>' : '<button class="buy" data-arm>Armoury</button>') + '</div>'; }).join('');
+        (w.own ? esc(w.learn) : '🔒 Unlocks at level ' + (w.need || 1)) + '</div></div>' + (w.on ? '<span class="eq">✓ In hand</span>' : w.own ? '<button data-eq="' + w.id + '">Use</button>' : '<span class="eq">Lv ' + (w.need || 1) + '</span>') + '</div>'; }).join('');
     var items = [['🪙', 'Bits', g.bits || 0], ['🔷', 'Data packets', B.packets || 0], ['🦠', 'Malware deleted', g.kills || 0], ['🤖', 'Bots debugged', g.botN || 0], ['🔎', 'Threat files read', B.files || 0]];
     return '<div class="ls inv"><div class="ih">Weapons</div>' + wh + '<div class="ih">Carrying</div><div class="ig">' + items.map(function (it) { return '<div><span>' + it[0] + '</span><b>' + it[2] + '</b><small>' + it[1] + '</small></div>'; }).join('') + '</div>' +
       '<div class="rp"><button data-arm>🛠️ Armoury &amp; Malware-dex</button></div></div>'; }

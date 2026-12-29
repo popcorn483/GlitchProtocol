@@ -87,20 +87,25 @@
   var MT = {};   // (a mini boss's kind: its own copy of the type, half as big again, tougher and worth more)
   function miniType(type) { if (MT[type]) return MT[type]; var b = TYPES[type], m = {}; for (var k in b) m[k] = b[k];
     m.size = b.size * 1.5; m.range = b.range * (b.ranged ? 1 : 1.25); m.xp = b.xp * 6; m.spd = b.spd * 0.9; m.mini = 1; return (MT[type] = m); }
+  // (v481) the weapons come with your level - each a step up from the one before, and each its own way of fighting: the blade and the
+  //  blaster from the start, the scanner at level 3, the launcher at 5, the hammer at 7, the cannon at 10. Bits go on upgrading them
+  //  (five stars, +15% each) and on the Mod Shop. Damage grows with your level too, at about the rate the malware's health does, so a
+  //  fight in an area at your level stays a fair fight all the way through.
   var WEAPONS = [
-    { id: 'sword', name: 'Debug Blade', icon: '🗡️', kind: 'melee', dmg: 15, cd: 0.36, range: 3.1, cost: 0, col: '#48dbfb',
-      learn: 'Debugging means finding and fixing errors in code. A quick slash close up.' },
-    { id: 'blaster', name: 'Packet Blaster', icon: '🔫', kind: 'shot', dmg: 9, cd: 0.22, range: 32, cost: 0, col: '#39ff9e',
+    { id: 'sword', name: 'Debug Blade', icon: '🗡️', kind: 'melee', dmg: 18, cd: 0.34, range: 3.2, need: 1, col: '#48dbfb',
+      learn: 'Debugging means finding and fixing errors in code. A quick slash close up - it catches everything in front of you.' },
+    { id: 'blaster', name: 'Packet Blaster', icon: '🔫', kind: 'shot', dmg: 10, cd: 0.2, range: 32, need: 1, col: '#39ff9e',
       learn: 'Data travels as packets. Fire them fast at range. Hold to auto-fire.' },
-    { id: 'scanner', name: 'Antivirus Scanner', icon: '🛡️', kind: 'beam', dmg: 34, cd: 0, range: 18, cost: 400, col: '#00d2d3',
-      learn: 'Antivirus software scans files and compares them with signatures of known malware. The beam also reveals hidden rootkits.' },
-    { id: 'launcher', name: 'Firewall Launcher', icon: '🔥', kind: 'lob', dmg: 42, cd: 1.0, range: 26, cost: 900, col: '#ff9f43',
-      learn: 'A firewall checks incoming and outgoing traffic against rules and blocks anything suspicious. It deals splash damage.' },
-    { id: 'hammer', name: 'Quarantine Hammer', icon: '🔨', kind: 'slam', dmg: 58, cd: 1.35, range: 4.6, cost: 1600, col: '#feca57',
-      learn: 'Antivirus software quarantines infected files by isolating them so they can’t run. The slam stuns everything nearby.' },
-    { id: 'cannon', name: 'Encryption Cannon', icon: '🔐', kind: 'pierce', dmg: 95, cd: 1.6, range: 40, cost: 2600, col: '#ff4dd2',
+    { id: 'scanner', name: 'Antivirus Scanner', icon: '🛡️', kind: 'beam', dmg: 70, cd: 0, range: 20, need: 3, col: '#00d2d3',
+      learn: 'Antivirus software scans files and compares them with signatures of known malware. Hold the beam on it - it also reveals hidden rootkits.' },
+    { id: 'launcher', name: 'Firewall Launcher', icon: '🔥', kind: 'lob', dmg: 75, cd: 0.95, range: 28, need: 5, col: '#ff9f43',
+      learn: 'A firewall checks incoming and outgoing traffic against rules and blocks anything suspicious. Its shells burst over everything round where they land.' },
+    { id: 'hammer', name: 'Quarantine Hammer', icon: '🔨', kind: 'slam', dmg: 120, cd: 1.2, range: 4.6, need: 7, col: '#feca57',
+      learn: 'Antivirus software quarantines infected files by isolating them so they can’t run. The slam stuns everything round you.' },
+    { id: 'cannon', name: 'Encryption Cannon', icon: '🔐', kind: 'pierce', dmg: 190, cd: 1.4, range: 42, need: 10, col: '#ff4dd2',
       learn: 'Encryption scrambles data with a key so stolen data is useless. The shot pierces through every enemy in a line.' }
   ];
+  var OLDCOST = { scanner: 400, launcher: 900, hammer: 1600, cannon: 2600 };   // (what they cost to buy, before v481 - given back to whoever bought one)
   var WBY = {}; WEAPONS.forEach(function (w, i) { w.slot = i + 1; WBY[w.id] = w; });
   // Malware only roams the open countryside between the districts. Every district, teacher, citizen and
   // ICT station is a safe zone. Tougher malware lives further from the Academy.
@@ -139,13 +144,18 @@
   var HXC = {}; function hx(h) { return HXC[h] || (HXC[h] = BC.hex(h)); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function plv() { return A.level(); }
-  function maxHp() { return 100 + 12 * (plv() - 1); }
+  function maxHp() { return 100 + 15 * (plv() - 1); }
   function wlv(id) { var g = G(); return (g.wlv && g.wlv[id]) || 1; }
-  function wdmg(w) { return w.dmg * (1 + 0.25 * (wlv(w.id) - 1)) * (1 + 0.04 * (plv() - 1)); }
+  function wdmg(w) { return w.dmg * (1 + 0.15 * (wlv(w.id) - 1)) * (1 + 0.2 * (plv() - 1)); }   // (v481: your level counts - +20% a level, as the malware's health grows 30% a level and your weapons get better)
   function ensure() {
     var g = G(); if (!g) return;
     if (!g.weapons) g.weapons = { sword: 1, blaster: 1 };
     if (!g.wlv) g.wlv = {};
+    if (!g.wpnV2) { g.wpnV2 = 1; var back = 0; Object.keys(OLDCOST).forEach(function (k) { if (g.weapons[k]) back += OLDCOST[k]; });   // (v481: weapons are earned now, not bought - what was spent on them comes back)
+      if (back) { g.bits = (g.bits || 0) + back; setTimeout(function () { A.toast('🛠️ <b>Weapons now come with your level</b><small>The ' + back + ' bits you spent on them are back - spend them on upgrades in the Armoury (B).</small>', 8000); }, 2500); } }
+    var lvNow = plv(); WEAPONS.forEach(function (w) { if (!g.weapons[w.id] && lvNow >= w.need) { g.weapons[w.id] = 1;
+      if (A.mode && A.mode() !== 'off') { A.banner(w.icon + ' New weapon: ' + w.name, 'Level ' + w.need + ' · press <b>' + w.slot + '</b> or tap it on the hotbar<small>' + w.learn + '</small>', w.col); A.Audio.play('quest'); }
+      setTimeout(renderHotbar, 0); } });
     if (!g.wpn || !g.weapons[g.wpn]) g.wpn = 'sword';
     if (!g.dex) g.dex = {};
     if (g.hp === undefined || g.hp > maxHp()) g.hp = maxHp();
@@ -348,27 +358,40 @@
 
   // ---------------- player attacks ----------------
   function camFwd() { var c = A.cam, dx = c.target[0] - c.eye[0], dz = c.target[2] - c.eye[2], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; }
+  function camRay() { var c = A.cam, d = [c.target[0] - c.eye[0], c.target[1] - c.eye[1], c.target[2] - c.eye[2]], l = Math.hypot(d[0], d[1], d[2]) || 1; return [d[0] / l, d[1] / l, d[2] / l]; }
   function visible(e) { return e.alive && !(e.hidden && e.reveal <= 0); }
+  // nothing solid between two points (a wall, a building): the aim never locks onto malware you cannot see
+  function clearLine(x0, y0, z0, x1, y1, z1) { var L = Math.hypot(x1 - x0, z1 - z0), n = Math.min(40, Math.ceil(L / 0.9)), q = { x: 0, y: 0, z: 0 };
+    for (var i = 1; i < n; i++) { var f = i / n; q.x = x0 + (x1 - x0) * f; q.y = y0 + (y1 - y0) * f; q.z = z0 + (z1 - z0) * f; if (hitsWall(q)) return false; } return true; }
   function chooseTarget(range, w) {
-    // (v237: a gun or a beam fires where you are looking - at malware within a narrow cone ahead (35 deg either side), never one
-    //  behind you or off to the side; a swing still catches what is close round about, within reach)
-    var p = A.player, f = camFwd(), best = null, bs = 1e9, ranged = w && /^(shot|beam|pierce|lob)$/.test(w.kind);
+    // (v481) the aim: what is nearest the middle of your view and in sight - for a gun or a beam within a cone ahead of the camera
+    //  (40 degrees either side), never behind you; a swing catches what is in front of you or right beside you. The one you are already
+    //  on is kept while it is still fair game, so the aim does not flick between two.
+    var p = A.player, f = camFwd(), best = null, bs = 1e9, ranged = w && /^(shot|beam|pierce|lob)$/.test(w.kind), cone = ranged ? 0.76 : 0.3, hy = p.y + 1.1;
     enemies.forEach(function (e) {
       if (!visible(e)) return;
-      var dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz); if (d > range || d < 0.01) return;
-      var dot = (dx * f[0] + dz * f[1]) / d; if (ranged ? dot < 0.82 : (dot < 0.35 && d > 2.2)) return;
-      var s = d * (1.6 - dot); if (s < bs) { bs = s; best = e; }
+      var dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz); if (d > range + e.t.size * 0.5 || d < 0.01) return;
+      var dot = (dx * f[0] + dz * f[1]) / d; if (dot < cone && !(!ranged && d < 1.6)) return;
+      if (ranged && !clearLine(p.x, hy, p.z, e.x, e.y + 0.8 * e.t.size, e.z)) return;
+      var sc = d * (1.25 - dot) + (1 - dot) * 9 - (e === atk.target ? 2.5 : 0); if (sc < bs) { bs = sc; best = e; }
     });
     return best;
   }
+  // where to aim: the target's middle, a little ahead of where it is going; with none, where the middle of the view points
+  function aimPoint(w, tg) {
+    if (tg) { var cy = tg.y + 0.8 * tg.t.size, lead = w && (w.kind === 'shot' || w.kind === 'pierce') ? Math.hypot(tg.x - A.player.x, tg.z - A.player.z) / (w.kind === 'pierce' ? 60 : 50) : 0;
+      return [tg.x + (tg.mvx || 0) * lead, cy, tg.z + (tg.mvz || 0) * lead]; }
+    var c = A.cam, r = camRay(), far = Math.min(w ? w.range : 30, 40); return [c.eye[0] + r[0] * far, c.eye[1] + r[1] * far, c.eye[2] + r[2] * far];
+  }
   function aimDir(w) {
-    var p = A.player, tg = chooseTarget(Math.min(w.range + 2, 34), w); atk.target = tg;
-    var d;
-    if (tg) { var dx = tg.x - p.x, dz = tg.z - p.z, l = Math.hypot(dx, dz) || 1; d = [dx / l, dz / l]; }
-    else d = camFwd();
-    atk.dir = d; p.ry = Math.atan2(d[0], d[1]);
+    var p = A.player, tg = chooseTarget(Math.min(w.range + 2, 44), w); atk.target = tg;
+    var ap = aimPoint(w, tg), dx = ap[0] - p.x, dz = ap[2] - p.z, l = Math.hypot(dx, dz) || 1;
+    atk.dir = [dx / l, dz / l]; atk.aim = ap; atk.aimYaw = Math.atan2(atk.dir[0], atk.dir[1]); atk.aimT = T();
+    atk.aimPitch = Math.atan2(ap[1] - (p.y + 1.1), l);
     return tg;
   }
+  // (the body turns to face the aim when you attack - the old aim turned only the shots, and you could fire out of your own back)
+  function bodyOff() { var p = A.player; if (!p || !p.third || atk.aimYaw === undefined) return 0; var d = atk.aimYaw - (p.ry || 0); return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); }
   function hurtEnemy(e, dmg, kx, kz, why) {
     if (!e.alive) return;
     if (e.t.minion && e.node && e.node.alive) { if (Math.random() < 0.3) floater(e.x, e.y + 1.4, e.z, 'C&C shield!', '#ff6b6b', 0.8); A.Audio.play('click'); return; }
@@ -438,11 +461,14 @@
     var w = WBY[g.wpn], p = A.player;
     if (atk.lock > 0 && w.id === atk.lockW) { if (atk.cd <= 0) { A.toast('🔒 ' + w.name + ' is encrypted by ransomware! Switch weapon (1–6) while it recovers. <i>Backups beat ransomware!</i>'); atk.cd = 0.8; } return; }
     if (atk.cd > 0 || w.kind === 'beam') return;
-    atk.cd = w.cd; var tg = aimDir(w), d = atk.dir, dmg = wdmg(w);
+    var tg = aimDir(w), d = atk.dir, dmg = wdmg(w);
+    // (v481: facing the other way - you turn first, quickly, and the shot goes when you face it, out of the barrel and not your back)
+    if (bodyOff() > 0.55 && !atk.turning) { atk.turning = T(); return; }
+    atk.turning = 0; atk.cd = w.cd; atk.kick = 1;
     var hx0 = p.x + d[0] * 0.6, hz0 = p.z + d[1] * 0.6, hy = p.y + 1.1;
-    if (w.kind !== 'melee' && w.kind !== 'slam') { var mz0 = muzzle(p); hx0 = mz0[0]; hy = mz0[1]; hz0 = mz0[2]; }
+    if (w.kind !== 'melee' && w.kind !== 'slam') { var mz0 = muzzle(p, w); hx0 = mz0[0]; hy = mz0[1]; hz0 = mz0[2]; flash(mz0, w, w.kind === 'pierce' || w.kind === 'lob'); }
     if (w.kind === 'melee') {
-      atk.swing = 0.28; A.Audio.play('jump');
+      atk.swing = 0.28; atk.kick = 0; A.Audio.play('jump');
       enemies.forEach(function (e) {
         if (!e.alive) return; var dx = e.x - p.x, dz = e.z - p.z, dd = Math.hypot(dx, dz);
         if (dd > w.range + e.t.size * 0.6 || Math.abs(e.y - p.y) > 3 + e.t.size) return;
@@ -451,17 +477,18 @@
       });
       for (var i = 0; i < 14; i++) { var a = Math.atan2(d[0], d[1]) + (i / 13 - 0.5) * 2.2; A.FX.spawn({ x: p.x + Math.sin(a) * 2, y: p.y + 1 + (i / 13 - 0.5) * 0.6, z: p.z + Math.cos(a) * 2, vx: 0, vy: 0, vz: 0, life: 0.22, size: 0.16, grow: -0.6, a: 0.9, col: hx(w.col), glow: 1 }); }
     } else if (w.kind === 'shot' || w.kind === 'pierce') {
-      var dy = 0; if (tg) { dy = ((tg.y + 0.8 * tg.t.size) - hy) / Math.max(1, Math.hypot(tg.x - p.x, tg.z - p.z)); }
-      var l = Math.hypot(d[0], dy, d[1]);
-      shoot('p', hx0, hy, hz0, d[0] / l, dy / l, d[1] / l, w.kind === 'pierce' ? 55 : 46, dmg, { col: hx(w.col), r: w.kind === 'pierce' ? 0.45 : 0.22, pierce: w.kind === 'pierce', life: 0.9 });
+      var ap = atk.aim, ax = ap[0] - hx0, ay = ap[1] - hy, az = ap[2] - hz0, l = Math.hypot(ax, ay, az) || 1;   // (from the muzzle to the aim point: the shots meet in the middle of the view)
+      var spd0 = w.kind === 'pierce' ? 60 : 50;
+      shoot('p', hx0, hy, hz0, ax / l, ay / l, az / l, spd0, dmg, { col: hx(w.col), r: w.kind === 'pierce' ? 0.4 : 0.2, pierce: w.kind === 'pierce', life: Math.max(0.5, (w.range + 4) / spd0), bolt: w.kind === 'pierce' ? 2 : 1 });
       A.Audio.play(w.kind === 'pierce' ? 'boing' : 'click');
       if (w.kind === 'pierce') { p.vx -= d[0] * 6; p.vz -= d[1] * 6; }
     } else if (w.kind === 'lob') {
-      var dist = tg ? Math.hypot(tg.x - p.x, tg.z - p.z) : 14, tf = clamp(dist / 18, 0.45, 1.3);
-      shoot('p', hx0, hy, hz0, d[0] * dist / tf, 0, d[1] * dist / tf, 1, dmg, { vy: 0.5 * 26 * tf + ((tg ? tg.y : p.y) - p.y) / tf, g: 26, col: hx(w.col), r: 0.38, aoe: 3.8, life: 3 });
+      var lp = tg ? [tg.x, tg.y, tg.z] : (function () { var a = atk.aim, gx = a[0], gz = a[2]; return [gx, A.W.groundAt(gx, gz), gz]; })();
+      var ldx = lp[0] - hx0, ldz = lp[2] - hz0, dist = Math.hypot(ldx, ldz) || 1, tf = clamp(dist / 18, 0.45, 1.3);   // (an arc from the barrel to where it is aimed, landing on it)
+      shoot('p', hx0, hy, hz0, ldx / tf, 0, ldz / tf, 1, dmg, { vy: 0.5 * 26 * tf + (lp[1] - hy) / tf, g: 26, col: hx(w.col), r: 0.34, aoe: 4, life: 3, shell: 1 });
       A.Audio.play('jump');
     } else if (w.kind === 'slam') {
-      atk.swing = 0.4; var cxp = p.x + d[0] * 1.6, czp = p.z + d[1] * 1.6;
+      atk.swing = 0.4; var cxp = p.x + d[0] * 1.6, czp = p.z + d[1] * 1.6; atk.kick = 0;
       setTimeout(function () {
         A.Audio.play('hit'); A.FX.dust(cxp, p.y, czp, 30); A.shake(0.3);
         for (var i = 0; i < 24; i++) { var a = i / 24 * 6.283; A.FX.spawn({ x: cxp, y: p.y + 0.2, z: czp, vx: Math.cos(a) * 11, vy: 0.5, vz: Math.sin(a) * 11, life: 0.4, size: 0.22, grow: 0.5, a: 0.9, col: hx(w.col), glow: 1, drag: 2 }); }
@@ -587,10 +614,13 @@
     // held attacks
     var w = WBY[g.wpn];
     atk.beam = null; holsterTick(dt); if (!(update._gt > T() - 0.25)) { update._gt = T(); gloomTick(); }
+    atk.kick = Math.max(0, (atk.kick || 0) - dt * 9); if (atk.mflash && (atk.mflash.t -= dt) <= 0) atk.mflash = null;
     if (playing && atk.held && !HOL.on) {
       if (w.kind === 'beam' && !(atk.lock > 0 && atk.lockW === w.id)) beam(w, dt);
       else if (w.kind === 'shot') attack();
+      else aimDir(w);   // (held: you keep facing the aim)
     }
+    if (playing && atk.turning && !HOL.on) { if (T() - atk.turning > 0.6) atk.turning = 0; else { aimDir(w); if (bodyOff() < 0.4 || T() - atk.turning > 0.3) { atk.turning = -1; attack(); atk.turning = 0; } } }
     // patches
     for (var pi = pops.length - 1; pi >= 0; pi--) { var pk = pops[pi]; pk.t += dt; if (pk.t > 40) { pops.splice(pi, 1); continue; } if (Math.hypot(pk.x - p.x, pk.z - p.z) < 1.4 && Math.abs(pk.y - p.y) < 2.5) { g.hp = Math.min(maxHp(), g.hp + maxHp() * 0.35); atk.infect = 0; floater(p.x, p.y + 2.3, p.z, '+ Security patch', '#39ff9e', 1); A.Audio.play('good'); pops.splice(pi, 1); } }
     // enemies
@@ -599,6 +629,7 @@
     for (var i = 0; i < enemies.length; i++) {
       var e = enemies[i];
       if (!e.alive) { e.deadT += dt; continue; }
+      if (e._px !== undefined && dt > 0) { e.mvx = (e.mvx || 0) * 0.8 + (e.x - e._px) / dt * 0.2; e.mvz = (e.mvz || 0) * 0.8 + (e.z - e._pz) / dt * 0.2; } e._px = e.x; e._pz = e.z;
       e.flash = Math.max(0, e.flash - dt); e.reveal = Math.max(0, e.reveal - dt); e.stun = Math.max(0, e.stun - dt);
       e.cloakT = Math.max(0, (e.cloakT || 0) - dt); e.hidden = !!e.t.stealth || e.cloakT > 0; e.flee = Math.max(0, (e.flee || 0) - dt);
       var dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz);
@@ -712,14 +743,15 @@
     // shots
     for (var si = shots.length - 1; si >= 0; si--) {
       var s = shots[si]; s.life -= dt; s.vy -= s.g * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+      if (s.from === 'p' && (s.bolt || s.shell) && A.FX && Math.random() < (s.shell ? 0.9 : 0.6)) A.FX.spawn({ x: s.x - s.vx * 0.012, y: s.y - s.vy * 0.012, z: s.z - s.vz * 0.012, vx: 0, vy: s.shell ? 0.6 : 0, vz: 0, life: s.shell ? 0.45 : 0.16, size: s.shell ? 0.16 : s.r * 0.7, grow: s.shell ? 0.8 : -0.6, a: s.shell ? 0.55 : 0.8, col: s.shell ? [0.35, 0.3, 0.28] : s.col, glow: s.shell ? 0 : 1, drag: 1 });   // (v481: a trail behind each shot)
       var dead = s.life <= 0;
       var sg = A.W.groundAt(s.x, s.z);
       if (!dead && s.y < sg + 0.05) { dead = true; if (s.aoe) explode(s.x, sg + 0.1, s.z, s.aoe, s.dmg, s.col); else if (s.ad) { if (Math.hypot(s.x - p.x, s.z - p.z) < 2.2 && Math.abs(p.y - sg) < 1.5) hurtPlayer(s.dmg, s.src); A.FX.dust(s.x, sg + 0.1, s.z, 6); } }
-      if (!dead && hitsWall(s)) { dead = true; if (s.aoe) explode(s.x, s.y, s.z, s.aoe, s.dmg, s.col); else A.FX.dust(s.x, s.y, s.z, 4); }
+      if (!dead && hitsWall(s)) { dead = true; if (s.aoe) explode(s.x, s.y, s.z, s.aoe, s.dmg, s.col); else { A.FX.dust(s.x, s.y, s.z, 4); if (s.from === 'p') sparks(s.x, s.y, s.z, s.col, 5); } }
       if (!dead && s.from === 'p') {
         for (var ei = 0; ei < enemies.length; ei++) { var en = enemies[ei]; if (!en.alive || s.hit[en.id]) continue; var cy = en.y + 0.8 * en.t.size; if (Math.hypot(en.x - s.x, cy - s.y, en.z - s.z) < en.t.size * 0.75 + s.r) {
           if (s.aoe) { explode(s.x, s.y, s.z, s.aoe, s.dmg, s.col); dead = true; break; }
-          var sl = Math.hypot(s.vx, s.vz) || 1; hurtEnemy(en, s.dmg, s.vx / sl, s.vz / sl); s.hit[en.id] = 1; if (!s.pierce) { dead = true; break; } } }
+          var sl = Math.hypot(s.vx, s.vz) || 1; hurtEnemy(en, s.dmg, s.vx / sl, s.vz / sl); sparks(s.x, s.y, s.z, s.col, s.pierce ? 12 : 7); s.hit[en.id] = 1; if (!s.pierce) { dead = true; break; } } }
       } else if (!dead && s.from === 'e') {
         if (Math.hypot(p.x - s.x, p.y + 0.9 - s.y, p.z - s.z) < 0.75 + s.r) { hurtPlayer(s.dmg, s.src); dead = true; }
       }
@@ -729,9 +761,21 @@
     updateBar();
   }
   function hitsWall(s) { var cs = A.W.near(s.x, s.z); for (var i = 0; i < cs.length; i++) { var c = cs[i]; if (s.x > c.x0 && s.x < c.x1 && s.z > c.z0 && s.z < c.z1 && s.y < c.top && s.y > (c.bottom || 0)) return true; } return false; }
-  function muzzle(p) { var sc = (G().look.scale || 1), K = 1.5 * sc, ry = p.ry, fx = Math.sin(ry), fz = Math.cos(ry), rx = Math.cos(ry), rz = -Math.sin(ry); return [p.x + rx * 0.72 * sc + fx * (0.3 * sc + 0.75 * K), p.y + 0.95 * sc + 0.1, p.z + rz * 0.72 * sc + fz * (0.3 * sc + 0.75 * K)]; }
+  var TIP = { blaster: [0, 0.024, 0.3], scanner: [0, 0.03, 0.31], launcher: [0, 0.05, 0.37], cannon: [0, 0.035, 0.62] }, WK = 1.3, GO = [0.065, -0.012];   // (GO: the grip's place in the fist, along the forearm and up; the barrels' ends; the weapons drawn 1.3 times life size in the hand)
+  function muzzle(p, w) {
+    var g = G(), tip = TIP[w ? w.id : g.wpn] || [0, 0.03, 0.3];
+    if (p.third && p.handMW) { var m = p.handMW, F = nz([-m[4], -m[5], -m[6]]), U = nz([m[8], m[9], m[10]]), O = [m[12], m[13], m[14]], k = WK, a2 = GO[0] + tip[2] * k, b2 = GO[1] + tip[1] * k;
+      return [O[0] + F[0] * a2 + U[0] * b2, O[1] + F[1] * a2 + U[1] * b2, O[2] + F[2] * a2 + U[2] * b2]; }
+    if (!p.third && A.cam) { var e = A.cam.eye, yaw = p.yaw || 0, pt = p.pitch || 0, cp = Math.cos(pt), D = [-Math.sin(yaw) * cp, -Math.sin(pt), -Math.cos(yaw) * cp], Rt = [Math.cos(yaw), 0, -Math.sin(yaw)], U2 = nz(cross(Rt, D)), f = 0.3 + tip[2] * 0.62, u = -0.17 + tip[1] * 0.62;
+      return [e[0] + D[0] * f + Rt[0] * 0.15 + U2[0] * u, e[1] + D[1] * f + Rt[1] * 0.15 + U2[1] * u, e[2] + D[2] * f + Rt[2] * 0.15 + U2[2] * u]; }
+    var sc = (g.look.scale || 1), ry = atk.aimYaw !== undefined ? atk.aimYaw : p.ry, fx = Math.sin(ry), fz = Math.cos(ry), rx = Math.cos(ry), rz = -Math.sin(ry);
+    return [p.x + rx * 0.5 * sc + fx * 0.9 * sc, p.y + 1.05 * sc, p.z + rz * 0.5 * sc + fz * 0.9 * sc]; }
+  function flash(at, w, big) { var c = hx(w.col); atk.mflash = { p: at, t: 0.07, c: c, big: big ? 1.6 : 1 };
+    for (var i = 0; i < (big ? 10 : 5); i++) { var a = Math.random() * 6.283, v = rnd(1, big ? 5 : 3); A.FX.spawn({ x: at[0], y: at[1], z: at[2], vx: Math.cos(a) * v + atk.dir[0] * 3, vy: rnd(-1, 2), vz: Math.sin(a) * v + atk.dir[1] * 3, life: rnd(0.08, 0.18), size: rnd(0.05, 0.11) * (big ? 1.6 : 1), grow: -0.5, a: 1, col: i % 2 ? c : [1, 1, 0.85], glow: 1, drag: 4 }); } }
+  function sparks(x, y, z, c, n) { for (var i = 0; i < n; i++) { var a = Math.random() * 6.283, v = rnd(2, 6); A.FX.spawn({ x: x, y: y, z: z, vx: Math.cos(a) * v, vy: rnd(0, 5), vz: Math.sin(a) * v, g: 12, life: rnd(0.15, 0.35), size: rnd(0.04, 0.09), grow: -0.6, a: 1, col: i % 3 ? c : [1, 1, 0.9], glow: 1, drag: 2 }); } }
   function beam(w, dt) {
     var p = A.player, tg = aimDir(w), d = atk.dir, sx = p.x + d[0] * 0.7, sz = p.z + d[1] * 0.7, sy = p.y + 1.1, len = w.range, hit = null;
+    if (bodyOff() > 0.5) return;   // (v481: turning to the aim first)
     enemies.forEach(function (e) {
       if (!e.alive) return; var ex = e.x - sx, ez = e.z - sz, along = ex * d[0] + ez * d[1]; if (along < 0 || along > len) return;
       var perp = Math.abs(ex * d[1] - ez * d[0]); if (perp > e.t.size * 0.7 + 0.4 || Math.abs(e.y + 0.6 * e.t.size - sy) > 2 + e.t.size) return;
@@ -739,7 +783,9 @@
       if (!hit || along < hit.a) hit = { e: e, a: along };
     });
     if (hit) { len = hit.a; hit.e._beam = (hit.e._beam || 0) + dt; if (hit.e._beam > 0.25) { hurtEnemy(hit.e, wdmg(w) * hit.e._beam); hit.e.flash = 0.05; hit.e._beam = 0; } }
-    var mz = muzzle(p); atk.beam = { a: mz, b: [sx + d[0] * len, tg ? tg.y + 0.6 * tg.t.size : sy, sz + d[1] * len] };
+    var mz = muzzle(p, w), ap = atk.aim, bl = Math.hypot(ap[0] - mz[0], ap[2] - mz[2]) || 1, bk = Math.min(1, (len + 0.7) / bl);
+    atk.beam = { a: mz, b: hit ? [hit.e.x, hit.e.y + 0.7 * hit.e.t.size, hit.e.z] : [mz[0] + (ap[0] - mz[0]) * bk, mz[1] + (ap[1] - mz[1]) * bk, mz[2] + (ap[2] - mz[2]) * bk] };
+    if (hit && Math.random() < 0.5) sparks(atk.beam.b[0], atk.beam.b[1], atk.beam.b[2], hx(w.col), 2);
     if (Math.random() < 0.3) A.Audio.play('talk');
   }
   function turn(a, b, k) { var d = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; return a + d * Math.min(1, k); }
@@ -1106,6 +1152,10 @@
       if (s.hook) { var hy = Math.atan2(s.vx, s.vz); ED(tor, M4.trs(s.x, s.y - 0.1, s.z, hy, 0.24, 0.24, 0.24, Math.PI / 2), [0.8, 0.82, 0.86, 1], 0.3, 9); ED(box, M4.trs(s.x, s.y + 0.12, s.z, hy, 0.04, 0.3, 0.04), [0.8, 0.82, 0.86, 1], 0.3, 9);   // (v442: a fish-hook...)
         ED(box, M4.trs(s.x, s.y + 0.02, s.z, hy, 0.26, 0.18, 0.03), [1, 0.97, 0.86, 1], 0.9); return; }   // (...baited with an envelope)
       if (s.ad) { var sw = t * 3 + s.x; ED(box, M4.trs(s.x, s.y, s.z, sw, 0.9, 0.62, 0.06), [0.93, 0.94, 0.97, 1], 0.3); ED(box, M4.trs(s.x, s.y + 0.25, s.z, sw, 0.92, 0.13, 0.08), [0.22, 0.38, 0.9, 1], 0.5); ED(box, M4.trs(s.x + Math.cos(sw) * 0.36, s.y + 0.25, s.z - Math.sin(sw) * 0.36, sw, 0.1, 0.1, 0.1), [1, 0.25, 0.25, 1], 0.8); ED(box, M4.trs(s.x, s.y - 0.06, s.z, sw, 0.7, 0.2, 0.08), [1, 0.85, 0.2, 1], 1); return; }   // (a pop-up window, flying)
+      if (s.from === 'p' && (s.bolt || s.shell)) { var vl = Math.hypot(s.vx, s.vy, s.vz) || 1, by = Math.atan2(s.vx, s.vz), bp = -Math.asin(clamp(s.vy / vl, -1, 1));
+        if (s.shell) { R.draw(sph, M4.trs(s.x, s.y, s.z, t * 9, r * 1.3, r * 1.3, r * 1.3), [s.col[0], s.col[1], s.col[2], 1], 1.2); R.draw(sph, M4.trs(s.x, s.y, s.z, 0, r * 0.7, r * 0.7, r * 0.7), [1, 0.95, 0.75, 1], 1.5); return; }
+        var ln = s.bolt === 2 ? 1.6 : 0.9;   // (a bolt of light, its length along its flight; a white-hot core in it)
+        R.draw(sph, M4.trs(s.x, s.y, s.z, by, r * 0.9, r * 0.9, ln, bp), [s.col[0], s.col[1], s.col[2], 1], 1.3); R.draw(sph, M4.trs(s.x, s.y, s.z, by, r * 0.42, r * 0.42, ln * 0.8, bp), [1, 1, 0.95, 1], 1.6); return; }
       ED(s.from === 'p' ? oct : sph, M4.trs(s.x, s.y, s.z, t * 12, r, r * (s.from === 'p' ? 1.4 : 1), r), [s.col[0], s.col[1], s.col[2], 1], 1); });
   }
   // ---------------- the weapons (v273: remodelled - real sizes for the avatar's hand, a low carry, and a first-person view model) ----
@@ -1114,7 +1164,50 @@
   // bottom right of the view, small, as in any first-person game - never across the middle of the screen.
   function nz(v) { var l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
   function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  // (v481) the weapons remodelled (js/sculpt.js): each a few sculpted parts - body, barrel, grip, blade, head - in its own finish (a
+  //  painted shell, bare metal, a rubber grip), with its glowing parts in the weapon's colour
   function model(w, O, Fw, Up, Sd, k, C, glow, swinging, c) {
+    var R = A.R, mc = R.meshCache; if (!(BC.Sculpt && BC.Sculpt.weapons && BC.Sculpt.weapons(R))) return modelOld(w, O, Fw, Up, Sd, k, C, glow, swinging, c);
+    var box = mc.box, cyl = mc.cyl, sph = mc.sphere, tor = mc.torus, rb = mc.rbox || box;
+    var REAL = !!(R.env && R.env.real), TOYm = !REAL && !!(BC.MAT && BC.MAT.toy), MP = REAL ? 45 : TOYm ? 28 : 0, MM = REAL ? 46 : TOYm ? 29 : 9, MR = REAL ? 47 : TOYm ? 28 : 0;
+    var dark = [0.1, 0.11, 0.13, 1], gun = [0.17, 0.19, 0.23, 1], steel = [0.74, 0.78, 0.84, 1], trim = [0.46, 0.49, 0.54, 1], grip = [0.06, 0.065, 0.07, 1], G0 = glow, Cg = C;
+    function MX(dz) { var o = [O[0] + Fw[0] * dz * k, O[1] + Fw[1] * dz * k, O[2] + Fw[2] * dz * k]; return [Sd[0] * k, Sd[1] * k, Sd[2] * k, 0, Up[0] * k, Up[1] * k, Up[2] * k, 0, Fw[0] * k, Fw[1] * k, Fw[2] * k, 0, o[0], o[1], o[2], 1]; }
+    var Mx = MX(0);
+    function D(name, col, gl, mat, m) { if (mc[name]) R.draw(mc[name], m || Mx, col, gl || 0, mat); }
+    function P(mesh, x, y, z, sx, sy, sz, col, gl, mat, al) { x *= k; y *= k; z *= k; sx *= k; sy *= k; sz *= k;
+      var c0 = [O[0] + Fw[0] * z + Up[0] * y + Sd[0] * x, O[1] + Fw[1] * z + Up[1] * y + Sd[1] * x, O[2] + Fw[2] * z + Up[2] * y + Sd[2] * x];
+      var X = Sd, Y = al ? Fw : Up, Z = al ? Up : Fw, ly = al ? sz : sy, lz = al ? sy : sz;
+      R.draw(mesh, [X[0] * sx, X[1] * sx, X[2] * sx, 0, Y[0] * ly, Y[1] * ly, Y[2] * ly, 0, Z[0] * lz, Z[1] * lz, Z[2] * lz, 0, c0[0], c0[1], c0[2], 1], col, gl || 0, mat); }
+    if (w.kind === 'melee') {   // the Debug Blade
+      D('wpHilt', grip, 0, MR); D('wpGuard', trim, 0.05, MM); D('wpBlade', steel, 0.05, MM);
+      P(sph, 0, 0, -0.094, 0.03, 0.03, 0.03, Cg, G0); P(box, 0, 0, 0.068, 0.042, 0.03, 0.02, Cg, G0 * 0.8);
+      P(box, 0, 0, 0.33, 0.0135, 0.008, 0.44, Cg, G0 * (swinging ? 1.7 : 1));   // (the glowing fuller, both faces)
+      if (swinging) for (var i = 0; i < 4; i++) { var zq = (0.25 + i * 0.12) * k; A.FX.spawn({ x: O[0] + Fw[0] * zq, y: O[1] + Fw[1] * zq, z: O[2] + Fw[2] * zq, vx: 0, vy: 0, vz: 0, life: 0.16, size: 0.07, grow: -0.5, a: 0.75, col: c, glow: 1 }); }
+    } else if (w.kind === 'slam') {   // the Quarantine Hammer
+      D('wpHamShaft', [0.3, 0.21, 0.13, 1], 0, MP); D('wpHamHead', gun, 0.04, MM);
+      P(box, 0, 0, 0.52, 0.124, 0.045, 0.124, Cg, G0);   // (the band round its middle)
+      [-0.135, 0.135].forEach(function (y) { P(cyl, 0, y, 0.52, 0.1, 0.012, 0.1, trim, 0.05, MM); });   // (its striking faces)
+      P(cyl, 0, 0, -0.02, 0.046, 0.046, 0.15, grip, 0, MR, true); P(tor, 0, 0, 0.44, 0.05, 0.05, 0.05, Cg, G0 * 0.7, 0, true);
+    } else if (w.kind === 'shot') {   // Packet Blaster
+      D('wpBlasterBody', gun, 0.04, MP); D('wpBlasterBarrel', steel, 0, MM); D('wpBlasterGrip', grip, 0, MR);
+      [-1, 1].forEach(function (sd) { P(box, sd * 0.0235, 0.026, 0.07, 0.003, 0.01, 0.17, Cg, G0); });   // (the energy cells along its sides)
+      P(tor, 0, 0.024, 0.296, 0.046, 0.046, 0.046, Cg, G0, 0, true); P(box, 0, 0.066, -0.035, 0.012, 0.008, 0.016, Cg, G0);   // (the muzzle's ring; the sight)
+      P(box, 0, -0.03, 0.022, 0.006, 0.03, 0.05, dark, 0, MM);   // (the trigger guard)
+    } else if (w.kind === 'beam') {   // Antivirus Scanner
+      D('wpScanBody', [0.9, 0.92, 0.95, 1], 0.04, MP); D('wpScanDish', trim, 0.05, MM); D('wpScanGrip', grip, 0, MR);
+      P(sph, 0, 0.03, 0.305, 0.05, 0.05, 0.05, Cg, G0 * 1.3); [-1, 1].forEach(function (sd) { P(box, sd * 0.029, 0.034, 0.06, 0.003, 0.018, 0.14, Cg, G0); });
+      P(box, 0, 0.072, 0.02, 0.016, 0.012, 0.08, dark, 0, MM);
+    } else if (w.kind === 'lob') {   // Firewall Launcher
+      D('wpLaunchTube', gun, 0.05, MP); D('wpLaunchSight', dark, 0, MM); D('wpLaunchGrip', grip, 0, MR); D('wpLaunchGrip', grip, 0, MR, MX(0.19));
+      [0.0, 0.11, 0.22].forEach(function (z) { P(tor, 0, 0.05, z, 0.135, 0.135, 0.135, Cg, G0, 0, true); });
+      P(sph, 0, 0.05, 0.362, 0.11, 0.11, 0.02, Cg, G0 * 1.2); P(sph, 0, 0.05, -0.168, 0.1, 0.1, 0.02, dark, 0, MM);   // (the glow at its mouth; the dark vent at the back)
+    } else if (w.kind === 'pierce') {   // Encryption Cannon
+      D('wpCanBody', gun, 0.05, MP); D('wpCanBarrel', steel, 0, MM); D('wpCanGrip', grip, 0, MR); D('wpCanGrip', grip, 0, MR, MX(0.16));
+      [0.3, 0.38, 0.46].forEach(function (z) { P(tor, 0, 0.035, z, 0.075, 0.075, 0.075, Cg, G0, 0, true); });
+      P(box, 0, 0.083, -0.02, 0.012, 0.006, 0.3, Cg, G0); P(rb, 0, 0.02, -0.32, 0.034, 0.07, 0.14, gun, 0.04, MP);   // (the light along its top; the stock)
+    }
+  }
+  function modelOld(w, O, Fw, Up, Sd, k, C, glow, swinging, c) {
     var R = A.R, mc = R.meshCache, box = mc.box, cyl = mc.cyl, sph = mc.sphere, tor = mc.torus, rb = mc.rbox || box, oct = mc.octa || box;
     var dark = [0.1, 0.11, 0.13, 1], gun = [0.2, 0.22, 0.26, 1], steel = [0.74, 0.78, 0.84, 1], trim = [0.42, 0.45, 0.5, 1], grip = [0.07, 0.07, 0.08, 1];
     // a part: centre at O + Fw z + Up y + Sd x; size sx (across), sy (up), sz (along); 'al' stands a cylinder or ring along the length
@@ -1166,8 +1259,8 @@
         var ry = p.ry || 0, fw = [Math.sin(ry), 0, Math.cos(ry)], rw = [Math.cos(ry), 0, -Math.sin(ry)], Fw, Up, Sd;
         if (swing >= 0) { Fw = Gp; Up = nz(cross(Fw, S)); Sd = S; }
         else { var dn = w.kind === 'slam' ? 0.75 : 0.6; Fw = nz([fw[0] * 0.5 + rw[0] * 0.42, -dn, fw[2] * 0.5 + rw[2] * 0.42]); Sd = nz(cross(Fw, [0, 1, 0])); Up = nz(cross(Sd, Fw)); }   // (carried low, out to the side - seen from behind, never in the way)
-        model(w, O, Fw, Up, Sd, 1, C, glow, swing >= 0 && swing < 1, c);
-      } else { var Up2 = Gp; model(w, O, F, Up2, nz(cross(Up2, F)), 1, C, glow, false, c); }
+        model(w, O, Fw, Up, Sd, WK, C, glow, swing >= 0 && swing < 1, c);
+      } else { var Up2 = Gp, Og = [O[0] + F[0] * GO[0] + Up2[0] * GO[1], O[1] + F[1] * GO[0] + Up2[1] * GO[1], O[2] + F[2] * GO[0] + Up2[2] * GO[1]]; model(w, Og, F, Up2, nz(cross(Up2, F)), WK, C, glow, false, c); }   // (the grip in the fist)
       return; }
     // first person: a view model, low in the bottom right
     var e = A.cam.eye, yaw = p.yaw || 0, pt = p.pitch || 0, cp = Math.cos(pt);
@@ -1179,7 +1272,7 @@
       var Fv = nz([D[0] * 0.8 + U[0] * up0 + Rt[0] * rt0, D[1] * 0.8 + U[1] * up0 + Rt[1] * rt0, D[2] * 0.8 + U[2] * up0 + Rt[2] * rt0]);
       var Uv = nz(cross(Fv, Rt)), Sv = nz(cross(Uv, Fv)); model(w, V(0.36, 0.22 - sw * 0.06, -0.27 + bob), Fv, Uv, Sv, 0.5, C, glow, swing >= 0 && swing < 1, c);
     } else {
-      var kick = atk.cd > 0 ? Math.min(1, atk.cd * 4) * 0.02 : 0, Fg = nz([D[0] - Rt[0] * 0.05 + U[0] * 0.02, D[1] - Rt[1] * 0.05 + U[1] * 0.02, D[2] - Rt[2] * 0.05 + U[2] * 0.02]);
+      var kick = (atk.kick || 0) * 0.035, Fg = nz([D[0] - Rt[0] * 0.05 + U[0] * 0.02, D[1] - Rt[1] * 0.05 + U[1] * 0.02, D[2] - Rt[2] * 0.05 + U[2] * 0.02]);
       model(w, V(0.3 - kick, 0.16, -0.17 + bob), Fg, nz(cross(Rt, Fg)), Rt, 0.62, C, glow, false, c);
     }
   }
@@ -1208,6 +1301,9 @@
       var n = e.node, dx = e.x - n.x, dy = e.y + 0.3 - (n.y + 4.3), dz = e.z - n.z, l = Math.hypot(dx, dy, dz);
       R.draw(box, M4.trs((e.x + n.x) / 2, (e.y + 0.3 + n.y + 4.3) / 2, (e.z + n.z) / 2, Math.atan2(dx, dz), 0.05, 0.05, l, -Math.asin(dy / l)), [1, 0.25, 0.25, 0.35 + 0.2 * Math.sin(t * 10 + e.orb)], 1);
     });
+    if (atk.mflash) { var mf = atk.mflash, fk = mf.t / 0.07, fs = (0.12 + 0.1 * (1 - fk)) * mf.big, mp = mf.p, fy = Math.atan2(atk.dir[0], atk.dir[1]);   // (v481: the flash at the muzzle as it fires)
+      R.draw(sph, M4.trs(mp[0], mp[1], mp[2], 0, fs, fs, fs), [1, 1, 0.9, 0.9 * fk], 1); R.draw(sph, M4.trs(mp[0], mp[1], mp[2], fy, fs * 2.2, fs * 2.2, fs * 0.8), [mf.c[0], mf.c[1], mf.c[2], 0.5 * fk], 1);
+      R.draw(box, M4.trs(mp[0], mp[1], mp[2], fy, fs * 3.2, 0.02, 0.02, 0, t * 40), [1, 1, 0.85, 0.7 * fk], 1); R.draw(box, M4.trs(mp[0], mp[1], mp[2], fy, 0.02, fs * 3.2, 0.02, 0, t * 40), [1, 1, 0.85, 0.7 * fk], 1); }
     if (atk.beam) {
       var b = atk.beam, A0 = b.a, B0 = b.b, dx = B0[0] - A0[0], dy = B0[1] - A0[1], dz = B0[2] - A0[2], L = Math.hypot(dx, dy, dz) || 1, ang = Math.atan2(dx, dz), pitch = -Math.asin(dy / L);
       var c = hx(WBY.scanner.col), mx = (A0[0] + B0[0]) / 2, my = (A0[1] + B0[1]) / 2, mzz = (A0[2] + B0[2]) / 2;
@@ -1254,6 +1350,9 @@
     if (!any) { if (cv.style.display !== 'none') cv.style.display = 'none'; return; }
     if (cv.style.display === 'none') cv.style.display = '';
     var p = A.player, R = A.R, mylv = plv(); cv._dirty = true;
+    var wx = WBY[g.wpn]; if (wx && !HOL.on && md === 'play' && /^(shot|beam|pierce|lob)$/.test(wx.kind)) {   // (v481: a crosshair in the middle - your shots go there, or to the target the aim has found)
+      var lk = !!(atk.target && atk.target.alive && T() - (atk.aimT || -9) < 1.2), cxh = W2 / 2, cyh = H2 / 2; c.save(); c.lineWidth = 2; c.strokeStyle = lk ? 'rgba(255,209,102,.95)' : 'rgba(255,255,255,.7)'; c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 3;
+      c.beginPath(); c.arc(cxh, cyh, lk ? 9 : 11, 0, 6.283); c.stroke(); c.fillStyle = c.strokeStyle; c.beginPath(); c.arc(cxh, cyh, 1.8, 0, 6.283); c.fill(); c.restore(); }
     enemies.forEach(function (e) {
       if (!e.alive || (e.hidden && e.reveal <= 0)) return;
       var d = Math.hypot(e.x - p.x, e.z - p.z); if (d > 34 || e.disguised) return;
@@ -1318,7 +1417,7 @@
     var g = G(); if (!bar || !g) return; ensure();
     bar.innerHTML = WEAPONS.map(function (w) {
       var own = g.weapons[w.id], on = g.wpn === w.id;
-      return '<button class="hb' + (on ? ' on' : '') + (own ? '' : ' lock') + '" data-w="' + w.id + '" title="' + w.name + (own ? '' : ' (buy at the Armoury, B)') + '" style="--wc:' + w.col + '"><kbd>' + w.slot + '</kbd><i>' + (own ? w.icon : '🔒') + '</i><span>' + (own && wlv(w.id) > 1 ? '★' + wlv(w.id) : '') + '</span><em></em></button>';
+      return '<button class="hb' + (on ? ' on' : '') + (own ? '' : ' lock') + '" data-w="' + w.id + '" title="' + w.name + (own ? '' : ' (unlocks at level ' + w.need + ')') + '" style="--wc:' + w.col + '"><kbd>' + w.slot + '</kbd><i>' + (own ? w.icon : '🔒') + '</i><span>' + (own ? (wlv(w.id) > 1 ? '★' + wlv(w.id) : '') : 'Lv' + w.need) + '</span><em></em></button>';
     }).join('') + '<button class="hb arm" data-arm title="Armoury & Malware-dex (B)"><kbd>B</kbd><i>🛠️</i></button>';
     bar.querySelectorAll('[data-w]').forEach(function (b) { b.onclick = function () { equip(b.dataset.w); }; });
     bar.querySelector('[data-arm]').onclick = openArmoury;
@@ -1333,21 +1432,21 @@
     if (bar) { var on = bar.querySelector('.hb.on em'); var w = WBY[g.wpn]; if (on) { var hh = (w.cd ? Math.round(clamp(atk.cd / w.cd, 0, 1) * 100) : 0) + '%'; if (on._h !== hh) { on._h = hh; on.style.height = hh; } } var lk = bar.querySelector('.hb.on'); if (lk) lk.classList.toggle('enc', atk.lock > 0 && atk.lockW === w.id); }
   }
   function equip(id) {
-    var g = G(); if (!g || !g.weapons[id]) { A.Audio.play('bad'); A.toast('🔒 Buy the ' + WBY[id].name + ' at the Armoury (press <kbd>B</kbd>).'); return; }
+    var g = G(); if (!g || !g.weapons[id]) { A.Audio.play('bad'); A.toast('🔒 The <b>' + WBY[id].name + '</b> unlocks at <b>level ' + WBY[id].need + '</b><small>You are level ' + plv() + ' - delete malware, finish quests and collect packets to level up.</small>'); return; }
     if (g.wpn === id) return; g.wpn = id; atk.cd = Math.min(atk.cd, 0.15); A.Audio.play('click'); renderHotbar();
     A.toast(WBY[id].icon + ' <b>' + WBY[id].name + '</b>: ' + WBY[id].learn);
   }
   function cycle(dir) { var g = G(); var own = WEAPONS.filter(function (w) { return g.weapons[w.id]; }); var i = own.map(function (w) { return w.id; }).indexOf(g.wpn); equip(own[(i + dir + own.length) % own.length].id); }
-  function upCost(w) { return Math.round((w.cost || 250) * 0.45 * wlv(w.id) + 120 * wlv(w.id)); }
+  function upCost(w) { return 40 * w.slot * wlv(w.id); }   // (v481: ★2 to ★5 - the blaster's 80, 160, 240, 320 bits; the cannon's 240 to 960)
   function openArmoury() {
     var g = G(); ensure();
     var dexKeys = Object.keys(TYPES).filter(function (k) { return k !== 'megaware'; }).concat(['megaware']);
     function homes(k) { return zones.filter(function (z) { return z.types.indexOf(k) >= 0 || (k === 'bot' && z.types.indexOf('botnet') >= 0) || (k === 'megaware' && z.boss); }); }   // (v442: where each kind lives)
     var html = '<div class="pn-head"><h2>Armoury &amp; Malware-dex</h2><div class="shopbits">🪙 <b>' + g.bits + '</b> bits</div><button class="pn-x" data-close>✕</button></div><div class="pn-body armoury">' +
-      '<p class="muted">Every weapon is a real cyber-security defence. Every enemy is a real type of malware. Level up by defeating malware. Your health grows with your level.</p>' +
+      '<p class="muted">Every weapon is a real cyber-security defence. Every enemy is a real type of malware. New weapons come as you level up (by deleting malware, finishing quests and collecting packets); spend bits upgrading them - each ★ adds 15% damage. Your damage and health grow with your level too.</p>' +
       '<div class="arm-grid">' + WEAPONS.map(function (w) {
         var own = g.weapons[w.id], lv = wlv(w.id), dmg = Math.round(wdmg(w));
-        var btn = !own ? '<button class="mg-btn go" data-buy="' + w.id + '">Buy · 🪙 ' + w.cost + '</button>' : lv < 5 ? '<button class="mg-btn" data-up="' + w.id + '">Upgrade to ★' + (lv + 1) + ' · 🪙 ' + upCost(w) + '</button>' : '<span class="chip">★ MAX</span>';
+        var btn = !own ? '<span class="chip">🔒 Unlocks at level ' + w.need + '</span>' : lv < 5 ? '<button class="mg-btn" data-up="' + w.id + '">Upgrade to ★' + (lv + 1) + ' · 🪙 ' + upCost(w) + '</button>' : '<span class="chip">★ MAX</span>';
         return '<div class="arm-card' + (own ? ' own' : '') + (g.wpn === w.id ? ' on' : '') + '" style="--wc:' + w.col + '"><div class="arm-ic">' + w.icon + '</div><div class="arm-tx"><b>' + w.name + (own ? ' <small>★' + lv + '</small>' : '') + '</b><p>' + w.learn + '</p><div class="arm-st"><span>⚔️ ' + dmg + (w.kind === 'beam' ? '/s' : '') + '</span><span>⏱ ' + (w.cd ? w.cd + 's' : 'hold') + '</span><span>🎯 ' + w.range + 'm</span><span>Key ' + w.slot + '</span></div></div><div class="arm-b">' + btn + (own && g.wpn !== w.id ? '<button class="mg-btn" data-eq="' + w.id + '">Equip</button>' : '') + '</div></div>';
       }).join('') + '</div>' +
       '<h3>Malware-dex <small>' + dexKeys.filter(function (k) { return g.dex[k]; }).length + ' / ' + dexKeys.length + ' discovered · ' + (g.kills || 0) + ' defeated</small></h3><div class="dex-grid">' + dexKeys.map(function (k) {
@@ -1373,15 +1472,24 @@
 
   // ---------------- public ----------------
   // how the right arm holds the current weapon: [pitch forward (negative), sideways] at the shoulder, following the swing
+  // how the right arm holds the current weapon: [pitch forward (negative), sideways, the elbow], following the swing, the aim up or
+  //  down and the kick of a shot; the launcher and the cannon are held in both hands (offArm: the left arm under the barrel)
+  function aimPitch() { return atk.aimT !== undefined && T() - atk.aimT < 0.8 ? clamp(atk.aimPitch || 0, -0.6, 0.9) : 0; }
   function holdPose() {
     var g = G(); if (!g || !WBY[g.wpn]) return null;
-    var w = WBY[g.wpn];
-    if (w.kind === 'melee') { var s1 = atk.swing > 0 ? 1 - atk.swing / 0.28 : -1; return s1 >= 0 ? [-1.35, 0.9 - s1 * 1.5] : [-0.42, 0.22]; }
-    if (w.kind === 'slam') { var s2 = atk.swing > 0 ? 1 - atk.swing / 0.4 : -1; return s2 >= 0 ? [s2 < 0.45 ? -2.5 : -2.5 + (s2 - 0.45) / 0.55 * 1.6, 0.1] : [-0.45, 0.18]; }
-    return [-1.45, 0.05];   // blasters: arm straight out in front
+    var w = WBY[g.wpn], pit = aimPitch(), kk = atk.kick || 0;
+    if (w.kind === 'melee') { var s1 = atk.swing > 0 ? 1 - atk.swing / 0.28 : -1; return s1 >= 0 ? [-1.35 - pit * 0.5, 0.9 - s1 * 1.5, -0.35] : [-0.42, 0.22, -0.5]; }
+    if (w.kind === 'slam') { var s2 = atk.swing > 0 ? 1 - atk.swing / 0.4 : -1; return s2 >= 0 ? [s2 < 0.45 ? -2.5 : -2.5 + (s2 - 0.45) / 0.55 * 1.6, 0.1, -0.3] : [-0.45, 0.18, -0.45]; }
+    if (w.kind === 'lob' || w.kind === 'pierce') return [-1.38 - pit - kk * 0.22, -0.1, -0.32];
+    return [-1.5 - pit - kk * 0.32, -0.12, -0.06];   // (blaster and scanner: the arm straight out, the weapon level)
   }
+  function offArm() { var g = G(); if (!g || HOL.on || !WBY[g.wpn]) return null; var w = WBY[g.wpn], pit = aimPitch();
+    return (w.kind === 'lob' || w.kind === 'pierce') ? [-0.78 - pit * 0.9, -0.5, -0.92] : null; }   // (the upper arm down and in, the forearm forward under the barrel)
+  // (the way your body should face just now - the aim, while you are attacking - or null to face the way you walk: js/app.js)
+  function aimYaw() { var g = G(); if (!A || !g || HOL.on || A.mode() !== 'play' || atk.aimYaw === undefined) return null;
+    return atk.held || atk.turning || T() - atk.aimT < 0.7 ? atk.aimYaw : null; }
   BC.Combat = {
-    holdPose: holdPose, showing: function () { var g = G(); return !!(A && g && WBY[g.wpn] && !HOL.on && (A.mode() === 'play' || A.mode() === 'panel')); },
+    holdPose: holdPose, offArm: offArm, aimYaw: aimYaw, showing: function () { var g = G(); return !!(A && g && WBY[g.wpn] && !HOL.on && (A.mode() === 'play' || A.mode() === 'panel')); },
     away: function () { return HOL.on ? HOL.why : ''; },
     init: function (api) { A = api; buildHUD(); setup(); },
     reset: function () { setup(); atk.dead = 0; atk.lock = 0; var cr = document.getElementById('crash'); if (cr) cr.hidden = true; ensure(); renderHotbar(); updateBar(); },
@@ -1399,7 +1507,7 @@
     openAt: function (x, z, m) { return openAt(x, z, m); },
     spawn: function (type, lvl, x, z) { var e = make(type, lvl, x, z, null); if (type === 'botnet') { e.bots = []; for (var i = 0; i < 5; i++) { var b = make('bot', lvl, x + Math.cos(i) * 3, z + Math.sin(i) * 3, e.zone); b.node = e; b.orb = i; e.bots.push(b); } } return e; },
     armoury: openArmoury, hotbar: renderHotbar,
-    weapons: function () { var g = G() || {}; ensure(); return WEAPONS.map(function (w) { return { id: w.id, name: w.name, icon: w.icon, col: w.col, cost: w.cost, slot: w.slot, learn: w.learn, own: !!(g.weapons && g.weapons[w.id]), on: g.wpn === w.id, lv: g.weapons && g.weapons[w.id] ? wlv(w.id) : 0 }; }); }, equip: function (id) { equip(id); },   // (v448: for the phone's Inventory)
+    weapons: function () { var g = G() || {}; ensure(); return WEAPONS.map(function (w) { return { id: w.id, name: w.name, icon: w.icon, col: w.col, cost: 0, need: w.need, slot: w.slot, learn: w.learn, own: !!(g.weapons && g.weapons[w.id]), on: g.wpn === w.id, lv: g.weapons && g.weapons[w.id] ? wlv(w.id) : 0 }; }); }, equip: function (id) { equip(id); },   // (v448: for the phone's Inventory)
     // (v452) nothing going on: full health, not hurt for a while, no malware close by - the health bar fades away then (js/play.js)
     calm: function () { var g = G(), p = A.player; if (!g || !p) return true; if (g.hp < maxHp() - 0.5 || Date.now() - (atk.hurtAt || 0) < 4000 || atk.dead > 0) return false;
       for (var i = 0; i < enemies.length; i++) { var e = enemies[i]; if (e.alive && Math.abs(e.x - p.x) < 30 && Math.abs(e.z - p.z) < 30) return false; } return true; },

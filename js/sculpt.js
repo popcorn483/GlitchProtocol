@@ -250,7 +250,47 @@
     var z = -0.22 + 0.52 * v, a = u * TAU, h = 0.022 + 0.05 * bump(z, 0.12) + 0.01 * bump(z - 0.28, 0.03) + 0.008 * bump(z + 0.2, 0.03), w = 0.022 - 0.004 * Math.abs(z) / 0.3;
     if (v === 0 || v === 1) return [0, h / 2, z]; return [w * sp(Math.sin(a), 3.5), h / 2 + h / 2 * sp(Math.cos(a), 3.5), z]; }); }
 
+  // =============================================================================================================================
+  // THE WEAPONS (v481) - each modelled in its own frame: z along the barrel or the blade, y up, x across; sizes in metres for the hand
+  //  of a robot about 1.5 m tall (js/combat.js draws them a little larger than life, so they read at a distance). Lofted along z (or
+  //  along a slanted axis, for the grips) through rounded sections, each part its own mesh so it can take its own colour and finish.
+  function loftZ(z0, z1, nu, nv, sec) { return grid(nu, nv, function (u, v) { var z = z0 + (z1 - z0) * v, S = sec(v, z), a = u * TAU;
+    if (v === 0 || v === 1) return [S.x || 0, S.y || 0, z]; return [(S.x || 0) + S.rx * sp(Math.sin(a), S.n || 2), (S.y || 0) + S.ry * sp(Math.cos(a), S.n || 2), z]; }); }
+  function loftAx(p0, p1, nu, nv, sec) {   // (along a slanted axis in the y-z plane - a grip)
+    var d = [0, p1[1] - p0[1], p1[2] - p0[2]], L = Math.hypot(d[1], d[2]), ay = d[1] / L, az = d[2] / L, n = [0, -az, ay];
+    return grid(nu, nv, function (u, v) { var S = sec(v), a = u * TAU, c = [0, p0[1] + d[1] * v, p0[2] + d[2] * v]; if (v === 0 || v === 1) return c;
+      var x = S.rx * sp(Math.sin(a), S.n || 2), w = S.rz * sp(Math.cos(a), S.n || 2); return [x, c[1] + n[1] * w, c[2] + n[2] * w]; }); }
+  function lathe(z0, z1, nu, nv, rf, y) { return loftZ(z0, z1, nu, nv, function (v, z) { var r = rf(v, z); return { y: y || 0, rx: r, ry: r }; }); }
+  var WPN = {
+    // Packet Blaster: a compact energy pistol - a slide over a frame, a shrouded barrel, a raked grip
+    wpBlasterBody: loftZ(-0.06, 0.2, 20, 14, function (v, z) { return { y: 0.03 + 0.004 * ss(0.0, 0.3, v), rx: 0.023 - 0.003 * ss(0.7, 1, v), ry: 0.031 - 0.005 * v + 0.003 * bump(v - 0.1, 0.1), n: 3.4 }; }),
+    wpBlasterBarrel: lathe(0.16, 0.3, 16, 10, function (v) { return 0.016 + 0.004 * ss(0.7, 0.9, v) - 0.004 * bump(v - 0.4, 0.08); }, 0.024),
+    wpBlasterGrip: loftAx([0, 0.012, 0.0], [0, -0.1, -0.034], 14, 10, function (v) { return { rx: 0.017, rz: 0.024 + 0.003 * bump(v - 0.55, 0.2) - 0.004 * v, n: 2.6 }; }),
+    // Antivirus Scanner: a chunky white body, a dish that opens forward round a glowing core
+    wpScanBody: loftZ(-0.07, 0.19, 22, 14, function (v) { return { y: 0.03, rx: 0.03 - 0.004 * v, ry: 0.036 - 0.006 * v + 0.004 * bump(v - 0.25, 0.12), n: 2.8 }; }),
+    wpScanDish: lathe(0.18, 0.31, 24, 10, function (v) { return 0.02 + 0.05 * Math.pow(v, 0.7); }, 0.03),
+    wpScanGrip: loftAx([0, 0.0, 0.0], [0, -0.1, -0.03], 14, 10, function (v) { return { rx: 0.018, rz: 0.025 - 0.004 * v, n: 2.6 }; }),
+    // Firewall Launcher: a fat tube carried on the shoulder side, its muzzle flared, ribbed, a sight on top, two grips
+    wpLaunchTube: lathe(-0.17, 0.37, 24, 20, function (v) { return 0.056 + 0.012 * ss(0.88, 1, v) + 0.006 * ss(0.08, 0, v) + 0.004 * (bump(v - 0.3, 0.02) + bump(v - 0.5, 0.02) + bump(v - 0.7, 0.02)); }, 0.05),
+    wpLaunchSight: loftZ(0.0, 0.14, 10, 6, function (v) { return { y: 0.117, rx: 0.012, ry: 0.012, n: 4 }; }),
+    wpLaunchGrip: loftAx([0, 0.0, 0.0], [0, -0.1, -0.025], 14, 10, function (v) { return { rx: 0.018, rz: 0.025, n: 2.6 }; }),
+    // Encryption Cannon: a long, heavy receiver, a barrel with a muzzle brake, a stock
+    wpCanBody: loftZ(-0.24, 0.22, 22, 16, function (v) { return { y: 0.035, rx: 0.038 - 0.006 * ss(0.8, 1, v), ry: 0.046 - 0.01 * ss(0.75, 1, v) + 0.006 * bump(v - 0.3, 0.15), n: 3.2 }; }),
+    wpCanBarrel: lathe(0.2, 0.62, 18, 18, function (v) { return 0.024 + 0.008 * ss(0.85, 0.9, v) - 0.004 * bump(v - 0.95, 0.015); }, 0.035),
+    wpCanGrip: loftAx([0, 0.0, 0.0], [0, -0.1, -0.03], 14, 10, function (v) { return { rx: 0.018, rz: 0.025, n: 2.6 }; }),
+    // Debug Blade: a straight blade with a diamond section and a long point, a swept guard, a wrapped grip, a pommel
+    wpBlade: loftZ(0.07, 0.64, 8, 24, function (v) { var w = 0.026 * (1 - ss(0.78, 1.0, v) * 0.98) * (1 + 0.1 * bump(v - 0.15, 0.2)); return { rx: 0.006 * (1 - 0.6 * ss(0.8, 1, v)), ry: w, n: 1.3 }; }),
+    wpGuard: loftZ(0.05, 0.085, 16, 4, function (v) { return { rx: 0.02, ry: 0.088, n: 2.4 }; }),
+    wpHilt: lathe(-0.09, 0.05, 14, 14, function (v) { return 0.018 + 0.003 * Math.sin(v * 40) * ss(0.15, 0.25, v) * ss(0.95, 0.85, v) + 0.012 * bump(v, 0.08); }, 0),
+    // Quarantine Hammer: a shaft with a grip, and a heavy head across it - faces chamfered, a band round its middle
+    wpHamShaft: lathe(-0.1, 0.46, 12, 12, function (v) { return 0.018 + 0.004 * ss(0.25, 0, v) + 0.006 * bump(v - 1, 0.04); }, 0),
+    wpHamHead: (function () { var m = grid(24, 18, function (u, v) { var y = -0.13 + 0.26 * v, a = u * TAU, r = 0.058 * (1 - 0.18 * ss(0.85, 1, Math.abs(v - 0.5) * 2)) + 0.006 * bump(v - 0.5, 0.06);
+        if (v === 0 || v === 1) return [0, y, 0.52]; return [r * sp(Math.sin(a), 4), y, 0.52 + r * sp(Math.cos(a), 4)]; }); return m; })()
+  };
+
   BC.Sculpt = {
+    // the weapons' parts (js/combat.js), built the first time they are drawn
+    weapons: function (R) { if (!R) return false; if (R.meshCache.wpBlade) return true; Object.keys(WPN).forEach(function (k) { R.prim(k, WPN[k]); }); return true; },
     // the Wardrobe Mirror's parts (js/play.js draws them, and what is in front of it in its glass)
     mirror: function (R) { if (!R || R.meshCache.scMirGlass) return MIR;
       var M = { scMirGlass: mirGlass(0.006, 1.0, [0, 0, 1]), scMirBack: mirGlass(-0.02, 1.06, [0, 0, -1]), scMirFrame: mirFrame(), scMirLed: mirLed(), scMirPost: mirPost(), scMirFoot: mirFoot() };

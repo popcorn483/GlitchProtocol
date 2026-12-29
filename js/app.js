@@ -192,7 +192,7 @@
     CO.txt = 'x ' + me.x.toFixed(2) + '  y ' + me.y.toFixed(2) + '  z ' + me.z.toFixed(2);
     el.textContent = CO.txt + '   ' + dir + ' ' + Math.round(deg) + '°   ' + lv + (rm && rm.name ? ' · ' + rm.name : '') + (me.fly ? ' · drone' : '');
   }
-  var camD = 3.2, camClear = 0, avShow = true, vw = null, avRy = me.yaw + Math.PI, AV = { body: 'bot', eyes: 'two', pattern: 'uniform', hat: 'none', back: 'pack', trail: 'none', c1: '#1f3a73', c2: '#f5f6fa', c3: '#8e1b2f', iris: '#2e86de', scale: 0.69 };   // (about three quarters of a door's height, like everyone else)
+  var camD = 3.2, camSide = 0, camClear = 0, avShow = true, vw = null, avRy = me.yaw + Math.PI, AV = { body: 'bot', eyes: 'two', pattern: 'uniform', hat: 'none', back: 'pack', trail: 'none', c1: '#1f3a73', c2: '#f5f6fa', c3: '#8e1b2f', iris: '#2e86de', scale: 0.69 };   // (about three quarters of a door's height, like everyone else)
   BC.avatarLook = AV; BC.avatarDefault = JSON.parse(JSON.stringify(AV));   // (v480: the look you start with - js/play.js tells a look you chose from it)
   function setView(tp) { TP = tp; try { localStorage.setItem('replica.view', tp ? 'third' : 'first'); } catch (e) {} var b = document.getElementById('view'); if (b) b.textContent = tp ? '👁 1st person' : '👁 3rd person'; }
   function blocked(x, y, z) {   // is this point inside anything solid (or under the ground)?
@@ -345,7 +345,10 @@
     }
     if (third) {
       // the avatar turns to face the way you are going
-      if (me.speed > 0.2) { var want = Math.atan2(mx, mz), dr = Math.atan2(Math.sin(want - avRy), Math.cos(want - avRy)); avRy += dr * Math.min(1, dt * 10); }
+      // (v481: attacking, you turn to face the aim - quickly - and keep facing it while you fire, walking or not)
+      var AY = BC.Combat && BC.Combat.aimYaw ? BC.Combat.aimYaw() : null;
+      if (AY !== null) { var dr0 = Math.atan2(Math.sin(AY - avRy), Math.cos(AY - avRy)); avRy += dr0 * Math.min(1, dt * 22); }
+      else if (me.speed > 0.2) { var want = Math.atan2(mx, mz), dr = Math.atan2(Math.sin(want - avRy), Math.cos(want - avRy)); avRy += dr * Math.min(1, dt * 10); }
       // how far back the camera can sit: a little bundle of sight lines (centre, left, right, up, down) back from your head, so
       // that grazing a door frame or a corner does not flick it in and out; it comes in quickly (a few hundredths of a second)
       // and only goes back out once there has been room for a moment, gently
@@ -353,7 +356,9 @@
       camStep(room, dt);
       // right up close the view slides smoothly into your own eyes (no jump between the two), and the avatar is left out
       var kb = Math.max(0, Math.min(1, (camD - 0.35) / 0.65)); kb = kb * kb * (3 - 2 * kb);
-      var tp3 = [head[0] - dir[0] * camD, head[1] - dir[1] * camD, head[2] - dir[2] * camD];
+      // (v481) with a weapon out, the camera moves over your right shoulder - the weapon in view, the middle of the screen clear to aim at
+      var armed = BC.gameOn && BC.Combat && BC.Combat.showing && BC.Combat.showing() && !(BC.Combat.away && BC.Combat.away()); camSide += ((armed ? 0.36 : 0) - camSide) * Math.min(1, dt * 4);
+      var csk = camSide * Math.min(1, camD / 1.6), tp3 = [head[0] - dir[0] * camD + Math.cos(me.yaw) * csk, head[1] - dir[1] * camD, head[2] - dir[2] * camD - Math.sin(me.yaw) * csk];
       eye = [eye[0] + (tp3[0] - eye[0]) * kb, eye[1] + (tp3[1] - eye[1]) * kb, eye[2] + (tp3[2] - eye[2]) * kb];
       avShow = avShow ? camD > 0.55 : camD > 0.75;
       third = avShow;
@@ -410,7 +415,7 @@
     // (in the game the right arm holds the current weapon - posed by js/combat.js - and the weapon is drawn in that hand, in its frame)
     AV.scale = 0.69; me.handW = null; me.handMW = null; me.ry = avRy;
     if (third && BC.Char && R.meshCache.sph) { var avP = { t: T, walk: Math.min(1.3, (me.speed || 0) / 2.6), seed: 1, air: me.onGround ? 0 : 1 };
-      if (BC.gameOn && !me.fly && BC.Combat && BC.Combat.holdPose && BC.Combat.showing && BC.Combat.showing()) avP.hold = BC.Combat.holdPose();
+      if (BC.gameOn && !me.fly && BC.Combat && BC.Combat.holdPose && BC.Combat.showing && BC.Combat.showing()) { avP.hold = BC.Combat.holdPose(); var oa = BC.Combat.offArm ? BC.Combat.offArm() : null; if (oa) avP.arms = [null, oa]; }   // (v481: a big gun in both hands)
       if (BC.sitLock) { avP.sit = true; avP.seat = 0.46; avP.walk = 0; avP.air = 0; }   // (v249: sat down - on the chair, not sunk into it)
       BC.Char.draw(R, AV, avP, vw[0], vw[1], vw[2], avRy); if (avP.hold) { me.handW = avP.handW; me.handMW = avP.handMW; } }
     hook('draw', R, cam, T);

@@ -183,11 +183,11 @@
     // arms: a ball shoulder under a rounded pauldron; a slim chrome upper arm in a shell; a ringed elbow; a broad forearm gauntlet
     function armsBot(shX, shY, upper, lower, claw) {
       [-1, 1].forEach(function (s) {
-        var AR = ARMS ? ARMS[s < 0 ? 0 : 1] : null, hold = pose.hold && s > 0 && !AR, wk = s > 0 && !AR && !hold ? wvE : 0;
+        var AR = ARMS ? ARMS[s < 0 ? 0 : 1] : null, hold = pose.hold && s < 0 && !AR, wk = s > 0 && !AR && !hold ? wvE : 0;   // (v481: a weapon in the right hand)
         // (v375: walking, the arms swing less - as a person's do - and the elbow bends more as each comes forward)
-        var asw = (s < 0 ? -sw : sw) * 0.62, rx = AR ? AR[0] : hold ? pose.hold[0] + 0.3 : asw - air * 0.6, rz = AR ? AR[1] * s : hold ? pose.hold[1] : (0.16 + air * 0.9) * -s;
-        var eb = AR ? AR[2] : -0.3 - walk * 0.12 - Math.max(0, -asw) * 0.75, ez = 0;
-        if (!hold && !AR && wk < 0.999) {   // (v202: gestures)
+        var asw = (s < 0 ? -sw : sw) * 0.62, rx = AR ? AR[0] : hold ? pose.hold[0] + 0.3 : asw - air * 0.6, rz = AR ? AR[1] * s : hold ? pose.hold[1] * s : (0.16 + air * 0.9) * -s;
+        var eb = AR ? AR[2] : hold && pose.hold[2] !== undefined ? pose.hold[2] : -0.3 - walk * 0.12 - Math.max(0, -asw) * 0.75, ez = 0;
+        if (!pose.hold && !AR && wk < 0.999) {   // (v202: gestures - not with a weapon in hand)
           rx += idl * Math.sin(t * 0.9 + s * 1.3) * 0.05;
           if (pose.talk) { rx += (s > 0 ? -0.75 - 0.35 * Math.sin(t * 3.1) : -0.25 - 0.15 * Math.sin(t * 2.3 + 1)); rz += -s * 0.1 * Math.sin(t * 2.7); }
           else if (gk === 1 && s > 0) { rx -= gest * 1.9; rz += gest * 0.55; }   // (a hand to the chin, thinking)
