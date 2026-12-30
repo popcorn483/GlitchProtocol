@@ -78,7 +78,10 @@
   UI.hud.innerHTML = '<div class="gh-card" id="gStat"></div><div class="gh-card" id="gQuest"></div>';
   UI.btns.innerHTML = '<button id="gJBtn" class="gonly">📜 Journal</button><button id="gInfBtn" class="gonly" hidden title="The areas malware still holds (I)">🦠 <span>0</span> to clear</button><button id="gMenu">🎮 Menu</button>';
 
-  function toast(html, ms, cls) { var t = el('div', { class: 'gtoast ' + (cls || '') }, html, UI.toasts); setTimeout(function () { t.style.transition = 'opacity .4s'; t.style.opacity = 0; setTimeout(function () { t.remove(); }, 450); }, ms || 3800); }
+  // (v482) on a phone a pop-up is a small card at the top of the screen, two at most (the oldest goes when a third comes) and gone in
+  //  three seconds - they had sat in the middle of the view, three deep, for four
+  function toast(html, ms, cls) { var tch = window.matchMedia && window.matchMedia('(hover: none)').matches; if (tch) { ms = Math.min(ms || 3800, /gbanner|gach/.test(cls || '') ? 3400 : 3000); while (UI.toasts.children.length >= 2) UI.toasts.firstChild.remove(); }
+    var t = el('div', { class: 'gtoast ' + (cls || '') }, html, UI.toasts); setTimeout(function () { t.style.transition = 'opacity .4s'; t.style.opacity = 0; setTimeout(function () { t.remove(); }, 450); }, ms || 3800); }
   function banner(title, sub) { toast('<b>' + esc(title) + '</b><small>' + (sub || '') + '</small>', 4200, 'gbanner'); }
 
   // ---------------- save ----------------
@@ -2473,22 +2476,25 @@
     // (v314) on a phone the job is a one-line pill (js/css/phone.css): it opens out to show what to do for a few seconds when the job
     //  or its step changes, and whenever you tap it
     var qsig = (Qt ? Qt.id + ':' + qs(Qt.id).s : '') + '|' + (TZ ? TZ.id : '') + '|' + (GD ? GD.name : ''), qn = performance.now();
-    if (qsig !== HQ.sig) { HQ.sig = qsig; HQ.until = qn + 8000; }
+    if (qsig !== HQ.sig) { HQ.sig = qsig; HQ.until = qn + (TOUCHUI ? 4500 : 8000); }   // (v482: on a phone, opened out for less long)
     $('gQuest').classList.toggle('open', qn < HQ.until);
     // (v475) the guide's next step along the corridors (tg) says which way to turn; the map's dot, the marker on screen and the distance
     //  are the place itself, at the end of the way (fin) - not the next corner, a few metres off
     var tg = target(), fin = finalTarget() || tg; TGNOW = fin && !me.fly ? fin : null; UI.arrow.hidden = !tg || me.fly; if (!tg || me.fly) UI.mark.hidden = true;
+    // (v482) the way there that you can walk (js/nav.js) - through the doors, round the buildings, up the stairs: the arrow turns you
+    //  along it and the distance is the walk; the map draws it. Until it is found (a moment), straight there as before
+    var NV = BC.nav ? BC.nav.want(RACE ? null : TGNOW) : null; if (NV && tg) tg = NV.next;
     if (tg) {
       // the pill at the top says it in words (ahead / turn left / turn right / behind you, how far, which way to change floor); a
       // marker on screen sits over the objective itself, or at the edge of the screen on the side to turn to
       var dx = tg[0] - me.x, dz = tg[2] - me.z, fwdx = -Math.sin(me.yaw), fwdz = -Math.cos(me.yaw), ang = Math.atan2(fwdx * dz - fwdz * dx, fwdx * dx + fwdz * dz);
-      var dy = tg[1] - me.y, d = Math.hypot(dx, dz), deg = ang * 180 / Math.PI, side = deg > 0 ? 'right' : 'left';
+      var dy = fin[1] - me.y, d = Math.hypot(dx, dz), deg = ang * 180 / Math.PI, side = deg > 0 ? 'right' : 'left';
       var fdx = fin[0] - me.x, fdz = fin[2] - me.z, dF = Math.hypot(fdx, fdz), angF = Math.atan2(fwdx * fdz - fwdz * fdx, fwdx * fdx + fwdz * fdz), degF = angF * 180 / Math.PI;
-      var dShow = GW && G.guide && !RACE ? Math.max(dF, GW.straight ? 0 : GW.d) : dF;   // (the walk along the corridors when the guide has it, never less than straight there)
+      var dShow = NV ? Math.max(dF, NV.len) : GW && G.guide && !RACE ? Math.max(dF, GW.straight ? 0 : GW.d) : dF;   // (the walk along the corridors when the guide has it, never less than straight there)
       var word = Math.abs(deg) < 20 ? 'Ahead' : Math.abs(deg) > 135 ? 'Behind you' : 'Turn ' + side;
       UI.arrow.firstChild.textContent = Math.abs(deg) < 20 ? '⬆' : Math.abs(deg) > 135 ? '⬇' : deg > 0 ? '➡' : '⬅';
       if (GW && G.guide && !RACE) UI.arrow.lastChild.innerHTML = '🧭 ' + esc(GW.D.name) + ' · <b>' + word + '</b> · ' + Math.round(dShow) + ' m' + (GW.stairs ? ' · take the stairs <b>' + (GW.up ? 'up' : 'down') + '</b>' : '');
-      else UI.arrow.lastChild.innerHTML = (TZ ? '🦠 ' + esc(TZ.name) + ' · ' : '') + '<b>' + word + '</b> · ' + Math.round(d) + ' m' + (TZ ? '' : dy > 2.5 ? ' · go <b>up</b> a floor' : dy < -2.5 ? ' · go <b>down</b> a floor' : '');   // (an area outside: the ground's rise and fall is no floor to change)
+      else UI.arrow.lastChild.innerHTML = (TZ ? '🦠 ' + esc(TZ.name) + ' · ' : '') + '<b>' + word + '</b> · ' + Math.round(NV ? dShow : d) + ' m' + (TZ ? '' : dy > 2.5 ? ' · go <b>up</b> a floor' : dy < -2.5 ? ' · go <b>down</b> a floor' : '');   // (an area outside: the ground's rise and fall is no floor to change)
       if (!me.fly) {
         var p = R.project ? R.project(fin[0], fin[1] + 1.6, fin[2]) : null, W2 = innerWidth, H2 = innerHeight, m = 46, x, y, edge = false;
         if (p && Math.abs(degF) < 90) { x = p[0]; y = p[1]; if (x < m || x > W2 - m || y < m + 40 || y > H2 - m) edge = true; x = Math.max(m, Math.min(W2 - m, x)); y = Math.max(m + 40, Math.min(H2 - m, y)); }

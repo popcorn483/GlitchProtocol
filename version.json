@@ -1,12 +1,11 @@
 {
- "version": "v481",
- "date": "2026-12-29",
+ "version": "v482",
+ "date": "2026-12-30",
  "notes": [
-  "Fixed: you turn to face what you're shooting at - quickly - and the shot leaves the barrel of the weapon in your hand. No more firing out of your back",
-  "Better aim: it picks the malware nearest the middle of your view that you can actually see (not through walls), sticks with it, and leads moving targets. A crosshair shows where you're aiming - gold when it has a target",
-  "With a weapon out, the camera moves over your right shoulder so you can see the weapon and aim past yourself",
-  "Remodelled weapons, held properly in the right hand - the launcher and cannon in both hands. Muzzle flashes, bolts of light with trails, sparks where they hit",
-  "New weapon progression: weapons now come free as you level up (blade and blaster at 1, scanner 3, launcher 5, hammer 7, cannon 10). Each new one is properly stronger. Upgrades are much cheaper, and your damage now grows with your level. Bits you spent buying weapons have been refunded",
+  "The guide arrow and the mini map now show a route you can actually walk - through doors, round buildings and up the stairs - instead of a straight line through the walls",
+  "Pop-ups on phones are small cards at the top of the screen (two at most, gone in 3 seconds), and the conversation box is a compact strip along the bottom",
+  "The raised planter at the visitor entrance is planted up: flower borders along both kerbs and a ring of flowers round each tree. The flickering on its kerbs is fixed",
+  "The path up beside Portora House is clean paving right to the wall - no more mud, grass or odd slabs showing through, and the house's stone base comes down to meet it",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

@@ -235,6 +235,14 @@
     for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; var front = x >= -38 && x <= 31 && !(x > 22.5 && z < -4.5), visit = x >= -45.5 && x < -38 && z >= -9.4, foot = x >= -77 && x < -45.5 && z >= 2 && z <= 5.5;
       if (!front && !visit && !foot) continue; var k = j * FN.w + i; if (FC[k] === 4 || FC[k] === 8) FC[k] = 9; } } })();   // (to the east wing's corner too - not the path up its side;
       //  west, up to the visitor entrance and on under its canopy to the doors - the path beyond to the court left paved; and the footway along the drive past the ERGS sign, to the west car park's corner - v374)
+  // (v482) the entrance court is built ground of its own (data/court.js): its paved path up beside Portora House, its planter. The
+  //  landscape plan's beds, buff paving and tarmac under it are laid on the survey's ground, which stands up to 40 cm higher than
+  //  the court's path - they showed through it as strips of bark mulch and buff slabs. None of the plan's surfaces inside the court
+  //  south of the visitor entrance, nor along the path to the house's wall
+  if (FC && COURTPAD) (function () { var cp = COURTPAD[0];
+    for (var j = 0; j < FN.h; j++) { var z = FN.z0 + (j + 0.5) * FN.res; if (z < -35.5 || z > 0.5) continue;
+      for (var i = 0; i < FN.w; i++) { var x = FN.x0 + (i + 0.5) * FN.res; if (x < -51 || x > -35.5) continue;
+        if ((z < -9.35 && polyDist(x, z, cp) < -0.05) || (x > -41.44 && x < -36.0 && z > -31.7) || (x >= -36.0 && z > -31.7 && z < -5.8)) FC[j * FN.w + i] = 0; } } })();
   // (v416) the path down the east side of Portora House to the pupils' entrance at the back: one buff paved path, right up against the
   //  wall, from the tarmac at the front to the paving behind the house - it had been tarmac for its first nine metres and buff after,
   //  with a sliver of grass left along the wall; and the tarmac at that corner squared off along the house's front (a notch of grass
@@ -1840,6 +1848,11 @@
         while (b - a > 0.3 && strip(b - 0.25, b) >= 0.5) b -= 0.25;
         if (b - a <= 0.3) return null;
         q[lo] = a; q[hi] = b; q[5] = ya + (yb - ya) * (a - sl[lo]) / L0; q[6] = ya + (yb - ya) * (b - sl[lo]) / L0; return q; }).filter(function (q) { return q; });
+      // (v482) the path up to the visitor entrance paved right to Portora House's wall (its face is 5 cm past the court's drawn
+      //  edge, x -36.27), and its ramp stopping where the landing at its top begins, not 5 cm into it (the two tops in one plane)
+      CT.slopes.forEach(function (q) { if (q[7] !== 'paving' || Math.abs(q[2] + 36.32) > 0.01) return; q[2] = -36.2;
+        if (q[4] === 'z' && q[3] > -6.36 && q[3] < -6.2) { var nz = -6.35; q[6] = q[5] + (q[6] - q[5]) * (nz - q[1]) / (q[3] - q[1]); q[3] = nz; } });
+      CT.boxes.forEach(function (b) { if (b[6] === 'paving' && Math.abs(b[2] + 36.32) < 0.01 && b[1] > -6.4 && b[5] < 2.5) b[2] = -36.2; });
       // (v235: a box capped by another - the link's roof slab over the Steele Hall stair tower - stops under the cap: two tops at one
       //  height fought in the depth buffer, the roof and the bronze siding flickering through each other from the air)
       var CAPY = CT.boxes.map(function (b) { var t = b[5];
@@ -1861,7 +1874,9 @@
         var nrm = ax === 'x' ? BC.norm([-(yb - ya) / (x1 - x0), 1, 0]) : BC.norm([0, 1, -(yb - ya) / (z1 - z0)]), pr = { p: [], n: [] };
         [[0, 1, 2], [0, 2, 3]].forEach(function (t) { t.forEach(function (i) { pr.p.push(q[i]); pr.n.push(nrm); }); });
         var sides = [[q[0], q[1], [0, -1, 0]], [q[1], q[2], [0, 0, 1]], [q[2], q[3], [1, 0, 0]], [q[3], q[0], [0, 0, -1]]], ps = { p: [], n: [] };
-        sides.forEach(function (sd) { var a = sd[0], b = sd[1], dx = b[2] - a[2], dz = a[0] - b[0], n = BC.norm([dz, 0, -dx]);
+        // (v482) each side's normal square out from its edge - it had pointed along the edge, so the planter's kerbs were lit as if
+        //  side-on to the sun and their shadow lookup was never pushed off the face: shadow acne in rippling arcs down the kerbs
+        sides.forEach(function (sd) { var a = sd[0], b = sd[1], n = BC.norm([-(b[2] - a[2]), 0, b[0] - a[0]]);
           [[a, [a[0], yB, a[2]], [b[0], yB, b[2]]], [a, [b[0], yB, b[2]], b]].forEach(function (tr) { tr.forEach(function (v) { ps.p.push(v); ps.n.push(n); }); }); });
         B.add(pr, M4.ident(), col, mat);
         if (mat === MT.grass) B.add(ps, M4.ident(), hex('#b9b5ac'), MT.concrete); else B.add(ps, M4.ident(), col, mat);   // (a lawn's edge: a kerb)
@@ -1875,6 +1890,19 @@
         FOREST.add(t[0], t[2], t[1], 'young', 0.95 + 0.06 * (k % 2), k + 1);
         cols.add(t[0], t[1], 0.25, 0.25, 0, t[2] - 1, t[2] + 2.5, 6);
       });
+      // (v482) Portora House's west wall comes down to the court's path: the wall stops 15 cm under the survey's ground there, which
+      //  stands up to half a metre over the path - a gap under it, the ground showing through as a bank of grass along the house. Its
+      //  stone base course, 3 cm proud of the wall, from under the paving to over the wall's foot, its top running up with the path
+      (function () { var XF = -36.30, XB = -36.27, Z0 = -31.3, Z1 = -5.85, m = { p: [], n: [] }, S = [];
+        function pathY(z) { return z < -29.17 ? 0 : z > -6.35 ? 2.0 : 2.0 * (z + 29.17) / 22.82; }
+        for (var z = Z0; z < Z1 + 0.01; z += 0.5) { var zz = Math.min(z, Z1), tb = Math.max(pathY(zz) + 0.32, terrain(-35.84, zz) - 0.02); S.push([zz, pathY(zz) - 0.25, tb]); }
+        for (var i = 0; i + 1 < S.length; i++) { var a = S[i], b = S[i + 1], nF = [-1, 0, 0], nU = [0, 1, 0];
+          m.p.push([XF, a[1], a[0]], [XF, b[1], b[0]], [XF, b[2], b[0]], [XF, a[1], a[0]], [XF, b[2], b[0]], [XF, a[2], a[0]]); m.n.push(nF, nF, nF, nF, nF, nF);
+          m.p.push([XF, a[2], a[0]], [XF, b[2], b[0]], [XB + 0.05, b[2], b[0]], [XF, a[2], a[0]], [XB + 0.05, b[2], b[0]], [XB + 0.05, a[2], a[0]]); m.n.push(nU, nU, nU, nU, nU, nU); }
+        B.add(m, M4.ident(), COL.phRender, MT.ashlar); })();
+      // (v482) the planter's lawn planted up: a border of flowers along each kerb and a ring round each tree (js/flowers.js)
+      var LAWN = CT.slopes.filter(function (q) { return q[7] === 'grass' && q[4] === 'z' && Math.abs(q[0] + 47.43) < 0.05; })[0];
+      if (LAWN && BC.plantBed) BC.plantBed({ B: B, MT: MT, hex: hex, slope: LAWN, trees: CT.trees || [], kerbs: [[LAWN[2], -1], [LAWN[0], 1]] });
       EXTS.push([-51.5, -35.5, -32.0, -3.0]);   // (keep the court's made ground as it is)
     })();
     // ---- parapets: round the flat roofs, except where the roof meets the wall of another building (Steele Hall, the link, Portora House)
@@ -2864,6 +2892,9 @@
       var cp = COURTPAD[0], cx0 = Math.min.apply(null, cp.map(function (q) { return q[0]; })), cx1 = Math.max.apply(null, cp.map(function (q) { return q[0]; }));
       var cz0 = Math.min.apply(null, cp.map(function (q) { return q[1]; })), cz1 = Math.max.apply(null, cp.map(function (q) { return q[1]; }));
       for (var cx = cx0 + 0.125; cx < cx1; cx += 0.25) for (var cz = cz0 + 0.125; cz < cz1; cz += 0.25) if (polyDist(cx, cz, cp) < -0.35) { var ci = Math.floor((cx - gx0) * 4), cj = Math.floor((cz - gz0) * 4); FA[cj * fw + ci] = 1; }
+      // (v482) and none in the last 0.6 m to Portora House's wall: the court's path runs right up to it, but the survey's ground had
+      //  been left standing there - a bank of grass 30 cm above the paving all the way along the house)
+      for (var sx = -37.375; sx < -35.5; sx += 0.25) for (var sz = -31.625; sz < -5.8; sz += 0.25) { var si = Math.floor((sx - gx0) * 4), sj = Math.floor((sz - gz0) * 4); if (si >= 0 && sj >= 0 && si < fw && sj < fh) FA[sj * fw + si] = 1; }
     }
     var FE = new Uint8Array(fw * fh);   // a cell's in only with its four neighbours in (floors drawn a little past their walls)
     for (var ej = 1; ej < fh - 1; ej++) for (var ei = 1; ei < fw - 1; ei++) { var ek = ej * fw + ei; if (FA[ek] && FA[ek - 1] && FA[ek + 1] && FA[ek - fw] && FA[ek + fw]) FE[ek] = FA[ek]; }

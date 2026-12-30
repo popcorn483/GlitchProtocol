@@ -80,13 +80,17 @@
     // the malware near you
     if (C && C.enemies) C.enemies().forEach(function (e) { if (!e.alive || e.hidden || (e.t && e.t.minion)) return; var d = Math.hypot(e.x - me.x, e.z - me.z); if (d > reach || Math.abs(e.y - me.y) > 8) return;
       var c = P(e.x, e.z), big = e.mini || (e.t && e.t.boss); g.beginPath(); g.arc(c[0], c[1], big ? 4.5 : 2.8, 0, 6.283); g.fillStyle = big ? '#ffd166' : '#ff4d6d'; g.fill(); g.lineWidth = 1; g.strokeStyle = 'rgba(10,14,20,.9)'; g.stroke(); });
+    // (v482) the way there, as you can walk it (js/nav.js): a dotted gold line along the paths, through the doors and round the buildings
+    var NP = BC.nav && BC.nav.path ? BC.nav.path() : null, NPon = !!(NP && NP.length > 1);
+    if (NPon) { g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); NP.forEach(function (q, i) { var c = P(q[0], q[1]); if (i) g.lineTo(c[0], c[1]); else g.moveTo(c[0], c[1]); });
+      g.lineWidth = 5; g.strokeStyle = 'rgba(20,16,4,.45)'; g.stroke(); g.setLineDash([3, 4]); g.lineWidth = 2.6; g.strokeStyle = 'rgba(255,209,102,.98)'; g.stroke(); g.restore(); }
     if (BC.Explore && BC.Explore.mini) BC.Explore.mini(g, P, reach, me.yaw);   // (v478: things to do near you, a place still to find, the next orienteering control)
     g.restore();
     // where you are going: a gold marker, on the rim if it is further than the map reaches, and a dotted line out to it
     var tg = BC.game && BC.game.target ? BC.game.target() : null;
     if (tg) { var dx = tg[0] - me.x, dz = tg[2] - me.z, cs = Math.cos(me.yaw), sn = Math.sin(me.yaw), sxp = (dx * cs - dz * sn) * k, szp = (dx * sn + dz * cs) * k, dl = Math.hypot(sxp, szp), lim = r - 9, on = dl <= lim;
       var mx = r + (on ? sxp : sxp / dl * lim), my = r + (on ? szp : szp / dl * lim);
-      if (dl > 6) { g.save(); g.setLineDash([2, 4]); g.lineCap = 'round'; g.lineWidth = 2; g.strokeStyle = 'rgba(255,209,102,.9)'; g.beginPath(); g.moveTo(r, r); g.lineTo(mx, my); g.stroke(); g.restore(); }
+      if (dl > 6 && !NPon) { g.save(); g.setLineDash([2, 4]); g.lineCap = 'round'; g.lineWidth = 2; g.strokeStyle = 'rgba(255,209,102,.9)'; g.beginPath(); g.moveTo(r, r); g.lineTo(mx, my); g.stroke(); g.restore(); }
       g.save(); g.translate(mx, my); if (!on) { g.rotate(Math.atan2(szp, sxp) + Math.PI / 2); g.beginPath(); g.moveTo(0, -7); g.lineTo(6, 4); g.lineTo(-6, 4); g.closePath(); }
       else { g.beginPath(); g.moveTo(0, -6.5); g.lineTo(5.5, 0); g.lineTo(0, 6.5); g.lineTo(-5.5, 0); g.closePath(); }
       g.fillStyle = '#ffd166'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#1b1b1b'; g.stroke(); g.restore(); }
