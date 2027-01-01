@@ -616,6 +616,70 @@
       var p = spotNear(e.x, e.z, Math.max(gr, W.lough || gr) + 0.05, e.x, e.z, null, 12, 0.4); if (p) { e.x = p[0]; e.y = p[1]; e.z = p[2]; moved++; } });
     if (window.console) console.log('game: settled', moved, 'moved,', dropped, 'dropped');
   }
+  // (v484) no quest right beside another. Every teacher and story character, threat file, Easter egg, ICT station, scaffold climb, data
+  //  relay and teacher's job at least QGAP apart on its floor: a teacher who stood at the front beside a colleague, or right over a
+  //  threat file on their own computer, moves to the clearest spot in the same room (the files, eggs, stations and jobs belong to their
+  //  furniture and walls, so they stay put); and no data packet within PGAP of any of them, nor of anyone else
+  var QGAP = 5, PGAP = 3.5, QPTS = [], WALLSPOT = null;
+  // (how far a point is from the nearest quest placed so far - for the threat files and Easter eggs as they are placed)
+  function qGapNow(x, y, z) { var m = 1e9; function t(px, py, pz) { if (Math.abs(py - y) < 2.5) { var d = Math.hypot(px - x, pz - z); if (d < m) m = d; } }
+    STATIONS.forEach(function (o) { t(o.x, o.y, o.z); }); EGGS.forEach(function (o) { t(o.x, o.y, o.z); }); THREATS.forEach(function (o) { t(o.x, o.y, o.z); });
+    if (JB) JB.list().forEach(function (J) { if (J.spot) t(J.spot[0], J.spot[2], J.spot[1]); });
+    NPCS.forEach(function (n) { if (n.x != null && n.kind !== 'robot' && n.kind !== 'boss' && n.kind !== 'pupil' && !/^pup\d/.test(n.id)) t(n.x, n.y, n.z); }); return m; }
+  // (a teacher's job on its wall, slid along the same wall - never past its end, nor over a doorway - until it is clear of the others)
+  function slideJob(J, L) { var s = J.spot, nx = s[3], nz = s[4], ux = nz, uz = -nx, w = (J.size && J.size[0]) || 1.2, y = s[2], DL = (W.doors && W.doors.list) || [];
+    function wallAt(x, z) { var bx = x - nx * 0.06, bz = z - nz * 0.06; return RP.nearAll(bx, bz, 0.3).some(function (c) { if (c.kind !== 1 || c.y0 > y + 1.0 || c.y1 < y + 2.2) return false; var l = W.cols.local(c, bx, bz); return Math.abs(l[0]) <= c.hw + 0.02 && Math.abs(l[1]) <= c.hd + 0.02; }); }
+    function ok(x, z) { for (var e = -w / 2; e <= w / 2 + 1e-6; e += w / 4) if (!wallAt(x + ux * e, z + uz * e)) return false;
+      for (var q = 0; q < DL.length; q++) { var d = DL[q]; if (Math.abs(d.y - y) < 1 && Math.hypot(d.x - x, d.z - z) < d.len / 2 + w / 2 + 0.3) return false; } return true; }
+    if (!wallAt(s[0], s[1])) return false;   // (a spot not on a solid wall of ours - a freestanding or floor piece - stays where it is)
+    var best = null, bg = -1;
+    for (var k = 1; k <= 20; k++) for (var sg = -1; sg <= 1; sg += 2) { var o = sg * k * 0.25, x = s[0] + ux * o, z = s[1] + uz * o; if (!ok(x, z)) continue;
+      var g = 1e9; L.forEach(function (q) { if (q.id === J.id && q.k === 'job') return; if (Math.abs(q.y - y) < 2.5) g = Math.min(g, Math.hypot(q.x - x, q.z - z)); });
+      if (g >= QGAP) { best = [x, z]; bg = g; k = 99; break; } if (g > bg) { bg = g; best = [x, z]; } }
+    if (!best) return false; J.spot = [best[0], best[1], s[2], s[3], s[4]]; J.mesh = null; return true; }
+  function spreadQuests() {
+    var fixed = [], movers = [], mv = 0, mp = 0;
+    function add(x, y, z, k, id, o) { var q = { x: x, y: y, z: z, k: k, id: id, o: o || null }; fixed.push(q); return q; }
+    THREATS.forEach(function (o) { add(o.x, o.y, o.z, 'clue', o.id); }); EGGS.forEach(function (o) { add(o.x, o.y, o.z, 'egg', o.id); });
+    STATIONS.forEach(function (o) { add(o.x, o.y, o.z, 'station', o.id); }); SCAFS.forEach(function (o) { add(o.x, o.gy, o.z, 'scaf', o.id); });
+    RELAYS.forEach(function (o) { add(o.x, o.y, o.z, 'relay', o.id); }); if (JB) JB.list().forEach(function (J) { if (J.spot) add(J.spot[0], J.spot[2], J.spot[1], 'job', J.id); });
+    NPCS.forEach(function (n) { if (n.x == null || n.kind === 'robot' || n.kind === 'boss' || n.kind === 'pupil' || n.object || /^pup\d/.test(n.id)) return;
+      if (!n.sit && n.id !== 'mrb' && n.id !== 'glitch') movers.push(n); else add(n.x, n.y, n.z, 'npc', n.id, n); });
+    function gap(x, y, z, L, skip) { var m = 1e9; for (var i = 0; i < L.length; i++) { var o = L[i]; if (o === skip || Math.abs(o.y - y) > 2.5) continue; var d = Math.hypot(o.x - x, o.z - z); if (d < m) m = d; } return m; }
+    function clearest(x0, y0, z0, room, L, need, maxR, r, skip) { var best = null, bg = gap(x0, y0, z0, L, skip);
+      for (var d = 0.8; d <= maxR; d += 0.4) { var n = Math.max(8, Math.round(d * 6.283 / 0.5));
+        for (var k = 0; k < n; k++) { var a = k / n * 6.283 + d * 0.7, px = x0 + Math.sin(a) * d, pz = z0 + Math.cos(a) * d;
+          if (!standOK(px, pz, y0, room, r) || wallBetween(px, pz, x0, z0, y0 + 1.2)) continue; var py = floorAt(px, pz, y0 + 0.3), g = gap(px, py, pz, L, skip);
+          if (g >= need) return [px, py, pz]; if (g > bg + 0.6) { bg = g; best = [px, py, pz]; } } }
+      return best; }
+    // the teachers' jobs: one too near another quest slides along its own wall (the threat files, eggs and stations stay on their furniture)
+    var js = 0; fixed.forEach(function (q) { if (q.k !== 'job' || !JB) return; var g = 1e9; fixed.forEach(function (o) { if (o !== q && Math.abs(o.y - q.y) < 2.5) g = Math.min(g, Math.hypot(o.x - q.x, o.z - q.z)); });
+      if (g >= QGAP) return; var J = JB.get(q.id); if (J && J.spot && slideJob(J, fixed)) { q.x = J.spot[0]; q.z = J.spot[1]; js++; } });
+    // the Easter eggs that stand on their own against a wall (not a room's own PC, copier or desk): to another stretch of the same room's wall
+    var me2 = 0; fixed.forEach(function (q) { if (q.k !== 'egg') return; var e = EGGS.filter(function (o) { return o.id === q.id; })[0]; if (!e || e.mon || e.copier || e.top || !e.inside) return;
+      var g0 = gap(q.x, q.y, q.z, fixed, q); if (g0 >= QGAP) return; var room = BC.roomAt ? BC.roomAt(e.x, e.y + 0.3, e.z) : null, best = null, bg = g0, tall = /^(tv|board|wap)$/.test(e.kind);
+      for (var k = 0; k < 16; k++) { var a = k * 0.785, r0 = 3 + (k >> 3) * 3, ws = WALLSPOT ? WALLSPOT(e.x + Math.sin(a) * r0, e.z + Math.cos(a) * r0, e.y, room, 8, tall, null) : null; if (!ws) continue;
+        var g = gap(ws.p[0], ws.p[1], ws.p[2], fixed, q); if (g > bg + 0.5) { bg = g; best = ws; } if (g >= QGAP) break; }
+      if (best) { if (e.col) e.col.off = true; e.x = best.p[0]; e.y = best.p[1]; e.z = best.p[2]; e.ry = best.ry || 0; q.x = e.x; q.y = e.y; q.z = e.z; take(best.p); me2++;
+        var d = { pc: [0.5, 0.3, -0.03, 0.78], printer: [0.31, 0.29, -0.02, 1.03], lost: [0.31, 0.21, -0.08, 0.4], plaque: [0.3, 0.2, 0, 0.9] }[e.kind]; if (d && W.cols) { e.col = W.cols.add(e.x + Math.sin(e.ry) * d[2], e.z + Math.cos(e.ry) * d[2], d[0], d[1], e.ry, e.y, e.y + d[3], 7); e.col.game = true; } } });
+    // the people: each in turn kept clear of everything already settled (the fixed things first), in its own room
+    movers.forEach(function (n) { var q = { x: n.x, y: n.y, z: n.z, k: 'npc', id: n.id, o: n };
+      if (gap(n.x, n.y, n.z, fixed) < QGAP) { var room = BC.roomAt ? BC.roomAt(n.x, n.y + 0.3, n.z) : null, p = clearest(n.x, n.y, n.z, room, fixed, QGAP, room ? 11 : 14, 0.4);
+        if (p) { var cx = n.x, cz = n.z; n.x = p[0]; n.y = p[1]; n.z = p[2]; take(p); q.x = p[0]; q.y = p[1]; q.z = p[2]; mv++;
+          var fy = Math.atan2(cx - p[0], cz - p[2]); if (isFinite(fy)) { n.ry = n.ry0 = fy; } } }   // (turned to face the way they came - into the room)
+      fixed.push(q); });
+    // the data packets: out from beside anyone or anything - the pupils too - and kept apart from each other
+    var all = fixed.slice(); NPCS.forEach(function (n) { if (n.x != null && (n.kind === 'pupil' || /^pup\d/.test(n.id))) all.push({ x: n.x, y: n.y, z: n.z, k: 'pupil' }); });
+    var pk = SHARDS.map(function (o) { return { x: o.x, y: o.y - 1.1, z: o.z, k: 'packet', o: o }; });
+    pk.forEach(function (q) { var o = q.o, L = all.concat(pk.filter(function (w) { return w !== q; }));
+      if (gap(q.x, q.y, q.z, all) >= PGAP) return; var room = BC.roomAt ? BC.roomAt(q.x, q.y + 0.3, q.z) : null, p = clearest(q.x, q.y, q.z, room, all, PGAP, 10, 0.3);
+      if (p && gap(p[0], p[1], p[2], pk, q) > 3) { o.x = p[0]; o.y = p[1] + 1.1; o.z = p[2]; q.x = p[0]; q.y = p[1]; q.z = p[2]; mp++; } });
+    // (one that still has nowhere clear to go is not put out at all - like those settle() drops from staff rooms)
+    var keep = pk.filter(function (q) { return gap(q.x, q.y, q.z, all) >= PGAP - 0.3; }), dropped = pk.length - keep.length; pk = keep;
+    SHARDS.length = 0; keep.forEach(function (q) { SHARDS.push(q.o); });
+    QPTS = fixed.concat(pk.map(function (q) { return { x: q.x, y: q.y, z: q.z, k: 'packet' }; }));
+    BC.__spread = { people: mv, jobs: js, packets: mp, eggs: me2, dropped: dropped }; if (window.console) console.log('game: spread', mv, 'people,', js, 'jobs,', mp, 'packets,', me2, 'eggs');
+  }
   function placeTrials() {
     TRIALS.push(
       { id: 'boat', name: 'The Boat Club', x: 136.06, z: 57.68, hint: 'Go down to the Enniskillen Royal Boat Club on the river bank below the school.' },
@@ -1269,6 +1333,7 @@
     //  Year 12 programming ones, the PE classroom down at Level B1 for health and safety - otherwise in the next classroom round;
     //  several to a room stand side by side along its back wall)
     var inRoom = {};
+    WALLSPOT = wallSpotNear;   // (v484: for spreadQuests)
     function roomByName(nm) { var c = []; SR.forEach(function (q) { if (q[3] !== nm) return; var b = q[4], f = null, bd = 1e9;   // (the fitted room inside the schedule's extent for it, nearest its label)
         (W.rooms || []).forEach(function (r) { if (!r.front || Math.abs(r.y - q[2]) > 0.5) return; var inb = b && r.x > b[0] && r.x < b[2] && r.z > b[1] && r.z < b[3], d = Math.hypot(r.x - q[0], r.z - q[1]); if ((inb || d < 6) && d < bd) { bd = d; f = r; } });
         if (f && c.indexOf(f) < 0) c.push(f); }); return c; }
@@ -1277,7 +1342,7 @@
       var cand = st[6] ? roomByName(st[6]) : [], order = [], r = null, p = null;
       if (cand.length) { var c0 = (inRoom[st[6]] || 0); for (var q = 0; q < cand.length; q++) order.push(cand[(c0 + q) % cand.length]); inRoom[st[6]] = c0 + 1; }
       for (q = 0; q < rooms.length; q++) order.push(rooms[(i * 7 + 3 + q) % rooms.length]);
-      for (q = 0; q < order.length && !p; q++) { r = order[q]; if ((r.__st || 0) >= 2) continue; var room = BC.roomAt ? BC.roomAt(r.x, r.y, r.z) : null; p = cabinetSpot(r, room); }
+      for (q = 0; q < order.length && !p; q++) { r = order[q]; if ((r.__st || 0) >= 1) continue; /* (v484: one ICT station to a room - two had stood side by side) */ var room = BC.roomAt ? BC.roomAt(r.x, r.y, r.z) : null; p = cabinetSpot(r, room); }
       if (!p) return; r.__st = (r.__st || 0) + 1; take(p);
       STATIONS.push({ id: st[0], name: st[1], topic: st[2], pass: st[4], lv: (st[5] || 'ks3 y11 y12 as').split(' '), x: p[0], y: p[1], z: p[2], ry: p[3] != null ? p[3] : Math.atan2(r.x - p[0], r.z - p[2]), room: srName(p[0], p[1], p[2]) || tidyRoom(r.name) });
     });
@@ -1310,7 +1375,9 @@
     function inRoomOf(x, y, z, rr) { if (Math.abs(y - rr[2]) > 0.5) return false; var b = rr[4];
       if (b && b.length >= 4) return x > Math.min(b[0], b[2]) - 0.3 && x < Math.max(b[0], b[2]) + 0.3 && z > Math.min(b[1], b[3]) - 0.3 && z < Math.max(b[1], b[3]) + 0.3 && (!BC.roomAt || BC.roomAt(x, y + 0.3, z) === rr[3] || BC.roomAt(x, y + 0.3, z) == null);
       return Math.hypot(x - rr[0], z - rr[1]) < 8 && (!BC.roomAt || BC.roomAt(x, y + 0.3, z) === rr[3]); }
-    function nearestOf(L, rr, h) { var best = null, bd = 1e9; L.forEach(function (m) { if (USEDF.indexOf(m) >= 0 || !inRoomOf(m[0], m[2] - h, m[1], rr)) return; var d = Math.hypot(m[0] - rr[0], m[1] - rr[1]); if (d < bd) { bd = d; best = m; } }); if (best) USEDF.push(best); return best; }
+    // (v484: of the room's own, the nearest its label that is clear of every quest already placed - else the clearest)
+    function nearestOf(L, rr, h) { var best = null, bd = 1e9, far = null, fg = -1; L.forEach(function (m) { if (USEDF.indexOf(m) >= 0 || !inRoomOf(m[0], m[2] - h, m[1], rr)) return; var d = Math.hypot(m[0] - rr[0], m[1] - rr[1]), g = qGapNow(m[0], m[2] - h, m[1]);
+        if (g >= QGAP && d < bd) { bd = d; best = m; } if (g > fg) { fg = g; far = m; } }); best = best || far; if (best) USEDF.push(best); return best; }
     function topSpot(rr, rad, hmin) { var best = null, OT = BC.ONTOP || [];
       (BC.TOPS || []).forEach(function (t) { var h = t[2] - rr[2]; if (h < hmin || h > 1.05 || !inRoomOf(t[0], rr[2], t[1], rr)) return;
         var ca = Math.cos(t[3]), sa = Math.sin(t[3]), R0 = Math.hypot(t[4], t[5]) + 1, NB = OT.filter(function (q) { return Math.abs(q[2] - t[2]) < 0.06 && Math.hypot(q[0] - t[0], q[1] - t[1]) < R0; });
@@ -1343,13 +1410,13 @@
     });
     // (the ones that stand on the floor are solid: the desk, the copier, the box, the plinth)
     EGGS.forEach(function (o) { var d = { pc: [0.5, 0.3, -0.03, 0.78], printer: [0.31, 0.29, -0.02, 1.03], lost: [0.31, 0.21, -0.08, 0.4], plaque: [0.3, 0.2, 0, 0.9] }[o.kind]; if (!d || !W.cols || o.mon || o.copier || o.top) return;
-      var c = W.cols.add(o.x + Math.sin(o.ry) * d[2], o.z + Math.cos(o.ry) * d[2], d[0], d[1], o.ry, o.y, o.y + d[3], 7); c.game = true; });
+      var c = W.cols.add(o.x + Math.sin(o.ry) * d[2], o.z + Math.cos(o.ry) * d[2], d[0], d[1], o.ry, o.y, o.y + d[3], 7); c.game = true; o.col = c; });
     // (v446) the threat files - a computer of the room's own where it has one, else on a desk or the wall, as the Easter eggs are
     THREATS.length = 0;
     var WBU = [];
     THREAT_AT.forEach(function (e, i) { var at = null, K = e[3], rr0 = roomsNamed(e[1], e[2])[0];
       if (K === 'board') {   // (a printout stuck to one of the room's own side whiteboards, by its lower corner - never a board of our own over its displays)
-        var wb = (BC.WBOARDS || []).filter(function (b) { return b.room === e[1] && Math.abs(b.y - e[2]) < 0.5 && WBU.indexOf(b) < 0; })[0];
+        var wbs = (BC.WBOARDS || []).filter(function (b) { return b.room === e[1] && Math.abs(b.y - e[2]) < 0.5 && WBU.indexOf(b) < 0; }), wb = wbs.filter(function (b) { return qGapNow(b.x, b.y, b.z) >= QGAP; })[0] || wbs[0];   // (v484: one clear of the other quests)
         if (wb) { WBU.push(wb); var sd = wb.s > 0 ? -1 : 1; at = { p: [wb.x + wb.u[0] * 0.3 * sd + wb.n[0] * 0.006, wb.y, wb.z + wb.u[1] * 0.3 * sd + wb.n[1] * 0.006], ry: Math.atan2(wb.n[0], wb.n[1]) }; K = 'sheet'; }
         else K = 'pc'; }
       if (rr0 && !at) { var of = onFurn(K, rr0); if (of) { at = { p: take(of.p), ry: of.ry, mon: of.mon, top: of.top }; } }
@@ -2979,6 +3046,7 @@
     var mb = npc('mrb'), rec = W.labels.filter(function (l) { return /General Office/.test(l[4] || ''); })[0];
     if (mb && rec) { var rx = rec[0] - 4.2, rz = rec[1] - 3.2, rp = spotNear(rx, rz, 0, rx, rz, null, 3) || [rx, floorAt(rx, rz, 0), rz]; mb.recep = rp; mb.x = rp[0]; mb.y = rp[1]; mb.z = rp[2]; mb.ry = mb.ry0 = Math.PI; }
     if (mb && mb.recep) { SPOT.academy = [mb.recep[0] - 1.2, mb.recep[1], mb.recep[2]]; SPOTNAME.academy = 'reception, inside the visitor entrance'; }   // the reception desk, where Mr Butler waits
+    spreadQuests();   // (v484: no quest right beside another - after everyone, Mr Butler included, has their place)
     $('gMenu').onclick = function () { showTitle(); };
     $('gJBtn').onclick = function () { journal(); };
     $('gInfBtn').onclick = function () { if (BC.map) BC.map.open('infected'); };
@@ -3075,7 +3143,7 @@
       R.draw(p.sh === 'sph' ? sp : bx, M4.trs(p.x, p.y, p.z, r, sz, sz * (p.sy || 1), sz, r * 0.7), p.col || [1, 1, 1], p.glow === undefined ? 1 : p.glow); }); }
   function combatAlpha() { if (!cbtOn || !G || !started || !gameOn || me.fly) return; if (BC.Combat.drawAlpha) BC.Combat.drawAlpha(); }
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: function (m, dt, t) { moversUpdate(m, dt, t); update(m, dt, t); combatUpdate(dt); }, draw: function (R2, c, t) { draw(R2, c, t); combatDraw(R2); }, alpha: combatAlpha, shadow: shadow, fly: fly, key: key });
-  BC.game = { threat: function (id) { return threatState(id); }, target: function () { return TGNOW; }, dir: function () { return UI.arrow.hidden || !TGNOW ? null : { ic: UI.arrow.firstChild.textContent, html: UI.arrow.lastChild.innerHTML }; }, inv: function () { return { packets: pkGot(), files: G ? Object.keys(G.flags).filter(function (k) { return /^thr_/.test(k) && G.flags[k]; }).length : 0 }; }, /* (v448: for the mini map and the phone) */ threats: function () { return THREATS; }, zoneItems: function () { return zoneItems(); }, zoneTrack: function (it) { zoneTrack(it); }, openZones: function () { if (G && !busy) journal('zones'); }, npcList: function () { return NPCS; }, staffOnly: function (n) { return staffOnly(n); }, teleport: function (id) { return teleportTo(id); }, npcVisible: function (n) { return npcVisible(n); }, reward: function (xp, bits) { reward(xp, bits || 0); save(); }, lvl: function () { return G ? lvl() : 1; }, busyNow: function () { return busy > 0; }, lesson: function (id) { return lesson(id); }, riverPos: function () { return RIVPOS; }, runPos: function () { return RUNPOS; }, riverLine: function () { return riverLine(); }, glitch: function () { return BOSS ? { x: BOSS.x, y: BOSS.y, z: BOSS.z, hp: BOSS.hp, max: BOSS.max, gone: !!(G && done('f_boss')) } : null; }, pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, saga: { visit: function (v) { queueVisit(v); }, offers: function (id) { return offersFor(id).map(function (q) { return q.id; }); }, col: function () { return COL; }, spots: function () { return SPOT; }, courses: function () { return COURSES; }, race: function () { return RACE; }, start: function () { startNewQuests(); }, offer: offerJob }, trackZone: trackZone, trackedZone: function () { return trackedZone(); }, zonesLeft: zonesLeft, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS,
+  BC.game = { questPts: function () { return QPTS; }, threat: function (id) { return threatState(id); }, target: function () { return TGNOW; }, dir: function () { return UI.arrow.hidden || !TGNOW ? null : { ic: UI.arrow.firstChild.textContent, html: UI.arrow.lastChild.innerHTML }; }, inv: function () { return { packets: pkGot(), files: G ? Object.keys(G.flags).filter(function (k) { return /^thr_/.test(k) && G.flags[k]; }).length : 0 }; }, /* (v448: for the mini map and the phone) */ threats: function () { return THREATS; }, zoneItems: function () { return zoneItems(); }, zoneTrack: function (it) { zoneTrack(it); }, openZones: function () { if (G && !busy) journal('zones'); }, npcList: function () { return NPCS; }, staffOnly: function (n) { return staffOnly(n); }, teleport: function (id) { return teleportTo(id); }, npcVisible: function (n) { return npcVisible(n); }, reward: function (xp, bits) { reward(xp, bits || 0); save(); }, lvl: function () { return G ? lvl() : 1; }, busyNow: function () { return busy > 0; }, lesson: function (id) { return lesson(id); }, riverPos: function () { return RIVPOS; }, runPos: function () { return RUNPOS; }, riverLine: function () { return riverLine(); }, glitch: function () { return BOSS ? { x: BOSS.x, y: BOSS.y, z: BOSS.z, hp: BOSS.hp, max: BOSS.max, gone: !!(G && done('f_boss')) } : null; }, pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, saga: { visit: function (v) { queueVisit(v); }, offers: function (id) { return offersFor(id).map(function (q) { return q.id; }); }, col: function () { return COL; }, spots: function () { return SPOT; }, courses: function () { return COURSES; }, race: function () { return RACE; }, start: function () { startNewQuests(); }, offer: offerJob }, trackZone: trackZone, trackedZone: function () { return trackedZone(); }, zonesLeft: zonesLeft, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS,
     reward: function (xp, bits, ach) { if (!G) return; reward(xp || 0, bits || 0); if (ach) achieve(ach); save(); hudT = 0; }, achieve: function (id) { achieve(id); }, sfx: function (k) { sfx(k); },
     // (v383) the teachers' jobs, for the phone's Contacts: where each stands, taking one on by phone, and following it
     job: function (id) { var Q = jobQ(id); if (!Q || !G) return null; var q = G.q[Q.id]; return { title: Q.title, state: q && q.done ? 'done' : q && q.started ? 'on' : offerable(Q) ? 'offer' : 'later' }; },

@@ -59,6 +59,9 @@
     if (y == null && (Math.abs(gy(x + 0.8, z) - g) > 0.45 || Math.abs(gy(x - 0.8, z) - g) > 0.45 || Math.abs(gy(x, z + 0.8) - g) > 0.45 || Math.abs(gy(x, z - 0.8) - g) > 0.45)) return false;
     if (RP.nearAll(x, z, clr + 0.5).some(function (c) { if ((c.kind === 3 || c.kind === 4) && c.y1 < g + 0.35) return false; var l = W.cols.local(c, x, z); return c.y1 > g + 0.1 && c.y0 < g + 2.2 && Math.abs(l[0]) < c.hw + clr && Math.abs(l[1]) < c.hd + clr; })) return false;
     return g; }
+  // (v484: and clear of every quest - BC.game.questPts - by need metres)
+  function qGap(x, y, z) { var Q = BC.game && BC.game.questPts ? BC.game.questPts() : [], m = 1e9; for (var i = 0; i < Q.length; i++) { var q = Q[i]; if (Math.abs(q.y - y) < 2.5) m = Math.min(m, Math.hypot(q.x - x, q.z - z)); } return m; }
+  function clearSpot(x0, z0, y0, R0, clr, need) { for (var k = 0; k < 260; k++) { var a = k * 2.399, d = k === 0 ? 0 : Math.sqrt(k / 260) * R0, x = x0 + Math.sin(a) * d, z = z0 + Math.cos(a) * d, g = standable(x, z, y0, clr); if (g !== false && qGap(x, g, z) >= need) return { x: x, z: z, y: g }; } return spotNear(x0, z0, y0, R0, clr); }
   function spotNear(x0, z0, y0, R0, clr) { for (var k = 0; k < 200; k++) { var a = k * 2.399, d = k === 0 ? 0 : Math.sqrt(k / 200) * R0, x = x0 + Math.sin(a) * d, z = z0 + Math.cos(a) * d, g = standable(x, z, y0, clr); if (g !== false) return { x: x, z: z, y: g }; } return null; }
 
   // =================================================================================================================================
@@ -140,7 +143,7 @@
   function ballSetup() {
     var mc = spP(SP_W / 2, T0M + MLM / 2), tc = T0M + MLM / 2;
     BALLS.push({ id: 'muga', home: [mc[0], 0.095 + BR, mc[1]], area: 'muga' });
-    var lc = spotNear(-3, -100, -4.15, 6, 0.8); if (lc) BALLS.push({ id: 'court', home: [lc.x, lc.y + BR, lc.z], area: 'court' });
+    var lc = clearSpot(-3, -100, -4.15, 9, 0.8, 5); if (lc) BALLS.push({ id: 'court', home: [lc.x, lc.y + BR, lc.z], area: 'court' });
     BALLS.forEach(function (b) { b.x = b.home[0]; b.y = b.home[1]; b.z = b.home[2]; b.vx = b.vy = b.vz = 0; b.rx = 0; b.ry = 0; b.gone = 0; b.idle = 0; });
     // the games area's five-a-side goals: the goal line (s), which way is out of the pitch (k), the mouth (t)
     GOALS = [{ s: 1.7, k: -1, t: tc, hw: 1.5, h: 2.0 }, { s: SP_W - 1.7, k: 1, t: tc, hw: 1.5, h: 2.0 }]; }
@@ -233,7 +236,7 @@
     { id: 'eel', nm: 'European eel', ic: '🐍', w: 2, kg: [0.3, 1.8], str: 0.75, t: 'Eels from the Erne swim thousands of kilometres across the Atlantic to breed in the Sargasso Sea. They are endangered - back it goes, gently.' }];
   function fishSetup() { if (!W.waterDist) return null; var SKp = BC.Explore && BC.Explore.state && BC.Explore.state().skim, best = null, bd = 1e9, L = W.lough != null ? W.lough : -26.65;
     for (var x = 112; x <= 180; x += 1.5) for (var z = -20; z <= 110; z += 1.5) { var wd = W.waterDist(x, z); if (!(wd > 0.6 && wd < 2.4)) continue; if (W.inFoot && W.inFoot(x, z)) continue;
-      if (SKp && Math.hypot(x - SKp.x, z - SKp.z) < 14) continue; var g = gy(x, z); if (g - L > 2.4 || g - L < 0.15) continue;
+      if (SKp && Math.hypot(x - SKp.x, z - SKp.z) < 14) continue; var g = gy(x, z); if (g - L > 2.4 || g - L < 0.15) continue; if (qGap(x, g, z) < 6) continue;
       if (Math.abs(gy(x + 0.8, z) - g) > 0.4 || Math.abs(gy(x, z + 0.8) - g) > 0.4 || Math.abs(gy(x - 0.8, z) - g) > 0.4 || Math.abs(gy(x, z - 0.8) - g) > 0.4) continue;
       var gx = W.waterDist(x + 1, z) - W.waterDist(x - 1, z), gz = W.waterDist(x, z + 1) - W.waterDist(x, z - 1), gl = Math.hypot(gx, gz); if (gl < 0.3) continue; var nx = -gx / gl, nz = -gz / gl, ok = true;
       for (var s = 4; s <= 30 && ok; s += 2) if (W.waterDist(x + nx * s, z + nz * s) > -2) ok = false; if (!ok) continue;
@@ -298,7 +301,7 @@
     { id: 'medal', nm: 'Rowing medal', ic: '🏅', t: 'A tarnished rowing medal. Rowing at Portora goes back to 1858.' }];
   var JUNK = [['Ring pull', '🥫', 'Another ring pull. Every detectorist digs hundreds.'], ['Bottle top', '🍾', 'A rusty bottle top.'], ['Rusty nail', '📌', 'A bent, rusty nail.'], ['Sweet wrapper', '🍬', 'A bit of foil from a sweet wrapper - it still beeps.'], ['Tent peg', '⛺', 'An aluminium tent peg someone lost.']];
   function detSetup() { var c = BC.ESTATE_SITES && BC.ESTATE_SITES.castle; if (!c) return null; var st = null;
-    for (var r = 22; r <= 36 && !st; r += 3) for (var k = 0; k < 16 && !st; k++) { var a = Math.PI * 1.1 + k * 0.39, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, g = standable(x, z, null, 0.9); if (g !== false) st = { x: x, z: z, y: g }; }
+    for (var r = 22; r <= 36 && !st; r += 3) for (var k = 0; k < 16 && !st; k++) { var a = Math.PI * 1.1 + k * 0.39, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, g = standable(x, z, null, 0.9); if (g !== false && qGap(x, g, z) >= 6) st = { x: x, z: z, y: g }; }
     return st ? { c: c, st: st } : null; }
   function detSpot() { var c = DT.c; for (var k = 0; k < 80; k++) { var a = Math.random() * 6.283, r = rnd(14, 55), x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, g = standable(x, z, null, 0.6);
       if (g === false) continue; if (DS && DS.finds.some(function (f) { return Math.hypot(f.x - x, f.z - z) < 8; })) continue; return { x: x, z: z, y: g }; } return null; }
@@ -337,7 +340,7 @@
     { k: 'wrap', nm: 'sweet wrapper', ic: '🍬', bin: 'waste', why: 'Sweet wrappers are mixed plastics - general waste.' }];
   var LAREAS = [[-7, 12, null, 20], [-14, -62, null, 13], [-6, -104, -4.15, 11], [-44, 60, null, 18]], LIT = [], STATIONS = [], CARRY = null, CARRYO = null, litT = 0;
   function litterSetup() {
-    [[-2, 17, null], [-21, -58, null], [-13, -99, -4.15]].forEach(function (q, i) { var p = spotNear(q[0], q[1], q[2], 8, 1.3); if (!p) return; var ry = Math.atan2(-(p.x - q[0] + 0.001), -(p.z - q[1])) + Math.PI / 2;
+    [[-2, 17, null], [-21, -58, null], [-13, -99, -4.15]].forEach(function (q, i) { var p = clearSpot(q[0], q[1], q[2], 12, 1.3, 6); if (!p) return; var ry = Math.atan2(-(p.x - q[0] + 0.001), -(p.z - q[1])) + Math.PI / 2;
       var st = { x: p.x, y: p.y, z: p.z, ry: i * 1.1, bins: [] }; ['paper', 'cans', 'waste'].forEach(function (k, j) { var o = (j - 1) * 0.72; st.bins.push({ k: k, x: p.x + Math.cos(st.ry) * o, z: p.z - Math.sin(st.ry) * o }); });
       if (W.cols && W.cols.add) W.cols.add(p.x, p.z, 1.12, 0.34, st.ry, p.y - 0.2, p.y + 1.05, 1); STATIONS.push(st); });
     for (var i = 0; i < 9; i++) litterSpawn(); }
@@ -367,11 +370,25 @@
   var CT = null, WORDS = ['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
   function cState() { var F = FL(); if (!F.ptc || !F.ptc.code) { var d1 = 1 + Math.floor(Math.random() * 9), d2 = Math.floor(Math.random() * 10), d34 = 10 + Math.floor(Math.random() * 90); F.ptc = { code: '' + d1 + d2 + d34, k: 3 + Math.floor(Math.random() * 7), got: {}, open: 0 }; } return F.ptc; }
   function caesar(s, k) { return s.replace(/[A-Z]/g, function (c) { return String.fromCharCode((c.charCodeAt(0) - 65 + k + 26) % 26 + 65); }); }
-  function cipherSetup() { var L = BC.IX && BC.IX.list ? BC.IX.list() : [], find = function (re) { for (var i = 0; i < L.length; i++) if (re.test(String(L[i].id)) && !/^pt/.test(String(L[i].id))) return L[i]; return null; };
-    var lib = find(/^lib\d/), tro = find(/^tro\d/), vm = find(/^vm\d/), nb = find(/^nb\d/); if (!lib || !tro || !vm || !nb) return null;
-    function beside(o, off) { var n = o.n || [1, 0], tx = -n[1], tz = n[0]; return { x: o.x + tx * off + n[0] * 0.08, y: o.y, z: o.z + tz * off + n[1] * 0.08, n: n }; }
-    var box = spotNear(lib.x, lib.z, lib.y, 3.5, 0.5); if (!box) box = { x: lib.x + 1, y: lib.y, z: lib.z };
-    return { box: box, clues: [{ id: 'a', at: beside(tro, 1.35), where: 'beside the trophy cabinet' }, { id: 'b', at: beside(vm, -1.1), where: 'on the wall by a vending machine' }, { id: 'c', at: beside(nb, 1.6), where: 'next to a notice board' }] }; }
+  // (v484) the notes and the box each well clear of any quest (BC.game.questPts) and of the things about them you can use - three
+  //  different kinds of place round the ground floors, far apart
+  function cipherSetup() { var L = BC.IX && BC.IX.list ? BC.IX.list() : [], Q = BC.game && BC.game.questPts ? BC.game.questPts() : [];
+    function gapQ(x, y, z) { var m = 1e9; Q.forEach(function (q) { if (Math.abs(q.y - y) < 2.5) m = Math.min(m, Math.hypot(q.x - x, q.z - z)); }); return m; }
+    function gapIX(x, y, z) { var m = 1e9; L.forEach(function (o) { if (/^(pt|x)/.test(String(o.id)) || /^cseat|^seat/.test(String(o.id)) || Math.abs(o.y - y) > 2) return; m = Math.min(m, Math.hypot(o.x - x, o.z - z)); }); return m; }
+    var lib = null; L.forEach(function (o) { if (!lib && /^lib\d/.test(String(o.id))) lib = o; }); if (!lib) return null;
+    var WH = { tro: 'beside the trophy cabinet', vm: 'by a vending machine', nb: 'next to a notice board', heritage: 'beside a history board' }, cand = [];
+    L.forEach(function (o) { var m = /^(tro|vm|nb|heritage)\d/.exec(String(o.id)); if (!m || !o.n || Math.abs(o.y) > 0.6) return; if (BC.roomAt && /Office|Staff|Prep|Resource|Store|Technician/i.test(BC.roomAt(o.x, o.y + 0.3, o.z) || '')) return;
+      [1.4, -1.4, 2.0, -2.0, 2.6, -2.6].some(function (off) { var n = o.n, tx = -n[1], tz = n[0], at = { x: o.x + tx * off + n[0] * 0.08, y: o.y, z: o.z + tz * off + n[1] * 0.08, n: n }, rx = at.x + n[0] * 0.6, rz = at.z + n[1] * 0.6;
+        if (RP.floorUnder(rx, rz, o.y + 0.5, 0.05) < o.y - 0.3) return false; var g = gapQ(rx, o.y, rz), gi = gapIX(rx, o.y, rz); if (g < 5 || gi < 2.2) return false;
+        cand.push({ kind: m[1], at: at, sc: Math.min(g, 9) + gi * 0.3 }); return true; }); });
+    var pick = [], ids = ['a', 'b', 'c']; cand.sort(function (p, q) { return q.sc - p.sc; });
+    [true, false].forEach(function (strict) { cand.forEach(function (c) { if (pick.length >= 3 || pick.indexOf(c) >= 0) return; if (strict && pick.some(function (p) { return p.kind === c.kind; })) return;
+      if (pick.some(function (p) { return Math.hypot(p.at.x - c.at.x, p.at.z - c.at.z) < 15; })) return; pick.push(c); }); });
+    if (pick.length < 3) return null;
+    var box = null; for (var k = 0; k < 160 && !box; k++) { var a = k * 2.399, d = 0.8 + Math.sqrt(k / 160) * 4.5, x = lib.x + Math.sin(a) * d, z = lib.z + Math.cos(a) * d, g = standable(x, z, lib.y, 0.5);
+      if (g !== false && gapQ(x, lib.y, z) >= 5 && gapIX(x, lib.y, z) >= 2) box = { x: x, y: g, z: z }; }
+    if (!box) box = spotNear(lib.x, lib.z, lib.y, 3.5, 0.5) || { x: lib.x + 1, y: lib.y, z: lib.z };
+    return { box: box, clues: pick.map(function (c, i) { return { id: ids[i], at: c.at, where: WH[c.kind] }; }) }; }
   function clueLabel(c) { var S = cState(); return S.got[c.id] ? '📝 Read the Cadet Squad’s note again' : '📝 A note, stuck to the wall...'; }
   function clueOpen(c) { var S = cState(), d = S.code, first = !S.got[c.id]; if (first) { S.got[c.id] = 1; SND.ding(); reward(6, 1); save(); }
     var n = Object.keys(S.got).length, head = '<h3><span class="big">📝</span>Note ' + ({ a: 'A', b: 'B', c: 'C' })[c.id] + ' of 3 · the Cipher Trail</h3>', foot = '<p><small>' + n + ' of 3 notes found. The strongbox is in Portora House’s library.</small></p><div class="row"><button class="x" data-x>Close</button></div>';
@@ -394,7 +411,7 @@
       function (el) { el.querySelector('[data-n]').onclick = function () { var F = FL(); F.ptc = null; cState(); BC.IX.close(); toast('🔐 <b>New puzzle set</b><small>Three new notes, in the same places - find them and crack the new code.</small>', 3600); save(); }; }); return; }
     var n = Object.keys(S.got).length, entry = '';
     function draw(el) { var sp = el.querySelectorAll('.ptCode span'); for (var i = 0; i < 4; i++) sp[i].textContent = entry[i] || ''; }
-    BC.IX.modal('<h3><span class="big">🔐</span>A locked strongbox</h3><p>A steel box with a keypad, a sticker on its lid: <b>“CADET SQUAD - CRACK ME”</b>. ' + (n < 3 ? 'The code is in three notes the squad left round the main school (' + n + ' of 3 found - look by the trophy cabinet, the vending machines and the notice boards).' : 'You have all three notes - put the digits together.') + '</p>' +
+    BC.IX.modal('<h3><span class="big">🔐</span>A locked strongbox</h3><p>A steel box with a keypad, a sticker on its lid: <b>“CADET SQUAD - CRACK ME”</b>. ' + (n < 3 ? 'The code is in three notes the squad left round the main school’s ground floors (' + n + ' of 3 found - one ' + CT.clues.map(function (c) { return c.where; }).join(', one ') + ').' : 'You have all three notes - put the digits together.') + '</p>' +
       '<div class="ptCode"><span></span><span></span><span></span><span></span></div><div class="ptKey">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✓'].map(function (k) { return '<button data-k="' + k + '"' + (k === '✓' ? ' class="go"' : '') + '>' + k + '</button>'; }).join('') + '</div><div class="row"><button class="x" data-x>Close</button></div>',
       function (el) { Array.prototype.forEach.call(el.querySelectorAll('.ptKey button'), function (b) { b.onclick = function () { var k = b.getAttribute('data-k'); SND.key();
         if (k === '⌫') entry = entry.slice(0, -1); else if (k === '✓') { if (entry === S.code) { S.open = T || 1; BEST.cph = (BEST.cph || 0) + 1; bestSave(); SND.open(); SND.win(); BC.IX.close(); var firstEver = !FL().ptcDone; FL().ptcDone = 1; reward(firstEver ? 60 : 15, firstEver ? 20 : 4, 'codebreak'); save();

@@ -1,11 +1,11 @@
 {
- "version": "v483",
+ "version": "v484",
  "date": "2027-01-01",
  "notes": [
-  "Six new things to do: football on the games area (dribble, shoot, and 60-second shooting practice against Keeper-Bot), fishing on Lough Erne, metal detecting round Portora Castle, litter picking and recycling, the Cipher Trail and the Photo Hunt",
-  "The Cipher Trail: three Cadet Squad notes round the main school - a Caesar cipher, binary and hex, each with a decoder - open a strongbox in Portora House's library",
-  "Today's challenges: three new ones every day in Journal > Explore, with bonus XP for all three",
-  "Nine new achievements, and everything new is on the map, the mini map and in the journal",
+  "Quests are spread out: teachers and story characters no longer stand shoulder to shoulder or right on top of a threat file - each moves to a clear spot in their room",
+  "Teachers' jobs slide along their wall away from other quests, one ICT station per room, and data packets stay clear of people and quests",
+  "The Cipher Trail's notes and strongbox, the recycling points, the fishing spot and the metal detector all keep clear of quests too",
+  "Six new things to do (v483): football and Keeper-Bot, fishing, metal detecting, litter picking, the Cipher Trail, the Photo Hunt - plus daily challenges",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }
