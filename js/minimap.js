@@ -84,7 +84,8 @@
     var NP = BC.nav && BC.nav.path ? BC.nav.path() : null, NPon = !!(NP && NP.length > 1);
     if (NPon) { g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); NP.forEach(function (q, i) { var c = P(q[0], q[1]); if (i) g.lineTo(c[0], c[1]); else g.moveTo(c[0], c[1]); });
       g.lineWidth = 5; g.strokeStyle = 'rgba(20,16,4,.45)'; g.stroke(); g.setLineDash([3, 4]); g.lineWidth = 2.6; g.strokeStyle = 'rgba(255,209,102,.98)'; g.stroke(); g.restore(); }
-    if (BC.Explore && BC.Explore.mini) BC.Explore.mini(g, P, reach, me.yaw);   // (v478: things to do near you, a place still to find, the next orienteering control)
+    if (BC.Explore && BC.Explore.mini) BC.Explore.mini(g, P, reach, me.yaw);
+    if (BC.Pastimes && BC.Pastimes.mini) BC.Pastimes.mini(g, P, reach, me.yaw);   // (v483: footballs, fishing, the detector, recycling points and litter)   // (v478: things to do near you, a place still to find, the next orienteering control)
     g.restore();
     // where you are going: a gold marker, on the rim if it is further than the map reaches, and a dotted line out to it
     var tg = BC.game && BC.game.target ? BC.game.target() : null;

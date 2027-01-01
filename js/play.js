@@ -80,7 +80,7 @@
 
   // (v482) on a phone a pop-up is a small card at the top of the screen, two at most (the oldest goes when a third comes) and gone in
   //  three seconds - they had sat in the middle of the view, three deep, for four
-  function toast(html, ms, cls) { var tch = window.matchMedia && window.matchMedia('(hover: none)').matches; if (tch) { ms = Math.min(ms || 3800, /gbanner|gach/.test(cls || '') ? 3400 : 3000); while (UI.toasts.children.length >= 2) UI.toasts.firstChild.remove(); }
+  function toast(html, ms, cls) { var tch = window.matchMedia && window.matchMedia('(hover: none)').matches; if (tch) { ms = Math.min(ms || 3800, /gbanner|gach/.test(cls || '') ? 3400 : 3000); while (UI.toasts.children.length >= 2) UI.toasts.firstChild.remove(); } else while (UI.toasts.children.length >= 4) UI.toasts.firstChild.remove();   // (v483: four at most on a big screen)
     var t = el('div', { class: 'gtoast ' + (cls || '') }, html, UI.toasts); setTimeout(function () { t.style.transition = 'opacity .4s'; t.style.opacity = 0; setTimeout(function () { t.remove(); }, 450); }, ms || 3800); }
   function banner(title, sub) { toast('<b>' + esc(title) + '</b><small>' + (sub || '') + '</small>', 4200, 'gbanner'); }
 
@@ -2083,7 +2083,7 @@
               return '<div class="zr"><span>' + ZK[it.k][0] + '</span><div><b>' + esc(it.name) + '</b><small>' + esc(it.sub || '') + '</small></div>' + (tr ? '<button class="jb" data-zt="' + i + '">' + (it.k === 'virus' ? '🎯 Track' : '🧭 Go') + '</button>' : '') + '</div>'; }).join('') + '</div>'
               : '<div class="zdone">' + (m.n ? '🏅 Everything here is done.' : 'Nothing to do here yet.') + '</div>') + '</details>'; }).join('') + '</div>';
     } else if (tab === 'explore' && BC.Explore) {   // (v478: js/explore.js - places to discover, things to do, the spotter's card)
-      h += BC.Explore.html();
+      h += (BC.Pastimes ? BC.Pastimes.day() : '') + BC.Explore.html() + (BC.Pastimes ? BC.Pastimes.html() : '');   // (v483: js/pastimes.js - football, fishing, detecting, litter, the Cipher Trail, the photo hunt)
     } else if (tab === 'travel') {
       G.relays = G.relays || { court: true };
       h += '<h4>Fast travel</h4><p class="jp">Data relays you have found. Walk near a relay to add it.</p><div class="jl">' + RELAYS.map(function (r) { var ok = G.relays[r.id], jam = ok && r.corrupt && !r.corrupt.dead;
@@ -2101,7 +2101,7 @@
     UI.jn.querySelectorAll('button[data-tr]').forEach(function (b) { b.onclick = function () { G.track = b.getAttribute('data-tr'); G.trackZone = null; save(); journal('quests'); hudT = 0; }; });
     UI.jn.querySelectorAll('button[data-arm]').forEach(function (b) { b.onclick = function () { jClose(); if (BC.Combat) BC.Combat.armoury(); }; });
     UI.jn.querySelectorAll('button[data-zt]').forEach(function (b) { b.onclick = function () { var it = JZT[+b.getAttribute('data-zt')]; jClose(); zoneTrack(it); }; });
-    if (tab === 'explore' && BC.Explore) BC.Explore.bind(UI.jn.querySelector('.pane'), jClose);
+    if (tab === 'explore' && BC.Explore) { BC.Explore.bind(UI.jn.querySelector('.pane'), jClose); if (BC.Pastimes) BC.Pastimes.bind(UI.jn.querySelector('.pane'), jClose); }
   }
   window.addEventListener('keydown', function (e) { if (!UI.jn || UI.jn.hidden) return; if (e.code === 'Escape' || (e.code === 'KeyJ' && !e.repeat)) { e.preventDefault(); e.stopPropagation(); jClose(); } }, true);   // (v317: Esc or J closes it)
 
@@ -2139,7 +2139,17 @@
     { id: 'skim', i: '🪨', n: 'Ducks and Drakes', d: 'Skim a stone seven times on the Erne.' },
     { id: 'orient', i: '🧭', n: 'Map Reader', d: 'Finish the orienteering course round the school.' },
     { id: 'orient2', i: '⚡', n: 'Fast Feet', d: 'Finish the orienteering course under par.' },
-    { id: 'birds', i: '🔭', n: 'Spotter', d: 'Tick off every creature on the spotter’s card.' }
+    { id: 'birds', i: '🔭', n: 'Spotter', d: 'Tick off every creature on the spotter’s card.' },
+    // (v483: js/pastimes.js)
+    { id: 'goal', i: '⚽', n: 'Back of the Net', d: 'Score a goal on the multi-use games area.' },
+    { id: 'shoot8', i: '🧤', n: 'Sharpshooter', d: 'Put eight past Keeper-Bot in one shooting practice.' },
+    { id: 'angler', i: '🎣', n: 'Angler', d: 'Catch five different kinds of fish in Lough Erne.' },
+    { id: 'pike', i: '🐊', n: 'Pike!', d: 'Land a pike - the lough’s top predator.' },
+    { id: 'timeteam', i: '🪙', n: 'Time Team', d: 'Dig up all seven finds from the past round Portora Castle.' },
+    { id: 'eco', i: '♻️', n: 'Eco-Schools', d: 'Put 25 pieces of litter in the right recycling bins.' },
+    { id: 'codebreak', i: '🔐', n: 'Codebreaker', d: 'Crack the Cadet Squad’s strongbox on the Cipher Trail.' },
+    { id: 'photo', i: '📸', n: 'School Photographer', d: 'Photograph everything on the photo hunt list.' },
+    { id: 'daily', i: '📅', n: 'Daily Grind', d: 'Finish all three of a day’s challenges.' }
   ];
   function fmtT(t) { var m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
   function achieve(id) {

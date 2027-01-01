@@ -26,7 +26,7 @@
     for (var d = 0; d <= 8; d += 0.3) { var n = d === 0 ? 1 : Math.max(8, Math.round(d * 6.283 / 0.3));
       for (var k = 0; k < n; k++) { var a = k / n * 6.283, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d; if (free(px, pz, y)) return [px, pz]; } }
     return null; }
-  function allPlaces() { var x = BC.Explore && BC.Explore.mapPlaces ? BC.Explore.mapPlaces() : []; return places.concat(x); }   // (v478: the things to do, and the places you have discovered - js/explore.js)
+  function allPlaces() { var x = BC.Explore && BC.Explore.mapPlaces ? BC.Explore.mapPlaces() : [], y = BC.Pastimes && BC.Pastimes.mapPlaces ? BC.Pastimes.mapPlaces() : []; return places.concat(x, y); }   // (v478: the things to do, and the places you have discovered - js/explore.js)
   function build() { S = BC.SCHOOL; Rp = BC.replica; places = ESTATE.map(function (e) { return { name: e[0], x: e[1], z: e[2], y: e[3] == null ? Rp.W.groundAt(e[1], e[2]) : e[3], icon: e[4], outside: true }; }); }
   function go(p) {
     var me = Rp.me, s = p.outside ? [p.x, p.z] : spot(p.x, p.z, p.y);

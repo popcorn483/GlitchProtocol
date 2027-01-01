@@ -376,7 +376,10 @@
     use: function (o) { var F = flags(); F.ixu = F.ixu || {}; var k = String(o.id).replace(/\d+$/, '') + ':' + o.id; if (!F.ixu[k]) { F.ixu[k] = 1; if (Object.keys(F.ixu).length >= 25 && BC.game && BC.game.achieve) BC.game.achieve('regular'); }
       o.act(o); },
     list: function () { if (!built) build(); return ITEMS; }, where: function () { where(null); }, close: close,
-    add: add, modal: function (html, bind) { if (!me && BC.replica) me = BC.replica.me; modal(html, bind); }, isOpen: function () { return !!OPEN; }   // (v262: js/lore.js's history panels)
+    add: add, modal: function (html, bind, keys) { if (!me && BC.replica) me = BC.replica.me; modal(html, bind, keys); }, isOpen: function () { return !!OPEN; },   // (v262: js/lore.js's history panels)
+    // (v483: something that moves about - a ball, a piece of litter picked up and put down somewhere else - js/pastimes.js)
+    move: function (o, x, y, z) { var k0 = gk(Math.floor(o.x / 8), Math.floor(o.z / 8)), k1 = gk(Math.floor(x / 8), Math.floor(z / 8)); o.x = x; o.z = z; if (y != null) o.y = y; if (k0 === k1) return;
+      var L = GRID.get(k0); if (L) { var i = L.indexOf(o); if (i >= 0) L.splice(i, 1); } var L2 = GRID.get(k1); if (!L2) GRID.set(k1, L2 = []); L2.push(o); }
   };
 
   // ---------- each frame ----------

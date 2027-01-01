@@ -416,6 +416,7 @@
     AV.scale = 0.69; me.handW = null; me.handMW = null; me.ry = avRy;
     if (third && BC.Char && R.meshCache.sph) { var avP = { t: T, walk: Math.min(1.3, (me.speed || 0) / 2.6), seed: 1, air: me.onGround ? 0 : 1 };
       if (BC.gameOn && !me.fly && BC.Combat && BC.Combat.holdPose && BC.Combat.showing && BC.Combat.showing()) { avP.hold = BC.Combat.holdPose(); var oa = BC.Combat.offArm ? BC.Combat.offArm() : null; if (oa) avP.arms = [null, oa]; }   // (v481: a big gun in both hands)
+      else if (BC.gameOn && !me.fly && BC.Pastimes && BC.Pastimes.holdPose) { var php = BC.Pastimes.holdPose(); if (php) avP.hold = php; }   // (v483: a fishing rod, the metal detector, a piece of litter - js/pastimes.js)
       if (BC.sitLock) { avP.sit = true; avP.seat = 0.46; avP.walk = 0; avP.air = 0; }   // (v249: sat down - on the chair, not sunk into it)
       BC.Char.draw(R, AV, avP, vw[0], vw[1], vw[2], avRy); if (avP.hold) { me.handW = avP.handW; me.handMW = avP.handMW; } }
     hook('draw', R, cam, T);

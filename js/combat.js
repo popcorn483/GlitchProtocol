@@ -191,7 +191,7 @@
   function holsterTick(dt) {
     var p = A.player; if (!p) return;
     if ((HOL.chk -= dt) <= 0) { HOL.chk = 0.15;
-      HOL.want = p.fly ? '' : indoorsAt(p) ? 'school' : pupilsNear(p, HOL.on && HOL.why === 'pupils' ? 10 : 8) ? 'pupils' : ''; }
+      HOL.want = p.fly ? '' : (BC.Pastimes && BC.Pastimes.hands && BC.Pastimes.hands()) ? 'hands' : indoorsAt(p) ? 'school' : pupilsNear(p, HOL.on && HOL.why === 'pupils' ? 10 : 8) ? 'pupils' : ''; }   // (v483 'hands': a rod, a detector, a camera or litter in them)
     var want = !!HOL.want;
     if (want === HOL.on && (!want || HOL.why === HOL.want)) { HOL.wt = 0; return; }
     if (want && HOL.on) { HOL.why = HOL.want; renderAway(); return; }   // (still away: only the reason changed)

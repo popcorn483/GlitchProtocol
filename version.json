@@ -1,11 +1,11 @@
 {
- "version": "v482",
- "date": "2026-12-30",
+ "version": "v483",
+ "date": "2027-01-01",
  "notes": [
-  "The guide arrow and the mini map now show a route you can actually walk - through doors, round buildings and up the stairs - instead of a straight line through the walls",
-  "Pop-ups on phones are small cards at the top of the screen (two at most, gone in 3 seconds), and the conversation box is a compact strip along the bottom",
-  "The raised planter at the visitor entrance is planted up: flower borders along both kerbs and a ring of flowers round each tree. The flickering on its kerbs is fixed",
-  "The path up beside Portora House is clean paving right to the wall - no more mud, grass or odd slabs showing through, and the house's stone base comes down to meet it",
+  "Six new things to do: football on the games area (dribble, shoot, and 60-second shooting practice against Keeper-Bot), fishing on Lough Erne, metal detecting round Portora Castle, litter picking and recycling, the Cipher Trail and the Photo Hunt",
+  "The Cipher Trail: three Cadet Squad notes round the main school - a Caesar cipher, binary and hex, each with a decoder - open a strongbox in Portora House's library",
+  "Today's challenges: three new ones every day in Journal > Explore, with bonus XP for all three",
+  "Nine new achievements, and everything new is on the map, the mini map and in the journal",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }
