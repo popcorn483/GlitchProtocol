@@ -904,7 +904,7 @@
   }
   function announceOffers() { if (!G) return; offersReset(); var seen = G.flags.offSeen || (G.flags.offSeen = {}), fresh = Object.keys(S.Q).map(function (k) { return S.Q[k]; }).filter(function (Q) { return offerable(Q) && !seen[Q.id]; });
     if (!fresh.length) return; fresh.forEach(function (Q) { seen[Q.id] = 1; });
-    if (fresh.some(function (Q) { return Q.job; }) && !G.flags.jobsAnn) { G.flags.jobsAnn = 1; setTimeout(function () { toast('🛠️ <b>Every teacher has a job for you</b><small>THE GLITCH has wiped things off the walls round the school. Look for the blue ❗ over a teacher - or call them from 📱 Contacts</small>', 7000); }, 9000); }
+    if (fresh.some(function (Q) { return Q.job; }) && !G.flags.jobsAnn) { G.flags.jobsAnn = 1; setTimeout(function () { toast('📌 <b>Teachers have posted jobs</b><small>THE GLITCH has wiped things off the walls round the school. Read the noticeboards, notes and boards round the school and out in the grounds - look for the orange !</small>', 7000); }, 9000); }
     fresh = fresh.filter(function (Q) { return !Q.job; }); if (!fresh.length) { save(); return; }
     var names = []; fresh.forEach(function (Q) { var n = npc(giverOf(Q)); if (n && names.indexOf(n.name) < 0) names.push(n.name); });
     setTimeout(function () { toast('❗ <b>' + (fresh.length > 1 ? fresh.length + ' new jobs' : 'A new job') + ' on offer</b><small>' + esc(names.slice(0, 3).join(', ')) + (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '') + ' - look for the ❗ over their heads</small>', 6000); }, 3200); save(); }
@@ -1047,7 +1047,7 @@
     SCAFS.forEach(function (q) { L.push({ k: 'scaf', id: q.id, name: q.name + ' scaffold climb', x: q.x, y: q.gy, z: q.z, done: !!G.flags['scaf_' + q.id], sub: 'A data cache on the top deck' }); });
     SHARDS.forEach(function (o) { L.push({ k: 'packet', id: 'pk' + o.i, name: 'Data packet', x: o.x, y: o.y - 1.1, z: o.z, done: !!G.packets[o.i], sub: W.inFoot && W.inFoot(o.x, o.z) ? storeyName(o.y - 1.1) : 'Outside' }); });
     EGGS.forEach(function (e) { var f = !!G.flags['egg_' + e.id]; L.push({ k: 'egg', id: e.id, name: f ? e.name : 'A hidden Easter egg', x: e.x, y: e.y, z: e.z, done: f, sub: f ? 'Found' : 'Hidden somewhere in this zone - look for something odd', secret: !f }); });
-    if (JB) JB.list().forEach(function (J) { if (!J.spot || !S.Q[J.qid]) return; var n = npc(J.id), st = jobState(J); L.push({ k: 'job', id: J.id, name: J.title, x: J.spot[0], y: J.spot[2], z: J.spot[1], done: st === 2,
+    if (JB) JB.list().forEach(function (J) { if (!J.spot || !S.Q[J.qid]) return; var n = npc(J.id), st = jobState(J); if (!st && !jobFound(J.id)) return; L.push({ k: 'job', id: J.id, name: J.title, x: J.spot[0], y: J.spot[2], z: J.spot[1], done: st === 2,
       sub: (n ? n.name : '') + (st === 2 ? ' · done' : st === 1 ? ' · taken on' : done('p_arrive') ? ' · on offer' : ' · after you arrive'), q: J.qid, who: J.id }); });
     openStations().forEach(function (o) { L.push({ k: 'station', id: o.id, name: o.name, x: o.x, y: o.y, z: o.z, done: !!(G.arcade[o.id] && G.arcade[o.id].done), sub: 'ICT station' + (o.room ? ' · ' + o.room : '') }); });
     RELAYS.forEach(function (r) { var f = !!(G.relays && G.relays[r.id]); L.push({ k: 'relay', id: r.id, name: f ? r.name : 'A data relay', x: r.x, y: r.y, z: r.z, done: f, sub: f ? 'Found - fast travel from the Journal' : 'Not found yet' }); });
@@ -1486,6 +1486,7 @@
 
   // ---- jobs on offer: talk to someone with a ! over their head; they explain; take it on, or not yet ----
   async function offerJob(n, Q) {
+    if (Q.job && G) { G.flags.jbd = G.flags.jbd || {}; G.flags.jbd[n.id] = 1; JBAT = -9; }   // (v486: heard it from them - found)
     var s0 = Q.steps[0] || {}, lines = Q.offer ? Q.offer.slice() : [[n.id, 'Have you got a minute, Cadet? I could use a hand.'], [n.id, esc(here(s0.hint || ''))]];
     var c = await dialog(lines, ['✅ I’ll do it', 'Not right now']);
     if (c !== 0) { toast('❗ ' + esc(n.name) + ' will keep the job for you.', 3000); return false; }
@@ -1638,7 +1639,7 @@
     if (!started || !G || !gameOn || me.fly) return;
     var mc = R.meshCache, bm = mc.beam || mc.cyl, sp = mc.sphere || mc.box, e = R.camEye || [me.x, me.y, me.z];
     // (v485) each ! pings a ring out every second and a bit, and from further off stands under a thin column of light
-    MARKS.forEach(function (m) { var c = m.col; if (QM && m.d < 45) { var a = ((T * 0.7 + m.seed * 0.29) % 1), r = 0.45 + a * 0.9;   // (a ring spreading out over the floor round their feet)
+    MARKS.forEach(function (m) { var c = m.col; if (QM && m.d < 45 && !m.board) { var a = ((T * 0.7 + m.seed * 0.29) % 1), r = 0.45 + a * 0.9;   // (a ring spreading out over the floor round their feet)
         R.draw(QM.ring, M4.trs(m.x, m.gy + 0.04, m.z, 0, r * 2, 1.2, r * 2), [c[0], c[1], c[2], 0.75 * (1 - a)], 1.3); R.draw(QM.ring, M4.trs(m.x, m.gy + 0.04, m.z, 0, 0.9, 1.2, 0.9), [c[0], c[1], c[2], 0.35], 1); }
       if (bm && !m.job && m.d > 20 && m.d < 110) { var h = 9 + m.d * 0.05, al = Math.min(0.24, (m.d - 20) / 60); R.draw(bm, M4.trs(m.x, m.top + h / 2 + 0.2, m.z, 0, 0.07 * m.S / 0.62, h, 0.07 * m.S / 0.62), [c[0], c[1], c[2], al], 1); } });
     SPK.forEach(function (p) { var k = 1 - p.age / p.life, sz = p.s * Math.min(1, k * 3); R.draw(sp, M4.trs(p.x, p.y, p.z, 0, sz, sz, sz), [p.col[0], p.col[1], p.col[2], Math.min(1, k * 1.5)], 1); });
@@ -1652,6 +1653,112 @@
     if (bm) activeQuests().forEach(function (Q) { var s = stepOf(Q); if (!s || s.kind !== 'puzzle') return; var p = SPOT[s.at]; if (!p) return; var d = Math.hypot(p[0] - e[0], p[2] - e[2]); if (d < 4 || d > 160) return;
       R.draw(bm, M4.trs(p[0], p[1] + 5, p[2], 0, 0.22, 10, 0.22), [0.75, 0.45, 1, 0.25], 1); });
   }
+  // ================= (v486) JOB BOARDS: the teachers' jobs are posted round the school, Witcher-style =================
+  // Every noticeboard in the school, a note pinned up beside each history display, and freestanding boards outside - at the front,
+  //  in the lower courtyard, by the games area, at the rugby clubhouse, the boat club and the bus drop-off - carries its notices and
+  //  one job, from a teacher near it. Read it and the job is found: that teacher's blue ! appears over their head and on the mini
+  //  map. Until then there is no ! - the teachers' jobs don't fill the map, you come across them. Take a job on (or find it) and the
+  //  board puts up the next. A board with a job you haven't read has an orange ! over it. (Talking to a teacher still gets you their job.)
+  var JBOARDS = null, JBA = {}, JBAT = -9;
+  var OUTB = [
+    ['front', 'Front of school', -28.2, 14.6, null, -28.2, 4, [['🚌 Home time', 'Buses leave from the drop-off at the end of the day - don’t be late for yours.'], ['🎭 School show', 'Rehearsals in Steele Hall after school this week. Cast list on the Drama board.'], ['🌳 Keep off the grass', 'The front lawns are being reseeded - please use the paths.']]],
+    ['court', 'The lower courtyard', -12, -109, -4.15, -6, -104, [['🍎 Break time', 'Fruit and toast in the dining room at break - 50p.'], ['🎨 Art terrace', 'GCSE art on show up on the art terrace on Thursday.'], ['🧹 Keep it tidy', 'Litter goes in the recycling points - paper, cans and bottles, general waste.']]],
+    ['sport', 'The games area', null, null, null, null, null, [['⚽ Five-a-side', 'Lunchtime league on the games area - sign up with your form teacher by Friday.'], ['🏑 3G pitch', 'Hockey boots or trainers only on the 3G. No studs.'], ['🎾 Tennis', 'The courts can be booked at the PE office.']]],
+    ['rugby', 'The rugby clubhouse', -46, -486, null, -52.09, -491.55, [['🏉 1st XV', 'Home fixture on Saturday at 11:00 - all welcome, bring a scarf.'], ['🥤 Lost property', 'Water bottles left in the clubhouse go to the PE office on Friday.'], ['🏋️ Training', 'Strength and conditioning before school, Tuesday and Thursday.']]],
+    ['boat', 'Portora Boat Club', 131, 53, null, 136.06, 57.68, [['🚣 Outings', 'Juniors after school, seniors after them - check the board on the day.'], ['🦺 Safety first', 'Life jacket on before you touch a boat. No exceptions.'], ['🚩 Red flag', 'If the red flag is up the lough is too rough - no outings.']]],
+    ['bus', 'The bus drop-off', -42, -150, -4.2, -54.6, -156.8, [['🚌 Bus passes', 'Show your pass every morning, please.'], ['☔ Wet weather', 'On wet days wait inside the sports block doors, not out in the rain.'], ['🚲 Bikes', 'Bike racks by the sports block - lock it, always.']]]];
+  function jbStaff(x, y, z) { return offLimits(x, y, z) || !!(BC.roomAt && /Office|Staff|Prep Room|Resource|Technician|Store|Interview|Principal/i.test(BC.roomAt(x, y + 0.3, z) || '')); }
+  function jbWall(x, z, y, n) { var bx = x - n[0] * 0.08, bz = z - n[1] * 0.08; return RP.nearAll(bx, bz, 0.3).some(function (c) { if (c.kind !== 1 || c.y0 > y + 1.0 || c.y1 < y + 2.0) return false; var l = W.cols.local(c, bx, bz); return Math.abs(l[0]) <= c.hw + 0.03 && Math.abs(l[1]) <= c.hd + 0.03; }); }
+  function jbQGap(x, y, z) { var m = 1e9; QPTS.forEach(function (q) { if (Math.abs(q.y - y) < 2.5) m = Math.min(m, Math.hypot(q.x - x, q.z - z)); }); return m; }
+  function jbBuild() { if (JBOARDS) return JBOARDS; var L = BC.IX && BC.IX.list ? BC.IX.list() : []; if (!L.length || !BC.IX.add) return null; JBOARDS = [];
+    L.forEach(function (o) { var id = String(o.id); if (!/^nb\d+$/.test(id) || !o.n || jbStaff(o.x, o.y, o.z)) return; JBOARDS.push({ id: id, kind: 'nb', nm: 'Notice board', x: o.x - o.n[0] * 0.6, y: o.y, z: o.z - o.n[1] * 0.6, n: o.n }); });
+    L.forEach(function (o) { var id = String(o.id); if (!/^heritage\d+$/.test(id) || !o.n || jbStaff(o.x, o.y, o.z)) return; var n = o.n, tx = -n[1], tz = n[0], wx = o.x - n[0] * 0.6, wz = o.z - n[1] * 0.6;
+      [1.35, -1.35, 1.9, -1.9].some(function (off) { var x = wx + tx * off, z = wz + tz * off; if (!jbWall(x, z, o.y, n) || jbQGap(x, o.y, z) < 3.5) return false;
+        if (L.some(function (q) { return q !== o && Math.abs(q.y - o.y) < 1.5 && Math.hypot(q.x - (x + n[0] * 0.6), q.z - (z + n[1] * 0.6)) < 1.2 && !/^(cseat|seat)/.test(String(q.id)); })) return false;
+        var b = { id: 'jn_' + id, kind: 'note', nm: 'A note on the wall', x: x + n[0] * 0.015, y: o.y, z: z + n[1] * 0.015, n: n }; JBOARDS.push(b);
+        BC.IX.add({ id: 'jbn' + JBOARDS.length, x: x + n[0] * 0.6, y: o.y, z: z + n[1] * 0.6, r: 1.4, n: n, label: function () { var J = jbJob(b); return J ? '📝 A note: ' + (jobFound(J.id) ? 'Help wanted (read)' : 'HELP WANTED') : ''; }, act: function () { jbOpen(b); }, cond: function () { return !!jbJob(b); } }); return true; }); });
+    OUTB.forEach(function (d) { var x = d[2], z = d[3], y = d[4], fx = d[5], fz = d[6];
+      if (d[0] === 'sport') { var U = [0.9597, 0.2813], V = [-0.2813, 0.9597], s0 = 30, t0 = 148.2; x = 49 + U[0] * s0 + V[0] * t0; z = -306 + U[1] * s0 + V[1] * t0; y = 0; fx = x - V[0] * 5; fz = z - V[1] * 5; }
+      var y0 = y != null ? y : W.groundAt(x, z), p = null;
+      for (var k = 0; k < 90 && !p; k++) { var a = k * 2.399, r0 = Math.sqrt(k / 90) * 7, px = x + Math.sin(a) * r0, pz = z + Math.cos(a) * r0; if (!standOK(px, pz, y != null ? y0 : W.groundAt(px, pz), null, 0.8)) continue; var py = floorAt(px, pz, (y != null ? y0 : W.groundAt(px, pz)) + 0.3); if (jbQGap(px, py, pz) < 5) continue; p = [px, py, pz]; }
+      if (!p) return; var dx = fx - p[0], dz = fz - p[2], dl = Math.hypot(dx, dz) || 1, n = [dx / dl, dz / dl], b = { id: 'jo_' + d[0], kind: 'out', nm: d[1], x: p[0], y: p[1], z: p[2], n: n, notes: d[7] }; JBOARDS.push(b);
+      if (W.cols) { var c = W.cols.add(p[0], p[2], 0.62, 0.12, Math.atan2(n[0], n[1]) + Math.PI / 2, p[1], p[1] + 2.0, 7); c.game = true; }
+      BC.IX.add({ id: 'jbo_' + d[0], x: p[0] + n[0] * 0.9, y: p[1], z: p[2] + n[1] * 0.9, r: 1.8, label: function () { var J = jbJob(b); return '📌 Read the board · ' + d[1] + (J && !jobFound(J.id) ? ' · a job posted!' : ''); }, act: function () { jbOpen(b); } }); });
+    return JBOARDS; }
+  function jobFound(id) { var J = JB && JB.get(id); if (!J) return true; return jobState(J) > 0 || !!(G && G.flags && G.flags.jbd && G.flags.jbd[id]); }
+  function jbJobs() { if (!G || !JB || !JBOARDS) return {}; if (T - JBAT < 1) return JBA; JBAT = T; JBA = {}; var used = {};
+    var cand = JB.list().filter(function (J) { var Q = S.Q[J.qid], n = npc(J.id); return Q && n && offerable(Q) && !jobFound(J.id); });
+    JBOARDS.forEach(function (b) { var best = null, bd = 1e9; cand.forEach(function (J) { if (used[J.id]) return; var n = npc(J.id), d = Math.hypot(n.x - b.x, n.z - b.z) + Math.abs(n.y - b.y) * 6; if (d < bd) { bd = d; best = J; } }); if (best) { used[best.id] = 1; JBA[b.id] = best; } });
+    return JBA; }
+  function jbJob(b) { return jbJobs()[b.id] || null; }
+  function jbNoticeHTML(b) { var J = jbJob(b); if (!J) return '<div class="note" style="--r:0.4deg;background:#eef2f5"><b>📌 No jobs posted here just now</b><br>Check another board - there are more round the school and out in the grounds.</div>';
+    var n = npc(J.id), rm = n && n.room ? tidyRoom(n.room) : '', st = n ? storeyName(n.y) : '';
+    return '<div class="note" style="--r:-0.6deg;background:#fff3c4;border:2px solid #e0a33a"><b style="color:#9a4a00">📌 HELP WANTED</b> · <b>' + esc(J.title) + '</b><br>' + esc(J.ask || '') +
+      '<br><small style="color:#654">- ' + esc(n ? n.name : '') + (rm ? ', ' + esc(rm) : '') + (st ? ' (' + esc(st) + ')' : '') + '</small></div><div class="row"><button class="go" data-jgo="' + esc(J.id) + '">🧭 Show me the way to ' + esc(n ? n.name : 'them') + '</button></div>'; }
+  function jbRead(b) { var J = jbJob(b); if (!J || jobFound(J.id)) return; G.flags.jbd = G.flags.jbd || {}; G.flags.jbd[J.id] = 1; G.flags.jbw = G.flags.jbw || {}; G.flags.jbw[J.id] = { w: b.nm, t: Date.now() }; JBAT = -9; var n = npc(J.id); reward(3, 0); save(); hudT = 0; sfx('quest');
+    setTimeout(function () { toast('📌 <b>Job found: ' + esc(J.title) + '</b><small>' + esc(n ? n.name : 'A teacher') + ' has a job for you - their blue ! is on your mini map now</small>', 4600); }, 250); }
+  function jbGo(id) { var J = JB && JB.get(id); if (!J) return; zoneTrack({ k: 'job', id: J.id, q: J.qid, who: J.id, name: J.title }); }
+  function jbBind(el, close) { Array.prototype.forEach.call(el.querySelectorAll('[data-jgo]'), function (bt) { bt.onclick = function () { var id = bt.getAttribute('data-jgo'); if (close) close(); jbGo(id); }; }); }
+  function jbOpen(b) { if (!BC.IX || !BC.IX.modal) return; var J = jbJob(b), h = '<h3><span class="big">' + (b.kind === 'note' ? '📝' : '📌') + '</span>' + esc(b.nm) + '</h3>';
+    if (b.notes) h += b.notes.map(function (q, i) { return '<div class="note" style="--r:' + (i % 2 ? 0.6 : -0.5) + 'deg"><b>' + esc(q[0]) + '</b><br>' + esc(q[1]) + '</div>'; }).join('');
+    h += jbNoticeHTML(b) + '<div class="row"><button class="x" data-x>Done</button></div>';
+    BC.IX.modal(h, function (el) { jbBind(el, BC.IX.close); }); jbRead(b); }
+  function jbNear(o) { if (!jbBuild()) return null; for (var i = 0; i < JBOARDS.length; i++) if (JBOARDS[i].id === String(o.id)) return JBOARDS[i]; return null; }
+  // drawing: the freestanding boards, the notes, and the orange ! over a board with a job you haven't read
+  function jbDraw(R, e) { if (!JBOARDS) return; var mc = R.meshCache, bx = mc.box; if (!bx) return; var JA = jbJobs();
+    JBOARDS.forEach(function (b) { var d = Math.hypot(b.x - e[0], b.z - e[2]); if (d > 140) return; var ry = Math.atan2(b.n[0], b.n[1]), J = JA[b.id];
+      if (b.kind === 'out' && d < 120) { var tx = -b.n[1], tz = b.n[0], WD = [0.36, 0.25, 0.16, 1];
+        [-0.58, 0.58].forEach(function (o) { R.draw(bx, M4.trs(b.x + tx * o, b.y + 1.05, b.z + tz * o, ry, 0.09, 2.1, 0.09), WD, 0); });
+        R.draw(bx, M4.trs(b.x, b.y + 1.45, b.z, ry, 1.3, 0.95, 0.06), [0.55, 0.4, 0.26, 1], 0); R.draw(bx, M4.trs(b.x + b.n[0] * 0.032, b.y + 1.45, b.z + b.n[1] * 0.032, ry, 1.18, 0.83, 0.01), [0.72, 0.56, 0.36, 1], 0);
+        R.draw(bx, M4.trs(b.x + b.n[0] * 0.06, b.y + 2.02, b.z + b.n[1] * 0.06, ry, 1.5, 0.06, 0.28, -0.35, 0), [0.2, 0.25, 0.3, 1], 0);
+        [[-0.32, 1.62, 0.3, 0.22, [0.98, 0.98, 0.95]], [0.15, 1.6, 0.34, 0.26, [0.85, 0.93, 1]], [-0.3, 1.27, 0.26, 0.3, [1, 0.96, 0.75]], [0.2, 1.25, 0.3, 0.2, [0.9, 1, 0.9]]].forEach(function (q) {
+          R.draw(bx, M4.trs(b.x + b.n[0] * 0.04 + tx * q[0], b.y + q[1], b.z + b.n[1] * 0.04 + tz * q[0], ry, q[2], q[3], 0.004), [q[4][0], q[4][1], q[4][2], 1], 0); });
+        if (J) R.draw(bx, M4.trs(b.x + b.n[0] * 0.045, b.y + 1.42, b.z + b.n[1] * 0.045, ry, 0.36, 0.3, 0.004), [1, 0.88, 0.55, 1], jobFound(J.id) ? 0.05 : 0.5 + 0.25 * Math.sin(T * 3)); }
+      if (b.kind === 'note' && J && d < 40) R.draw(bx, M4.trs(b.x, b.y + 1.45, b.z, ry, 0.22, 0.3, 0.006), [1, 0.93, 0.62, 1], jobFound(J.id) ? 0.05 : 0.45 + 0.25 * Math.sin(T * 3));
+      if (J && !jobFound(J.id) && d < 110) { var hy = b.kind === 'out' ? 2.55 : b.kind === 'note' ? 2.0 : 2.5, m = qMark(R, b.x + b.n[0] * 0.3, b.y + hy, b.z + b.n[1] * 0.3, d, 'board', (parseInt(String(b.id).replace(/\D/g, ''), 10) || 3) * 1.7, e); m.gy = b.y; m.board = b; MARKS.push(m); } }); }
+
+  // ================= (v486) NOTES TO PICK UP, round the school and out in the grounds =================
+  // A crumpled note under a bench, a page in a plastic sleeve tied to a tree on the towpath, a team sheet blown against the clubhouse
+  //  fence... Pick one up and it goes in your phone's Notes. Some are just notes - a training log, a history jotter - and some are a
+  //  teacher's plea for help: those find you that teacher's job, as a noticeboard does. A note glints so you can spot it.
+  var PNOTES = [
+    ['bench', 'Upper courtyard', -16, -60, null, 1, 'A crumpled note', 'Found on the ground in the upper courtyard.'],
+    ['court', 'Lower courtyard', -1, -110, -4.15, 1, 'A folded note', 'Tucked under a bench in the lower courtyard.'],
+    ['front', 'Front lawns', 2, 25, null, 1, 'A flyer on the grass', 'Blown across the front lawns.'],
+    ['gates', 'Portora Gates', -26, 188, null, 1, 'A note behind the gate column', 'Someone wedged it behind one of the columns.'],
+    ['drop', 'Bus drop-off', -48, -146, -4.2, 1, 'A note at the drop-off', 'Stuck to the railings by the bus drop-off.'],
+    ['sport', 'By the 3G pitch', 30, -192, null, 1, 'A PE kit list', 'Dropped by the games area gate.'],
+    ['rugby', 'Rugby clubhouse', -58, -482, null, 1, 'A team sheet', 'Blown against the fence by the clubhouse.'],
+    ['boat', 'Portora Boathouse', 128, 47, null, 0, 'A soggy page from a training log', 'Outing 3: a 2 km piece at rate 28, the lough flat as glass. Cox’s notes: “Catch together! Legs, then body, then arms.” Someone left the boathouse lights on AGAIN.'],
+    ['castle', 'Portora Castle', 70, -598, null, 0, 'A page from a history jotter', 'Portora Castle - built about 1613 for Sir William Cole. Four round flanker towers round a walled bawn. In the 1800s Portora boys blew part of it up with home-made gunpowder. (Ask Sir: were they expelled??)'],
+    ['lough', 'The towpath', 172, -292, null, 0, 'A page in a plastic sleeve, tied to a tree', 'Year 10 English trip: Samuel Beckett, a boarder at Portora, swam in Lough Erne before breakfast. Imagine that in January. Brrr.'],
+    ['glitch', 'The path by Portora House', -37.6, -16, null, 0, 'A scrap of printout', 'THE GLITCH WAS HERE\n01000111 01001100 01001001 01010100 01000011 01001000\n(8-bit binary, one letter each - decode it.)']];
+  var PN = null;
+  function pnBuild() { if (PN) return PN; if (!BC.IX || !BC.IX.add || !BC.IX.list || !BC.IX.list().length || !QPTS.length) return null; PN = [];
+    PNOTES.forEach(function (d, i) { var x = d[2], z = d[3], y = d[4], p = null;
+      for (var k = 0; k < 120 && !p; k++) { var a = k * 2.399, r0 = Math.sqrt(k / 120) * 9, px = x + Math.sin(a) * r0, pz = z + Math.cos(a) * r0, gy0 = y != null ? y : W.groundAt(px, pz);
+        if (!standOK(px, pz, gy0, null, 0.45) || (W.waterDist && W.waterDist(px, pz) < 2)) continue; var py = floorAt(px, pz, gy0 + 0.3); if (jbQGap(px, py, pz) < 4) continue;
+        var sy = BC.surfY ? BC.surfY(px, pz) : null, mh = BC.meshH ? BC.meshH(px, pz) : null; if (sy != null && Math.abs(sy - py) < 0.25) py = Math.max(py, sy); else if (mh != null && Math.abs(mh - py) < 0.25) py = Math.max(py, mh);   /* on the paving's top, not under it */
+        p = [px, py, pz]; }
+      if (!p) return; var o = { id: d[0], where: d[1], x: p[0], y: p[1], z: p[2], job: !!d[5], title: d[6], text: d[7], ry: i * 1.7 }; PN.push(o);
+      o.ix = BC.IX.add({ id: 'pnote_' + o.id, x: o.x, y: o.y, z: o.z, r: 1.6, label: function () { return '📝 Pick up the note'; }, act: function () { pnPick(o); }, cond: function () { return !pnGot(o.id); } }); });
+    return PN; }
+  function pnGot(id) { return !!(G && G.flags.pnotes && G.flags.pnotes[id]); }
+  function pnPick(o) { if (!G || pnGot(o.id)) return; G.flags.pnotes = G.flags.pnotes || {}; var J = null, txt = o.text, n = null;
+    if (o.job && JB) { var cand = JB.list().filter(function (Jq) { var Q = S.Q[Jq.qid], nq = npc(Jq.id); return Q && nq && offerable(Q) && !jobFound(Jq.id); }), bd = 1e9;
+      cand.forEach(function (Jq) { var nq = npc(Jq.id), d = Math.hypot(nq.x - o.x, nq.z - o.z) + Math.abs(nq.y - o.y) * 6; if (d < bd) { bd = d; J = Jq; } }); }
+    if (J) { n = npc(J.id); txt = o.text + '\n\n“' + (J.ask || '') + '” - ' + (n ? n.name : 'a teacher'); G.flags.jbd = G.flags.jbd || {}; G.flags.jbd[J.id] = 1; G.flags.jbw = G.flags.jbw || {}; G.flags.jbw[J.id] = { w: 'a note · ' + o.where, t: Date.now() }; JBAT = -9; }
+    else if (o.job) txt = o.text + '\n\nA teacher’s note: “Thank you for all your help round the school, Cadet!”';
+    G.flags.pnotes[o.id] = { t: Date.now(), title: o.title, where: o.where, text: txt, job: J ? J.id : null }; reward(J ? 5 : 3, 1); save(); hudT = 0; sfx('quest');
+    var h = '<h3><span class="big">📝</span>' + esc(o.title) + '</h3><div class="note" style="--r:-0.5deg;white-space:pre-line">' + esc(txt) + '</div>' +
+      (J ? '<div class="row"><button class="go" data-jgo="' + esc(J.id) + '">🧭 Show me the way to ' + esc(n ? n.name : 'them') + '</button></div>' : '') + '<p><small>Saved to your 📱 phone › Notes.</small></p><div class="row"><button class="x" data-x>Done</button></div>';
+    if (BC.IX && BC.IX.modal) BC.IX.modal(h, function (el) { jbBind(el, BC.IX.close); });
+    if (J) setTimeout(function () { toast('📝 <b>Job found: ' + esc(J.title) + '</b><small>' + esc(n ? n.name : 'A teacher') + ' needs a hand - their blue ! is on your mini map</small>', 4600); }, 300); }
+  function pnDraw(R, e) { if (!PN) return; var mc = R.meshCache, bx = mc.box, sp = mc.sphere || bx; if (!bx) return;
+    PN.forEach(function (o) { if (pnGot(o.id)) return; var d = Math.hypot(o.x - e[0], o.z - e[2]); if (d > 70) return; var fl = 0.04 * Math.sin(T * 4 + o.ry);
+      R.draw(bx, M4.trs(o.x, o.y + 0.012, o.z, o.ry, 0.21, 0.004, 0.29, fl, 0), [0.97, 0.96, 0.9, 1], 0.1); var sx = Math.sin(o.ry), cx = Math.cos(o.ry); for (var li = 0; li < 5; li++) { var lz = -0.1 + li * 0.045, lw = li === 4 ? 0.09 : 0.15; R.draw(bx, M4.trs(o.x + sx * lz - cx * (0.15 - lw) * 0.5, o.y + 0.0145, o.z + cx * lz + sx * (0.15 - lw) * 0.5, o.ry, lw, 0.002, 0.008, fl, 0), [0.3, 0.33, 0.45, 1], 0); }
+      if (d < 45) { var gl = Math.max(0, Math.sin(T * 2.2 + o.ry)), gs = 0.02 + 0.045 * gl; R.draw(sp, M4.trs(o.x, o.y + 0.22 + 0.04 * Math.sin(T * 1.6 + o.ry), o.z, T, gs, gs, gs), [1, 0.95, 0.7, 1], 0.6 + 1.6 * gl); } }); }
+
   // Mr Butler's staff (in his right hand, its crystal glowing - brighter as he casts) and the ! over everyone with a job on offer
   function sagaChars(R, shadow, e) {
     var mc = R.meshCache, bx = mc.box; if (!bx) return;
@@ -1663,7 +1770,9 @@
     if (shadow) return;
     MARKS = [];
     NPCS.forEach(function (n) { if (!npcVisible(n) || n.object) return; var d = Math.hypot(n.x - e[0], n.z - e[2]); if (d > 170 || pendingFor(n.id) || !offersFor(n.id).length) return;
-      var job = offersFor(n.id).every(function (q) { return q.job; }), m = qMark(R, n.x, n.y + (n.duck ? 1.25 : 2.2), n.z, d, job, n.seed || 0, e); m.n = n; m.gy = n.y; MARKS.push(m); });
+      var job = offersFor(n.id).every(function (q) { return q.job; }); if (job && !jobFound(n.id)) return;   // (v486: a teacher's job shows only once you've found it on a board)
+      var m = qMark(R, n.x, n.y + (n.duck ? 1.25 : 2.2), n.z, d, job, n.seed || 0, e); m.n = n; m.gy = n.y; MARKS.push(m); });
+    if (jbBuild()) jbDraw(R, e); if (pnBuild()) pnDraw(R, e);
   }
   // (v485) the ! over anyone with a quest or a job for you: a solid, glowing ! - gold for a quest, blue for a teacher's job - outlined in
   //  dark so it reads against sky, walls and trees alike, bobbing, swaying, and hopping every couple of seconds with a squash as it lands;
@@ -1676,7 +1785,7 @@
     var S = 0.62 * k * (1 + 0.05 * Math.sin(T * 5 + seed)), sy = 1 + hop * 0.1 - land * 0.18, sw = 1 - hop * 0.05 + land * 0.14, tilt = 0.15 * Math.sin(T * 2.7 + seed) * (1 - land);
     var y = y0 + (0.09 * Math.sin(T * 2.3 + seed) + hop * 0.32) * Math.min(k, 2), ex = e[0] - x, ez = e[2] - z, el = Math.hypot(ex, ez) || 1, ry = Math.atan2(ex, ez);
     var up = [-Math.cos(ry) * Math.sin(tilt), Math.cos(tilt), Math.sin(ry) * Math.sin(tilt)], back = [-ex / el, -ez / el];
-    var col = job ? [0.32, 0.88, 1, 1] : [1, 0.8, 0.12, 1], glow = 1.5 + hop * 0.8, DK = [0.03, 0.04, 0.08, 1];
+    var col = job === 'board' ? [1, 0.56, 0.16, 1] : job ? [0.32, 0.88, 1, 1] : [1, 0.8, 0.12, 1], glow = 1.5 + hop * 0.8, DK = [0.03, 0.04, 0.08, 1];
     function part(mesh, oy, w, h, c, gl, out) { var o = oy * S * sy, g = out ? 1 : 0, px = x + up[0] * o + back[0] * 0.09 * S * g, py = y + up[1] * o, pz = z + up[2] * o + back[1] * 0.09 * S * g, f = out ? 1.32 : 1;
       R.draw(mesh, M4.trs(px, py, pz, ry, w * S * sw * f, h * S * sy * (out ? 1.12 : 1), w * S * sw * f, 0, tilt), c, gl); }
     [true, false].forEach(function (out) { var c = out ? DK : col, gl = out ? 0 : glow;
@@ -3164,7 +3273,19 @@
       R.draw(p.sh === 'sph' ? sp : bx, M4.trs(p.x, p.y, p.z, r, sz, sz * (p.sy || 1), sz, r * 0.7), p.col || [1, 1, 1], p.glow === undefined ? 1 : p.glow); }); }
   function combatAlpha() { if (!cbtOn || !G || !started || !gameOn || me.fly) return; if (BC.Combat.drawAlpha) BC.Combat.drawAlpha(); }
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: function (m, dt, t) { moversUpdate(m, dt, t); update(m, dt, t); combatUpdate(dt); }, draw: function (R2, c, t) { draw(R2, c, t); combatDraw(R2); }, alpha: combatAlpha, shadow: shadow, fly: fly, key: key });
-  BC.game = { questPts: function () { return QPTS; }, marks: function () { return MARKS; }, threat: function (id) { return threatState(id); }, target: function () { return TGNOW; }, dir: function () { return UI.arrow.hidden || !TGNOW ? null : { ic: UI.arrow.firstChild.textContent, html: UI.arrow.lastChild.innerHTML }; }, inv: function () { return { packets: pkGot(), files: G ? Object.keys(G.flags).filter(function (k) { return /^thr_/.test(k) && G.flags[k]; }).length : 0 }; }, /* (v448: for the mini map and the phone) */ threats: function () { return THREATS; }, zoneItems: function () { return zoneItems(); }, zoneTrack: function (it) { zoneTrack(it); }, openZones: function () { if (G && !busy) journal('zones'); }, npcList: function () { return NPCS; }, staffOnly: function (n) { return staffOnly(n); }, teleport: function (id) { return teleportTo(id); }, npcVisible: function (n) { return npcVisible(n); }, reward: function (xp, bits) { reward(xp, bits || 0); save(); }, lvl: function () { return G ? lvl() : 1; }, busyNow: function () { return busy > 0; }, lesson: function (id) { return lesson(id); }, riverPos: function () { return RIVPOS; }, runPos: function () { return RUNPOS; }, riverLine: function () { return riverLine(); }, glitch: function () { return BOSS ? { x: BOSS.x, y: BOSS.y, z: BOSS.z, hp: BOSS.hp, max: BOSS.max, gone: !!(G && done('f_boss')) } : null; }, pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, saga: { visit: function (v) { queueVisit(v); }, offers: function (id) { return offersFor(id).map(function (q) { return q.id; }); }, col: function () { return COL; }, spots: function () { return SPOT; }, courses: function () { return COURSES; }, race: function () { return RACE; }, start: function () { startNewQuests(); }, offer: offerJob }, trackZone: trackZone, trackedZone: function () { return trackedZone(); }, zonesLeft: zonesLeft, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS,
+  BC.game = { questPts: function () { return QPTS; }, marks: function () { return MARKS; },
+    // (v486: for the phone - js/messages.js - your quests, and the notes you have read and picked up)
+    questLog: function () { if (!G) return null; var tq = tracked(), act = activeQuests().filter(function (Q) { var st = G.q[Q.id]; return Q.main || (st && st.started); }).map(function (Q) { return { id: Q.id, title: Q.title, hint: hintOf(Q), kind: Q.main ? 'main' : Q.job ? 'job' : 'side', ch: Q.ch || 0, tracked: !!(tq && tq.id === Q.id) }; });
+      var found = JB ? JB.list().filter(function (J) { var Q = S.Q[J.qid]; return Q && jobFound(J.id) && jobState(J) === 0 && offerable(Q); }).map(function (J) { var n = npc(J.id), w = G.flags.jbw && G.flags.jbw[J.id]; return { id: J.id, title: J.title, who: n ? n.name : '', room: n && n.room ? tidyRoom(n.room) : '', where: w ? w.w : '' }; }) : [];
+      var nd = Object.keys(G.q).filter(function (k) { return G.q[k] && G.q[k].done; }).length, posted = JBOARDS ? Object.keys(jbJobs()).length : 0; return { active: act, found: found, done: nd, posted: posted }; },
+    questTrack: function (id) { if (!G || !S.Q[id] || done(id)) return; G.track = id; G.trackZone = null; G.guide = null; save(); hudT = 0; toast('📍 <b>' + esc(S.Q[id].title) + '</b><small>' + esc(hintOf(S.Q[id])) + '</small>', 4200); },
+    jobGo: function (id) { jbGo(id); },
+    pickNotes: function () { return pnBuild() || []; }, pickNote: function (id) { var o = (pnBuild() || []).filter(function (q) { return q.id === id; })[0]; if (o) pnPick(o); return !!o; },
+    notesLog: function () { if (!G) return []; var L = []; Object.keys(G.flags.pnotes || {}).forEach(function (k) { var o = G.flags.pnotes[k]; L.push({ ic: '📝', title: o.title, where: o.where, text: o.text, t: o.t || 0, job: o.job }); });
+      Object.keys(G.flags.jbw || {}).forEach(function (id) { var J = JB && JB.get(id), w = G.flags.jbw[id]; if (!J || /^a note/.test(w.w)) return; var n = npc(id), st = jobState(J);
+        L.push({ ic: '📌', title: 'Help wanted: ' + J.title, where: w.w, text: '“' + (J.ask || '') + '” - ' + (n ? n.name : ''), t: w.t || 0, job: id, state: st }); });
+      if (BC.Pastimes && BC.Pastimes.notes) BC.Pastimes.notes().forEach(function (o) { L.push(o); });
+      return L.sort(function (a, b) { return (b.t || 0) - (a.t || 0); }); }, jobBoard: { html: function (o) { var b = jbNear(o); return b ? jbNoticeHTML(b) : ''; }, read: function (o) { var b = jbNear(o); if (b) jbRead(b); }, bind: function (el, close) { jbBind(el, close); }, list: function () { return (JBOARDS || []).map(function (b) { var J = jbJob(b); return { id: b.id, kind: b.kind, x: b.x, y: b.y, z: b.z, job: J ? J.id : null, found: J ? jobFound(J.id) : null }; }); }, open: function (id) { var b = (JBOARDS || []).filter(function (q) { return q.id === id; })[0]; if (b) jbOpen(b); } }, threat: function (id) { return threatState(id); }, target: function () { return TGNOW; }, dir: function () { return UI.arrow.hidden || !TGNOW ? null : { ic: UI.arrow.firstChild.textContent, html: UI.arrow.lastChild.innerHTML }; }, inv: function () { return { packets: pkGot(), files: G ? Object.keys(G.flags).filter(function (k) { return /^thr_/.test(k) && G.flags[k]; }).length : 0 }; }, /* (v448: for the mini map and the phone) */ threats: function () { return THREATS; }, zoneItems: function () { return zoneItems(); }, zoneTrack: function (it) { zoneTrack(it); }, openZones: function () { if (G && !busy) journal('zones'); }, npcList: function () { return NPCS; }, staffOnly: function (n) { return staffOnly(n); }, teleport: function (id) { return teleportTo(id); }, npcVisible: function (n) { return npcVisible(n); }, reward: function (xp, bits) { reward(xp, bits || 0); save(); }, lvl: function () { return G ? lvl() : 1; }, busyNow: function () { return busy > 0; }, lesson: function (id) { return lesson(id); }, riverPos: function () { return RIVPOS; }, runPos: function () { return RUNPOS; }, riverLine: function () { return riverLine(); }, glitch: function () { return BOSS ? { x: BOSS.x, y: BOSS.y, z: BOSS.z, hp: BOSS.hp, max: BOSS.max, gone: !!(G && done('f_boss')) } : null; }, pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, saga: { visit: function (v) { queueVisit(v); }, offers: function (id) { return offersFor(id).map(function (q) { return q.id; }); }, col: function () { return COL; }, spots: function () { return SPOT; }, courses: function () { return COURSES; }, race: function () { return RACE; }, start: function () { startNewQuests(); }, offer: offerJob }, trackZone: trackZone, trackedZone: function () { return trackedZone(); }, zonesLeft: zonesLeft, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS,
     reward: function (xp, bits, ach) { if (!G) return; reward(xp || 0, bits || 0); if (ach) achieve(ach); save(); hudT = 0; }, achieve: function (id) { achieve(id); }, sfx: function (k) { sfx(k); },
     // (v383) the teachers' jobs, for the phone's Contacts: where each stands, taking one on by phone, and following it
     job: function (id) { var Q = jobQ(id); if (!Q || !G) return null; var q = G.q[Q.id]; return { title: Q.title, state: q && q.done ? 'done' : q && q.started ? 'on' : offerable(Q) ? 'offer' : 'later' }; },

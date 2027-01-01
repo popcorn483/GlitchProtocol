@@ -144,10 +144,11 @@
     var s = hsh(o.x, o.z) + Math.floor(Date.now() / 864e5), n = [pick(NOTICES, s), pick(NOTICES, s + 5), pick(NOTICES, s + 11)], tip = null;
     var qb = BC.qbankNow ? BC.qbankNow() : null; if (qb && qb.length) { var q = qb[(s * 7) % qb.length]; if (q && q[0] && q[1]) tip = q; }
     var F = flags(), key = 'nb' + hsh(o.x, o.z), first = !F[key]; if (first) { F[key] = 1; reward(2, 0); save(); }
-    SND.page();
-    modal('<h3><span class="big">📌</span>Notice board</h3>' + n.map(function (q, i) { return '<div class="note" style="--r:' + ((i % 2 ? 0.6 : -0.5)) + 'deg"><b>' + esc(q[0]) + '</b><br>' + esc(q[1]) + '</div>'; }).join('') +
+    SND.page(); var JBd = BC.game && BC.game.jobBoard, jh = JBd ? JBd.html(o) : '';   // (v486: and the job pinned to it - js/play.js)
+    modal('<h3><span class="big">📌</span>Notice board</h3>' + jh + n.map(function (q, i) { return '<div class="note" style="--r:' + ((i % 2 ? 0.6 : -0.5)) + 'deg"><b>' + esc(q[0]) + '</b><br>' + esc(q[1]) + '</div>'; }).join('') +
       (tip ? '<div class="note" style="--r:-0.3deg;background:#d6ecff"><b>💡 Revision tip</b><br>' + esc(tip[0]) + '<br><b style="color:#1f5fa8">' + esc(tip[1]) + '</b>' + (tip[6] ? '<br><small style="color:#355">' + esc(tip[6]) + '</small>' : '') + '</div>' : '') +
-      (first ? '<p><small>+2 XP for keeping up with the news.</small></p>' : '') + '<div class="row"><button class="x" data-x>Done</button></div>'); }
+      (first ? '<p><small>+2 XP for keeping up with the news.</small></p>' : '') + '<div class="row"><button class="x" data-x>Done</button></div>', function (el) { if (JBd) JBd.bind(el, close); });
+    if (JBd) JBd.read(o); }
   // ---------- drinking fountains ----------
   var SPLASH = null;
   function fountainAct(o) {

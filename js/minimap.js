@@ -89,12 +89,14 @@
     // (v485) a pulsing ! for everyone near with a quest (gold) or a teacher's job (blue) for you
     //  (the nearest six only - a teacher's job smaller, a quest bigger and pinging - so the map doesn't fill with them)
     var MK = (BC.game && BC.game.marks ? BC.game.marks() : []).filter(function (m) { return Math.hypot(m.x - me.x, m.z - me.z) < reach && Math.abs((m.gy || 0) - me.y) < 3; }), tq = (performance.now() / 1000);
-    MK.sort(function (a, b) { return (a.job - b.job) || (Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)); }); MK = MK.slice(0, 6);
-    MK.forEach(function (m) { var c = P(m.x, m.z), pu = 1 + 0.16 * Math.sin(tq * 5 + (m.seed || 0)), rr = (m.job ? 5.5 : 7.5) * pu;
+    function rk(m) { return m.board ? 1 : m.job ? 2 : 0; }   // (a quest first, then a board with a job posted, then a teacher's job you've found)
+    MK.sort(function (a, b) { return (rk(a) - rk(b)) || (Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)); }); MK = MK.slice(0, 6);
+    MK.forEach(function (m) { var c = P(m.x, m.z), pu = 1 + 0.16 * Math.sin(tq * 5 + (m.seed || 0)), rr = (m.job && !m.board ? 5.5 : m.board ? 6.5 : 7.5) * pu;
       g.save(); g.translate(c[0], c[1]); g.rotate(-me.yaw);
       if (!m.job) { g.beginPath(); g.arc(0, 0, rr + 3 + 4 * ((tq * 0.9) % 1), 0, 6.283); g.strokeStyle = 'rgba(255,204,31,' + (0.7 * (1 - (tq * 0.9) % 1)) + ')'; g.lineWidth = 2; g.stroke(); }
-      g.beginPath(); g.arc(0, 0, rr, 0, 6.283); g.fillStyle = m.job ? '#52e0ff' : '#ffcc1f'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0b1220'; g.stroke();
-      g.fillStyle = '#0b1220'; g.font = '900 ' + Math.round((m.job ? 8.5 : 11) * pu) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', 0, 1); g.restore(); });   // (v478: things to do near you, a place still to find, the next orienteering control)
+      g.beginPath(); if (m.board) { if (g.roundRect) g.roundRect(-rr, -rr, rr * 2, rr * 2, 3); else g.rect(-rr, -rr, rr * 2, rr * 2); } else g.arc(0, 0, rr, 0, 6.283);
+      g.fillStyle = m.board ? '#ff8f26' : m.job ? '#52e0ff' : '#ffcc1f'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0b1220'; g.stroke();
+      g.fillStyle = '#0b1220'; g.font = '900 ' + Math.round((m.job && !m.board ? 8.5 : m.board ? 9.5 : 11) * pu) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', 0, 1); g.restore(); });   // (v478: things to do near you, a place still to find, the next orienteering control)
     g.restore();
     // where you are going: a gold marker, on the rim if it is further than the map reaches, and a dotted line out to it
     var tg = BC.game && BC.game.target ? BC.game.target() : null;
