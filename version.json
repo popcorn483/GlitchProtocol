@@ -1,10 +1,10 @@
 {
- "version": "v484",
+ "version": "v485",
  "date": "2027-01-01",
  "notes": [
-  "Quests are spread out: teachers and story characters no longer stand shoulder to shoulder or right on top of a threat file - each moves to a clear spot in their room",
-  "Teachers' jobs slide along their wall away from other quests, one ICT station per room, and data packets stay clear of people and quests",
-  "The Cipher Trail's notes and strongbox, the recycling points, the fishing spot and the metal detector all keep clear of quests too",
+  "Much clearer ! marks over anyone with something for you: a big, solid, outlined ! - gold for a quest, blue for a teacher's job - that bobs, sways and hops",
+  "A glowing ring pulses out round their feet, a column of light marks a quest from further off, and the nearest show as pulsing ! badges on the mini map",
+  "Quests are spread out (v484): no teacher, job, threat file, station or packet right beside another",
   "Six new things to do (v483): football and Keeper-Bot, fishing, metal detecting, litter picking, the Cipher Trail, the Photo Hunt - plus daily challenges",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]

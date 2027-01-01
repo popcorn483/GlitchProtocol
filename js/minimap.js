@@ -85,7 +85,16 @@
     if (NPon) { g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); NP.forEach(function (q, i) { var c = P(q[0], q[1]); if (i) g.lineTo(c[0], c[1]); else g.moveTo(c[0], c[1]); });
       g.lineWidth = 5; g.strokeStyle = 'rgba(20,16,4,.45)'; g.stroke(); g.setLineDash([3, 4]); g.lineWidth = 2.6; g.strokeStyle = 'rgba(255,209,102,.98)'; g.stroke(); g.restore(); }
     if (BC.Explore && BC.Explore.mini) BC.Explore.mini(g, P, reach, me.yaw);
-    if (BC.Pastimes && BC.Pastimes.mini) BC.Pastimes.mini(g, P, reach, me.yaw);   // (v483: footballs, fishing, the detector, recycling points and litter)   // (v478: things to do near you, a place still to find, the next orienteering control)
+    if (BC.Pastimes && BC.Pastimes.mini) BC.Pastimes.mini(g, P, reach, me.yaw);   // (v483: footballs, fishing, the detector, recycling points and litter)
+    // (v485) a pulsing ! for everyone near with a quest (gold) or a teacher's job (blue) for you
+    //  (the nearest six only - a teacher's job smaller, a quest bigger and pinging - so the map doesn't fill with them)
+    var MK = (BC.game && BC.game.marks ? BC.game.marks() : []).filter(function (m) { return Math.hypot(m.x - me.x, m.z - me.z) < reach && Math.abs((m.gy || 0) - me.y) < 3; }), tq = (performance.now() / 1000);
+    MK.sort(function (a, b) { return (a.job - b.job) || (Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)); }); MK = MK.slice(0, 6);
+    MK.forEach(function (m) { var c = P(m.x, m.z), pu = 1 + 0.16 * Math.sin(tq * 5 + (m.seed || 0)), rr = (m.job ? 5.5 : 7.5) * pu;
+      g.save(); g.translate(c[0], c[1]); g.rotate(-me.yaw);
+      if (!m.job) { g.beginPath(); g.arc(0, 0, rr + 3 + 4 * ((tq * 0.9) % 1), 0, 6.283); g.strokeStyle = 'rgba(255,204,31,' + (0.7 * (1 - (tq * 0.9) % 1)) + ')'; g.lineWidth = 2; g.stroke(); }
+      g.beginPath(); g.arc(0, 0, rr, 0, 6.283); g.fillStyle = m.job ? '#52e0ff' : '#ffcc1f'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0b1220'; g.stroke();
+      g.fillStyle = '#0b1220'; g.font = '900 ' + Math.round((m.job ? 8.5 : 11) * pu) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', 0, 1); g.restore(); });   // (v478: things to do near you, a place still to find, the next orienteering control)
     g.restore();
     // where you are going: a gold marker, on the rim if it is further than the map reaches, and a dotted line out to it
     var tg = BC.game && BC.game.target ? BC.game.target() : null;
