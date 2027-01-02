@@ -107,7 +107,7 @@
   function discover(p) {
     var F = FL(); F.xpl = F.xpl || {}; if (F.xpl[p.id]) return; F.xpl[p.id] = 1; var n = plCount(), N = plReady();
     SND.good(); reward(15, 3, n >= 5 ? 'poi5' : null); if (n >= N && N >= PLACES.length - 1) achieve('poiall');
-    toast('📍 <b>Discovered: ' + esc(p.nm) + '</b><small>' + esc(p.s) + ' · ' + n + ' of ' + N + ' places · Journal › Explore</small>', 6500); save(); }
+    toast('📍 <b>Discovered: ' + esc(p.nm) + '</b><small>' + esc(p.s) + ' · ' + n + ' of ' + N + ' places · 📱 Phone › Explore</small>', 6500); save(); }
   function discTick() {
     if (me.fly && me.y - gy(me.x, me.z) > 25) return;   // (from high in the drone it doesn't count - come down and look)
     PLACES.forEach(function (p) { if (!p.p || plOK(p)) return; var a = p.p, d = Math.hypot(a.x - me.x, a.z - me.z); if (d < a.r && Math.abs(me.y - a.y) < (p.dy || 6)) discover(p); }); }

@@ -7,7 +7,7 @@
    then leads you along the corridors and up the stairs to them (js/play.js guidePerson) - or (v380) ✨ Teleport straight there. */
 (function (BC) {
   'use strict';
-  var S = BC.Story || {}, DEFS = S.MSGS || [], C = S.CONTACTS || {}, BYID = {}, T = 0, chkT = 0, Q = [], lastAt = -99, EL = null, BTN = null, open = null, busyOn = false, inited = false, tab = 'msg';
+  var S = BC.Story || {}, DEFS = S.MSGS || [], C = S.CONTACTS || {}, BYID = {}, T = 0, chkT = 0, Q = [], lastAt = -99, EL = null, BTN = null, open = null, busyOn = false, inited = false, tab = 'home';
   DEFS.forEach(function (d) { BYID[d.id] = d; });
   var TRIG = ['q', 'qs', 'at', 'dark', 'after', 'flag', 'boss'];
   function G() { return BC.game && BC.game.state && BC.game.state(); }
@@ -98,6 +98,16 @@
     '#gMsg .bb small{display:block;color:#8aa0b6;font-size:10.5px;margin-top:3px}#gMsg .bb.me small{color:#cfe3ff}#gMsg .bb.ada{font-family:ui-monospace,Consolas,monospace;background:#1b2238;color:#b6c8ff}#gMsg .bb.ns{background:#2a0f17;color:#ffb3c1}' +
     '#gMsg .rp{padding:10px 12px;border-top:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:7px;background:#121b27}#gMsg .rp button{text-align:left;background:#1d3a5f}' +
     '#gMsg .tb{display:flex;gap:4px;padding:6px 8px;background:#121b27;border-bottom:1px solid rgba(255,255,255,.08)}#gMsg .tb button{flex:1;min-width:0;background:#1a2636;display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 1px;font-size:10.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}#gMsg .tb button i{font-style:normal;font-size:17px}#gMsg .tb button.on{background:#2b6cb0;border-color:#5a9be0}#gMsg .tb button .dt{position:absolute;top:3px;right:6px;width:7px;height:7px;border-radius:50%;background:#ff4757}' +
+    // (v487) the home screen: the time and what you're on, then the apps - each a rounded tile with its badge
+    '#gMsg .home{flex:1;overflow:auto;padding:12px 14px 16px;background:radial-gradient(130% 90% at 15% 0%,#1f3a5f 0%,#121c2b 55%,#0b111a 100%)}' +
+    '#gMsg .wg{display:block;width:100%;text-align:left;background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:16px!important;padding:10px 12px!important;margin-bottom:14px}#gMsg .wg .tm{font:700 26px/1 system-ui,sans-serif;letter-spacing:.02em}#gMsg .wg .sg{color:#9fb3c8;font-size:12px;margin-top:3px}' +
+    '#gMsg .wg .qq{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);display:flex;gap:8px;align-items:center}#gMsg .wg .qq .tx{flex:1;min-width:0}#gMsg .wg .qq b{display:block;font-size:13.5px;color:#ffd66b}#gMsg .wg .qq small{display:block;color:#b8c7d6;font-size:11.5px;line-height:1.3}#gMsg .wg .qq span.go{flex:none;color:#39ff9e;font-size:12px;font-weight:700}' +
+    '#gMsg .apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:14px 4px}#gMsg .apps button.app{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:0;color:#e8f0f8;font:500 11.5px/1.2 system-ui,sans-serif;position:relative;min-width:0}' +
+    '#gMsg .app i{font-style:normal;width:54px;height:54px;border-radius:15px;display:grid;place-items:center;font-size:27px;background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),var(--ac);box-shadow:0 4px 12px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.25)}#gMsg .app:active i{transform:scale(.93)}' +
+    '#gMsg .app span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gMsg .app em{position:absolute;top:-5px;left:calc(50% + 17px);min-width:19px;height:19px;border-radius:10px;background:#ff4757;color:#fff;font:700 11px/19px system-ui;font-style:normal;padding:0 5px;box-sizing:border-box;box-shadow:0 0 0 2px #121c2b}' +
+    '#gMsg .hd button.hm{padding:4px 11px;font-size:17px;line-height:1}#gMsg .clk{flex:1;overflow:auto;padding:26px 18px;text-align:center}#gMsg .clk .big{font:700 54px/1 system-ui,sans-serif}#gMsg .clk .dy{color:#9fb3c8;margin:8px 0 22px}#gMsg .clk button{display:block;width:100%;margin:8px 0;padding:11px;font-size:14px;background:#1d3a5f}' +
+    '@media (max-height:520px){#gMsg .app i{width:44px;height:44px;font-size:22px;border-radius:12px}#gMsg .apps{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:10px 4px}#gMsg .wg .tm{font-size:20px}#gMsg .home{padding:8px 12px 12px}#gMsg .wg{margin-bottom:10px;padding:8px 10px!important}#gMsg .app em{left:calc(50% + 12px)}#gMsg .wg .qq small{display:none}#gMsg .wg .qq{margin-top:5px;padding-top:5px}}' +
+    '@media (max-height:520px) and (orientation:landscape){#gMsg .ph{width:min(640px,94vw)}}' +
     '#gMsg .qh{padding:10px 12px 4px;font:700 11px system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#7f93a8}#gMsg .qi{display:flex;gap:9px;align-items:center;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.06)}#gMsg .qi.on{background:rgba(255,210,63,.08);box-shadow:inset 3px 0 0 #ffd23f}' +
     '#gMsg .qi .ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:17px;background:#1a2636}#gMsg .qi .tx{min-width:0;flex:1}#gMsg .qi .nm{font-weight:700;font-size:13.5px}#gMsg .qi .sb{color:#9fb3c8;font-size:11.5px;line-height:1.3}#gMsg .qi .wh{color:#ffb866;font-size:11px}' +
     '#gMsg .qi .bt{flex:none;display:flex;flex-direction:column;gap:4px}#gMsg .qi button{background:#1d6b4f;border-color:#39c48a;padding:5px 8px;font-size:12px;white-space:nowrap}#gMsg .qi button.tk{background:#6b4f10;border-color:#ffd23f}#gMsg .qi .tg{color:#ffd23f;font-size:11.5px;font-weight:700;white-space:nowrap}#gMsg .qf{padding:10px 12px;color:#9fb3c8;font-size:12px;text-align:center}' +
@@ -118,11 +128,13 @@
   function when(t) { var n = now(); var d = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][t[0] % 5]; return (t[0] === n.d ? '' : d + ' ') + (BC.day ? BC.day.hm(t[1]) : ''); }
   function render() {
     if (!EL) return; var ms = st(); if (!ms) return; var n = now(), dm = BC.day && BC.day.mode && BC.day.mode() === 'day';
-    var top = '<div class="hd"><b>' + (open ? '<button data-bk>‹</button> ' + '<span class="' + (isCad(open) ? 'cadn' : '') + '" style="' + (isCad(open) ? 'color:#39ff9e' : '') + '">' + esc(cicon(open) + ' ' + cname(open)) + '</span>' : tab === 'con' ? '👥 Contacts' : tab === 'inv' ? '🎒 Inventory' : tab === 'qst' ? '📜 Quests' : tab === 'nts' ? '📝 Notes' : '📱 Messages') + '</b><button data-x>Close</button></div>';
+    var AP = appById(tab), top = '<div class="hd">' + (open ? '<b><button data-bk>‹</button> ' + '<span class="' + (isCad(open) ? 'cadn' : '') + '" style="' + (isCad(open) ? 'color:#39ff9e' : '') + '">' + esc(cicon(open) + ' ' + cname(open)) + '</span></b>'
+      : tab === 'home' ? '<b>📱 Phone</b>' : '<button class="hm" data-home aria-label="Home">‹</button><b>' + (AP ? AP[1] + ' ' + AP[2] : '') + '</b>') + '<button data-x>Close</button></div>';
     var ck = '<div class="ck"><span>🕘 ' + esc(n.day + ' ' + n.hm + ' · ' + n.seg) + '</span>' + (dm || n.m >= 1110 || n.m < 400 ? '' : '<button data-w="1170">🌆 Wait till evening</button>') + (n.m >= 400 && n.m < 495 ? '' : '<button data-w="495">🌅 Wait till morning</button>') + '</div>';
-    var body = '', nNew = notesNew(); if (!open && tab === 'nts') notesSeen(); var tabs = open ? '' : '<div class="tb">' + [['msg', '💬', 'Messages', ms.log.some(function (e) { return !e.me && !e.seen; })], ['qst', '📜', 'Quests', 0], ['nts', '📝', 'Notes', tab === 'nts' ? 0 : nNew], ['con', '👥', 'Contacts', 0], ['inv', '🎒', 'Inventory', 0]].map(function (t) {
-      return '<button data-t="' + t[0] + '"' + (tab === t[0] ? ' class="on"' : '') + '><i>' + t[1] + '</i>' + t[2] + (t[3] ? '<span class="dt"></span>' : '') + '</button>'; }).join('') + '</div>';   // (v486: + your quests and the notes you have picked up)
-    if (!open && tab === 'con') body = contacts();
+    var body = '', nNew = notesNew(); if (!open && tab === 'nts') notesSeen(); var tabs = '';
+    if (!open && tab === 'home') body = home(n, dm);
+    else if (!open && tab === 'clk') body = clock(n, dm);
+    else if (!open && tab === 'con') body = contacts();
     else if (!open && tab === 'inv') body = inventory();
     else if (!open && tab === 'qst') body = questsTab();
     else if (!open && tab === 'nts') body = notesTab(nNew);
@@ -136,11 +148,13 @@
       var last = L.filter(function (e) { return !e.me; }).pop(); if (last && last.o && last.a === undefined) body += '<div class="rp">' + last.o.map(function (o, i) { return '<button data-o="' + i + '">' + esc(o) + '</button>'; }).join('') + '</div>';
     }
     ms.unread = ms.log.filter(function (e) { return !e.me && !e.seen; }).length; badge();
-    EL.firstChild.innerHTML = top + (!open && tab !== 'msg' ? '' : ck) + tabs + body;
+    EL.firstChild.innerHTML = top + tabs + body;
     var cv = EL.querySelector('.cv'); if (cv) cv.scrollTop = cv.scrollHeight;
     EL.querySelector('[data-x]').onclick = close; var bk = EL.querySelector('[data-bk]'); if (bk) bk.onclick = function () { open = null; render(); };
     EL.querySelectorAll('.th').forEach(function (d) { d.onclick = function () { open = d.getAttribute('data-c'); render(); }; });
     EL.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { tab = b.getAttribute('data-t'); render(); }; });
+    var hm = EL.querySelector('[data-home]'); if (hm) hm.onclick = function () { tab = 'home'; render(); };
+    EL.querySelectorAll('[data-app]').forEach(function (b) { b.onclick = function () { launch(b.getAttribute('data-app')); }; });   // (v487: the apps)
     EL.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-f'), on = BC.game.guiding && BC.game.guiding() === 'p:' + id;
       if (BC.game.guide) BC.game.guide(on ? null : 'p:' + id); if (on) render(); else close(); }; });
     EL.querySelectorAll('[data-jb]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-jb'); close(); setTimeout(function () { if (BC.game.jobTake) BC.game.jobTake(id); }, 60); }; });   // (v383)
@@ -181,6 +195,26 @@
     var items = [['🪙', 'Bits', g.bits || 0], ['🔷', 'Data packets', B.packets || 0], ['🦠', 'Malware deleted', g.kills || 0], ['🤖', 'Bots debugged', g.botN || 0], ['🔎', 'Threat files read', B.files || 0]];
     return '<div class="ls inv"><div class="ih">Weapons</div>' + wh + '<div class="ih">Carrying</div><div class="ig">' + items.map(function (it) { return '<div><span>' + it[0] + '</span><b>' + it[2] + '</b><small>' + it[1] + '</small></div>'; }).join('') + '</div>' +
       '<div class="rp"><button data-arm>🛠️ Armoury &amp; Malware-dex</button></div></div>'; }
+  // (v487) THE PHONE'S APPS - everything that used to be a button down the side of the screen now lives here, so the screen is kept
+  //  for the game: the phone's own apps open in the phone; the journal's sections, the map, the armoury, settings and the menu open
+  //  their own full panels (the phone closes first)
+  function J(t) { return function () { if (BC.game.journal) BC.game.journal(t); }; }
+  var APPS = [['msg', '💬', 'Messages', '#1f9d63'], ['qst', '📜', 'Quests', '#c9841a'], ['nts', '📝', 'Notes', '#d2a13a'], ['con', '👥', 'Contacts', '#2f7fc4'],
+    ['inv', '🎒', 'Inventory', '#8b5a2b'], ['map', '🗺️', 'Map', '#1f8a86', function () { if (BC.map) BC.map.open(); }], ['mal', '🦠', 'Malware', '#a8263e', function () { if (BC.map) BC.map.open('infected'); }],
+    ['exp', '🧭', 'Explore', '#2f8a4e', J('explore')], ['jnl', '📖', 'Journal', '#6a4fb0', J('story')], ['ach', '🏆', 'Awards', '#b88a12', J('ach')], ['trv', '✈️', 'Travel', '#1e6fb8', J('travel')],
+    ['arm', '🛠️', 'Armoury', '#56606e', function () { if (BC.Combat && BC.Combat.armoury) BC.Combat.armoury(); }], ['clk', '⏰', 'Clock', '#34465e'],
+    ['set', '⚙️', 'Settings', '#4a5568', function () { if (BC.settings) BC.settings.open(); }], ['menu', '🎮', 'Menu', '#3d3fa8', function () { if (BC.game.menu) BC.game.menu(); }]], APPX = { jq: ['jq', '📖', 'Journal', '', J('quests')] };
+  function appById(id) { for (var i = 0; i < APPS.length; i++) if (APPS[i][0] === id) return APPS[i]; return APPX[id] || null; }
+  function appOn(a) { if (a[0] === 'mal') return !!(BC.Combat && BC.Combat.zones && BC.Combat.zones().length); if (a[0] === 'map') return !!BC.map; if (a[0] === 'arm') return !!(BC.Combat && BC.Combat.armoury); if (a[0] === 'exp' || a[0] === 'jnl' || a[0] === 'ach' || a[0] === 'trv') return !!BC.game.journal; return true; }
+  function appBadge(id) { var ms = st(), g = G(); if (id === 'msg') return ms ? ms.log.filter(function (e) { return !e.me && !e.seen; }).length : 0; if (id === 'nts') return notesNew();
+    if (id === 'qst') { var L = BC.game.questLog ? BC.game.questLog() : null; return L ? L.found.length : 0; } if (id === 'mal') return BC.game.zonesLeft ? BC.game.zonesLeft().length : 0; return 0; }
+  function launch(id) { var a = appById(id); if (!a) return; if (a[4]) { close(); setTimeout(a[4], 60); return; } tab = id; open = null; render(); }
+  function home(n, dm) { var L = BC.game.questLog ? BC.game.questLog() : null, tq = L ? L.active.filter(function (q) { return q.tracked; })[0] : null;
+    return '<div class="home"><button class="wg" data-app="' + (tq ? 'qst' : 'clk') + '"><div class="tm">' + esc(n.hm) + '</div><div class="sg">' + esc(n.day + ' · ' + n.seg) + '</div>' +
+      (tq ? '<div class="qq"><div class="tx"><b>📍 ' + esc(tq.title) + '</b><small>' + esc(tq.hint || '') + '</small></div><span class="go">›</span></div>' : '') + '</button>' +
+      '<div class="apps">' + APPS.filter(appOn).map(function (a) { var bd = appBadge(a[0]); return '<button class="app" data-app="' + a[0] + '" style="--ac:' + a[3] + '"><i>' + a[1] + '</i><span>' + a[2] + '</span>' + (bd ? '<em>' + (bd > 99 ? '99+' : bd) + '</em>' : '') + '</button>'; }).join('') + '</div></div>'; }
+  function clock(n, dm) { return '<div class="clk"><div class="big">' + esc(n.hm) + '</div><div class="dy">' + esc(n.day + ' · ' + n.seg) + '</div>' +
+      (dm ? '<p style="color:#9fb3c8">Time of day is set to <b>Always day</b> in ⚙️ Settings.</p>' : (n.m >= 1110 || n.m < 400 ? '' : '<button data-w="1170">🌆 Wait till evening</button>') + (n.m >= 400 && n.m < 495 ? '' : '<button data-w="495">🌅 Wait till morning</button>')) + '</div>'; }
   // (v486) 📜 Quests: what you're on (tap 📍 to follow one, 🧭 to head there now), the jobs you have found on noticeboards and notes
   //  but not yet taken on, and how many you have done. 📝 Notes: everything you have read on a board or picked up, newest first.
   function questsTab() { var L = BC.game && BC.game.questLog ? BC.game.questLog() : null; if (!L) return '<div class="ls"><div class="none">No quests yet.</div></div>';
@@ -191,7 +225,8 @@
       '<button data-qg="' + esc(j.id) + '">🧭 Go</button><button class="tk" data-jb="' + esc(j.id) + '">🛠️ Take</button></div></div>'; }).join('');
     return '<div class="ls">' + '<div class="qh">On the go</div>' + (ah || '<div class="qf">Nothing on the go - talk to someone with a gold <b>!</b></div>') +
       '<div class="qh">Jobs you have found</div>' + (fh || '<div class="qf">Read the noticeboards round the school (the orange <b>!</b>) and pick up notes to find teachers’ jobs.</div>') +
-      '<div class="qf">✅ ' + L.done + ' done' + (L.posted ? ' · 📌 ' + L.posted + ' jobs posted on noticeboards' : '') + '</div></div>'; }
+      '<div class="qf">✅ ' + L.done + ' done' + (L.posted ? ' · 📌 ' + L.posted + ' jobs posted on noticeboards' : '') + '</div>' +
+      (BC.game.journal ? '<div class="rp"><button data-app="jq">📖 The story, the trials and your collections</button></div>' : '') + '</div>'; }
   function notesTab(nNew) { var L = BC.game && BC.game.notesLog ? BC.game.notesLog() : []; if (!L.length) return '<div class="ls"><div class="none">No notes yet.<br><br>Read the noticeboards round the school and out on the grounds, and pick up any notes you find lying about - some of them lead to jobs.</div></div>';
     return '<div class="ls">' + L.map(function (o, i) { var go = o.job && BC.game.job && BC.game.job(o.job), gs = go && go.state;
       return '<div class="nt' + (i === 0 && nNew ? ' op' : '') + '"><div class="nh"><span class="ic">' + o.ic + '</span><div class="tx"><b>' + esc(o.title) + '</b><small>' + esc(o.where || '') + '</small></div><span class="ar">›</span></div><div class="nb">' + esc(o.text || '') + '</div>' +
@@ -199,13 +234,13 @@
   function notesN() { var L = BC.game && BC.game.notesLog ? BC.game.notesLog() : []; return L.length; }
   function notesNew() { var g = G(); if (!g) return 0; var n = notesN(); return n > (g.flags.notesSeen || 0) ? n - (g.flags.notesSeen || 0) : 0; }
   function notesSeen() { var g = G(); if (g) g.flags.notesSeen = notesN(); }
-  function show() { css(); if (!EL) { EL = document.createElement('div'); EL.id = 'gMsg'; EL.hidden = true; EL.innerHTML = '<div class="ph"></div>'; document.body.appendChild(EL); EL.addEventListener('click', function (e) { if (e.target === EL) close(); }); }
+  function show(app) { if (typeof app === 'string' && appById(app)) tab = app; else if (!(EL && !EL.hidden)) tab = 'home'; css(); if (!EL) { EL = document.createElement('div'); EL.id = 'gMsg'; EL.hidden = true; EL.innerHTML = '<div class="ph"></div>'; document.body.appendChild(EL); EL.addEventListener('click', function (e) { if (e.target === EL) close(); }); }
     if (!st()) return; render(); EL.hidden = false; if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
     if (!busyOn && BC.game && BC.game.busy) { BC.game.busy(1); busyOn = true; } }
   function close() { if (EL) EL.hidden = true; open = null; if (busyOn && BC.game && BC.game.busy) { BC.game.busy(-1); busyOn = false; } }
-  function badge() { if (!BTN) return; var ms = st(), u = ms ? ms.log.filter(function (e) { return !e.me && !e.seen; }).length : 0; var b = BTN.querySelector('.bd'); if (u) { if (!b) { b = document.createElement('span'); b.className = 'bd'; BTN.appendChild(b); } b.textContent = u; } else if (b) b.remove(); }
+  function badge() { if (!BTN) return; var ms = st(), u = (ms ? ms.log.filter(function (e) { return !e.me && !e.seen; }).length : 0) + notesNew(); var b = BTN.querySelector('.bd'); if (u) { if (!b) { b = document.createElement('span'); b.className = 'bd'; BTN.appendChild(b); } b.textContent = u; } else if (b) b.remove(); }
   function addBtn() { var col = document.getElementById('gBtns'); if (!col) return false; if (document.getElementById('gMsgBtn')) { BTN = document.getElementById('gMsgBtn'); return true; } css();
-    BTN = document.createElement('button'); BTN.id = 'gMsgBtn'; BTN.textContent = '📱 Phone'; BTN.title = 'Phone - messages, quests, notes, contacts and your inventory (N)'; BTN.onclick = function () { show(); };
+    BTN = document.createElement('button'); BTN.id = 'gMsgBtn'; BTN.textContent = '📱 Phone'; BTN.title = 'Phone - quests, notes, messages, the map, settings and more (N)'; BTN.onclick = function () { show('home'); };
     var set = document.getElementById('gSetBtn'); if (set && set.nextSibling) col.insertBefore(BTN, set.nextSibling); else col.appendChild(BTN); badge(); return true; }
   window.addEventListener('keydown', function (e) { var tg = e.target && e.target.tagName; if (/INPUT|TEXTAREA|SELECT/.test(tg || '')) return; if (e.code === 'KeyN' && !e.repeat && BC.gameOn && G()) { if (EL && !EL.hidden) close(); else if (!(BC.uiBusy && BC.uiBusy())) show(); } });
 

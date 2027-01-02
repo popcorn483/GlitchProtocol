@@ -323,7 +323,7 @@
     if (left.length && Math.random() < 0.62) it = left[Math.floor(Math.random() * left.length)]; else if (Math.random() < 0.3) it = FINDS[Math.floor(Math.random() * FINDS.length)]; else { var j = JUNK[Math.floor(Math.random() * JUNK.length)]; it = { nm: j[0], ic: j[1], t: j[2] }; junk = true; }
     if (junk) { SND.dig(); reward(1, 0); DS.res = it.ic + ' ' + esc(it.nm) + '. Keep looking.'; toast(it.ic + ' <b>' + esc(it.nm) + '</b><small>' + esc(it.t) + '</small>', 2600); }
     else { var first = !F.ptd[it.id]; F.ptd[it.id] = (F.ptd[it.id] || 0) + 1; SND.ding(); if (first) { SND.win(); reward(15, 4, Object.keys(F.ptd).length >= FINDS.length ? 'timeteam' : null); } else reward(3, 1);
-      DS.res = it.ic + ' <b>' + esc(it.nm) + '</b>' + (first ? ' - new for your collection!' : ''); toast(it.ic + ' <b>Found: ' + esc(it.nm) + '</b><small>' + esc(it.t) + ' · ' + Object.keys(F.ptd).length + ' of ' + FINDS.length + ' finds · Journal › Explore</small>', 6500); save(); }
+      DS.res = it.ic + ' <b>' + esc(it.nm) + '</b>' + (first ? ' - new for your collection!' : ''); toast(it.ic + ' <b>Found: ' + esc(it.nm) + '</b><small>' + esc(it.t) + ' · ' + Object.keys(F.ptd).length + ' of ' + FINDS.length + ' finds · 📱 Phone › Explore</small>', 6500); save(); }
     ev('dig'); var p = detSpot(); if (p) DS.finds.push(p); }
 
   // =================================================================================================================================
@@ -473,7 +473,7 @@
         if (Object.keys(D.done).length >= 3 && !D.all) { D.all = 1; reward(30, 10, 'daily'); toast('📅 <b>All three of today’s challenges!</b><small>+30 XP bonus · three new ones tomorrow</small>', 5000); } } });
     if (changed) save(); }
   function dayTick() { if (DAYNOTE || !BC.gameOn || busy()) return; var D = today(); if (D.all) { DAYNOTE = true; return; } DAYNOTE = true;
-    toast('📅 <b>Today’s challenges</b><small>' + D.ids.map(function (id) { var q = DPOOL.filter(function (x) { return x.id === id; })[0]; return q.ic + ' ' + q.t; }).join(' · ') + ' · Journal › Explore</small>', 6500); }
+    toast('📅 <b>Today’s challenges</b><small>' + D.ids.map(function (id) { var q = DPOOL.filter(function (x) { return x.id === id; })[0]; return q.ic + ' ' + q.t; }).join(' · ') + ' · 📱 Phone › Explore</small>', 6500); }
 
   // =================================================================================================================================
   // SET UP, EACH FRAME

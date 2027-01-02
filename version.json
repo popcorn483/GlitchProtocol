@@ -1,11 +1,11 @@
 {
- "version": "v486",
- "date": "2027-01-01",
+ "version": "v487",
+ "date": "2027-01-02",
  "notes": [
-  "Teachers' jobs are now found on noticeboards round the school and out at the rugby clubhouse, boathouse, games area and bus drop-off - each board has a few notices and one job (look for the orange !)",
-  "Notes to pick up all over the grounds - some are just notes, some are a teacher asking for help and find you their job",
-  "The phone has new Quests and Notes tabs: follow a quest, head to a job you've found, and reread every note you've picked up",
-  "Much clearer, animated ! marks (v485), and the mini map only shows the nearest few",
+  "A clean screen: the phone is now a proper phone with apps - Quests, Notes, Messages, Contacts, Inventory, Map, Malware, Explore, Journal, Awards, Travel, Armoury, Clock, Settings and Menu",
+  "The journal, settings, menu and malware buttons are gone from the screen - just the 📱 Phone button is left",
+  "The phone's home screen shows the time and the quest you're on - tap it to go straight to your quests",
+  "Teachers' jobs are posted on noticeboards round the school and grounds, and there are notes to pick up (v486)",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

@@ -1050,7 +1050,7 @@
     if (JB) JB.list().forEach(function (J) { if (!J.spot || !S.Q[J.qid]) return; var n = npc(J.id), st = jobState(J); if (!st && !jobFound(J.id)) return; L.push({ k: 'job', id: J.id, name: J.title, x: J.spot[0], y: J.spot[2], z: J.spot[1], done: st === 2,
       sub: (n ? n.name : '') + (st === 2 ? ' · done' : st === 1 ? ' · taken on' : done('p_arrive') ? ' · on offer' : ' · after you arrive'), q: J.qid, who: J.id }); });
     openStations().forEach(function (o) { L.push({ k: 'station', id: o.id, name: o.name, x: o.x, y: o.y, z: o.z, done: !!(G.arcade[o.id] && G.arcade[o.id].done), sub: 'ICT station' + (o.room ? ' · ' + o.room : '') }); });
-    RELAYS.forEach(function (r) { var f = !!(G.relays && G.relays[r.id]); L.push({ k: 'relay', id: r.id, name: f ? r.name : 'A data relay', x: r.x, y: r.y, z: r.z, done: f, sub: f ? 'Found - fast travel from the Journal' : 'Not found yet' }); });
+    RELAYS.forEach(function (r) { var f = !!(G.relays && G.relays[r.id]); L.push({ k: 'relay', id: r.id, name: f ? r.name : 'A data relay', x: r.x, y: r.y, z: r.z, done: f, sub: f ? 'Found - fast travel from 📱 Phone › Travel' : 'Not found yet' }); });
     Object.keys(S.Q).forEach(function (k) { var Q = S.Q[k]; if (!sideQ(Q)) return; var gid = giverOf(Q); if (gid === 'pix' && !Q.zone) return;
       var st = G.q[Q.id], dn = done(Q.id), on = !!(st && st.started && !dn), of = !dn && !on && offerable(Q); if (!dn && !on && !of) return;
       var p = null, gn = npc(gid); if (Q.zone) { var gz = CZ.filter(function (z) { return z.name === Q.zone; })[0]; if (gz) p = [gz.cx, W.groundAt(gz.cx, gz.cz), gz.cz]; }
@@ -1468,7 +1468,7 @@
       if (!VIS.here) await butlerArrive();   // (no room to stand beside you: he speaks anyway, over PIXEL's speaker)
       if (v.lines) await dialog(v.lines);
       if (v.spell) { CUR_SPELL = v; await dialog([['mrb', CAST_INTRO[Math.floor(Math.random() * CAST_INTRO.length)]], ['fx', 'cast'], ['mrb', '<b>' + esc(v.spell.toUpperCase()) + '</b><br>' + esc(v.say)]]); CUR_SPELL = null; }
-      if (v.echo) { G.flags['echo_' + v.echoKey] = 1; save(); toast('💾 <b>ADA memory fragment ' + v.echo.n + ' of 6</b><small>“' + esc(v.echo.title) + '” - saved to your Journal (J → Story)</small>', 5200);
+      if (v.echo) { G.flags['echo_' + v.echoKey] = 1; save(); toast('💾 <b>ADA memory fragment ' + v.echo.n + ' of 6</b><small>“' + esc(v.echo.title) + '” - saved to 📱 Phone › Journal › Story</small>', 5200);
         await dialog([['mrb', 'Hold on. What’s this, caught in the code… a fragment of ADA’s memory. Listen.']].concat(v.echo.say)); }
       if (v.tx) await dialog([['fx', 'flicker'], ['pix', '⚠ Incoming transmission…']].concat(v.tx));
       if (v.quest) { var Q = S.Q[v.quest], s = Q && stepOf(Q); if (Q && s && s.kind === 'talk' && s.npc === 'mrb' && available(Q) && !done(Q.id)) await talkStep(Q, s); }
@@ -3280,6 +3280,7 @@
       var nd = Object.keys(G.q).filter(function (k) { return G.q[k] && G.q[k].done; }).length, posted = JBOARDS ? Object.keys(jbJobs()).length : 0; return { active: act, found: found, done: nd, posted: posted }; },
     questTrack: function (id) { if (!G || !S.Q[id] || done(id)) return; G.track = id; G.trackZone = null; G.guide = null; save(); hudT = 0; toast('📍 <b>' + esc(S.Q[id].title) + '</b><small>' + esc(hintOf(S.Q[id])) + '</small>', 4200); },
     jobGo: function (id) { jbGo(id); },
+    journal: function (t) { journal(t); }, menu: function () { showTitle(); },   // (v487: for the phone's apps)
     pickNotes: function () { return pnBuild() || []; }, pickNote: function (id) { var o = (pnBuild() || []).filter(function (q) { return q.id === id; })[0]; if (o) pnPick(o); return !!o; },
     notesLog: function () { if (!G) return []; var L = []; Object.keys(G.flags.pnotes || {}).forEach(function (k) { var o = G.flags.pnotes[k]; L.push({ ic: '📝', title: o.title, where: o.where, text: o.text, t: o.t || 0, job: o.job }); });
       Object.keys(G.flags.jbw || {}).forEach(function (id) { var J = JB && JB.get(id), w = G.flags.jbw[id]; if (!J || /^a note/.test(w.w)) return; var n = npc(id), st = jobState(J);
