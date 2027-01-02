@@ -1,11 +1,11 @@
 {
- "version": "v488",
+ "version": "v489",
  "date": "2027-01-02",
  "notes": [
-  "Running is now on from the start - switch it in the phone's new Run app (on a computer, hold Shift to walk)",
-  "The drone is a phone app now: tap 🚁 Drone to fly, and the 🚶 button (or the app) to land - it only shows while you're flying",
+  "Noticeboards no longer have an endless supply of jobs: each board has just one or two of its own - read one and the next goes up, then the board is done",
+  "Running is on from the start - switch it in the phone's Run app; the drone is a phone app too (v488)",
   "A clean screen (v487): the phone is a home screen of apps - Quests, Notes, Messages, Map, Journal, Settings and more",
-  "Teachers' jobs are posted on noticeboards round the school and grounds, and there are notes to pick up (v486)",
+  "Notes to pick up round the grounds - some find you a teacher's job that no board has (v486)",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
 }

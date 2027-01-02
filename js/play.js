@@ -1686,12 +1686,23 @@
       BC.IX.add({ id: 'jbo_' + d[0], x: p[0] + n[0] * 0.9, y: p[1], z: p[2] + n[1] * 0.9, r: 1.8, label: function () { var J = jbJob(b); return '📌 Read the board · ' + d[1] + (J && !jobFound(J.id) ? ' · a job posted!' : ''); }, act: function () { jbOpen(b); } }); });
     return JBOARDS; }
   function jobFound(id) { var J = JB && JB.get(id); if (!J) return true; return jobState(J) > 0 || !!(G && G.flags && G.flags.jbd && G.flags.jbd[id]); }
-  function jbJobs() { if (!G || !JB || !JBOARDS) return {}; if (T - JBAT < 1) return JBA; JBAT = T; JBA = {}; var used = {};
-    var cand = JB.list().filter(function (J) { var Q = S.Q[J.qid], n = npc(J.id); return Q && n && offerable(Q) && !jobFound(J.id); });
-    JBOARDS.forEach(function (b) { var best = null, bd = 1e9; cand.forEach(function (J) { if (used[J.id]) return; var n = npc(J.id), d = Math.hypot(n.x - b.x, n.z - b.z) + Math.abs(n.y - b.y) * 6; if (d < bd) { bd = d; best = J; } }); if (best) { used[best.id] = 1; JBA[b.id] = best; } });
+  // (v489) each board has its own jobs, one or two and no more, fixed once for your save (G.flags.jba): the nearest teachers' jobs to it.
+  //  It shows one at a time; read it and the board's second job (if it has one) goes up; after that it's just the notices. School
+  //  noticeboards and the outdoor boards get two, the notes beside displays one; jobs no board has are found on notes or by asking.
+  function jbAlloc() { if (!G || !JB || !JBOARDS) return {}; var A = G.flags.jba, ok = A && JBOARDS.every(function (b) { return A[b.id]; });
+    if (ok) return A; A = A || {}; var used = {}; Object.keys(A).forEach(function (k) { A[k].forEach(function (id) { used[id] = 1; }); });
+    var all = JB.list().filter(function (J) { return S.Q[J.qid] && npc(J.id); });
+    function near(b) { var best = null, bd = 1e9; all.forEach(function (J) { if (used[J.id]) return; var n = npc(J.id), d = Math.hypot(n.x - b.x, n.z - b.z) + Math.abs(n.y - b.y) * 6; if (d < bd) { bd = d; best = J; } }); if (best) used[best.id] = 1; return best; }
+    var fresh = JBOARDS.filter(function (b) { return !A[b.id]; }); fresh.forEach(function (b) { var J = near(b); A[b.id] = J ? [J.id] : []; });
+    fresh.forEach(function (b) { if (b.kind === 'note' || !A[b.id].length) return; var J = near(b); if (J) A[b.id].push(J.id); });
+    G.flags.jba = A; save(); return A; }
+  function jbOnBoard(id) { var A = G && G.flags.jba; if (!A) return false; return Object.keys(A).some(function (k) { return A[k].indexOf(id) >= 0; }); }
+  function jbJobs() { if (!G || !JB || !JBOARDS) return {}; if (T - JBAT < 1) return JBA; JBAT = T; JBA = {}; var A = jbAlloc();
+    JBOARDS.forEach(function (b) { (A[b.id] || []).some(function (id) { var J = JB.get(id), Q = J && S.Q[J.qid]; if (J && Q && npc(J.id) && offerable(Q) && !jobFound(J.id)) { JBA[b.id] = J; return true; } return false; }); });
     return JBA; }
+  function jbLeft(b) { var A = jbAlloc(); return (A[b.id] || []).filter(function (id) { var J = JB.get(id); return J && jobState(J) < 2 && !jobFound(id); }).length; }
   function jbJob(b) { return jbJobs()[b.id] || null; }
-  function jbNoticeHTML(b) { var J = jbJob(b); if (!J) return '<div class="note" style="--r:0.4deg;background:#eef2f5"><b>📌 No jobs posted here just now</b><br>Check another board - there are more round the school and out in the grounds.</div>';
+  function jbNoticeHTML(b) { var J = jbJob(b); if (!J) return '<div class="note" style="--r:0.4deg;background:#eef2f5"><b>📌 ' + (jbLeft(b) ? 'No jobs posted here just now' : 'The jobs on this board have been taken') + '</b><br>' + (jbLeft(b) ? 'Come back later - ' : '') + 'other boards round the school and out in the grounds have their own.</div>';
     var n = npc(J.id), rm = n && n.room ? tidyRoom(n.room) : '', st = n ? storeyName(n.y) : '';
     return '<div class="note" style="--r:-0.6deg;background:#fff3c4;border:2px solid #e0a33a"><b style="color:#9a4a00">📌 HELP WANTED</b> · <b>' + esc(J.title) + '</b><br>' + esc(J.ask || '') +
       '<br><small style="color:#654">- ' + esc(n ? n.name : '') + (rm ? ', ' + esc(rm) : '') + (st ? ' (' + esc(st) + ')' : '') + '</small></div><div class="row"><button class="go" data-jgo="' + esc(J.id) + '">🧭 Show me the way to ' + esc(n ? n.name : 'them') + '</button></div>'; }
@@ -1745,7 +1756,7 @@
     return PN; }
   function pnGot(id) { return !!(G && G.flags.pnotes && G.flags.pnotes[id]); }
   function pnPick(o) { if (!G || pnGot(o.id)) return; G.flags.pnotes = G.flags.pnotes || {}; var J = null, txt = o.text, n = null;
-    if (o.job && JB) { var cand = JB.list().filter(function (Jq) { var Q = S.Q[Jq.qid], nq = npc(Jq.id); return Q && nq && offerable(Q) && !jobFound(Jq.id); }), bd = 1e9;
+    if (o.job && JB) { jbAlloc(); var cand0 = JB.list().filter(function (Jq) { var Q = S.Q[Jq.qid], nq = npc(Jq.id); return Q && nq && offerable(Q) && !jobFound(Jq.id); }), cand1 = cand0.filter(function (Jq) { return !jbOnBoard(Jq.id); }), cand = cand1.length ? cand1 : cand0, bd = 1e9;   /* (v489: a job no board has, first) */
       cand.forEach(function (Jq) { var nq = npc(Jq.id), d = Math.hypot(nq.x - o.x, nq.z - o.z) + Math.abs(nq.y - o.y) * 6; if (d < bd) { bd = d; J = Jq; } }); }
     if (J) { n = npc(J.id); txt = o.text + '\n\n“' + (J.ask || '') + '” - ' + (n ? n.name : 'a teacher'); G.flags.jbd = G.flags.jbd || {}; G.flags.jbd[J.id] = 1; G.flags.jbw = G.flags.jbw || {}; G.flags.jbw[J.id] = { w: 'a note · ' + o.where, t: Date.now() }; JBAT = -9; }
     else if (o.job) txt = o.text + '\n\nA teacher’s note: “Thank you for all your help round the school, Cadet!”';
