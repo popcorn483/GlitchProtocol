@@ -105,7 +105,7 @@
   // (with the pointer captured the buttons can't be clicked: each says its key, and a card of the keys shows while it's captured -
   //  H hides or shows the card)
   (function () {
-    var KB = [['run', 'Shift'], ['view', 'V'], ['mode', 'F']];
+    var KB = [['run', 'Shift'], ['view', 'V'], ['mode', 'F']];   // (v488: Run is on - Shift walks)
     KB.forEach(function (k) { var b = document.getElementById(k[0]); if (b) { b.setAttribute('data-k', k[1]); b.title = (b.title ? b.title + ' ' : '') + '(' + k[1] + ')'; } });
     var st = document.createElement('style');
     st.textContent = '#top button[data-k]::after{content:attr(data-k);margin-left:6px;font:600 10px/1 system-ui,sans-serif;padding:2px 4px;border:1px solid currentColor;border-radius:4px;opacity:.7;vertical-align:1px}' +
@@ -273,7 +273,11 @@
     part('sph', M4.trs(0.09, 0.0, 0.195, 0, 0.022, 0.022, 0.022), [1, 0.2, 0.2], 1);
   }
   modeBtn.addEventListener('click', function () { setFly(!me.fly); });
-  document.getElementById('run').addEventListener('click', function () { this.classList.toggle('on'); });
+  // (v488) running is on from the start (and remembered); it is switched in the 📱 phone's Run app - hold Shift to walk instead
+  var RUNB = document.getElementById('run'), runSaved = null; try { runSaved = localStorage.getItem('bc.run'); } catch (e) { } RUNB.classList.toggle('on', runSaved !== '0');
+  BC.setRun = function (v) { RUNB.classList.toggle('on', !!v); try { localStorage.setItem('bc.run', v ? '1' : '0'); } catch (e) { } };
+  BC.running = function () { return RUNB.classList.contains('on'); }; BC.flying = function () { return !!me.fly; };
+  RUNB.addEventListener('click', function () { BC.setRun(!BC.running()); });
 
   // ---------- where am I ----------
   function storeyName(y) { if (y < -2) return 'Level B1'; if (y < 1.9) return 'Level 00'; if (y < 6.2) return 'Level 01'; if (y < 11) return 'Level 02'; return 'Level 03'; }
@@ -299,7 +303,7 @@
     var PD = !frozen && BC.pad && BC.pad.on ? BC.pad : null;   // (v418: a game controller's left stick - js/gamepad.js)
     var fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x + (PD ? PD.mx : 0);
     var fz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y + (PD ? PD.my : 0);
-    var run = keys.ShiftLeft || document.getElementById('run').classList.contains('on') || !!(PD && PD.run);
+    var runOn = RUNB.classList.contains('on'), run = ((keys.ShiftLeft || keys.ShiftRight) ? !runOn : runOn) || !!(PD && PD.run);
     BC.moveIn = Math.abs(fx) + Math.abs(fz);   // (v234: js/interact.js - moving gets you up off a seat)
     var sp = me.fly ? (run ? 30 : 12) : (run ? 5.2 : 2.6) * (BC.speedMul || 1) * (BC.speedBoost || 1) * (BC.gameOn ? BC.speedDrag || 1 : 1), sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
     // forward is -z rotated by yaw

@@ -24,6 +24,8 @@ html body #top button, html body #gBtns button { background: var(--ui-bg); borde
 html body #top button.on { background: rgba(43, 191, 126, 0.85); border-color: rgba(61, 245, 166, 0.6); }
 /* (v487) a clean screen: the journal, the malware count, the menu and settings are apps in the 📱 phone now - only the phone stays */
 html body #gBtns #gJBtn, html body #gBtns #gInfBtn, html body #gBtns #gMenu, html body #gBtns #gSetBtn { display: none !important; }
+/* (v488) running is on and switched in the phone's Run app; the drone is the phone's Drone app - its button only shows while you fly, to land */
+html body #top #run, html body:not(.fly) #top #mode { display: none !important; }
 html body #gBtns #gInfBtn { background: rgba(120, 24, 40, 0.78); border-color: rgba(229, 86, 107, 0.55); color: #ffe3e7; }
 html body #gBtns #gInfBtn.on { box-shadow: inset 0 0 0 1.5px #ffd166; }
 

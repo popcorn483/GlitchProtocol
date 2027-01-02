@@ -1,10 +1,10 @@
 {
- "version": "v487",
+ "version": "v488",
  "date": "2027-01-02",
  "notes": [
-  "A clean screen: the phone is now a proper phone with apps - Quests, Notes, Messages, Contacts, Inventory, Map, Malware, Explore, Journal, Awards, Travel, Armoury, Clock, Settings and Menu",
-  "The journal, settings, menu and malware buttons are gone from the screen - just the 📱 Phone button is left",
-  "The phone's home screen shows the time and the quest you're on - tap it to go straight to your quests",
+  "Running is now on from the start - switch it in the phone's new Run app (on a computer, hold Shift to walk)",
+  "The drone is a phone app now: tap 🚁 Drone to fly, and the 🚶 button (or the app) to land - it only shows while you're flying",
+  "A clean screen (v487): the phone is a home screen of apps - Quests, Notes, Messages, Map, Journal, Settings and more",
   "Teachers' jobs are posted on noticeboards round the school and grounds, and there are notes to pick up (v486)",
   "(v437) The game has a new home: butlers-web.co.uk/GlitchProtocol."
  ]
